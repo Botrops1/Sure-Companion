@@ -18,6 +18,10 @@ enum AddressRejection {
 
   /// `http://` with a home-network address, but the opt-in is switched off.
   httpNotAllowed,
+
+  /// Reasons that belong to the list, not to the text. Set by the controller.
+  duplicate,
+  tooMany,
 }
 
 /// Result of [ServerAddress.parse]: exactly one of the two fields is set.
