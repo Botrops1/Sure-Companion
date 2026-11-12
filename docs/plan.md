@@ -1,6 +1,6 @@
 # Sure Companion: implementation plan
 
-Status: draft for review. Planning only, no app code yet.
+Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Planning only, no app code yet.
 Server target: Sure **v0.7.6** (tag `v0.7.6`, commit `605d002`, 2026-10-30).
 Everything marked "verified" below was checked in that exact version of the code, not in `main`.
 `docs/sure-api-findings.md` was written from a newer `main` commit (`426fefe`). Where they disagree, this file wins.
