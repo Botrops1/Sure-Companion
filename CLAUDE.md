@@ -18,6 +18,15 @@ verified against Sure v0.7.6).
 - If a decision in `docs/open-questions.md` is still open and the current milestone needs it, ask before coding.
 - Never change the design silently. If the plan is wrong, update `docs/plan.md` in the same PR and say so.
 - Develop on a branch. Never push to `main` directly. Open a PR only when asked or at the end of a milestone.
+- **One session per milestone** (M4 and M5 may be split in two). Don't carry a long session into the next milestone.
+  Read `docs/plan.md` sections 0–2 plus the sections the current milestone needs, not everything every time.
+- **Tests before phone tests:** the queue, sync, edit/delete and transfer logic (M4, M5, M7) needs automated tests,
+  at least one for every row of the table in plan section 6.5 and every rule in 6.4.
+- **Code review:** run `/code-review` before the PR of M4, M5 and M7. Skip it for simple screen milestones.
+- **Bug reports from the owner** come as "M<n> step <k>: expected …, saw …" (plus "Copy diagnostics" output once it
+  exists). If a report is vague, ask for that format.
+- **Session setup:** in M0, propose a cloud environment setup script that installs the pinned Flutter version, so later
+  sessions don't install it themselves.
 
 ## End of every milestone (required)
 1. `flutter analyze` with zero issues and `flutter test` green in the sandbox.
