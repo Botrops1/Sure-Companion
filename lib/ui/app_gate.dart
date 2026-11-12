@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../app/app_info.dart';
+import '../l10n/app_localizations.dart';
+import '../state/connection_controller.dart';
+import 'home_screen.dart';
+import 'server_setup_screen.dart';
+
+/// Decides what to show at the root, and checks the connection again when the
+/// app comes back to the foreground.
+///
+/// - no key stored: the first-run screen (addresses, then key)
+/// - a key stored: the home screen, even offline, even when the server says
+///   the key no longer works (nothing is hidden or deleted by that)
+class AppGate extends StatefulWidget {
+  const AppGate({super.key, required this.appInfo});
+
+  final Future<AppInfo> appInfo;
+
+  @override
+  State<AppGate> createState() => _AppGateState();
+}
+
+class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // The controller skips this if the last check was under 60 s ago.
+      context.read<ConnectionController>().checkConnection();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = context.watch<ConnectionController>();
+    switch (controller.phase) {
+      case ConnectionPhase.loading:
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      case ConnectionPhase.storageError:
+        return _StorageErrorScreen(onRetry: controller.load);
+      case ConnectionPhase.noKey:
+        return const ServerSetupScreen();
+      default:
+        return HomeScreen(appInfo: widget.appInfo);
+    }
+  }
+}
+
+class _StorageErrorScreen extends StatelessWidget {
+  const _StorageErrorScreen({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.appName)),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.lock_outline,
+                size: 40,
+                color: theme.colorScheme.error,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                l10n.storageErrorTitle,
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.storageErrorBody,
+                style: theme.textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -13,13 +13,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appName => 'Sure Companion';
 
   @override
-  String get homeFoundationsTitle => 'Foundations build';
-
-  @override
-  String get homeFoundationsBody =>
-      'This version only checks that the app installs, updates and starts. Features arrive in later steps.';
-
-  @override
   String get aboutTitle => 'About';
 
   @override
@@ -58,4 +51,296 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutLoading => 'Loading…';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get commonRetry => 'Try again';
+
+  @override
+  String get setupTitle => 'Connect to Sure';
+
+  @override
+  String get setupIntro =>
+      'Sure Companion needs the address of your Sure server. Add the address you use when you are away from home first (for example your Tailscale address), then a home-network address as a fallback. The app tries them in this order.';
+
+  @override
+  String get setupContinue => 'Continue';
+
+  @override
+  String get setupNeedAddress => 'Add at least one address to continue.';
+
+  @override
+  String get addressesHeading => 'Server addresses';
+
+  @override
+  String get addressFieldLabel => 'Server address';
+
+  @override
+  String get addressFieldHint => 'https://your-server.example';
+
+  @override
+  String get addressAdd => 'Add';
+
+  @override
+  String addressLimit(int count) {
+    return 'You can keep up to $count addresses.';
+  }
+
+  @override
+  String get addressTest => 'Test';
+
+  @override
+  String get addressTesting => 'Testing…';
+
+  @override
+  String get addressReachable => 'Reachable ✓';
+
+  @override
+  String get addressNotReachable => 'Not reachable from here right now';
+
+  @override
+  String get addressBlocked =>
+      'Not used: unencrypted connections are switched off';
+
+  @override
+  String get addressMoveUp => 'Move up';
+
+  @override
+  String get addressMoveDown => 'Move down';
+
+  @override
+  String get addressRemove => 'Remove address';
+
+  @override
+  String get addressKindTailscale => 'Tailscale address';
+
+  @override
+  String get addressKindHomeNetwork => 'Home network address';
+
+  @override
+  String get addressKindSecure => 'Secure address';
+
+  @override
+  String get addressErrorEmpty => 'Type the address of your Sure server.';
+
+  @override
+  String get addressErrorInvalid => 'This does not look like a server address.';
+
+  @override
+  String get addressErrorScheme =>
+      'Only https:// and http:// addresses are possible.';
+
+  @override
+  String get addressErrorCredentials =>
+      'Leave out any name or password in the address. The key is entered on the next screen.';
+
+  @override
+  String get addressErrorQuery =>
+      'Leave out everything after the address (no ? or #).';
+
+  @override
+  String get addressErrorHttpPublic =>
+      'Unencrypted http:// is only possible for home-network addresses such as 192.168.x.x. Use https:// for this address.';
+
+  @override
+  String get addressErrorHttpNotAllowed =>
+      'This address is not encrypted (http). To use it, switch on “Allow unencrypted connection on my home network” below first.';
+
+  @override
+  String get addressErrorDuplicate => 'This address is already in the list.';
+
+  @override
+  String get addressErrorTooMany =>
+      'The list is full. Remove an address first.';
+
+  @override
+  String get allowUnencryptedTitle =>
+      'Allow unencrypted connection on my home network';
+
+  @override
+  String get allowUnencryptedWarning =>
+      'Without https, your key and your amounts travel unencrypted over the Wi-Fi, and anyone on that network could read them. This only works for addresses such as 192.168.x.x. A Tailscale https address is safer.';
+
+  @override
+  String get keyTitle => 'API key';
+
+  @override
+  String get keyGuideTitle => 'How to get a key';
+
+  @override
+  String get keyGuideSteps =>
+      'In Sure, open Settings → API keys → New. Choose the scope “read_write”. Name the key after this phone, for example “Pixel – Mum”. Copy the key and paste it here. Sure shows a key only once.';
+
+  @override
+  String get keyFieldLabel => 'API key';
+
+  @override
+  String get keyShow => 'Show key';
+
+  @override
+  String get keyHide => 'Hide key';
+
+  @override
+  String get keyConnect => 'Connect';
+
+  @override
+  String get keyChecking => 'Checking the key…';
+
+  @override
+  String keyConnectedSnack(String family) {
+    return 'Connected to $family';
+  }
+
+  @override
+  String get keyErrorFormat =>
+      'This does not look like a key. Check that you copied all of it, with no spaces or line breaks inside.';
+
+  @override
+  String get keyErrorOffline =>
+      'The server is not reachable right now. Connect to Tailscale or your home Wi-Fi and try again. The key was not saved.';
+
+  @override
+  String get keyErrorRejected =>
+      'Sure does not accept this key. It may be wrong or revoked. The key was not saved.';
+
+  @override
+  String get keyErrorForbidden =>
+      'Sure refused this key. Check that it is active and has the scope “read_write”. The key was not saved.';
+
+  @override
+  String get keyErrorRateLimited =>
+      'The server is busy. Try again in a few minutes.';
+
+  @override
+  String get keyErrorServer =>
+      'The server answered, but not the way Sure does. Check the address. The key was not saved.';
+
+  @override
+  String get differentFamilyTitle => 'A different Sure family';
+
+  @override
+  String get differentFamilyBody =>
+      'This key belongs to a different Sure family than the one this phone was connected to before. Only continue if you really changed servers.';
+
+  @override
+  String get differentFamilyContinue => 'Continue anyway';
+
+  @override
+  String get homeSettingsTooltip => 'Connection settings';
+
+  @override
+  String get homeChecking => 'Checking the connection…';
+
+  @override
+  String get homeCheckAgain => 'Check again';
+
+  @override
+  String get homeConnected => 'Connected';
+
+  @override
+  String homeFamily(String name) {
+    return 'Family: $name';
+  }
+
+  @override
+  String homeVia(String kind) {
+    return 'Using your $kind';
+  }
+
+  @override
+  String get homeViaTailscale => 'Tailscale address';
+
+  @override
+  String get homeViaHomeNetwork => 'home network address';
+
+  @override
+  String get homeViaSecure => 'secure address';
+
+  @override
+  String homeLastChecked(String time) {
+    return 'Last checked at $time';
+  }
+
+  @override
+  String get homeOffline => 'Offline';
+
+  @override
+  String get homeOfflineBody =>
+      'The server is not reachable right now. The app keeps working without a connection.';
+
+  @override
+  String get homeKeyRejected => 'Your key no longer works';
+
+  @override
+  String get homeKeyRejectedBody =>
+      'Sure no longer accepts the key. Enter a new one. Nothing on this phone was deleted.';
+
+  @override
+  String get homeKeyEnterNew => 'Enter a new key';
+
+  @override
+  String get homeForbidden => 'The server refused this key';
+
+  @override
+  String get homeForbiddenBody =>
+      'Check that the key is active and has the scope “read_write”.';
+
+  @override
+  String get homeRateLimited => 'The server is busy';
+
+  @override
+  String get homeRateLimitedBody =>
+      'Too many requests. Try again in a few minutes.';
+
+  @override
+  String get homeWrongFamily => 'A different Sure family answered';
+
+  @override
+  String get homeWrongFamilyBody =>
+      'This address points to a different Sure family than the one this phone was connected to. Check your server addresses. Your key was not changed.';
+
+  @override
+  String get homeServerAddresses => 'Server addresses';
+
+  @override
+  String get homeServerProblem => 'The server did not answer as expected';
+
+  @override
+  String get homeServerProblemBody =>
+      'Something answered, but it does not behave like Sure. Check your server addresses.';
+
+  @override
+  String get homeEmptyNote =>
+      'Accounts and transactions arrive in the next steps. For now this screen only shows the connection.';
+
+  @override
+  String get storageErrorTitle => 'The phone\'s secure storage cannot be read';
+
+  @override
+  String get storageErrorBody =>
+      'Nothing was deleted. Try again. If it keeps failing, restart the phone.';
+
+  @override
+  String get connectionTitle => 'Connection';
+
+  @override
+  String get connectionKeySection => 'API key';
+
+  @override
+  String get connectionKeyStored => 'A key is stored on this phone.';
+
+  @override
+  String get connectionKeyReplace => 'Replace key';
+
+  @override
+  String get connectionKeyRemove => 'Remove key';
+
+  @override
+  String get connectionKeyRemoveTitle => 'Remove the key from this phone?';
+
+  @override
+  String get connectionKeyRemoveBody =>
+      'The app will ask for a key again. Your server addresses stay. Nothing else is deleted.';
 }

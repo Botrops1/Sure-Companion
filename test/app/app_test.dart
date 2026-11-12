@@ -1,27 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sure_companion/app/app.dart';
-import 'package:sure_companion/app/app_info.dart';
+
+import '../support/app_harness.dart';
+import '../support/memory_secret_store.dart';
 
 void main() {
-  const info = AppInfo(version: '0.1.0', buildNumber: '7', buildTime: null);
-
-  testWidgets('starts in dark mode and shows the app name', (tester) async {
-    await tester.pumpWidget(SureCompanionApp(appInfo: Future.value(info)));
-    await tester.pumpAndSettle();
+  testWidgets('starts in dark mode', (tester) async {
+    await AppHarness().start(tester);
 
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.themeMode, ThemeMode.dark);
     expect(
-      Theme.of(tester.element(find.byType(Scaffold))).brightness,
+      Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
       Brightness.dark,
     );
-    expect(find.text('Sure Companion'), findsOneWidget);
   });
 
   testWidgets('the info button opens the About screen', (tester) async {
-    await tester.pumpWidget(SureCompanionApp(appInfo: Future.value(info)));
-    await tester.pumpAndSettle();
+    final harness = AppHarness(store: MemorySecretStore(setUpStorage()));
+    await harness.start(tester);
 
     await tester.tap(find.byTooltip('About this app'));
     await tester.pumpAndSettle();

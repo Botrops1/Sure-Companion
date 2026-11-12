@@ -100,18 +100,6 @@ abstract class AppLocalizations {
   /// **'Sure Companion'**
   String get appName;
 
-  /// No description provided for @homeFoundationsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Foundations build'**
-  String get homeFoundationsTitle;
-
-  /// No description provided for @homeFoundationsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'This version only checks that the app installs, updates and starts. Features arrive in later steps.'**
-  String get homeFoundationsBody;
-
   /// No description provided for @aboutTitle.
   ///
   /// In en, this message translates to:
@@ -183,6 +171,516 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading…'**
   String get aboutLoading;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// No description provided for @commonRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get commonRetry;
+
+  /// No description provided for @setupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to Sure'**
+  String get setupTitle;
+
+  /// No description provided for @setupIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure Companion needs the address of your Sure server. Add the address you use when you are away from home first (for example your Tailscale address), then a home-network address as a fallback. The app tries them in this order.'**
+  String get setupIntro;
+
+  /// No description provided for @setupContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get setupContinue;
+
+  /// No description provided for @setupNeedAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one address to continue.'**
+  String get setupNeedAddress;
+
+  /// No description provided for @addressesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Server addresses'**
+  String get addressesHeading;
+
+  /// No description provided for @addressFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get addressFieldLabel;
+
+  /// No description provided for @addressFieldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://your-server.example'**
+  String get addressFieldHint;
+
+  /// No description provided for @addressAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addressAdd;
+
+  /// No description provided for @addressLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep up to {count} addresses.'**
+  String addressLimit(int count);
+
+  /// No description provided for @addressTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get addressTest;
+
+  /// No description provided for @addressTesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing…'**
+  String get addressTesting;
+
+  /// No description provided for @addressReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Reachable ✓'**
+  String get addressReachable;
+
+  /// No description provided for @addressNotReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reachable from here right now'**
+  String get addressNotReachable;
+
+  /// No description provided for @addressBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used: unencrypted connections are switched off'**
+  String get addressBlocked;
+
+  /// No description provided for @addressMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get addressMoveUp;
+
+  /// No description provided for @addressMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get addressMoveDown;
+
+  /// No description provided for @addressRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove address'**
+  String get addressRemove;
+
+  /// No description provided for @addressKindTailscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale address'**
+  String get addressKindTailscale;
+
+  /// No description provided for @addressKindHomeNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Home network address'**
+  String get addressKindHomeNetwork;
+
+  /// No description provided for @addressKindSecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure address'**
+  String get addressKindSecure;
+
+  /// No description provided for @addressErrorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the address of your Sure server.'**
+  String get addressErrorEmpty;
+
+  /// No description provided for @addressErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This does not look like a server address.'**
+  String get addressErrorInvalid;
+
+  /// No description provided for @addressErrorScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Only https:// and http:// addresses are possible.'**
+  String get addressErrorScheme;
+
+  /// No description provided for @addressErrorCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out any name or password in the address. The key is entered on the next screen.'**
+  String get addressErrorCredentials;
+
+  /// No description provided for @addressErrorQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out everything after the address (no ? or #).'**
+  String get addressErrorQuery;
+
+  /// No description provided for @addressErrorHttpPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Unencrypted http:// is only possible for home-network addresses such as 192.168.x.x. Use https:// for this address.'**
+  String get addressErrorHttpPublic;
+
+  /// No description provided for @addressErrorHttpNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This address is not encrypted (http). To use it, switch on “Allow unencrypted connection on my home network” below first.'**
+  String get addressErrorHttpNotAllowed;
+
+  /// No description provided for @addressErrorDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This address is already in the list.'**
+  String get addressErrorDuplicate;
+
+  /// No description provided for @addressErrorTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'The list is full. Remove an address first.'**
+  String get addressErrorTooMany;
+
+  /// No description provided for @allowUnencryptedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow unencrypted connection on my home network'**
+  String get allowUnencryptedTitle;
+
+  /// No description provided for @allowUnencryptedWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Without https, your key and your amounts travel unencrypted over the Wi-Fi, and anyone on that network could read them. This only works for addresses such as 192.168.x.x. A Tailscale https address is safer.'**
+  String get allowUnencryptedWarning;
+
+  /// No description provided for @keyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get keyTitle;
+
+  /// No description provided for @keyGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to get a key'**
+  String get keyGuideTitle;
+
+  /// No description provided for @keyGuideSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'In Sure, open Settings → API keys → New. Choose the scope “read_write”. Name the key after this phone, for example “Pixel – Mum”. Copy the key and paste it here. Sure shows a key only once.'**
+  String get keyGuideSteps;
+
+  /// No description provided for @keyFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get keyFieldLabel;
+
+  /// No description provided for @keyShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show key'**
+  String get keyShow;
+
+  /// No description provided for @keyHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide key'**
+  String get keyHide;
+
+  /// No description provided for @keyConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get keyConnect;
+
+  /// No description provided for @keyChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the key…'**
+  String get keyChecking;
+
+  /// No description provided for @keyConnectedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to {family}'**
+  String keyConnectedSnack(String family);
+
+  /// No description provided for @keyErrorFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'This does not look like a key. Check that you copied all of it, with no spaces or line breaks inside.'**
+  String get keyErrorFormat;
+
+  /// No description provided for @keyErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is not reachable right now. Connect to Tailscale or your home Wi-Fi and try again. The key was not saved.'**
+  String get keyErrorOffline;
+
+  /// No description provided for @keyErrorRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure does not accept this key. It may be wrong or revoked. The key was not saved.'**
+  String get keyErrorRejected;
+
+  /// No description provided for @keyErrorForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure refused this key. Check that it is active and has the scope “read_write”. The key was not saved.'**
+  String get keyErrorForbidden;
+
+  /// No description provided for @keyErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is busy. Try again in a few minutes.'**
+  String get keyErrorRateLimited;
+
+  /// No description provided for @keyErrorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The server answered, but not the way Sure does. Check the address. The key was not saved.'**
+  String get keyErrorServer;
+
+  /// No description provided for @differentFamilyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A different Sure family'**
+  String get differentFamilyTitle;
+
+  /// No description provided for @differentFamilyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This key belongs to a different Sure family than the one this phone was connected to before. Only continue if you really changed servers.'**
+  String get differentFamilyBody;
+
+  /// No description provided for @differentFamilyContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue anyway'**
+  String get differentFamilyContinue;
+
+  /// No description provided for @homeSettingsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection settings'**
+  String get homeSettingsTooltip;
+
+  /// No description provided for @homeChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the connection…'**
+  String get homeChecking;
+
+  /// No description provided for @homeCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get homeCheckAgain;
+
+  /// No description provided for @homeConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get homeConnected;
+
+  /// No description provided for @homeFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family: {name}'**
+  String homeFamily(String name);
+
+  /// No description provided for @homeVia.
+  ///
+  /// In en, this message translates to:
+  /// **'Using your {kind}'**
+  String homeVia(String kind);
+
+  /// No description provided for @homeViaTailscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale address'**
+  String get homeViaTailscale;
+
+  /// No description provided for @homeViaHomeNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'home network address'**
+  String get homeViaHomeNetwork;
+
+  /// No description provided for @homeViaSecure.
+  ///
+  /// In en, this message translates to:
+  /// **'secure address'**
+  String get homeViaSecure;
+
+  /// No description provided for @homeLastChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Last checked at {time}'**
+  String homeLastChecked(String time);
+
+  /// No description provided for @homeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get homeOffline;
+
+  /// No description provided for @homeOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is not reachable right now. The app keeps working without a connection.'**
+  String get homeOfflineBody;
+
+  /// No description provided for @homeKeyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your key no longer works'**
+  String get homeKeyRejected;
+
+  /// No description provided for @homeKeyRejectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure no longer accepts the key. Enter a new one. Nothing on this phone was deleted.'**
+  String get homeKeyRejectedBody;
+
+  /// No description provided for @homeKeyEnterNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a new key'**
+  String get homeKeyEnterNew;
+
+  /// No description provided for @homeForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused this key'**
+  String get homeForbidden;
+
+  /// No description provided for @homeForbiddenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that the key is active and has the scope “read_write”.'**
+  String get homeForbiddenBody;
+
+  /// No description provided for @homeRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is busy'**
+  String get homeRateLimited;
+
+  /// No description provided for @homeRateLimitedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Try again in a few minutes.'**
+  String get homeRateLimitedBody;
+
+  /// No description provided for @homeWrongFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'A different Sure family answered'**
+  String get homeWrongFamily;
+
+  /// No description provided for @homeWrongFamilyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This address points to a different Sure family than the one this phone was connected to. Check your server addresses. Your key was not changed.'**
+  String get homeWrongFamilyBody;
+
+  /// No description provided for @homeServerAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Server addresses'**
+  String get homeServerAddresses;
+
+  /// No description provided for @homeServerProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not answer as expected'**
+  String get homeServerProblem;
+
+  /// No description provided for @homeServerProblemBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Something answered, but it does not behave like Sure. Check your server addresses.'**
+  String get homeServerProblemBody;
+
+  /// No description provided for @homeEmptyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts and transactions arrive in the next steps. For now this screen only shows the connection.'**
+  String get homeEmptyNote;
+
+  /// No description provided for @storageErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s secure storage cannot be read'**
+  String get storageErrorTitle;
+
+  /// No description provided for @storageErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was deleted. Try again. If it keeps failing, restart the phone.'**
+  String get storageErrorBody;
+
+  /// No description provided for @connectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get connectionTitle;
+
+  /// No description provided for @connectionKeySection.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get connectionKeySection;
+
+  /// No description provided for @connectionKeyStored.
+  ///
+  /// In en, this message translates to:
+  /// **'A key is stored on this phone.'**
+  String get connectionKeyStored;
+
+  /// No description provided for @connectionKeyReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace key'**
+  String get connectionKeyReplace;
+
+  /// No description provided for @connectionKeyRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove key'**
+  String get connectionKeyRemove;
+
+  /// No description provided for @connectionKeyRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the key from this phone?'**
+  String get connectionKeyRemoveTitle;
+
+  /// No description provided for @connectionKeyRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app will ask for a key again. Your server addresses stay. Nothing else is deleted.'**
+  String get connectionKeyRemoveBody;
 }
 
 class _AppLocalizationsDelegate

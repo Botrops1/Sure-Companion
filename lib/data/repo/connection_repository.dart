@@ -108,10 +108,8 @@ class ConnectionRepository {
     await _store.write(_kApiKey, apiKey);
   }
 
-  Future<void> saveFamily(String familyId, String familyName) => _store.write(
-    _kFamily,
-    jsonEncode({'id': familyId, 'name': familyName}),
-  );
+  Future<void> saveFamily(String familyId, String familyName) =>
+      _store.write(_kFamily, jsonEncode({'id': familyId, 'name': familyName}));
 
   /// Removes only the key. The family id stays, so entering a key of another
   /// family later is noticed.
