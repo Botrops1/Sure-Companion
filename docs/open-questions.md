@@ -1,0 +1,162 @@
+# Open questions
+
+Each item: the problem in plain words, the options, and my recommendation. "Blocks" says which milestone
+needs the answer. Details and code references are in `docs/plan.md`.
+Status 2026-11-12: the owner accepted **all recommendations** below. Each item records that as its decision.
+To change a decision later, edit its **Decision** line and update `docs/plan.md` in the same PR.
+
+---
+
+### Q1. Budgets in v1?
+Your "remaining balance" means the balance of the selected cash accounts, not Sure budgets. The budget
+endpoints are read-only. Their list versions leave out the spent amounts, and one of them can even change data on the server.
+- **Recommendation:** no budget endpoints in v1. "Remaining budget while entering" stays a later item. It will use one
+  `GET /budgets/:id` per month, cached.
+- Blocks: nothing.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q2. Login method: API key only, or also email/password like the official app?
+The spec asks for both "login like the official app" and "revoking the lost phone's key is enough". In Sure 0.7.6,
+email/password logins create tokens that **cannot be revoked per phone**. Only deactivating the whole user does it.
+API keys can be revoked one by one in Settings → API keys.
+- Options: (a) API key only; (b) both, API key recommended in the UI; (c) email/password only.
+- **Recommendation:** (a) for v1. One key per phone, scope `read_write`, named after the phone. Email/password (with
+  MFA code) as an optional later milestone, with a warning about revocation.
+- Blocks: M1.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q3. Transfers: build them, and how?
+Sure 0.7.6 cannot create transfers through the API. We can send two halves (expense on A, income on B). Sure then
+suggests them as a transfer, and you confirm once in the web app. Until confirmed, budgets and reports count them as
+expense + income. Balances are right either way.
+- Options: (a) two halves + confirm in web (M7); (b) leave transfers out of v1; (c) first get a
+  `POST /api/v1/transfers` endpoint accepted upstream in Sure, then build it properly.
+- **Recommendation:** (a) as M7, and in parallel open an issue/PR upstream for (c). If cash-to-cash transfers are
+  rare for you, (b) is perfectly fine.
+- Also check: in Sure → Settings → (auto-match), is automatic transfer matching switched on for your family?
+- Blocks: M7.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q4. Family: separate Sure users or one shared login?
+Separate users work, but Sure 0.7.6 only lets a member **add** transactions to an account that is shared with them with
+**full control**. The app cannot see the share level. A missing share shows up as a server error, which the app explains.
+- Options: (a) separate users in one family, each account shared with full control, each phone its own key;
+  (b) one shared user, each phone its own key under that user.
+- **Recommendation:** (a): you see who entered what, and each person can lose a phone without affecting the others.
+  To do once in Sure: invite members with role `member` (not `guest`), share each cash account with **full control**.
+  Verify with the test user in M2/M3.
+- Blocks: M3 (testing with a second user).
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q5. "Notify me when a sync fails": in-app only, or a real phone notification?
+v1 only syncs while the app is open, so you always see a failure in the app. A phone notification only makes sense with
+background syncing (Android WorkManager: runs every ≥15 min at the system's discretion, needs the notification
+permission, harder to test).
+- **Recommendation:** v1: a red banner on the home screen that stays until a sync succeeds, plus the "unsynced for …"
+  timer. Later (M10, optional): a background check every few hours that posts a notification only if entries have
+  waited more than, say, 24 h or the last sync failed.
+- Blocks: M4.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q6. Server-side changes to accounts, categories, tags while an entry waits
+The spec says to ask on delete **and rename**. The app stores ids, so a rename changes nothing for the entry.
+- **Recommendation:** ask only when the item was **deleted** (or the account was disabled or archived). After a rename, just show the new
+  name. Merchants are treated the same way.
+- Blocks: M5.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q7. New merchants from the phone
+Sure 0.7.6 only creates merchants by CSV upload (`POST /merchants` with a file). It finds or creates by name, so
+repeating it is safe.
+- Options: (a) pick existing merchants only, create new ones in the web; (b) the app creates new merchants with a
+  one-line CSV upload during sync; (c) put a new payee only into the description.
+- **Recommendation:** (b), with (a) as a fallback if the CSV route misbehaves on your server. Merchants have no colour
+  in the API, so they show as plain text.
+- Blocks: M6.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q8. What does the app's "Note" map to in Sure?
+Sure transactions have a required **name** (the description in all lists) and an optional **notes** text.
+- **Recommendation:** Note → `name`, because that is what you see and search in the web app. If empty, use the merchant name,
+  else the category name. Leave Sure's `notes` untouched (not shown in v1). Note suggestions come from previous names.
+- Blocks: M3.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q9. LAN without Tailscale: encrypted or not?
+Over Tailscale, everything is encrypted. On the home Wi-Fi with `http://192.168.x.x`, the API key and amounts travel
+unencrypted. Away from home, a network that happens to use the same address could receive your key.
+- Options: (a) Tailscale only; (b) allow plain HTTP for private addresses as an opt-in; (c) HTTPS on the LAN via a small
+  reverse proxy (Caddy) with the certificate remembered (pinned) by the app.
+- **Recommendation:** Tailscale with HTTPS (`tailscale serve`) as the main address for everyone. (b) as an opt-in for
+  now, off by default, with a warning. (c) when the server moves to the home server (M10).
+- Blocks: M1.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q10. Final package name
+- **Recommendation:** `io.github.botrops1.surecompanion` (app label "Sure Companion"). It is based on a domain you control,
+  does not clash with anyone, and does not look official. Changing it later means reinstalling and losing local data, so decide
+  before M0.
+- Alternatives: `com.<yourdomain>.surecompanion` if you own a domain.
+- Blocks: M0.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q11. Pinned Flutter version
+The workflow uses 3.38.10 and the sandbox has 3.50.0 (released 2026-11-11).
+- **Recommendation:** 3.47.9 for both, written once in `pubspec.yaml`. Move to 3.50.x in a separate small step after it
+  has had a few patch releases.
+- Blocks: M0.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q12. Release signing key
+Without your own signing key, every build needs an uninstall first, and that deletes waiting entries.
+- **Recommendation:** you create the key on your laptop with Docker (command in plan 12.3) and add 4 GitHub secrets
+  before M0's build. Keep a backup in your password manager. Nobody else, including the cloud session, ever sees the key.
+- Blocks: M0.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q13. Will the app open offline without logging in again?
+- **Recommendation:** yes. The key stays in secure storage. The app shows cached data offline, and login is only asked again
+  when the server says the key is invalid (401). The app lock (if on) is the protection when opening. Queued entries
+  are never deleted by a re-login.
+- Blocks: M1.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q14. App lock grace period
+"On every open" means even a 2-second switch to the calculator asks for your fingerprint.
+- **Recommendation:** v1 exactly as specified (off / every open). Add an optional "after 1 minute" later only if it annoys you.
+- Blocks: M9.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q15. Editing synced transactions: how far?
+- **Recommendation:** allowed for transactions in the cached month, except splits and transfers created in the web app.
+  Changing the account means delete + re-create (new id in Sure). "Remove merchant" is impossible through the API.
+  Every edit checks the server version first (one extra request) and asks on conflict.
+- Blocks: M5.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q16. Name, branding, community sharing
+"Sure" is the upstream project's name. Before sharing with the community:
+- **Recommendation:** call it "Sure Companion (unofficial)". Use no Sure logo, and state "Not affiliated with the Sure project"
+  in the README and About. Ask in the Sure community/Discord whether the maintainers are fine with the name. Keep AGPL-3.0.
+- Blocks: sharing only.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q17. Which accounts are "cash accounts"?
+Sure has no "cash" type. Cash wallets are usually `depository` (or `other_asset`) accounts.
+- **Recommendation:** offer all accounts except investment, crypto, loan and other liabilities, and preselect nothing. You pick.
+  Credit cards: hidden by default too. Say if you want them.
+- Blocks: M2.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q18. Balance shown: server only, or including waiting entries?
+- **Recommendation:** show the server balance as the main number with "last updated hh:mm". Below it, show a small line
+  "−23,50 € waiting on this phone" when entries are waiting. Never mix the two silently.
+- Blocks: M2/M4.
+- **Decision (2026-11-12):** recommendation accepted.
+
+### Q19. Upgrading Sure later
+The plan is verified against 0.7.6. Newer Sure versions may add `/api/v1/version`, transfer creation, etc.
+- **Recommendation:** the app reads nothing version-specific in v1. Re-check `docs/plan.md` section 1 when you
+  upgrade Sure, before relying on new features.
+- Blocks: nothing.
+- **Decision (2026-11-12):** recommendation accepted.

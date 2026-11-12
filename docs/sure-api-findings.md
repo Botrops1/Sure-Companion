@@ -1,5 +1,7 @@
 # Sure API findings (for a Flutter cash-transaction / budget client)
 
+> Note: this was written from a newer `main` commit. The server runs **v0.7.6**; the facts the app relies on were re-checked against tag `v0.7.6` (commit `605d002`) in `docs/plan.md` section 1, which takes precedence (e.g. no `/api/v1/version` in 0.7.6, `POST /merchants` is CSV-only, the rate limit is off on self-hosted servers).
+
 Source: `we-promise/sure` at commit `426fefe9dc55fd7716a5310c2e26920c5839d922` (2026-11-10, default branch, shallow clone). Read-only; nothing in that repo was modified.
 Routes: `config/routes.rb` (`namespace :api / :v1`, ~line 808). Controllers: `app/controllers/api/v1`.
 

@@ -1,0 +1,701 @@
+# Sure Companion: implementation plan
+
+Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Planning only, no app code yet.
+Server target: Sure **v0.7.6** (tag `v0.7.6`, commit `605d002`, 2026-10-30).
+Everything marked "verified" below was checked in that exact version of the code, not in `main`.
+`docs/sure-api-findings.md` was written from a newer `main` commit (`426fefe`). Where they disagree, this file wins.
+
+Open decisions are in `docs/open-questions.md`. Rules for future coding sessions are in `CLAUDE.md`.
+
+---
+
+## 0. Summary in plain words
+
+- The app is a **small notebook that keeps its own copy** of your accounts, categories, tags and this month's
+  transactions on the phone. You always write into that notebook first. A separate "sync" step copies new
+  and changed entries to the Sure server when it can reach it. This is what "offline-first" means.
+- Every entry gets a random id when you save it on the phone. The app sends that id with the transaction.
+  If the phone sends the same entry twice (for example after a timeout), Sure recognises the id and does not
+  create a duplicate. Sure 0.7.6 supports this (verified).
+- Your Sure server runs in Docker with `SELF_HOSTED=true`. In that mode **Sure turns the 100 requests/hour
+  limit off** (verified). We still design the app to be frugal, so it also works on a hosted Sure.
+- Transfers, editing transactions that are already on the server, and the family setup each have a catch.
+  They are all doable, but each needs a decision from you (section 2 and `open-questions.md`).
+
+---
+
+## 1. Answers to your eight questions (verified in Sure v0.7.6)
+
+### 1. Can a transfer between two accounts be created through the API?
+
+**No.** `/api/v1/transfers` is read-only (`index`, `show`). The web app creates transfers with
+`Transfer::Creator`, which the API does not expose. Transactions also cannot be given the "transfer" kind
+through the API (`kind` is not an accepted field).
+
+**What we can do:** create two ordinary transactions with the same amount and date: an expense on the
+"from" account and an income on the "to" account. When Sure next recalculates the accounts, its automatic
+transfer matcher (`Family::AutoTransferMatchable#auto_match_transfers!`, run by `Account::Syncer`) pairs them,
+because they have opposite amounts, the same currency and dates within 4 days.
+
+The catch: an automatically matched transfer starts as **pending**. Until you confirm it once in the web app,
+Sure keeps counting the two halves as a normal expense and a normal income in budgets and reports.
+Balances are correct either way. Auto-matching can also be switched off per family. If it is off,
+the two halves stay unlinked.
+
+Recommendation: support transfers as two linked halves in a later milestone (M7). The app shows them as
+one transfer and edits or deletes both halves together. Each half has its own duplicate-protection id. You
+confirm the match in the web app when convenient. Long term, propose a small `POST /api/v1/transfers`
+endpoint upstream to the Sure project. See open question Q3.
+
+### 2. Are there endpoints for tags and merchants?
+
+- **Tags: yes.** `GET /tags` returns `id`, `name`, `color`, without paging. Create, update and delete also exist.
+- **Merchants: read yes, create awkward.** `GET /merchants` returns `id`, `name`, `type` without paging (the
+  family's own merchants plus provider merchants seen on your accounts). There is **no colour and no
+  update**. In 0.7.6, `POST /merchants` only accepts a **CSV file upload** with a `name` column, and it
+  finds or creates by name (so sending the same name twice is safe).
+  Transactions accept `merchant_id` only, not a merchant name.
+
+  Recommendation: pick from existing merchants. If you type a new name, the app creates it with a
+  one-line CSV upload before sending the transaction (a separate step in the sync, safe to repeat). If that
+  turns out to be fragile, fall back to putting the payee into the transaction's description. See Q7.
+
+### 3. Does the categories response include colour and icon?
+
+**Yes.** `GET /categories` returns `id`, `name`, `color` (hex, for example `#e99537`), `icon` (a **Lucide icon
+name** such as `shopping-cart`, not an emoji), `parent` (`id`, `name`), `subcategories_count`, `created_at`,
+`updated_at`. It is paged: `per_page` up to 100.
+Sure only offers about 150 icon names (`Category.icon_codes`). The app ships a lookup table from those names
+to Flutter icons (package `lucide_icons_flutter`). An unknown name falls back to a coloured circle with the
+first letter. Categories no longer have an income or expense type (`classification` was removed).
+
+### 4. Can several users of one family each get their own API key? Does the rate limit apply to login tokens?
+
+- **Yes.** API keys belong to a *user*. Each user can create several keys in Settings → API keys (the names must
+  be unique among their active keys). Recommendation: one key per phone, named after the phone
+  (for example "Pixel 8 – Mum"), with scope `read_write`.
+- **The rate limit applies only to API keys, never to login tokens.** `check_api_key_rate_limit` returns early
+  unless the request was authenticated with a key (`base_controller.rb`).
+- **On your server there is no limit at all.** `ApiRateLimiter.limit` returns `NoopApiRateLimiter` (infinite)
+  when `SELF_HOSTED=true`, which the Docker compose example sets. The headers then say `Infinity`, and the
+  app must parse that safely.
+- **Family catch (important):** accounts in Sure 0.7.6 have an *owner*. Another family member only sees an
+  account if it is shared with them, and can only **add** transactions to it if it is shared with
+  **"full control"** (`Account.writable_by`). With "read/write" or "read only" sharing, creating a transaction
+  fails. Sure then answers with a generic HTTP 500, because the "not found" error is caught by a broad
+  rescue in `TransactionsController#create`. The app must show a clear hint for this case.
+  The app has no way to find out the share level beforehand: `/accounts` does not report it.
+
+### 5. Can the API return the user's locale, currency and number/date format?
+
+Partly. `GET /family_settings` returns the **family's** `currency`, `locale`, `date_format`, `timezone`,
+`month_start_day`, `country`, `enabled_currencies` and `id`. There is no per-user locale in the API (the user
+record has one, but the login response and the API do not expose it) and no explicit number format.
+Recommendation: on first sync, take currency, locale and `month_start_day` from the family settings. Derive
+the number format from the locale (German locale gives `12,50 €`), and allow overriding it in the app's
+settings. **Use `month_start_day` for "current month"**: if your family's month starts on the 25th,
+the history should too.
+
+### 6. Do `/accounts` responses include current balances, and how fresh are they?
+
+**Yes:** `balance`, `balance_cents`, `cash_balance(_cents)`, `currency`, `account_type` (for example `depository`),
+`subtype`, `status`, `classification`. Disabled accounts are hidden unless `include_disabled=true`.
+The balance is a value Sure **stores** and recalculates in a background job after every change
+(`sync_account_later`). Right after you add a transaction, the balance is usually seconds behind. If
+Sure's background worker container is not running, it stays behind. The app therefore:
+- shows the server balance with "last updated hh:mm",
+- shows separately "includes / does not include N entries waiting on this phone",
+- re-reads the accounts once more about 10 seconds after an upload, if the app is still open.
+
+### 7. Is there idempotency or a client-generated id for `POST /transactions`?
+
+**Yes, verified in 0.7.6.** Send `transaction[external_id]` (our local UUID) and `transaction[source]`
+(we use `sure_companion`). Sure looks for an existing entry with the same `external_id` and `source` *in the same
+account*. If it finds one, it returns that entry (HTTP 200) instead of creating a second one (HTTP 201). A
+unique database index backs this up, even for two requests at the same moment.
+Two catches the design handles (section 6.4):
+- The lookup is **per account**. If an upload timed out and you then change the entry's account on the phone,
+  a retry to the new account would create a duplicate. So the app **locks** the "attempted" account until
+  it knows what happened.
+- If a retry finds the existing entry, Sure returns it **unchanged**, even if you edited the entry in the
+  meantime. The app compares and, if needed, sends a normal edit afterwards.
+
+### 8. Does v1 need the budget endpoints?
+
+**No.** Your "remaining balance" means the **balance of the selected accounts**, which `/accounts` already
+gives. v1 does not call any budget endpoint. The later feature "remaining budget while entering" fits in
+without changes to the data model (section 11). Note for later: the budget *list* endpoints leave out the
+spent amounts. Only the single-item endpoints include them, and `GET /budget_categories` can even trigger
+writes on the server. So when we build it, we read one `GET /budgets/:id` per month and cache it.
+See Q1.
+
+### Other verified details that shape the design
+
+| Fact (v0.7.6) | Consequence |
+|---|---|
+| `PATCH /transactions/:id` cannot change the account. | Moving a synced transaction to another account = delete + create. It gets a new server id. |
+| `PATCH` ignores blank `category_id` and `merchant_id`. | A merchant cannot be removed from a synced transaction via the API. The app disables "clear merchant" on synced entries. |
+| `PATCH` replaces tags only if `tag_ids` is sent. | Always send the full `tag_ids` list on edit. `[]` clears tags. |
+| Sure requires a transaction `name` (`Entry` validation). | The app must always send a name. See section 5.3. |
+| Without `currency`, Sure uses the **family** currency, even for a USD account. | Always send the **account's** currency. |
+| Without `nature`, the amount sign is taken as given. | Always send a positive amount plus `nature: expense` or `income`. |
+| Transaction JSON has `updated_at` of the *transaction* row. Edits to amount, date or name change a different row (the entry). | `updated_at` cannot detect web edits. Conflicts are detected by comparing the fields themselves (section 7). |
+| Split transactions: children cannot be edited or deleted, and parents cannot change amount or date. | The app shows split transactions read-only. |
+| `GET /transactions` filters: `account_ids[]`, `start_date`, `end_date`, `per_page` ≤ 100. Sorted newest first. | One request usually covers a month for the selected accounts. |
+| Health check `GET /up` exists (no login, not rate limited). `GET /api/v1/version` does **not** exist in 0.7.6. | Use `/up` to choose between server addresses. |
+| Login tokens (`/auth/login`) last 30 days and can be refreshed. In 0.7.6 there is **no page to revoke one phone's login**. Only deactivating the whole user revokes them. | "Revoke the lost phone" works with **API keys**, not with email/password login. See Q2. |
+
+---
+
+## 2. Where I challenge the spec
+
+1. **Editing transactions already on the server**: keep it, but limit it. Allowed: amount, date, category,
+   tags, note, merchant (change, not clear), type expense↔income. Changing the account becomes "delete and
+   re-create". Split transactions, transfers created in the web app and transactions outside the cached
+   period are read-only on the phone. Every edit of a synced transaction first re-reads it from the server
+   (one extra request) so we never overwrite a change made in the web app. Without that, the phone would
+   silently undo your web edits.
+2. **Transfers**: the API cannot create real transfers (question 1). Building them as two halves is
+   doable, but it is the most complex entry type. It comes after the basics (M7), and you confirm each one
+   once in the web app. If you rarely move cash between cash accounts, consider dropping it from v1 (Q3).
+3. **Family with separate users**: this works and is the better choice (each person has their own key,
+   name and history). It needs one-time setup in Sure: every cash account must be **shared with full
+   control** with each member, and members must have the `member` role (not `guest`). One shared login is
+   simpler but loses "who entered what" (Q4).
+4. **"Ask me when an account, category or tag was renamed"**: renames are harmless, because the app stores ids, not
+   names. Asking would only be noise. Recommendation: ask only when something was **deleted** (or an
+   account was disabled). Silently show the new name after a rename (Q6).
+5. **Category required for every entry**: fine for expenses and income. Sure itself does not require
+   one, and **transfers must not have one**, so the requirement does not apply to transfers.
+6. **"Notify me when a sync fails"**: syncing only happens while the app is open (on open and on save). So
+   a failure is always seen in the app. A system notification would need background work, which on Android is
+   unreliable and adds permissions. v1: a clear red banner that stays until the next successful sync (Q5).
+7. **"Login works like the official app"** and **"revoking its key is enough"** conflict, because email/password
+   logins cannot be revoked per phone in 0.7.6. v1 uses API keys. Email/password can be added later (Q2).
+8. **App lock "on every open"**: v1 locks on cold start and every time the app comes back from the
+   background, as you asked. A short grace period (for example 30 s) is a common comfort option for later.
+
+---
+
+## 3. Architecture
+
+### 3.1 Layers (from screen to server)
+
+```
+ Screens & widgets (lib/ui)          what you see; no business logic, no HTTP
+        │ read/watch
+ State objects (lib/state)           ChangeNotifiers: "form state", "sync status", "home list"
+        │ call
+ Repositories (lib/data/repo)        the app's single source of truth = the local database
+        │                 │
+ Local DB (lib/data/db)   Sync engine (lib/sync)  ── uses ──> Sure API client (lib/api)
+ drift + SQLCipher        one run at a time                  http, auth headers, address choice
+```
+
+- **Screens only read from the local database.** They never wait for the network. That is why the app
+  opens instantly offline.
+- **Only the sync engine talks to the server.** It moves data between the local database and Sure.
+- **Money is always integer cents** (`int amountCents` plus a currency code), never floating point. It is
+  formatted only at the edge, by one `MoneyFormat` helper that reads the locale setting.
+
+### 3.2 Folder layout (target)
+
+```
+lib/
+  main.dart                  app start, lock gate, providers
+  app/                       theme (dark, calm colours), routes, localisation setup
+  l10n/                      app_en.arb (+ later app_de.arb …)   — all UI text lives here
+  api/                       copied/adapted from Sure mobile: api_config, auth, client, DTOs
+  data/db/                   drift tables, DAOs, migrations, encryption key handling
+  data/repo/                 accounts, entries, lookups (categories/tags/merchants), settings, shortcuts
+  sync/                      sync engine, address selector, conflict detection, backoff
+  domain/                    Money, EntryType, validation rules, note-suggestion ranking
+  security/                  app lock (local_auth), secure storage, safe logger
+  state/                     ChangeNotifiers used by screens
+  ui/                        screens and widgets
+test/                        unit + widget tests; fake data only
+third_party/sure/            LICENSE copy + NOTICE listing every copied file
+```
+
+### 3.3 State management: `provider`
+
+The official app uses `provider` with `ChangeNotifier`. It is simple, well documented, and matches the code
+we copy. The database (drift) offers "watch" queries that update the screen automatically when data changes.
+We do not need anything heavier.
+
+---
+
+## 4. Copying from Sure's `mobile/` folder (AGPLv3)
+
+### 4.1 Licence and attribution
+
+- Sure is **AGPL-3.0**. Because we copy its code, **this whole app must be AGPL-3.0** too. That is fine for a
+  public repo. In M0: add the full licence text as `LICENSE` at the repo root, add `third_party/sure/NOTICE`
+  listing each copied file with its source path and Sure commit `605d002`, and give every copied file a header
+  comment:
+  `// Adapted from we-promise/sure mobile/lib/<path> @ 605d002 (AGPL-3.0). Changes: <short list>.`
+- The app's About screen shows "Unofficial companion for Sure. Not affiliated with the Sure project.",
+  the licence, and a link to this repo's source. AGPL requires the source to be available to anyone
+  you give the APK to. The public repo covers that.
+
+### 4.2 What to copy (from tag `v0.7.6`, `mobile/lib/`)
+
+| Sure file | Lines | Take | Adapt |
+|---|---|---|---|
+| `services/api_config.dart` | 116 | base URL handling, `getAuthHeaders`, `jsonHeaders` | Replace the single URL with our address list (section 9). Drop custom proxy headers and shared_preferences. |
+| `services/auth_service.dart` | 755 | API-key validation; later the email/password + OTP + refresh parts | v1 keeps only API-key mode. Remove SSO, signup and AI calls. Store via our secure storage wrapper. |
+| `services/device_service.dart` | 78 | device payload | Only needed when email login is added later. |
+| `services/biometric_service.dart` | 50 | whole file | Use our safe logger. |
+| `screens/biometric_lock_screen.dart` | 101 | lock UI | Our theme and l10n strings. Remove the logout button, or ask "log out and keep queued entries?" first. |
+| `screens/login_screen.dart` | 621 | only the API-key dialog and validation flow | Rewrite the layout. Drop SSO, signup and server field (server setup is its own screen). |
+| `models/auth_tokens.dart`, `models/user.dart` | 153 | later, for email login | — |
+| `services/log_service.dart` | 155 | the redaction idea | Replace with a stricter logger that never receives payloads (section 10). |
+
+**Not copied:** the official offline queue (`offline_storage_service`, `sync_service`, `database_helper`). It does
+not use `external_id`, stores data unencrypted in sqflite, and has no conflict handling. Ours is designed
+from scratch. Also not copied: providers (rewritten small), budgets, chat, Sentry, upgrader.
+
+---
+
+## 5. Local data model
+
+All tables live in one **encrypted** SQLite database (drift + SQLCipher). The database key is 32 random bytes
+created on first start and kept in Android's keystore through `flutter_secure_storage`. If the key is lost
+(for example, app data cleared), the database cannot be opened and the app starts fresh. That loses only
+unsynced entries, so the home screen always shows how many are waiting.
+
+### 5.1 Cached server data ("lookups")
+
+| Table | Columns (main) | Notes |
+|---|---|---|
+| `family_settings` | `family_id`, currency, locale, date_format, timezone, month_start_day, fetched_at | One row. `family_id` is also used to detect "wrong server". |
+| `accounts` | `id`, name, account_type, subtype, currency, classification, status, balance_cents, cash_balance_cents, fetched_at, **`selected`**, **`sort_order`**, `gone_on_server_at` | `selected` and `sort_order` are your personal choices, local to this phone. |
+| `categories` | `id`, name, color, icon, parent_id, parent_name, fetched_at, `gone_on_server_at` | Rows that disappear from the server are flagged, not deleted, while something still uses them. |
+| `tags` | `id`, name, color, fetched_at, `gone_on_server_at` | |
+| `merchants` | `id`, name, type, fetched_at, `gone_on_server_at` | |
+
+### 5.2 Entries (yours and the server's in one table)
+
+One row per transaction, whether it was typed on this phone or downloaded from the server.
+
+| Column | Meaning |
+|---|---|
+| `local_id` (UUID, key) | Created on the phone. For phone-made entries it is also the `external_id` sent to Sure. |
+| `server_id` | Sure's transaction id once known. |
+| `type` | `expense` / `income` / `transfer_out` / `transfer_in` |
+| `transfer_group_id` | Links the two halves of a transfer. |
+| `account_id`, `amount_cents` (always positive), `currency`, `date` (calendar date, no time) | |
+| `category_id`, `merchant_id`, `tag_ids` (JSON list), `name`, `notes` | `name` is Sure's visible description (section 5.3). |
+| `origin` | `phone` or `server` (downloaded) |
+| `sync_state` | `synced`, `pending_create`, `pending_update`, `pending_delete`, `needs_attention` |
+| `attempt` | `none`, `in_flight`, `unknown` (a request was sent but we do not know if it arrived) |
+| `attempted_account_id` | Account used in the last create attempt. Locked while `attempt = unknown` (section 6.4). |
+| `base_snapshot` (JSON) | The server version we last saw. Used to detect web edits (section 7). |
+| `unsynced_since` | When this row first differed from the server. Drives "unsynced for 2 h 14 min". |
+| `attempt_count`, `last_attempt_at`, `next_attempt_at`, `last_error` (code only) | Retry bookkeeping. |
+| `read_only_reason` | `split`, `web_transfer`, … or null. |
+| `created_at`, `updated_at` (phone clock) | |
+
+Why one table with a state, instead of a list of "operations"? If you edit an entry three times offline,
+the app sends **one** final version, not three requests. If you create and then delete an entry before it
+ever left the phone, **nothing** is sent. The sync engine looks at each row's state and decides what to do.
+
+### 5.3 What goes into Sure's fields
+
+| App field | Sure field | Rule |
+|---|---|---|
+| Note | `name` (the description shown in Sure's lists) | If the note is empty: merchant name, else category name. Sure requires a name. |
+| — | `notes` | Not used in v1 (kept unchanged on edit). See Q8. |
+| Merchant | `merchant_id` | |
+| Type | `nature` | `expense` or `income`; amount always positive. |
+| Account currency | `currency` | Always sent explicitly. |
+| `local_id` | `external_id`, with `source = "sure_companion"` | Duplicate protection. |
+
+### 5.4 Local-only tables
+
+| Table | Purpose |
+|---|---|
+| `settings` | Key/value: server addresses, category sort mode, number-format override, lock on/off, last sync time, last error. |
+| `shortcuts` | label, position, type, account_id, merchant_id, category_id, note, tag_ids. |
+| `note_history` | text, use_count, last_used_at. Fed by your saved entries and downloaded transaction names. |
+| `category_usage` | category_id, use_count_90d (recomputed from `entries`). |
+| `diagnostics` | Last 200 **sanitised** events (section 10). |
+
+---
+
+## 6. Sync flow, step by step
+
+### 6.1 When does sync run?
+
+- On app start and when the app comes back to the foreground (at most once per 60 s).
+- Right after you save, edit or delete an entry.
+- When you pull down on the home or history screen (manual).
+- **Never in the background** in v1 (Q5).
+- Only **one sync at a time**. A trigger during a running sync sets a "run again when done" flag.
+
+### 6.2 The run
+
+1. **Pick the server address** (section 9). If none answers: stop, set status "Server not reachable".
+   Nothing is lost.
+2. **Refresh lookups if older than 24 h** (or on manual pull): `family_settings`, `categories` (paged),
+   `tags`, `merchants`. If the `family_id` differs from the stored one: stop and ask ("This address points to
+   a different Sure family"). This protects against a wrong address.
+3. **Check references of waiting entries.** Any waiting entry whose account, category, tag or merchant is now
+   gone on the server → `needs_attention`, with a "pick a replacement" prompt. It is not sent.
+4. **Upload waiting entries**, oldest first, one at a time:
+   - `pending_create` → (if a new merchant is needed, create it first: section 1 question 2, Q7) → `POST /transactions`
+     with `external_id`. On 201/200: store `server_id` and `base_snapshot`, set `synced`. If the server
+     returned an existing entry (200) that differs from the phone version, set `pending_update` and continue.
+   - `pending_update` → `GET /transactions/:id` → compare with `base_snapshot` (section 7) → if unchanged,
+     `PATCH` with the full set of fields; if changed, `needs_attention` (conflict).
+   - `pending_delete` → `GET /transactions/:id` → 404 means already gone (done) → unchanged means `DELETE` →
+     changed means `needs_attention` ("it was edited in the web app, delete anyway?").
+   - Transfers: both halves are uploaded in one step, the out-half first. If one half fails, the group stays
+     pending and the next run retries only the missing half. This is safe because each half has its own
+     `external_id`.
+5. **Download**: `GET /accounts` (balances), then `GET /transactions?account_ids[]=…&start_date=<month
+   start>&end_date=<month end>&per_page=100` (more pages only if needed). Merge: rows the phone has not
+   changed are overwritten by the server version. Rows with local changes keep the phone version. Rows that
+   vanished from the server in that window, and that the phone did not change, are deleted locally.
+6. **Finish**: store last-sync time, clear the error banner if everything went well, recompute
+   category usage and note history. If something was uploaded, schedule one extra `GET /accounts` after
+   about 10 s (balances catch up, section 1 Q6).
+
+### 6.3 Errors and retries
+
+| What happened | Meaning | What the app does |
+|---|---|---|
+| No connection, DNS failure, timeout | network | Entry stays pending. `attempt=unknown` if the request may have been sent. Retry later in the same session (10 s, 30 s, 2 min), then wait for the next trigger. |
+| HTTP 5xx | server problem (or missing "full control" share, Q4) | Same as network, at most 3 tries per entry per day. After that, `needs_attention` with the hint "check the account is shared with full control". |
+| HTTP 401 | key revoked or wrong | Stop sync, show "Your key no longer works. Enter a new one." **Keep every queued entry.** |
+| HTTP 403 `insufficient_scope` | key is read-only | Same, with "the key needs read_write". |
+| HTTP 404 on update/delete | deleted in web | Update: ask ("re-create as new, or discard?"). Delete: done. |
+| HTTP 422 | Sure rejected the data | `needs_attention` with Sure's error codes (shown, not logged with content). |
+| HTTP 429 | rate limited (hosted Sure only) | Stop until `Retry-After`. Show "Server busy until hh:mm". |
+
+Timeouts: connect 5 s, whole request 20 s. All waiting is cancelled when the app goes to the background.
+Waiting entries stay safely in the database.
+
+### 6.4 Never lose, never duplicate: the rules
+
+1. **Saving is local first.** The entry is written to the database in one transaction **before** the
+   screen says "Saved". A crash after that cannot lose it.
+2. **Every create carries `external_id = local_id`.** Retrying is always safe.
+3. **Uncertain creates lock their account.** While `attempt = unknown`, the next create attempt goes to
+   `attempted_account_id`, even if you changed the account on the phone. Once the server confirms the id,
+   the account change is applied as "delete on old account + create on new one" (a fresh `external_id`
+   for the new one).
+4. **Deleting an uncertain create** first re-sends the create (it returns the existing entry if it
+   arrived), then deletes it by its server id. This avoids a "ghost" entry on the server.
+5. **Deleting a never-sent entry** just removes it locally.
+6. **Nothing is ever dropped silently.** A problem becomes `needs_attention`, which is visible on the home
+   screen until you resolve it.
+7. **Logging out** asks first if entries are waiting, and offers "sync now" or "keep them for after the new
+   login". The queue belongs to a `family_id`. After logging in to a different family, old entries are only
+   sent after you confirm.
+
+### 6.5 Edit and delete: the full matrix
+
+| Entry state | Edit | Delete |
+|---|---|---|
+| Waiting, never sent | change locally, still `pending_create` | remove locally |
+| Waiting, send result unknown | change locally; account locked until resolved (rule 3) | resolve, then delete (rule 4) |
+| Synced, made on phone or web | `pending_update` → conflict check → PATCH; account change = delete + create | `pending_delete` → conflict check → DELETE |
+| Synced, edited again before upload | merged into one pending update | becomes `pending_delete` (the edit is dropped) |
+| Split, web transfer, outside cached month | read-only, with a short reason | read-only |
+| Transfer made on phone | edit both halves together; amount/date/accounts change = delete both + create both | delete both halves |
+
+---
+
+## 7. Conflicts with web-app changes
+
+Sure has no "only update if unchanged" feature, and `updated_at` misses edits to amount, date and name
+(section 1). So, **before** every PATCH or DELETE, the app reads the transaction (`GET /transactions/:id`)
+and compares the fields it cares about (amount, date, account, name, category, merchant, tags) with
+`base_snapshot`.
+
+- **Same** → nobody changed it in the web app → send our change.
+- **Different** → show a small screen with both versions side by side: "Keep phone version" (send ours),
+  "Keep server version" (drop ours), or "Edit" (start from the server version).
+- **404** → it was deleted in the web app → "Re-create it?" or "Discard".
+
+This costs one extra request per edit. That is negligible.
+Web edits to transactions that the phone did **not** change simply arrive with the next download (server wins).
+
+---
+
+## 8. Request budget and caching
+
+Even though your server has no limit, the app stays well below the hosted limit (100/h per key):
+
+| Action | Requests | Typical per day per person |
+|---|---|---|
+| App open / resume sync (accounts + month transactions) | 2 (+1 per extra page of 100) | 5 opens → 10 |
+| Save a new entry (POST + accounts refresh later) | 2 | 6 entries → 12 |
+| Edit / delete a synced entry (GET + PATCH/DELETE) | 2 | 2 → 4 |
+| Lookups once a day (family settings, categories, tags, merchants) | 4–5 | 5 |
+| First install: 90-day seed for note suggestions and category frequency | ≤ 5 once | — |
+| **Total** | | **≈ 30–35 per day; busiest hour ≈ 10–15** |
+
+Caching rules: lookups 24 h (or pull-to-refresh); balances on every sync; resume-sync at most every 60 s.
+The client reads `X-RateLimit-Remaining` (accepting `Infinity`). Below 20, it skips optional downloads and
+only uploads.
+
+---
+
+## 9. Server addresses: Tailscale first, home LAN as fallback
+
+### 9.1 How the app chooses
+
+- Settings hold up to three addresses, in your preferred order, for example
+  1. `https://laptop.tailXXXX.ts.net` (Tailscale)
+  2. `http://192.168.1.20:3000` (home LAN)
+- At the start of each sync, the app tries the **last address that worked first**, then the others. The test is
+  `GET /up` (Sure's health check: no key is sent, it is not counted, 3 s timeout). The first one that answers is used
+  for the whole run. If a request fails mid-run with a network error, it re-chooses once.
+- Step 2 of the sync then checks the `family_id`, so a stranger's device at the same LAN address would be
+  noticed. It is noticed only *after* the key was sent once, though. See 9.2.
+- The home screen shows which address is in use ("via Tailscale" / "via home network").
+
+### 9.2 HTTPS or plain HTTP?
+
+Android blocks unencrypted HTTP by default. In plain words:
+
+- **Over Tailscale**, traffic is already encrypted by Tailscale itself, even if the address starts with
+  `http://100.x.y.z`. Best: run `tailscale serve` (or `tailscale cert`) on the server. You get a real
+  `https://<name>.ts.net` certificate and Android is happy with no exceptions.
+- **On the home LAN without Tailscale**, plain `http://` sends your API key and amounts unencrypted over Wi-Fi.
+  Anyone on your Wi-Fi could read them. Worse, at a café whose network uses the same `192.168.1.x` numbers, the app
+  could send your key to a stranger's device.
+
+Recommendation (Q9):
+1. **Now:** Tailscale address with HTTPS as the main one. Family phones also run Tailscale (free).
+2. **LAN fallback, allowed but off by default:** an `http://` address is only accepted if it is a private
+   address (`10.*`, `172.16–31.*`, `192.168.*`, `100.64–127.*`, `*.local`, `*.home.arpa`) **and** you tick
+   "Allow unencrypted connection on my home network". Technically, the app permits cleartext in Android's
+   network security config, and our own code enforces this narrower rule.
+3. **When the server moves to the home server:** put a small reverse proxy (Caddy) in front of Sure with its
+   own certificate. The app then remembers that certificate's fingerprint on first connect ("pinning"),
+   so the LAN address is encrypted and cannot be faked. Planned as an optional milestone (M10).
+
+---
+
+## 10. Security
+
+- **Secrets storage:** API key and database key live only in `flutter_secure_storage` (Android Keystore).
+  Never in the database, settings or logs.
+- **Encrypted database:** SQLCipher (section 5). `android:allowBackup="false"`, so Google backups do not copy the data.
+- **App lock:** setting `Off` / `On every open`. Uses `local_auth` with the device PIN as fallback (like the official app).
+  It locks on cold start and whenever the app returns from the background. While locked, the app switcher shows a
+  blank screen (`FLAG_SECURE` only while the lock is on). In plain words: the lock is a door in front of the app.
+  The data underneath is encrypted with a key Android protects, but the lock itself is not that key.
+- **Lost phone:** revoke that phone's API key in Sure (Settings → API keys). The app then gets 401 and stops.
+  Data on the phone stays encrypted behind the phone's own screen lock.
+- **Logging rules** (also in `CLAUDE.md`): never log amounts, balances, tokens, API keys, account, category,
+  merchant or tag names, notes, server addresses or emails. Only event codes, HTTP method, a path *template*
+  (`/transactions/:id`), status codes, counts and durations. No `print`/`debugPrint` (lint `avoid_print`).
+  No crash-reporting or analytics SDKs. A "Copy diagnostics" button in settings shares the last 200
+  sanitised events, for bug reports.
+- **Public repo hygiene:** `.gitignore` covers `*.jks`, `*.keystore`, `key.properties`, `.env*`. Test data is invented.
+  No real server addresses, emails or amounts in code, tests, issues or screenshots.
+- **Release signing** (see 12.3): one private signing key, stored as GitHub secrets, set up **before the first build
+  you keep data in**.
+
+---
+
+## 11. Hooks for "later" (kept minimal)
+
+- **Remaining budget while entering**: no code now. The design already caches categories by id, knows the
+  family's `month_start_day`, and the entry form has a free line under the category field. Later we add a
+  `budgets` cache table filled from one `GET /budgets/:id` per month (the endpoint that includes spent
+  amounts) and show "€X left in Groceries" there.
+- **Deeper history**: `entries` is not limited to one month. The download step takes a date range, and the
+  history screen takes a range parameter. Later we add "load older" paging.
+- **More languages / currencies / formats**: all text in ARB files from M0 on. All money goes through `Money` +
+  `MoneyFormat`, and the locale comes from settings (default: family locale).
+- **Email/password login**: the API layer has an `AuthMethod` with one implementation (API key) in v1.
+
+---
+
+## 12. Packages, toolchain and workflow
+
+### 12.1 Packages (exact versions pinned in `pubspec.yaml`, lockfile committed)
+
+| Package | Why |
+|---|---|
+| `http` | Simple HTTP client, same as the copied Sure code. `package:http/testing.dart` gives a fake server for tests. |
+| `provider` | Small, standard state management, same as Sure. |
+| `flutter_secure_storage` | Keystore-backed storage for the API key and database key. |
+| `drift` + `drift_dev` + `build_runner` (dev) | Typed SQLite with migrations and "watch" queries that refresh screens automatically. |
+| SQLCipher build for drift (`sqlcipher_flutter_libs` or the current drift-recommended equivalent) | Database encryption. Exact package chosen and pinned in M2. |
+| `path_provider` | Where to put the database file. |
+| `local_auth` | Biometric / PIN lock (MainActivity must become `FlutterFragmentActivity`). |
+| `intl` + `flutter_localizations` | Number, date and currency formatting; translations via ARB files. |
+| `uuid` | Local ids = `external_id`. |
+| `lucide_icons_flutter` | The same icon set Sure uses for categories. |
+| `package_info_plus` | Version shown in About and diagnostics. |
+| `flutter_lints` (dev) | Code checks; plus `avoid_print`. |
+
+Deliberately **not** used: `shared_preferences` (settings live in the encrypted DB), `connectivity_plus` (we
+just try the server), `sentry`/analytics (privacy), `workmanager` and notifications (no background work in v1).
+
+### 12.2 One pinned Flutter version
+
+Recommendation: **Flutter 3.47.9 (Dart 3.13.7)**, the latest patch of the previous stable line. 3.50.0 came out
+on 2026-11-11, one day ago. A brand-new x.0 often gets fixes in the following weeks, and plugins catch up. We move
+to 3.50.x on purpose later, in its own small step.
+- `pubspec.yaml`: `environment: { sdk: ">=3.13.0 <4.0.0", flutter: "3.47.9" }`.
+- Workflow: `subosito/flutter-action` with `flutter-version-file: pubspec.yaml`, so the version is written in one place only.
+- Sandbox: every session checks `flutter --version`. If it is not 3.47.9, it installs that version
+  (`git clone --depth 1 -b 3.47.9 https://github.com/flutter/flutter.git`) before running analyze or tests.
+
+### 12.3 Workflow changes (M0)
+
+1. **Remove the deprecation warnings:** move to the current majors that run on Node 24 (on 2026-11-12 these are
+   `actions/checkout@v7`, `actions/setup-java@v6`, `actions/upload-artifact@v7`, `subosito/flutter-action@v2.23.0`).
+   Pin third-party actions to a commit SHA. Keep Java 17 (Temurin) unless the Android build asks for 21.
+2. **Build on every branch push** (not only `main`), plus manual runs, so each milestone can be tested before merging.
+   Cancel older runs of the same branch.
+3. **Two jobs:** `check` (`flutter analyze`, `flutter test`) must pass before `build`.
+4. **Release APK, signed with your own key.** This is important. Today's debug APK is signed with a throw-away
+   key that GitHub creates fresh for every run. Android refuses to install an update signed with a different
+   key, so you must uninstall first, and **uninstalling deletes waiting entries**. From M0 on:
+   - Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+   - `android/app/build.gradle.kts` reads them from environment variables. If they are missing (for example a
+     fork), it builds an unsigned debug APK named `…-UNSIGNED-debug` and prints a warning.
+   - `--build-number=${{ github.run_number }}`, so every build is an installable update.
+   - Artifact name `sure-companion-<version>-<run>`, kept 30 days. `permissions: contents: read`.
+5. **Your one-time key setup** (on your laptop, with Docker, which you already have; nothing secret goes through the cloud session):
+   ```
+   docker run --rm -it -v "$PWD":/out eclipse-temurin:17 \
+     keytool -genkeypair -v -keystore /out/sure-companion.jks -alias surecompanion \
+     -keyalg RSA -keysize 4096 -validity 10000
+   base64 -w0 sure-companion.jks > sure-companion.jks.b64
+   ```
+   Then in GitHub: repo → Settings → Secrets and variables → Actions → add the four secrets (paste the `.b64`
+   content into `ANDROID_KEYSTORE_BASE64`). **Back up the `.jks` file and both passwords in your password
+   manager.** Without them you can never update the installed app again. Delete the `.b64` file afterwards.
+6. Optional later: a CI job that starts Sure 0.7.6 in Docker on the GitHub runner and runs a few API contract
+   tests against a throw-away user. Runners have Docker, unlike the sandbox.
+
+### 12.4 Final package name
+
+Recommendation: **`io.github.botrops1.surecompanion`** (Dart package `sure_companion`, app label "Sure Companion").
+A reverse domain you actually control (your GitHub Pages domain) avoids clashes with anyone else, keeps
+personal names out of a community-shared app, and does not look like an official Sure app. It must be set in M0, because Android treats a different package name as a different app (Q10).
+
+---
+
+## 13. Screens
+
+1. **Welcome / server setup**: add Tailscale and LAN addresses, test each ("reachable ✓").
+2. **Connect**: paste the API key (with a short guide: Sure → Settings → API keys → New → `read_write`, name it after the phone). Validated with `GET /family_settings`.
+3. **Home**: sync bar (last sync, N waiting, oldest waiting "unsynced for 2 h 14 min", red banner on failure, current address);
+   shortcut chips; your selected accounts in your order with balance and "last updated"; total of the selected accounts per currency;
+   big "+" button. Tap an account → new entry for that account.
+4. **Entry form** (new/edit): type (expense default / income / transfer), amount with numeric keypad,
+   account (default: last used), category, date (today; quick "yesterday"), merchant, note with 3 suggestions, tags. Save.
+5. **Category picker**: coloured icon tiles, subcategories under parents, sorted by use (or by name, setting).
+6. **Merchant picker** and **Tag picker** (multi-select chips with tag colours).
+7. **History**: current month (family month start), grouped by day, filter by account; waiting entries
+   marked with their unsynced time; tap → edit; swipe/delete with confirmation.
+8. **Waiting & problems**: every entry not yet synced, with its state and the error in plain words; "retry now".
+9. **Resolve**: the conflict / missing-reference sheet (section 7, 6.2 step 3).
+10. **Accounts setup**: pick which accounts show and drag to order (investment, crypto, loan accounts hidden).
+11. **Shortcuts**: create, edit, reorder shop buttons.
+12. **Settings**: server addresses, API key (replace / log out), app lock, category order, number format & language,
+    copy diagnostics, About (version, build time, licence, source link, "unofficial").
+13. **Lock screen**.
+
+Look: Material 3, dark theme by default, one calm accent colour (muted teal), large readable amounts, green/red
+only for income/expense amounts, no gradients.
+
+---
+
+## 14. Milestones
+
+Every milestone is small, ends with a green CI run and an APK artifact, and has test steps for your phone.
+**Prerequisite before M0's build:** the signing-key setup in 12.3 step 5.
+On your Sure server: create a **test user** in your family, with test cash accounts shared with **full
+control**, and one API key with `read_write` for the test phone.
+
+### M0: Foundations (no features)
+Package rename, AGPL licence + NOTICE, pinned Flutter 3.47.9, workflow update (signing, branch builds,
+analyze+test gate, Node 24 actions), dark theme shell, l10n setup, safe logger, About screen with version
+and build time.
+**Test:** 1) Uninstall the old "Sure Quick Entry" app. 2) Download the artifact from the Actions run, install it.
+3) App opens dark, shows "Sure Companion", version and build time in About. 4) Push any tiny change, install
+the new APK **over** the old one without uninstalling. It must install as an update. This proves the
+signing works.
+
+### M1: Server setup and connect
+Address list, `/up` probing, HTTPS / private-HTTP rule, API-key entry and check, secure storage, app opens
+offline without asking again. Remove / replace key.
+**Test:** 1) Enter your Tailscale address and LAN address, tap "test". Both show reachable (when the phone can
+reach them). 2) Paste the test key, see your family name. 3) Turn on airplane mode, close and reopen the app.
+It opens straight to the (empty) home screen with "offline". 4) Revoke the key in Sure, reopen the app: it says
+the key no longer works. 5) Enter a new key: works again. 6) Try `http://` with a public address: refused.
+
+### M2: Accounts with balances
+Encrypted database, family settings, accounts download, pick and order, home list with balances in
+German format, "last updated", per-currency total.
+**Test:** 1) Pick 3 cash accounts and reorder them. 2) Balances match the web app, shown like `1.234,56 €`.
+3) Change a balance in the web app, pull to refresh, see the new value and time. 4) Airplane mode, reopen:
+same list, old time shown. 5) Investment accounts are not offered.
+
+### M3: Add a transaction (online path, built offline-first)
+Entry form with type expense/income, amount, account (last used), category (plain list for now), date, note.
+Saves locally, then uploads at once with `external_id`. Basic status only.
+**Test:** 1) Add a 12,50 € expense to account A. Within seconds it is in the web app with the right category,
+date and description. 2) Add an income, check the sign in the web app. 3) Add an entry dated yesterday and
+one next week. 4) After about 10 s, the balance on the phone updates.
+
+### M4: Offline queue and sync
+Waiting states, "unsynced for …" timers, sync on open/resume/save/pull, retries and backoff, uncertain-send
+handling, error banner, waiting & problems screen, 401/403 handling.
+**Test:** 1) Airplane mode, add 3 entries. Home shows "3 waiting, unsynced for 1 min" and counts up.
+2) Force-close the app, reopen: still 3 waiting. 3) Airplane off, open the app: all 3 arrive in the web app
+**once**. 4) Stop the Sure container (`docker stop …`), add an entry: red banner. Start it again and reopen
+the app: the entry syncs and the banner clears. 5) Duplicate test: add an entry, and switch on airplane
+mode immediately after tapping save. Later sync. Exactly one copy is in the web app.
+
+### M5: History, edit and delete
+Current-month history (family month start), edit and delete for waiting and synced entries, conflict check
+and resolve screen, missing-reference prompts, read-only reasons.
+**Test:** 1) Edit a waiting entry offline, go online: only the final version arrives. 2) Edit a synced entry's
+amount: changed in the web app. 3) Change the same transaction in the web app, then edit it on the phone: the
+conflict screen appears. Try each choice. 4) Delete on phone → gone in the web. 5) Delete it in the web, then edit
+on phone → "re-create or discard?". 6) Move a synced entry to another account: the old one disappears, a new
+one appears. 7) While offline, add an entry with category X. Delete X in the web, go online → "pick a replacement".
+
+### M6: Categories, tags, merchants, note suggestions
+Category colours and icons, frequency order + "by name" setting, subcategories, tags with colours,
+merchant picker (+ new merchant via CSV create if Q7 = yes), note suggestions after 3 letters, 90-day seed.
+**Test:** 1) Categories show the same colours and icons as the web app. 2) After several "Groceries" entries, Groceries moves
+to the top. Switch to "by name" in settings. 3) Tag an entry with 2 tags: visible in the web. 4) Type "Bäc" in the
+note: up to 3 earlier notes appear. 5) Pick a merchant: shown in the web app.
+
+### M7: Transfers (if Q3 = yes)
+Transfer type with from/to cash accounts, two halves with their own ids, shown as one entry, edit/delete both,
+note in the app: "confirm the match once in Sure".
+**Test:** 1) Transfer 50,00 € from A to B. Both balances change after sync. 2) In the web app the pair appears as a
+suggested transfer. Confirm it. 3) Delete the transfer on the phone: both halves are gone. 4) Do one offline, kill the
+app between the two uploads (hard to time; optional): no duplicates, both halves arrive.
+
+### M8: Shortcuts
+Create/edit/reorder shop buttons that prefill account, merchant, category, note (and tags); the cursor jumps
+straight into the amount.
+**Test:** 1) Create "Bakery" → account A, merchant Bakery, category Food, note "Bread". 2) Tap it on home: the form is
+prefilled, type the amount, save: 3 taps total. 3) Delete the Food category in the web: the shortcut shows a
+warning and asks for a replacement.
+
+### M9: Settings, app lock, polish
+App lock (off / every open), blank app-switcher preview while the lock is on, number-format and language override,
+copy diagnostics, empty and error states, accessibility (font scaling, contrast), README for the community.
+**Test:** 1) Turn the lock on, switch apps and come back: fingerprint/PIN asked. 2) Cold start: asked.
+3) The recent-apps view shows a blank card. 4) Switch the number format to English: `€12.50`. 5) Copy diagnostics, paste in
+a note: no amounts, names or addresses in it.
+
+### M10 (optional, later)
+LAN HTTPS with certificate pinning (Q9); email/password login (Q2); background check + "sync failed"
+notification (Q5); remaining budget in the entry form; deeper history; CI contract tests against Sure in Docker.
