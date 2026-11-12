@@ -20,6 +20,11 @@ enum LogEvent {
   httpFailure,
   syncStart,
   syncDone,
+  keyStored,
+  keyRemoved,
+  keyRejected,
+  familyMismatch,
+  storageError,
 }
 
 enum LogHttpMethod { get, post, patch, put, delete }

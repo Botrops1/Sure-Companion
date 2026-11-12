@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android blocks plain http:// unless the app allows it. Android cannot say "only
+  private addresses", so it is allowed here and the app enforces the narrower rule
+  itself: lib/domain/server_address.dart accepts http:// only for home-network
+  addresses AND only when the user ticks "Allow unencrypted connection on my home
+  network" (docs/plan.md section 9.2). No other code builds server URLs.
+  Only the system's certificate authorities are trusted.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

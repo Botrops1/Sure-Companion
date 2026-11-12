@@ -1,0 +1,52 @@
+/// Result type for calls to the Sure server: a value or a failure, never an
+/// exception that could carry data in its message.
+library;
+
+enum ApiFailureKind {
+  /// No connection, DNS failure, refused connection.
+  network,
+  timeout,
+
+  /// HTTP 401: the key is revoked or wrong.
+  unauthorized,
+
+  /// HTTP 403: the key may not do this (for example a read-only key).
+  forbidden,
+
+  /// HTTP 429 (hosted Sure only).
+  rateLimited,
+
+  /// HTTP 5xx.
+  serverError,
+
+  /// HTTP 3xx. Redirects are never followed, so the key cannot be sent on to
+  /// another host.
+  redirected,
+
+  /// The server answered, but not with what Sure v0.7.6 sends.
+  unexpected,
+}
+
+class ApiFailure {
+  const ApiFailure(this.kind, {this.statusCode, this.retryAfter});
+
+  final ApiFailureKind kind;
+  final int? statusCode;
+
+  /// From the `Retry-After` header (HTTP 429).
+  final Duration? retryAfter;
+}
+
+sealed class ApiResult<T> {
+  const ApiResult();
+}
+
+class ApiOk<T> extends ApiResult<T> {
+  const ApiOk(this.value);
+  final T value;
+}
+
+class ApiErr<T> extends ApiResult<T> {
+  const ApiErr(this.failure);
+  final ApiFailure failure;
+}

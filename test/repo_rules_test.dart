@@ -56,4 +56,70 @@ void main() {
       expect(text.toLowerCase().contains(banned), isFalse, reason: banned);
     }
   });
+
+  test('only lib/api/ (and main.dart wiring) imports package:http', () {
+    final offenders = <String>[];
+    for (final file
+        in Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))) {
+      final path = file.path.replaceAll('\\', '/');
+      if (path.startsWith('lib/api/') || path == 'lib/main.dart') continue;
+      if (file.readAsStringSync().contains("package:http/")) {
+        offenders.add(path);
+      }
+    }
+    expect(offenders, isEmpty, reason: 'screens never talk to the server');
+  });
+
+  test('the API key header name appears only in the API client', () {
+    final offenders = <String>[];
+    for (final file
+        in Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))) {
+      final path = file.path.replaceAll('\\', '/');
+      if (path == 'lib/api/sure_api_client.dart') continue;
+      if (file.readAsStringSync().contains('X-Api-Key')) offenders.add(path);
+    }
+    expect(offenders, isEmpty);
+  });
+
+  androidManifestTests();
+}
+
+// Android settings that the privacy and network rules depend on.
+void androidManifestTests() {
+  final manifest = File('android/app/src/main/AndroidManifest.xml')
+      .readAsStringSync();
+
+  test('main manifest has INTERNET (release builds need it)', () {
+    expect(manifest, contains('android.permission.INTERNET'));
+  });
+
+  test('no Google backup of app data (plan section 10)', () {
+    expect(manifest, contains('android:allowBackup="false"'));
+  });
+
+  test('requests no other permissions than INTERNET', () {
+    final permissions = RegExp(r'<uses-permission android:name="([^"]+)"')
+        .allMatches(manifest)
+        .map((m) => m.group(1))
+        .toList();
+    expect(permissions, ['android.permission.INTERNET']);
+  });
+
+  test('network security config trusts only system CAs', () {
+    expect(
+      manifest,
+      contains('android:networkSecurityConfig="@xml/network_security_config"'),
+    );
+    final config = File(
+      'android/app/src/main/res/xml/network_security_config.xml',
+    ).readAsStringSync();
+    expect(config, contains('<certificates src="system"'));
+    expect(config, isNot(contains('src="user"')));
+  });
 }

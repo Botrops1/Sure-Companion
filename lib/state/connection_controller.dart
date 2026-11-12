@@ -1,0 +1,330 @@
+import 'package:flutter/foundation.dart';
+
+import '../data/repo/connection_repository.dart';
+import '../domain/server_address.dart';
+import '../security/safe_logger.dart';
+import '../security/secret_store.dart';
+import '../sync/connection_service.dart';
+
+/// What the app knows about its connection to the server.
+enum ConnectionPhase {
+  /// Reading the phone's secure storage.
+  loading,
+
+  /// The secure storage could not be read or written. Nothing was deleted.
+  storageError,
+
+  /// No API key stored yet (first start, or the key was removed).
+  noKey,
+
+  /// A key is stored; the first check of this start has not finished.
+  unchecked,
+  connected,
+  offline,
+
+  /// HTTP 401. The key stays stored until the user replaces or removes it.
+  keyRejected,
+  forbidden,
+  rateLimited,
+
+  /// The address answered with another family than the stored one (plan 6.2).
+  wrongFamily,
+  serverProblem,
+}
+
+/// Result of entering a key.
+enum KeySubmitResult {
+  success,
+
+  /// The key is valid but belongs to another family than before. Ask the
+  /// user, then call again with `allowFamilyChange: true`.
+  needsFamilyConfirmation,
+  invalidFormat,
+  offline,
+  rejected,
+  forbidden,
+  rateLimited,
+  serverProblem,
+}
+
+class ConnectionController extends ChangeNotifier {
+  ConnectionController(
+    this._repo,
+    this._service, {
+    SafeLogger? logger,
+    DateTime Function()? clock,
+    this.resumeThrottle = const Duration(seconds: 60),
+  }) : _log = logger ?? SafeLogger.instance,
+       _clock = clock ?? DateTime.now;
+
+  final ConnectionRepository _repo;
+  final ConnectionService _service;
+  final SafeLogger _log;
+  final DateTime Function() _clock;
+
+  /// A check on app resume is skipped if the last one was this recent
+  /// (plan 6.1).
+  final Duration resumeThrottle;
+
+  ConnectionPhase _phase = ConnectionPhase.loading;
+  ConnectionSettings _settings = const ConnectionSettings();
+  bool _hasKey = false;
+  bool _checking = false;
+  bool _checkAgain = false;
+  AddressChoice? _active;
+  DateTime? _lastCheckedAt;
+
+  ConnectionPhase get phase => _phase;
+  ConnectionSettings get settings => _settings;
+  bool get hasKey => _hasKey;
+
+  /// A check is running right now.
+  bool get isChecking => _checking;
+
+  /// The address in use, when the server answered at the last check.
+  AddressChoice? get activeAddress => _active;
+  DateTime? get lastCheckedAt => _lastCheckedAt;
+
+  /// Family name for display only. Never logged.
+  String? get familyName => _settings.familyName;
+
+  void _set(ConnectionPhase phase) {
+    _phase = phase;
+    notifyListeners();
+  }
+
+  /// Reads the stored settings, then (with a key) checks the connection in
+  /// the background. The home screen is usable before the check ends.
+  Future<void> load() async {
+    _phase = ConnectionPhase.loading;
+    notifyListeners();
+    try {
+      _settings = await _repo.load();
+      _hasKey = await _repo.hasKey();
+    } on SecretStoreException {
+      _log.log(LogEvent.storageError);
+      _set(ConnectionPhase.storageError);
+      return;
+    }
+    if (!_hasKey) {
+      _set(ConnectionPhase.noKey);
+      return;
+    }
+    _set(ConnectionPhase.unchecked);
+    await checkConnection(force: true);
+  }
+
+  /// Chooses an address and asks the server about the stored key.
+  /// [force]: ignore the resume throttle (start, pull to refresh, buttons).
+  Future<void> checkConnection({bool force = false}) async {
+    if (!_hasKey) return;
+    if (_checking) {
+      if (force) _checkAgain = true;
+      return;
+    }
+    final last = _lastCheckedAt;
+    if (!force && last != null && _clock().difference(last) < resumeThrottle) {
+      return;
+    }
+
+    _checking = true;
+    notifyListeners();
+    try {
+      do {
+        _checkAgain = false;
+        await _checkOnce();
+      } while (_checkAgain);
+    } on SecretStoreException {
+      _log.log(LogEvent.storageError);
+      _phase = ConnectionPhase.storageError;
+    } finally {
+      _checking = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _checkOnce() async {
+    final key = await _repo.readApiKey();
+    if (key == null) {
+      _hasKey = false;
+      _phase = ConnectionPhase.noKey;
+      return;
+    }
+    final report = await _service.verifyKey(_settings, key);
+    _lastCheckedAt = _clock();
+    _active = report.choice;
+    if (report.choice != null) await _rememberWorking(report.choice!);
+
+    switch (report.outcome) {
+      case ConnectionOutcome.connected:
+        final family = report.family!;
+        final stored = _settings.familyId;
+        if (stored != null && stored != family.id) {
+          _log.log(LogEvent.familyMismatch);
+          _phase = ConnectionPhase.wrongFamily;
+        } else {
+          if (stored == null || _settings.familyName != family.name) {
+            await _repo.saveFamily(family.id, family.name);
+            _settings = _settings.copyWith(
+              familyId: () => family.id,
+              familyName: () => family.name,
+            );
+          }
+          _phase = ConnectionPhase.connected;
+        }
+      case ConnectionOutcome.offline:
+        _phase = ConnectionPhase.offline;
+      case ConnectionOutcome.keyRejected:
+        _log.log(LogEvent.keyRejected);
+        _phase = ConnectionPhase.keyRejected;
+      case ConnectionOutcome.forbidden:
+        _phase = ConnectionPhase.forbidden;
+      case ConnectionOutcome.rateLimited:
+        _phase = ConnectionPhase.rateLimited;
+      case ConnectionOutcome.serverProblem:
+        _phase = ConnectionPhase.serverProblem;
+    }
+  }
+
+  Future<void> _rememberWorking(AddressChoice choice) async {
+    if (_settings.lastWorkingAddress == choice.text) return;
+    _settings = _settings.copyWith(lastWorkingAddress: () => choice.text);
+    await _repo.saveSettings(_settings);
+  }
+
+  // ---- addresses -----------------------------------------------------------
+
+  /// Adds an address if it passes the rule (plan 9.2). Returns why not,
+  /// or `null` when it was added.
+  Future<AddressRejection?> addAddress(String text) async {
+    if (_settings.addresses.length >= ServerAddress.maxAddresses) {
+      return AddressRejection.tooMany;
+    }
+    final check = ServerAddress.parse(
+      text,
+      allowUnencrypted: _settings.allowUnencrypted,
+    );
+    if (check.rejection != null) return check.rejection;
+    final normalised = check.address!.text;
+    if (_settings.addresses.contains(normalised)) {
+      return AddressRejection.duplicate;
+    }
+    await _saveSettings(
+      _settings.copyWith(addresses: [..._settings.addresses, normalised]),
+    );
+    return null;
+  }
+
+  Future<void> removeAddress(int index) async {
+    final list = [..._settings.addresses]..removeAt(index);
+    await _saveSettings(_settings.copyWith(addresses: list));
+  }
+
+  /// Moves an address up (`-1`) or down (`+1`) in the preferred order.
+  Future<void> moveAddress(int index, int delta) async {
+    final target = index + delta;
+    if (target < 0 || target >= _settings.addresses.length) return;
+    final list = [..._settings.addresses];
+    list.insert(target, list.removeAt(index));
+    await _saveSettings(_settings.copyWith(addresses: list));
+  }
+
+  Future<void> setAllowUnencrypted(bool value) =>
+      _saveSettings(_settings.copyWith(allowUnencrypted: value));
+
+  /// The "test" button: is `/up` answered at this address?
+  Future<bool> testAddress(int index) async {
+    final address = _settings.checks[index].address;
+    if (address == null) return false;
+    return _service.probe(address);
+  }
+
+  Future<void> _saveSettings(ConnectionSettings next) async {
+    try {
+      await _repo.saveSettings(next);
+    } on SecretStoreException {
+      _log.log(LogEvent.storageError);
+      _set(ConnectionPhase.storageError);
+      return;
+    }
+    _settings = next;
+    notifyListeners();
+  }
+
+  // ---- key -----------------------------------------------------------------
+
+  /// Header values must be plain visible ASCII. Anything else is a paste error.
+  static final RegExp _keyPattern = RegExp(r'^[\x21-\x7E]{1,512}$');
+
+  /// Checks [rawKey] against the server and stores it only if it works.
+  /// The old key is untouched until the new one has been accepted.
+  Future<KeySubmitResult> submitKey(
+    String rawKey, {
+    bool allowFamilyChange = false,
+  }) async {
+    final key = rawKey.trim();
+    if (!_keyPattern.hasMatch(key)) return KeySubmitResult.invalidFormat;
+
+    final report = await _service.verifyKey(_settings, key);
+    if (report.choice != null) await _rememberWorking(report.choice!);
+
+    switch (report.outcome) {
+      case ConnectionOutcome.offline:
+        return KeySubmitResult.offline;
+      case ConnectionOutcome.keyRejected:
+        return KeySubmitResult.rejected;
+      case ConnectionOutcome.forbidden:
+        return KeySubmitResult.forbidden;
+      case ConnectionOutcome.rateLimited:
+        return KeySubmitResult.rateLimited;
+      case ConnectionOutcome.serverProblem:
+        return KeySubmitResult.serverProblem;
+      case ConnectionOutcome.connected:
+        break;
+    }
+
+    final family = report.family!;
+    final stored = _settings.familyId;
+    if (stored != null && stored != family.id && !allowFamilyChange) {
+      return KeySubmitResult.needsFamilyConfirmation;
+    }
+    try {
+      await _repo.saveKey(
+        apiKey: key,
+        familyId: family.id,
+        familyName: family.name,
+      );
+    } on SecretStoreException {
+      _log.log(LogEvent.storageError);
+      _set(ConnectionPhase.storageError);
+      return KeySubmitResult.serverProblem;
+    }
+    _log.log(LogEvent.keyStored);
+    _settings = _settings.copyWith(
+      familyId: () => family.id,
+      familyName: () => family.name,
+    );
+    _hasKey = true;
+    _active = report.choice;
+    _lastCheckedAt = _clock();
+    _set(ConnectionPhase.connected);
+    return KeySubmitResult.success;
+  }
+
+  /// Removes the key from the phone. Addresses and (later) waiting entries
+  /// stay. The family id stays too, so a key of another family is noticed.
+  Future<void> removeKey() async {
+    try {
+      await _repo.removeKey();
+    } on SecretStoreException {
+      _log.log(LogEvent.storageError);
+      _set(ConnectionPhase.storageError);
+      return;
+    }
+    _log.log(LogEvent.keyRemoved);
+    _hasKey = false;
+    _active = null;
+    _lastCheckedAt = null;
+    _set(ConnectionPhase.noKey);
+  }
+}
