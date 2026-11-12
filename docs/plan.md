@@ -1,6 +1,6 @@
 # Sure Companion: implementation plan
 
-Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestone M0 (foundations) is implemented; see section 14.
+Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations) and M1 (server setup and connect) are implemented; see section 14.
 Server target: Sure **v0.7.6** (tag `v0.7.6`, commit `605d002`, 2026-10-30).
 Everything marked "verified" below was checked in that exact version of the code, not in `main`.
 `docs/sure-api-findings.md` was written from a newer `main` commit (`426fefe`). Where they disagree, this file wins.
@@ -88,7 +88,7 @@ first letter. Categories no longer have an income or expense type (`classificati
 
 ### 5. Can the API return the user's locale, currency and number/date format?
 
-Partly. `GET /family_settings` returns the **family's** `currency`, `locale`, `date_format`, `timezone`,
+Partly. `GET /family_settings` returns the **family's** `id`, `name`, `currency`, `locale`, `date_format`, `timezone`,
 `month_start_day`, `country`, `enabled_currencies` and `id`. There is no per-user locale in the API (the user
 record has one, but the login response and the API do not expose it) and no explicit number format.
 Recommendation: on first sync, take currency, locale and `month_start_day` from the family settings. Derive
@@ -251,6 +251,10 @@ We do not need anything heavier.
 | `models/auth_tokens.dart`, `models/user.dart` | 153 | later, for email login | — |
 | `services/log_service.dart` | 155 | the redaction idea | Replace with a stricter logger that never receives payloads (section 10). |
 
+**M1 note:** nothing from this table was copied in M1. The address handling, the API client and the key check were
+written from scratch (they differ a lot: address list, `/up` probing, no redirects). `third_party/sure/NOTICE` stays empty
+until a file is really copied.
+
 **Not copied:** the official offline queue (`offline_storage_service`, `sync_service`, `database_helper`). It does
 not use `external_id`, stores data unencrypted in sqflite, and has no conflict handling. Ours is designed
 from scratch. Also not copied: providers (rewritten small), budgets, chat, Sentry, upgrader.
@@ -315,7 +319,7 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
 
 | Table | Purpose |
 |---|---|
-| `settings` | Key/value: server addresses, category sort mode, number-format override, lock on/off, last sync time, last error. |
+| `settings` | Key/value: server addresses, category sort mode, number-format override, lock on/off, last sync time, last error. **In M1** (before the database exists) the server addresses, the "allow unencrypted" switch, the last working address and the family id/name are kept in the Keystore-backed secure storage instead. M2 moves the non-secret ones into this table. |
 | `shortcuts` | label, position, type, account_id, merchant_id, category_id, note, tag_ids. |
 | `note_history` | text, use_count, last_used_at. Fed by your saved entries and downloaded transaction names. |
 | `category_usage` | category_id, use_count_90d (recomputed from `entries`). |
@@ -483,7 +487,9 @@ Recommendation (Q9):
 ## 10. Security
 
 - **Secrets storage:** API key and database key live only in `flutter_secure_storage` (Android Keystore).
-  Never in the database, settings or logs.
+  Never in the database, settings or logs. The plugin's default `resetOnError: true` would **wipe** the stored secrets
+  when the Keystore reports an error (which would make the encrypted database unreadable from M2 on), so the app sets
+  `resetOnError: false`: an error is shown ("secure storage cannot be read, try again") and nothing is deleted.
 - **Encrypted database:** SQLCipher (section 5). `android:allowBackup="false"`, so Google backups do not copy the data.
 - **App lock:** setting `Off` / `On every open`. Uses `local_auth` with the device PIN as fallback (like the official app).
   It locks on cold start and whenever the app returns from the background. While locked, the app switcher shows a
@@ -523,9 +529,9 @@ Recommendation (Q9):
 
 | Package | Why |
 |---|---|
-| `http` | Simple HTTP client, same as the copied Sure code. `package:http/testing.dart` gives a fake server for tests. |
-| `provider` | Small, standard state management, same as Sure. |
-| `flutter_secure_storage` | Keystore-backed storage for the API key and database key. |
+| `http` 1.6.0 | Simple HTTP client, same as the copied Sure code. `package:http/testing.dart` gives a fake server for tests. |
+| `provider` 6.1.5+1 | Small, standard state management, same as Sure. |
+| `flutter_secure_storage` 11.2.0 | Keystore-backed storage for the API key and database key. |
 | `drift` + `drift_dev` + `build_runner` (dev) | Typed SQLite with migrations and "watch" queries that refresh screens automatically. |
 | SQLCipher build for drift (`sqlcipher_flutter_libs` or the current drift-recommended equivalent) | Database encryption. Exact package chosen and pinned in M2. |
 | `path_provider` | Where to put the database file. |
@@ -633,9 +639,29 @@ the new APK **over** the old one without uninstalling. It must install as an upd
 signing works.
 
 ### M1: Server setup and connect
-Address list, `/up` probing, HTTPS / private-HTTP rule, API-key entry and check, secure storage, app opens
-offline without asking again. Remove / replace key.
-**Test:** 1) Enter your Tailscale address and LAN address, tap "test". Both show reachable (when the phone can
+Address list (up to 3, reorderable), `/up` probing with the last working address first, HTTPS / private-HTTP rule,
+API-key entry and check, secure storage, app opens offline without asking again. Remove / replace key.
+
+**Done in M1 (implementation notes):**
+- `ServerAddress` (`lib/domain/server_address.dart`) is the only way to build a server URL, so the rule in 9.2 cannot be
+  skipped: `https://` always; `http://` only for `10.*`, `172.16–31.*`, `192.168.*`, `100.64–127.*`, `*.local`, `*.home.arpa`
+  **and** only with the opt-in switch. Odd spellings of IPv4 (hex, decimal, leading zeros), IPv6, `user@host` tricks
+  and look-alike hosts (`192.168.1.20.evil.example`) are refused. Typing no scheme means `https://`.
+- The API client (`lib/api/`) never follows redirects (a redirect could carry the key to another host), sends the key only in
+  `X-Api-Key`, and never sends it to `/up`. Logs hold method, path template (without `/api/v1`), status and duration only.
+- The key is checked with `GET /family_settings` and stored **only after** the server accepted it. The family `id`/`name`
+  are stored with it. Replacing a key keeps the old one until the new one works. A key from a **different** family asks for
+  confirmation. A 401 never deletes the key (home shows a red "Your key no longer works" with "Enter a new key").
+  A different family answering at an address (stored `family_id` differs) shows a warning and does not touch the key.
+- The home screen only shows the connection (connected via Tailscale / home network / secure address, offline, key problems,
+  last checked). The check runs at start, on pull-down / "Check again", and when the app returns to the foreground (at most
+  once per 60 s). Accounts arrive in M2.
+- Android: the main manifest now declares `INTERNET` (Flutter's template only adds it to debug builds, so a release APK had no
+  network at all), `allowBackup="false"`, and a network security config that trusts only system CAs and allows cleartext at the OS
+  level (Android cannot say "private addresses only"; our own code enforces that).
+- Settings live in secure storage in M1 (see 5.4); M2 moves them to the database.
+
+**Test (phone):** 1) Enter your Tailscale address and LAN address, tap "test". Both show reachable (when the phone can
 reach them). 2) Paste the test key, see your family name. 3) Turn on airplane mode, close and reopen the app.
 It opens straight to the (empty) home screen with "offline". 4) Revoke the key in Sure, reopen the app: it says
 the key no longer works. 5) Enter a new key: works again. 6) Try `http://` with a public address: refused.
