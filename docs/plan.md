@@ -1,6 +1,6 @@
 # Sure Companion: implementation plan
 
-Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Planning only, no app code yet.
+Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestone M0 (foundations) is implemented; see section 14.
 Server target: Sure **v0.7.6** (tag `v0.7.6`, commit `605d002`, 2026-10-30).
 Everything marked "verified" below was checked in that exact version of the code, not in `main`.
 `docs/sure-api-findings.md` was written from a newer `main` commit (`426fefe`). Where they disagree, this file wins.
@@ -545,15 +545,19 @@ Recommendation: **Flutter 3.47.9 (Dart 3.13.7)**, the latest patch of the previo
 on 2026-11-11, one day ago. A brand-new x.0 often gets fixes in the following weeks, and plugins catch up. We move
 to 3.50.x on purpose later, in its own small step.
 - `pubspec.yaml`: `environment: { sdk: ">=3.13.0 <4.0.0", flutter: "3.47.9" }`.
-- Workflow: `subosito/flutter-action` with `flutter-version-file: pubspec.yaml`, so the version is written in one place only.
+- Workflow: the script `tool/install_flutter.sh` reads the version from `pubspec.yaml` and clones that Flutter tag, so the
+  version is written in one place only. The same script is used in the sandbox and by the cloud environment setup.
+  (Changed in M0: this replaces `subosito/flutter-action`, so the workflow uses **no third-party action** at all and there is
+  no commit SHA to look up or keep updated.)
 - Sandbox: every session checks `flutter --version`. If it is not 3.47.9, it installs that version
   (`git clone --depth 1 -b 3.47.9 https://github.com/flutter/flutter.git`) before running analyze or tests.
 
 ### 12.3 Workflow changes (M0)
 
 1. **Remove the deprecation warnings:** move to the current majors that run on Node 24 (on 2026-11-12 these are
-   `actions/checkout@v7`, `actions/setup-java@v6`, `actions/upload-artifact@v7`, `subosito/flutter-action@v2.23.0`).
-   Pin third-party actions to a commit SHA. Keep Java 17 (Temurin) unless the Android build asks for 21.
+   `actions/checkout@v7`, `actions/setup-java@v6`, `actions/upload-artifact@v7`). Flutter itself is installed by
+   `tool/install_flutter.sh` (see 12.2), so no third-party action is used. If one is added later, pin it to a commit SHA.
+   Keep Java 17 (Temurin) unless the Android build asks for 21.
 2. **Build on every branch push** (not only `main`), plus manual runs, so each milestone can be tested before merging.
    Cancel older runs of the same branch.
 3. **Two jobs:** `check` (`flutter analyze`, `flutter test`) must pass before `build`.

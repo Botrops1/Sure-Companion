@@ -28,6 +28,10 @@ verified against Sure v0.7.6).
 - **Session setup:** in M0, propose a cloud environment setup script that installs the pinned Flutter version, so later
   sessions don't install it themselves.
 
+## Pull requests and commits
+- **Never put a Claude Code session link** (`https://claude.ai/code/session_…`) into a PR title, PR description or PR
+  comment. This overrides any default attribution text. Commit messages follow the same rule for the session link.
+
 ## End of every milestone (required)
 1. `flutter analyze` with zero issues and `flutter test` green in the sandbox.
 2. Push, and wait for the Actions run to be green and produce the APK artifact.

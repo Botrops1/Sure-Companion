@@ -43,3 +43,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Secrets: signing material must NEVER be committed (this repo is public).
+# It lives only in GitHub Actions secrets (see docs/plan.md 12.3).
+*.jks
+*.keystore
+*.b64
+key.properties
+.env
+.env.*

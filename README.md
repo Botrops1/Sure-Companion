@@ -1,16 +1,45 @@
-# surequickentry
+# Sure Companion
 
-A new Flutter project.
+An **unofficial** offline-first Android app for quickly entering transactions into a self-hosted
+[Sure](https://github.com/we-promise/sure) finance server. **Not affiliated with the Sure project.**
 
-## Getting Started
+The app keeps its own encrypted copy of your accounts and recent transactions on the phone, so you can add entries
+without a connection and let it sync to your Sure server later.
 
-This project is a starting point for a Flutter application.
+## Status
 
-A few resources to get you started if this is your first Flutter project:
+Early development. Milestone **M0 (foundations)**: the app installs, starts in dark mode and shows its version on the
+About screen. A signed APK was installed and started on a phone. There are no finance features yet. The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions
+in [`docs/open-questions.md`](docs/open-questions.md).
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Targets Sure **v0.7.6**.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Getting the app
+
+APKs are built by GitHub Actions (`.github/workflows/build-apk.yml`) on every push. Open the latest run in the
+Actions tab and download the `sure-companion-…` artifact. Updates install over the previous version as long as they
+come from the same signing key.
+
+## Building yourself
+
+Flutter is pinned in `pubspec.yaml` (`environment: flutter:`). Use exactly that version:
+
+```
+tool/install_flutter.sh          # installs the pinned version into ~/flutter-sdk (or pass a folder)
+flutter pub get
+flutter analyze
+flutter test
+```
+
+Building an APK needs the Android SDK. Without the signing secrets the workflow builds a clearly named
+`…-UNSIGNED-debug` APK.
+
+## Privacy
+
+No analytics, no crash reporting. The app's logger cannot hold amounts, names, keys or server addresses by design.
+Never put real financial data, keys or server addresses into issues, tests or screenshots.
+
+## Licence
+
+GNU Affero General Public License v3.0 (see [`LICENSE`](LICENSE)). Parts are adapted from Sure, which uses the same
+licence (see [`third_party/sure/NOTICE`](third_party/sure/NOTICE)).

@@ -1,0 +1,25 @@
+{
+  "@@locale": "en",
+
+  "appName": "Sure Companion",
+  "@appName": { "description": "The app's name, shown in the title bar and on the About screen." },
+
+  "homeFoundationsTitle": "Foundations build",
+  "homeFoundationsBody": "This version only checks that the app installs, updates and starts. Features arrive in later steps.",
+
+  "aboutTitle": "About",
+  "aboutTooltip": "About this app",
+  "aboutUnofficial": "Unofficial companion for Sure. Not affiliated with the Sure project.",
+  "aboutVersion": "Version",
+  "aboutVersionValue": "{version} (build {build})",
+  "@aboutVersionValue": {
+    "placeholders": { "version": { "type": "String" }, "build": { "type": "String" } }
+  },
+  "aboutBuildTime": "Built",
+  "aboutBuildTimeUnknown": "unknown (local build)",
+  "aboutLicence": "Licence",
+  "aboutLicenceValue": "GNU Affero General Public License v3.0 (AGPL-3.0)",
+  "aboutSourceCode": "Source code",
+  "aboutOpenSourceLicences": "Open-source licences",
+  "aboutLoading": "Loading…"
+}
