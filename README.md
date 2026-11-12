@@ -9,7 +9,7 @@ without a connection and let it sync to your Sure server later.
 ## Status
 
 Early development. Milestone **M0 (foundations)**: the app installs, starts in dark mode and shows its version on the
-About screen. There are no finance features yet. The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions
+About screen. A signed APK was installed and started on a phone. There are no finance features yet. The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions
 in [`docs/open-questions.md`](docs/open-questions.md).
 
 Targets Sure **v0.7.6**.
