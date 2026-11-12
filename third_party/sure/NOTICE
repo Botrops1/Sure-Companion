@@ -1,0 +1,26 @@
+Sure Companion: third-party notices
+===================================
+
+Sure Companion is an unofficial companion app. It is not affiliated with the
+Sure project (https://github.com/we-promise/sure).
+
+Sure Companion as a whole is licensed under the GNU Affero General Public
+License v3.0 (see /LICENSE), because it adapts code from Sure, which uses the
+same licence (see third_party/sure/LICENSE, a copy of Sure's LICENSE file at
+tag v0.7.6).
+
+Files adapted from Sure
+-----------------------
+Source: https://github.com/we-promise/sure, folder mobile/lib/,
+tag v0.7.6, commit 605d002.
+
+Every adapted file starts with a header comment:
+
+  // Adapted from we-promise/sure mobile/lib/<path> @ 605d002 (AGPL-3.0). Changes: ...
+
+and is listed in the table below. Only files named in docs/plan.md section 4.2
+may be copied.
+
+| Sure file (mobile/lib/...) | Our file | Changes |
+|----------------------------|----------|---------|
+| (none yet: milestone M0 copies nothing) | | |
