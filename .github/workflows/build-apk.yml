@@ -1,35 +1,107 @@
-name: Build debug APK
+name: Build APK
 
+# Builds on every branch push (not only main) and on manual runs, so each
+# milestone can be tested on the phone before it is merged.
 on:
   push:
-    branches: [main]
   workflow_dispatch:
 
+# A newer push to the same branch cancels the older, still-running build.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+
 jobs:
+  # 1) Code checks. The APK is only built if these pass.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # The Flutter version is written once, in pubspec.yaml (environment: flutter).
+      - name: Install pinned Flutter
+        run: |
+          tool/install_flutter.sh "$RUNNER_TEMP/flutter-sdk"
+          echo "$RUNNER_TEMP/flutter-sdk/flutter/bin" >> "$GITHUB_PATH"
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  # 2) The APK, signed with the owner's own key when the secrets exist.
   build:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: '3.38.10'
-          cache: true
+      - name: Install pinned Flutter
+        run: |
+          tool/install_flutter.sh "$RUNNER_TEMP/flutter-sdk"
+          echo "$RUNNER_TEMP/flutter-sdk/flutter/bin" >> "$GITHUB_PATH"
 
       - run: flutter pub get
 
-      - name: Build debug APK
-        run: flutter build apk --debug --dart-define=BUILD_TIME="$(date -u +'%Y-%m-%d %H:%M:%S UTC')"
+      - name: Build APK
+        id: build
+        env:
+          # Secrets are only visible to this step. They are never printed.
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          BUILD_TIME="$(date -u +'%Y-%m-%d %H:%M:%S UTC')"
+          VERSION="$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+)\+.*/\1/p' pubspec.yaml)"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] \
+             && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            flutter build apk --release \
+              --build-number="$RUN_NUMBER" \
+              --dart-define=BUILD_TIME="$BUILD_TIME"
+            SRC=build/app/outputs/flutter-apk/app-release.apk
+            NAME="sure-companion-${VERSION}-${RUN_NUMBER}"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Signing secrets are missing, so this is an UNSIGNED debug APK. It will not install over a build signed with the release key."
+            flutter build apk --debug \
+              --build-number="$RUN_NUMBER" \
+              --dart-define=BUILD_TIME="$BUILD_TIME"
+            SRC=build/app/outputs/flutter-apk/app-debug.apk
+            NAME="sure-companion-${VERSION}-${RUN_NUMBER}-UNSIGNED-debug"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+          mkdir -p dist
+          cp "$SRC" "dist/${NAME}.apk"
+          echo "name=${NAME}" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
+      # Shows who signed the APK. The same fingerprint on every build = updates install over each other.
+      # Informational only: a failure here does not stop the build.
+      - name: Show signing certificate fingerprint
+        if: steps.build.outputs.signed == 'true'
+        continue-on-error: true
+        run: |
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --print-certs dist/*.apk | grep -E "Signer #1 certificate SHA-256" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
         with:
-          name: apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: ${{ steps.build.outputs.name }}
+          path: dist/*.apk
+          retention-days: 30
           if-no-files-found: error
