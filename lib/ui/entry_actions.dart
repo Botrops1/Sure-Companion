@@ -17,6 +17,17 @@ Future<void> openEntry(BuildContext context, Entry entry) async {
   final navigator = Navigator.of(context);
   final needsDecision =
       entry.needsAttention && EntryError.needsResolving(entry.lastError);
+  // A transfer is changed as a whole. With one half left there is nothing to
+  // change, only to delete.
+  if (entry.isTransferHalf && !needsDecision && entry.canEdit) {
+    final transfer = context.read<EntriesController>().findTransfer(
+      entry.transferGroupId,
+    );
+    if (transfer == null || !transfer.complete) {
+      await showOneHalfOfTransfer(context, entry);
+      return;
+    }
+  }
   // An entry whose delete is on its way (or ran into trouble) has nothing left
   // to change.
   if (!entry.canEdit && !needsDecision && !entry.isReadOnly) return;
@@ -58,20 +69,71 @@ Future<void> showReadOnlyReason(BuildContext context, Entry entry) {
   );
 }
 
+/// A transfer of which only one half is left on the phone: it cannot be
+/// changed, only deleted.
+Future<void> showOneHalfOfTransfer(BuildContext context, Entry entry) async {
+  final l10n = AppLocalizations.of(context);
+  final controller = context.read<EntriesController>();
+  final messenger = ScaffoldMessenger.of(context);
+  final delete = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.entryTransferOneHalfTitle),
+      content: Text(l10n.entryTransferOneHalfBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.entryDelete),
+        ),
+      ],
+    ),
+  );
+  if (delete != true) return;
+  final result = await controller.delete(entry.localId);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          result.outcome == DeleteOutcome.removedLocally
+              ? l10n.entryDeleted
+              : l10n.entryDeleteSending,
+        ),
+      ),
+    );
+}
+
 /// "Delete this entry?". True when the user confirmed. The wording says what
 /// really happens: an entry that never reached the server is just removed from
 /// the phone; any other is removed on the server too, when it can be reached.
+/// For a transfer both halves are meant.
 Future<bool> confirmDelete(BuildContext context, Entry entry) async {
   final l10n = AppLocalizations.of(context);
-  final neverSent = entry.serverId == null && entry.attempt == SendAttempt.none;
+  final transfer = entry.isTransferHalf
+      ? context.read<EntriesController>().findTransfer(entry.transferGroupId)
+      : null;
+  final halves = transfer?.halves.toList() ?? [entry];
+  final neverSent = halves.every(
+    (h) => h.serverId == null && h.attempt == SendAttempt.none,
+  );
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(l10n.entryDeleteConfirmTitle),
+      title: Text(
+        transfer == null
+            ? l10n.entryDeleteConfirmTitle
+            : l10n.entryTransferDeleteConfirmTitle,
+      ),
       content: Text(
         neverSent
             ? l10n.entryDeleteConfirmNever
-            : l10n.entryDeleteConfirmOnServer,
+            : transfer == null
+            ? l10n.entryDeleteConfirmOnServer
+            : l10n.entryTransferDeleteConfirmOnServer,
       ),
       actions: [
         TextButton(

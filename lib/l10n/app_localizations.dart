@@ -1126,6 +1126,114 @@ abstract class AppLocalizations {
   /// **'Income'**
   String get entryTypeIncome;
 
+  /// No description provided for @entryTypeTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get entryTypeTransfer;
+
+  /// No description provided for @entryTransferEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit transfer'**
+  String get entryTransferEditTitle;
+
+  /// No description provided for @entryTransferFromLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'From account'**
+  String get entryTransferFromLabel;
+
+  /// No description provided for @entryTransferToLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'To account'**
+  String get entryTransferToLabel;
+
+  /// No description provided for @entryTransferToChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the account the money goes to'**
+  String get entryTransferToChoose;
+
+  /// No description provided for @entryTransferToRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the account the money goes to'**
+  String get entryTransferToRequired;
+
+  /// No description provided for @entryTransferNoTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'A transfer needs a second account with the same currency. Choose more accounts on the home screen first.'**
+  String get entryTransferNoTarget;
+
+  /// No description provided for @entryTransferNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A transfer is saved as two entries: money out of the first account and money into the second. Sure pairs them as a transfer by itself. Confirm the pair once in the web app; until then Sure\'s budgets and reports count it as an expense plus an income. Balances are right either way.'**
+  String get entryTransferNote;
+
+  /// No description provided for @entryTransferEditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing a transfer replaces both of its entries in Sure: the old ones are deleted and new ones are created. That is done when the server can be reached.'**
+  String get entryTransferEditNote;
+
+  /// No description provided for @entryTransferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer: {from} → {to}'**
+  String entryTransferTitle(String from, String to);
+
+  /// No description provided for @entryTransferSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer from {from} to {to}'**
+  String entryTransferSemantics(String from, String to);
+
+  /// No description provided for @entryTransferDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this transfer?'**
+  String get entryTransferDeleteConfirmTitle;
+
+  /// No description provided for @entryTransferDeleteConfirmOnServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Both entries of the transfer are removed from this phone now, and from Sure as soon as the server can be reached.'**
+  String get entryTransferDeleteConfirmOnServer;
+
+  /// No description provided for @resolveTransferHalfNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry is one half of a transfer. The other half waits until this one is settled, so the two never end up different.'**
+  String get resolveTransferHalfNote;
+
+  /// No description provided for @resolveTransferDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the transfer'**
+  String get resolveTransferDelete;
+
+  /// No description provided for @resolveTransferDeleteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletes both halves of the transfer.'**
+  String get resolveTransferDeleteHint;
+
+  /// No description provided for @entryTransferOneHalfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only half of a transfer'**
+  String get entryTransferOneHalfTitle;
+
+  /// No description provided for @entryTransferOneHalfBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only one of the two entries of this transfer is left on this phone (the other one was deleted). It cannot be changed here, only deleted.'**
+  String get entryTransferOneHalfBody;
+
   /// No description provided for @entryAmountLabel.
   ///
   /// In en, this message translates to:

@@ -8,7 +8,7 @@ without a connection and let it sync to your Sure server later.
 
 ## Status
 
-Early development. Milestone **M6 (categories, tags, merchants, note suggestions)**: after you connect and choose your accounts (M1, M2), the
+Early development. Milestone **M7 (transfers)**: after you connect and choose your accounts (M1, M2), the
 big **+** button (or a tap on an account) opens a form for an expense or an income: amount, account, category, date and
 note (M3). The entry is saved in the encrypted database on the phone first, then sent to Sure. Everything is shown in your
 family's formats (for example `1.234,56 €`). If the server cannot be reached, the entry stays on the phone. The home screen
@@ -25,7 +25,15 @@ shown but cannot be changed on the phone.
 **Categories, tags, merchants (M6):** categories show the colour and icon they have in the web app, with subcategories
 under their parent, the most used first (or by name: the ⇅ menu in the category list). An entry can have a merchant (pick
 one, or type a new name: the app creates it on your server when the entry is sent) and tags with their colours. When you
-type three letters in the note, up to three earlier notes are offered. The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions in
+type three letters in the note, up to three earlier notes are offered.
+
+**Transfers (M7):** in the entry form choose **Transfer** to move money between two of your accounts with the same
+currency. The app saves it as two entries (money out of one account, money into the other) and sends them in that order.
+Sure then suggests the pair as a transfer; confirm it once in the web app (until then Sure's budgets and reports count it as
+an expense plus an income; balances are right either way). In the history and the waiting list a transfer is one line;
+changing it replaces both entries in Sure, deleting it deletes both.
+
+The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions in
 [`docs/open-questions.md`](docs/open-questions.md).
 
 Targets Sure **v0.7.6**.

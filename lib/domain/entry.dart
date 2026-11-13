@@ -1,7 +1,9 @@
 import 'money.dart';
 import 'server_version.dart';
 
-/// What kind of entry (plan 5.2). Transfers arrive in M7.
+/// What kind of entry (plan 5.2). A transfer is two entries, one per half
+/// (M7): [transferOut] on the account the money leaves, [transferIn] on the
+/// account it arrives in. They share a `transfer_group_id`.
 enum EntryType {
   expense('expense'),
   income('income'),
@@ -19,6 +21,9 @@ enum EntryType {
   /// Money comes in (income, the receiving half of a transfer). The ONE place
   /// that says which direction an entry has.
   bool get isCredit => this == income || this == transferIn;
+
+  /// One of the two halves of a transfer.
+  bool get isTransfer => this == transferOut || this == transferIn;
 }
 
 /// Where an entry stands against the server (plan 5.2).
@@ -85,6 +90,7 @@ class Entry {
     this.externalId,
     this.origin = 'phone',
     this.readOnlyReason,
+    this.transferGroupId,
   });
 
   final String localId;
@@ -143,8 +149,18 @@ class Entry {
   /// entry.
   final String? readOnlyReason;
 
+  /// Links the two halves of a transfer made on the phone (plan 5.2), else null.
+  final String? transferGroupId;
+
   Money get money => Money(amountCents, currency);
   bool get isIncome => type == EntryType.income;
+
+  /// Money comes in: income, or the receiving half of a transfer. This (not
+  /// [isIncome]) is what Sure's `nature` follows.
+  bool get isCredit => type.isCredit;
+
+  /// One half of a transfer (plan 6.5, last row).
+  bool get isTransferHalf => type.isTransfer && transferGroupId != null;
 
   /// What creates of this entry carry as `external_id`.
   String get sendId => externalId ?? localId;
@@ -178,7 +194,7 @@ class Entry {
       version.merchantId == merchantId &&
       sameTags(version.tagIds, tagIds) &&
       version.amountCents == amountCents &&
-      version.income == isIncome &&
+      version.income == isCredit &&
       version.date == date &&
       version.accountId == accountId &&
       version.currency == currency &&

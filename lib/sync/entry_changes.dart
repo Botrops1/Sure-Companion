@@ -29,7 +29,7 @@ import 'merchant_creator.dart';
 ///
 /// Sure cannot change an account (plan 1), so moving an entry is: check, delete
 /// the old transaction, create a new one with a fresh `external_id` (plan 6.4
-/// rule 3).
+/// rule 3). A changed half of a transfer is handled the same way (M7).
 class EntryChangeUploader {
   EntryChangeUploader(
     this._client,
@@ -131,7 +131,10 @@ class EntryChangeUploader {
         code: EntryError.conflict,
       );
     }
-    if (entry.accountId != version.accountId) {
+    // A transfer half is never changed in place: the phone replaces it (delete
+    // the old half, create a new one), which works whether or not Sure has
+    // matched the pair as a transfer meanwhile (plan 6.5, last row).
+    if (entry.accountId != version.accountId || entry.isTransferHalf) {
       return _move(entry, serverId, session);
     }
     return _patch(entry, serverId, session);
@@ -166,7 +169,7 @@ class EntryChangeUploader {
         date: entry.date,
         amountText: entry.money.toDecimalString(),
         currency: entry.currency,
-        income: entry.isIncome,
+        income: entry.isCredit,
         name: entry.name,
         categoryId: entry.categoryId,
         merchantId: entry.merchantId,

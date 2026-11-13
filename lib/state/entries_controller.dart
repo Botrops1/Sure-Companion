@@ -8,6 +8,7 @@ import '../data/repo/family_settings_repository.dart';
 import '../domain/category.dart';
 import '../domain/date_period.dart';
 import '../domain/entry.dart';
+import '../domain/transfer.dart';
 import '../security/safe_logger.dart';
 import '../security/secret_store.dart';
 import 'sync_controller.dart';
@@ -159,6 +160,12 @@ class EntriesController extends ChangeNotifier {
   Map<String, String> _categoryNames = const {};
   List<Entry> _notSynced = const [];
   List<Entry> _history = const [];
+  List<ListItem> _notSyncedItems = const [];
+  List<ListItem> _historyItems = const [];
+
+  /// Every half the phone has of the transfers in the two lists above, by group
+  /// id: the partner of a half may be on the server already and so in neither.
+  Map<String, List<Entry>> _halvesByGroup = const {};
   DatePeriod? _period;
   Map<String, int> _waitingByAccount = const {};
   String? _lastUsedAccountId;
@@ -178,8 +185,42 @@ class EntriesController extends ChangeNotifier {
   /// trouble), oldest first.
   List<Entry> get notSynced => _notSynced;
 
-  /// How many of them there are.
-  int get notSyncedCount => _notSynced.length;
+  /// How many of them there are. A transfer (two entries) counts once.
+  int get notSyncedCount => _unitCount(_notSynced);
+
+  /// [notSynced] with the two halves of a transfer in one line (also when one
+  /// half is already on the server and only the other one waits).
+  List<ListItem> get notSyncedItems => _notSyncedItems;
+
+  /// [history] with the two halves of a transfer in one line.
+  List<ListItem> get historyItems => _historyItems;
+
+  /// What the user counts: an entry, or a whole transfer.
+  static int _unitCount(Iterable<Entry> entries) => {
+    for (final e in entries)
+      e.isTransferHalf ? 'transfer-${e.transferGroupId}' : e.localId,
+  }.length;
+
+  /// The transfer [groupId] as far as the screens know it (history, waiting
+  /// list), or null.
+  Transfer? findTransfer(String? groupId) {
+    if (groupId == null) return null;
+    final halves = <Entry>[
+      ...?_halvesByGroup[groupId],
+      for (final e in [..._history, ..._notSynced])
+        if (e.transferGroupId == groupId &&
+            !(_halvesByGroup[groupId]?.any((h) => h.localId == e.localId) ??
+                false))
+          e,
+    ];
+    return halves.isEmpty ? null : transferOf(groupId, halves);
+  }
+
+  /// The other half of the transfer [entry] belongs to, or null.
+  Entry? partnerOf(Entry entry) =>
+      findTransfer(entry.transferGroupId)?.halves
+          .where((h) => h.localId != entry.localId)
+          .firstOrNull;
 
   /// The entries of the current period, newest first, and every entry that is
   /// not on the server in its final form (plan 13, screen 7). Entries that are
@@ -208,11 +249,11 @@ class EntriesController extends ChangeNotifier {
   Future<void> refresh() => _sync.refresh();
 
   /// Entries that are waiting to be sent (they will go by themselves).
-  int get waitingCount => _notSynced.where((e) => e.isWaiting).length;
+  int get waitingCount => _unitCount(_notSynced.where((e) => e.isWaiting));
 
   /// Entries that stopped with a problem and wait for the user (rule 6).
   int get needsAttentionCount =>
-      _notSynced.where((e) => e.needsAttention).length;
+      _unitCount(_notSynced.where((e) => e.needsAttention));
 
   /// When the oldest entry that the server does not have was saved or changed
   /// (plan 13, screen 3: "unsynced for 2 h 14 min").
@@ -288,6 +329,10 @@ class EntriesController extends ChangeNotifier {
       final family = await _family.load();
       final period = currentPeriod(_clock(), family?.monthStartDay ?? 1);
       final history = await _entries.loadHistory(period);
+      final halves = await _entries.loadTransferHalves({
+        for (final e in [...notSynced, ...history])
+          if (e.isTransferHalf) e.transferGroupId!,
+      });
       if (_disposed) return;
       _categoryList = [
         for (final c in all)
@@ -297,6 +342,9 @@ class EntriesController extends ChangeNotifier {
       _categoryNames = {for (final c in all) c.id: c.name};
       _notSynced = notSynced;
       _history = history;
+      _halvesByGroup = halves;
+      _notSyncedItems = groupTransfers(notSynced, halvesOf: halves);
+      _historyItems = groupTransfers(history, halvesOf: halves);
       _period = period;
       _waitingByAccount = byAccount;
       _lastUsedAccountId = last;
@@ -318,6 +366,42 @@ class EntriesController extends ChangeNotifier {
     final entry = await _entries.createLocal(draft);
     _log.log(LogEvent.entrySaved, count: 1);
     return SavedEntry(entry.localId, _send(entry.localId));
+  }
+
+  /// Saves a transfer (its two halves) in the database, then sends what waits.
+  /// Like [save]: the returned future completes after the database write.
+  Future<SavedEntry> saveTransfer(TransferDraft draft) async {
+    final transfer = await _entries.createTransferLocal(draft);
+    _log.log(LogEvent.entrySaved, count: 1);
+    return SavedEntry(transfer.groupId, _sendTransfer(transfer.groupId));
+  }
+
+  /// Saves the change of a transfer (both halves together, plan 6.5), then
+  /// sends what waits.
+  Future<EditResult> saveTransferEdit(
+    String groupId,
+    TransferDraft draft,
+  ) async {
+    final outcome = await _entries.updateTransferLocal(groupId, draft);
+    if (outcome != EditOutcome.saved) {
+      return EditResult(
+        outcome,
+        Future.value(const SendReport(SendResult.saved)),
+      );
+    }
+    _log.log(LogEvent.entrySaved, count: 1);
+    return EditResult(outcome, _sendTransfer(groupId));
+  }
+
+  Future<SendReport> _sendTransfer(String groupId) async {
+    try {
+      await _sync.syncNow();
+      final transfer = await _entries.loadTransfer(groupId);
+      return reportFor(transfer?.focus);
+    } catch (e) {
+      _log.log(LogEvent.uiError, error: e);
+      return const SendReport(SendResult.saved);
+    }
   }
 
   Future<SendReport> _send(String localId) async {
@@ -350,8 +434,16 @@ class EntriesController extends ChangeNotifier {
   /// Deletes an entry (the screen has asked "sure?" before). An entry that
   /// never reached the server is simply gone; any other is deleted on the
   /// phone at once and on the server as soon as that can be done (plan 6.5).
+  ///
+  /// Deleting one half of a transfer deletes the whole transfer (plan 6.5).
   Future<DeleteResult> delete(String localId) async {
-    final outcome = await _entries.requestDelete(localId);
+    final entry = await _entries.byId(localId);
+    final group = entry?.isTransferHalf ?? false
+        ? entry!.transferGroupId
+        : null;
+    final outcome = group != null
+        ? await _entries.requestDeleteTransfer(group)
+        : await _entries.requestDelete(localId);
     switch (outcome) {
       case DeleteOutcome.removedLocally:
         _log.log(LogEvent.entryDeleted, count: 1);
@@ -359,19 +451,24 @@ class EntriesController extends ChangeNotifier {
       case DeleteOutcome.notAllowed:
         return DeleteResult(outcome, Future.value(DeleteReport.problem));
       case DeleteOutcome.queued:
-        return DeleteResult(outcome, _sendDelete(localId));
+        return DeleteResult(outcome, _sendDelete(localId, group));
     }
   }
 
-  Future<DeleteReport> _sendDelete(String localId) async {
+  Future<DeleteReport> _sendDelete(String localId, String? groupId) async {
     try {
       await _sync.syncNow();
-      final entry = await _entries.byId(localId);
-      if (entry == null) return DeleteReport.done;
-      if (entry.needsAttention && EntryError.needsResolving(entry.lastError)) {
+      final left = groupId != null
+          ? (await _entries.loadTransfer(groupId))?.halves.toList() ??
+                const <Entry>[]
+          : [?await _entries.byId(localId)];
+      if (left.isEmpty) return DeleteReport.done;
+      if (left.any(
+        (e) => e.needsAttention && EntryError.needsResolving(e.lastError),
+      )) {
         return DeleteReport.needsDecision;
       }
-      if (entry.needsAttention) return DeleteReport.problem;
+      if (left.any((e) => e.needsAttention)) return DeleteReport.problem;
       return DeleteReport.waiting;
     } catch (e) {
       _log.log(LogEvent.uiError, error: e);

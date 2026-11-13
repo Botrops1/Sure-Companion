@@ -8,6 +8,7 @@ import '../data/repo/lookups_repository.dart';
 import '../domain/date_period.dart';
 import '../domain/entry.dart';
 import '../domain/note_suggestions.dart';
+import '../domain/transfer.dart';
 import '../security/safe_logger.dart';
 import 'connection_service.dart';
 
@@ -86,6 +87,7 @@ class UsageSeed {
 
   Future<void> _store(List<ApiTransaction> items, DateTime now) async {
     final known = {for (final c in await _categories.loadAll()) c.id: c};
+    final accountNames = [for (final a in await _accounts.loadAll()) a.name];
     final categoryCounts = <String, int>{};
     final notes = <String, NoteCandidate>{};
     for (final t in items) {
@@ -95,6 +97,13 @@ class UsageSeed {
       }
       // A name that is only the category's name is no note the user wrote.
       if (!isRememberableNote(t.name, categoryName: known[categoryId]?.name)) {
+        continue;
+      }
+      // Neither is the name this app gives the halves of a transfer made
+      // without a note ("Transfer to <account>", M7), nor a half of a transfer
+      // Sure has matched.
+      if (t.readOnlyReason == EntryReadOnly.webTransfer ||
+          isDefaultTransferName(t.name, accountNames)) {
         continue;
       }
       final text = t.name.trim();

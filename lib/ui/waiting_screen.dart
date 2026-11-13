@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../domain/entry.dart';
 import '../domain/money.dart';
+import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
@@ -22,7 +23,7 @@ class WaitingScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final entries = context.watch<EntriesController>();
     final sync = context.watch<SyncController>();
-    final list = entries.notSynced;
+    final list = entries.notSyncedItems;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.waitingTitle)),
       body: list.isEmpty
@@ -59,7 +60,8 @@ class WaitingScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                for (final entry in list) _EntryCard(entry: entry),
+                for (final item in list)
+                  _EntryCard(entry: item.entry, transfer: item.transfer),
                 const SizedBox(height: 8),
                 Text(
                   l10n.waitingLaterNote,
@@ -71,10 +73,13 @@ class WaitingScreen extends StatelessWidget {
   }
 }
 
+/// One entry, or one transfer (shown as one card: its status is the one of the
+/// half that has a problem, else the one that waits).
 class _EntryCard extends StatelessWidget {
-  const _EntryCard({required this.entry});
+  const _EntryCard({this.entry, this.transfer});
 
-  final Entry entry;
+  final Entry? entry;
+  final Transfer? transfer;
 
   @override
   Widget build(BuildContext context) {
@@ -84,13 +89,18 @@ class _EntryCard extends StatelessWidget {
     final accounts = context.watch<AccountsController>();
     final entries = context.watch<EntriesController>();
 
-    final accountName =
-        accounts.accountName(entry.accountId) ?? l10n.waitingUnknownAccount;
+    final transfer = this.transfer;
+    final entry = transfer?.focus ?? this.entry!;
+    String nameOf(Entry? half) => half == null
+        ? '?'
+        : accounts.accountName(half.accountId) ?? l10n.waitingUnknownAccount;
+    final accountName = nameOf(entry);
     final categoryName = entries.categoryLabel(entry.categoryId);
-    final amount = accounts.money.format(
-      Money(entry.signedCents, entry.currency),
-    );
-    final since = entry.unsyncedSince ?? entry.createdAt;
+    final amount = transfer == null
+        ? accounts.money.format(Money(entry.signedCents, entry.currency))
+        : accounts.money.format(Money(transfer.amountCents, transfer.currency));
+    final since =
+        transfer?.unsyncedSince ?? entry.unsyncedSince ?? entry.createdAt;
     final red = entry.needsAttention;
     // Only an entry that stopped with a problem that may go away by itself can
     // be tried again. One that needs a decision (changed in the web app, gone
@@ -100,7 +110,11 @@ class _EntryCard extends StatelessWidget {
     final canTryAgain = entry.needsAttention && !needsDecision;
     // An entry that is being deleted (or whose delete ran into trouble) has
     // nothing left to change.
-    final tappable = entry.canEdit || needsDecision;
+    final tappable = transfer == null
+        ? entry.canEdit || needsDecision
+        // A transfer with one half left opens a dialog that offers to delete it.
+        : (entry.canEdit && (transfer.canEdit || !transfer.complete)) ||
+              needsDecision;
 
     return Card(
       margin: const EdgeInsets.only(top: 12),
@@ -116,25 +130,37 @@ class _EntryCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Text(entry.name, style: textTheme.titleMedium),
+                    child: Text(
+                      transfer == null
+                          ? entry.name
+                          : l10n.entryTransferTitle(
+                              nameOf(transfer.out),
+                              nameOf(transfer.into),
+                            ),
+                      style: textTheme.titleMedium,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Text(
                     amount,
                     style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: entry.isIncome ? scheme.primary : null,
+                      color: transfer == null && entry.isIncome
+                          ? scheme.primary
+                          : null,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 4),
               Text(
-                [
-                  accountName,
-                  categoryName ?? l10n.waitingUnknownCategory,
-                  entry.date,
-                ].join(' · '),
+                transfer != null
+                    ? entry.date
+                    : [
+                        accountName,
+                        categoryName ?? l10n.waitingUnknownCategory,
+                        entry.date,
+                      ].join(' · '),
                 style: textTheme.bodySmall,
               ),
               const SizedBox(height: 8),
