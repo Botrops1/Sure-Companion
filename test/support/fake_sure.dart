@@ -111,6 +111,110 @@ class FakeSure {
   void removeCategory(String id) =>
       categories.removeWhere((c) => c['id'] == id);
 
+  // ---- Tags and merchants (plain JSON arrays in Sure v0.7.6) ----------------
+
+  /// The tags the server lists, shaped like `tag_json` in
+  /// `Api::V1::TagsController`.
+  final List<Map<String, dynamic>> tags = [];
+
+  /// The merchants the server lists, shaped like `merchant_json` in
+  /// `Api::V1::MerchantsController`.
+  final List<Map<String, dynamic>> merchants = [];
+
+  /// If set, `/api/v1/tags` answers with this status.
+  int? tagsStatus;
+
+  /// If set, `GET /api/v1/merchants` answers with this status.
+  int? merchantsStatus;
+
+  /// If set, the next `POST /api/v1/merchants` answers with this status.
+  int? merchantCreateStatus;
+
+  /// The next `POST /api/v1/merchants` calls throw a network error.
+  int failMerchantCreateCalls = 0;
+
+  /// The names in the CSV uploads of `POST /api/v1/merchants`, in order.
+  final List<String> merchantCreates = [];
+
+  /// Adds or replaces a tag. Invented data only.
+  void setTag(String id, String name, {String color = '#3b82f6'}) {
+    tags.removeWhere((t) => t['id'] == id);
+    tags.add({
+      'id': id,
+      'name': name,
+      'color': color,
+      'created_at': '2026-01-01T00:00:00Z',
+      'updated_at': '2026-01-01T00:00:00Z',
+    });
+  }
+
+  void removeTag(String id) => tags.removeWhere((t) => t['id'] == id);
+
+  /// Adds or replaces a merchant. Invented data only.
+  void setMerchant(String id, String name, {String type = 'FamilyMerchant'}) {
+    merchants.removeWhere((m) => m['id'] == id);
+    merchants.add({
+      'id': id,
+      'name': name,
+      'type': type,
+      'created_at': '2026-01-01T00:00:00Z',
+      'updated_at': '2026-01-01T00:00:00Z',
+    });
+  }
+
+  void removeMerchant(String id) => merchants.removeWhere((m) => m['id'] == id);
+
+  Map<String, dynamic> _tagJson(String id) {
+    final tag = tags.where((t) => t['id'] == id).firstOrNull;
+    return {
+      'id': id,
+      'name': tag?['name'] ?? 'Tag $id',
+      'color': tag?['color'] ?? '#000000',
+    };
+  }
+
+  Map<String, dynamic> _merchantRef(String id) {
+    final merchant = merchants.where((m) => m['id'] == id).firstOrNull;
+    return {'id': id, 'name': merchant?['name'] ?? 'Test Shop'};
+  }
+
+  int _nextMerchant = 1;
+
+  http.Response _createMerchant(http.Request request) {
+    if (!validKeys.contains(request.headers['X-Api-Key'])) {
+      return _json({'error': 'unauthorized'}, 401);
+    }
+    if (readOnlyKeys.contains(request.headers['X-Api-Key'])) {
+      return _json({'error': 'insufficient_scope'}, 403);
+    }
+    if (merchantCreateStatus != null) {
+      final status = merchantCreateStatus!;
+      merchantCreateStatus = null;
+      return _json({'error': 'x'}, status);
+    }
+    // The multipart body: the file part holds the CSV.
+    final text = utf8.decode(request.bodyBytes);
+    final fileStart = text.indexOf('\r\n\r\n');
+    final csv = text.substring(fileStart + 4, text.indexOf('\r\n--'));
+    final lines = csv.trim().split('\r\n');
+    if (lines.first != 'name') {
+      return _json({'error': 'missing_column'}, 422);
+    }
+    final raw = lines[1];
+    final name = raw.substring(1, raw.length - 1).replaceAll('""', '"');
+    merchantCreates.add(name);
+    if (merchants.any((m) => m['name'] == name)) {
+      return _json({'imported': 0, 'skipped': 1, 'merchants': []}, 201);
+    }
+    final id = 'merchant-new-${_nextMerchant++}';
+    setMerchant(id, name);
+    return _json({
+      'imported': 1,
+      'skipped': 0,
+      'merchants': [merchants.last],
+    }, 201);
+  }
+
   // ---- POST /api/v1/transactions -------------------------------------------
 
   /// Keys that only have the `read` scope (answer 403 `insufficient_scope`).
@@ -213,6 +317,21 @@ class FakeSure {
         'errors': ['Category must exist'],
       }, 422);
     }
+    final merchantId = params['merchant_id'] as String?;
+    if (merchantId != null &&
+        merchants.where((m) => m['id'] == merchantId).isEmpty) {
+      return _json({
+        'error': 'validation_failed',
+        'errors': ['Merchant must exist'],
+      }, 422);
+    }
+    final tagIds = [for (final t in params['tag_ids'] as List? ?? []) '$t'];
+    if (tagIds.any((t) => tags.where((x) => x['id'] == t).isEmpty)) {
+      return _json({
+        'error': 'validation_failed',
+        'errors': ['Tags must exist'],
+      }, 422);
+    }
     final tx = <String, dynamic>{
       'id': 'tx-${_nextTransaction++}',
       'entry_id': 'entry-$_nextTransaction',
@@ -244,8 +363,8 @@ class FakeSure {
               'color': category['color'],
               'icon': category['icon'],
             },
-      'merchant': null,
-      'tags': [],
+      'merchant': merchantId == null ? null : _merchantRef(merchantId),
+      'tags': [for (final t in tagIds) _tagJson(t)],
       'transfer': null,
       'created_at': '2026-11-13T10:00:00Z',
       'updated_at': '2026-11-13T10:00:00Z',
@@ -347,12 +466,8 @@ class FakeSure {
       'category': category == null
           ? null
           : {'id': category['id'], 'name': category['name']},
-      'merchant': merchantId == null
-          ? null
-          : {'id': merchantId, 'name': 'Test Shop'},
-      'tags': [
-        for (final t in tagIds) {'id': t, 'name': 'Tag $t', 'color': '#000000'},
-      ],
+      'merchant': merchantId == null ? null : _merchantRef(merchantId),
+      'tags': [for (final t in tagIds) _tagJson(t)],
       'transfer': transfer ? {'id': 'transfer-1'} : null,
       'created_at': '2026-11-13T10:00:00Z',
       'updated_at': '2026-11-13T10:00:00Z',
@@ -397,14 +512,8 @@ class FakeSure {
       final category = categories.firstWhere((c) => c['id'] == categoryId);
       tx['category'] = {'id': category['id'], 'name': category['name']};
     }
-    if (merchantId != null) {
-      tx['merchant'] = {'id': merchantId, 'name': 'Test Shop'};
-    }
-    if (tagIds != null) {
-      tx['tags'] = [
-        for (final t in tagIds) {'id': t, 'name': 'Tag $t', 'color': '#000000'},
-      ];
-    }
+    if (merchantId != null) tx['merchant'] = _merchantRef(merchantId);
+    if (tagIds != null) tx['tags'] = [for (final t in tagIds) _tagJson(t)];
   }
 
   /// Deletes a transaction like a person in the web app would.
@@ -505,6 +614,24 @@ class FakeSure {
         'errors': ['Category must exist'],
       }, 422);
     }
+    final merchantId = params['merchant_id'] as String?;
+    if (merchantId != null &&
+        merchants.where((m) => m['id'] == merchantId).isEmpty) {
+      return _json({
+        'error': 'validation_failed',
+        'errors': ['Merchant must exist'],
+      }, 422);
+    }
+    final patchedTags = params.containsKey('tag_ids')
+        ? [for (final t in params['tag_ids'] as List? ?? []) '$t']
+        : null;
+    if (patchedTags != null &&
+        patchedTags.any((t) => tags.where((x) => x['id'] == t).isEmpty)) {
+      return _json({
+        'error': 'validation_failed',
+        'errors': ['Tags must exist'],
+      }, 422);
+    }
     final account = accounts.firstWhere((a) => a['id'] == accountId);
     final oldSigned = tx['signed_amount_cents'] as int;
     if (params.containsKey('date')) tx['date'] = params['date'];
@@ -530,6 +657,11 @@ class FakeSure {
     if (categoryId != null) {
       final category = categories.firstWhere((c) => c['id'] == categoryId);
       tx['category'] = {'id': category['id'], 'name': category['name']};
+    }
+    // Sure ignores a blank merchant, and replaces tags only when sent.
+    if (merchantId != null) tx['merchant'] = _merchantRef(merchantId);
+    if (patchedTags != null) {
+      tx['tags'] = [for (final t in patchedTags) _tagJson(t)];
     }
     account['balance_cents'] =
         (account['balance_cents'] as int) -
@@ -603,6 +735,13 @@ class FakeSure {
       requests.where((r) => r.url.path.endsWith('/family_settings')).toList();
   List<http.Request> get accountsCalls =>
       requests.where((r) => r.url.path.endsWith('/api/v1/accounts')).toList();
+  List<http.Request> get tagsCalls =>
+      requests.where((r) => r.url.path.endsWith('/api/v1/tags')).toList();
+  List<http.Request> get merchantListCalls => requests
+      .where(
+        (r) => r.method == 'GET' && r.url.path.endsWith('/api/v1/merchants'),
+      )
+      .toList();
   List<http.Request> get categoriesCalls =>
       requests.where((r) => r.url.path.endsWith('/api/v1/categories')).toList();
   List<http.Request> get createCalls => requests
@@ -704,6 +843,29 @@ class FakeSure {
           'total_pages': totalPages,
         },
       }, 200);
+    }
+    if (path.endsWith('/api/v1/tags')) {
+      if (tagsStatus != null) return http.Response('{}', tagsStatus!);
+      if (!validKeys.contains(request.headers['X-Api-Key'])) {
+        return http.Response('{"error":"unauthorized"}', 401);
+      }
+      return _json(tags, 200);
+    }
+    if (path.endsWith('/api/v1/merchants')) {
+      if (request.method == 'POST') {
+        if (failMerchantCreateCalls > 0) {
+          failMerchantCreateCalls--;
+          throw http.ClientException('connection reset');
+        }
+        return _createMerchant(request);
+      }
+      if (merchantsStatus != null) {
+        return http.Response('{}', merchantsStatus!);
+      }
+      if (!validKeys.contains(request.headers['X-Api-Key'])) {
+        return http.Response('{"error":"unauthorized"}', 401);
+      }
+      return _json(merchants, 200);
     }
     if (path.endsWith('/api/v1/transactions') && request.method == 'GET') {
       if (failListCalls > 0) {

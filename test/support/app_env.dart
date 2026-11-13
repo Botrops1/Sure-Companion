@@ -4,16 +4,21 @@ import 'package:sure_companion/data/repo/categories_repository.dart';
 import 'package:sure_companion/data/repo/connection_repository.dart';
 import 'package:sure_companion/data/repo/entries_repository.dart';
 import 'package:sure_companion/data/repo/family_settings_repository.dart';
+import 'package:sure_companion/data/repo/lookups_repository.dart';
 import 'package:sure_companion/data/repo/settings_repository.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/accounts_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
 import 'package:sure_companion/state/entries_controller.dart';
+import 'package:sure_companion/state/lookups_controller.dart';
 import 'package:sure_companion/state/sync_controller.dart';
 import 'package:sure_companion/sync/accounts_sync.dart';
 import 'package:sure_companion/sync/categories_sync.dart';
 import 'package:sure_companion/sync/entry_changes.dart';
 import 'package:sure_companion/sync/entry_uploader.dart';
+import 'package:sure_companion/sync/lookups_sync.dart';
+import 'package:sure_companion/sync/merchant_creator.dart';
+import 'package:sure_companion/sync/usage_seed.dart';
 import 'package:sure_companion/sync/queue_sync.dart';
 import 'package:sure_companion/sync/server_data_sync.dart';
 import 'package:sure_companion/sync/transactions_sync.dart';
@@ -41,8 +46,13 @@ class AppEnv {
     accounts = AccountsRepository(this.holder);
     family = FamilySettingsRepository(this.holder);
     categories = CategoriesRepository(this.holder);
+    lookups = LookupsRepository(this.holder);
     entries = EntriesRepository(this.holder, clock: this.clock);
   }
+
+  /// Whether the connection check also does the 90-day read for the "most
+  /// used" order and the note suggestions.
+  bool withUsageSeed = false;
 
   final FakeSure sure;
   final MemorySecretStore store;
@@ -54,6 +64,7 @@ class AppEnv {
   late final AccountsRepository accounts;
   late final FamilySettingsRepository family;
   late final CategoriesRepository categories;
+  late final LookupsRepository lookups;
   late final EntriesRepository entries;
 
   ConnectionRepository newConnectionRepository() =>
@@ -67,6 +78,20 @@ class AppEnv {
       ServerDataSync(
         AccountsSync(api, accounts, family, logger: log, clock: clock),
         CategoriesSync(api, categories, logger: log, clock: clock),
+        LookupsSync(api, lookups, logger: log, clock: clock),
+        // The 90-day read is one more request to the transaction list, which
+        // many tests count. Only the tests about it switch it on.
+        withUsageSeed
+            ? UsageSeed(
+                api,
+                accounts,
+                categories,
+                lookups,
+                entries,
+                logger: log,
+                clock: clock,
+              )
+            : null,
       ),
       logger: log,
       clock: clock,
@@ -77,12 +102,21 @@ class AppEnv {
   /// the balance wait for it with a fake clock.
   Duration balanceRefreshDelay = const Duration(seconds: 10);
 
+  MerchantCreator newMerchantCreator() => MerchantCreator(
+    sure.client(logger: log),
+    entries,
+    lookups,
+    logger: log,
+    clock: clock,
+  );
+
   EntryUploader newUploader() {
     final api = sure.client(logger: log);
     return EntryUploader(
       api,
       entries,
       AccountsSync(api, accounts, family, logger: log, clock: clock),
+      newMerchantCreator(),
       logger: log,
       clock: clock,
       balanceRefreshDelay: balanceRefreshDelay,
@@ -109,8 +143,16 @@ class AppEnv {
         entries,
         accounts,
         categories,
+        lookups,
         uploader,
-        EntryChangeUploader(api, entries, uploader, logger: log, clock: clock),
+        EntryChangeUploader(
+          api,
+          entries,
+          uploader,
+          newMerchantCreator(),
+          logger: log,
+          clock: clock,
+        ),
         logger: log,
       ),
       uploader,
@@ -140,6 +182,8 @@ class AppEnv {
         logger: log,
         clock: clock,
       );
+
+  LookupsController newLookups() => LookupsController(lookups, holder);
 
   AccountsController newAccounts() =>
       AccountsController(accounts, family, holder);

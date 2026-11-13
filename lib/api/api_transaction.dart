@@ -17,6 +17,8 @@ class NewTransactionRequest {
     required this.income,
     required this.name,
     this.categoryId,
+    this.merchantId,
+    this.tagIds = const [],
   });
 
   final String accountId;
@@ -39,6 +41,10 @@ class NewTransactionRequest {
   final bool income;
   final String name;
   final String? categoryId;
+  final String? merchantId;
+
+  /// Always sent (an empty list means "no tags").
+  final List<String> tagIds;
 
   /// The marker that says which app made the entry (plan 5.3).
   static const String source = ApiTransaction.sourceName;
@@ -52,6 +58,8 @@ class NewTransactionRequest {
       'nature': income ? 'income' : 'expense',
       'name': name,
       'category_id': ?categoryId,
+      'merchant_id': ?merchantId,
+      'tag_ids': tagIds,
       'external_id': externalId,
       'source': source,
     },
@@ -62,8 +70,10 @@ class NewTransactionRequest {
 /// (`PATCH /transactions/:id`, plan 2 point 1 and the table in plan 1).
 ///
 /// What is NOT sent, on purpose: `account_id` (Sure cannot change it, moving is
-/// delete + create), `tag_ids` and `merchant_id` (the phone does not edit them
-/// before M6; leaving them out keeps what the web app set), `notes` (plan 5.3).
+/// delete + create) and `notes` (plan 5.3). `tag_ids` is always sent in full
+/// (Sure replaces the tags only when it is sent, and `[]` clears them);
+/// `merchant_id` only when there is one (Sure ignores a blank one, so a merchant
+/// cannot be removed through the API).
 class UpdateTransactionRequest {
   const UpdateTransactionRequest({
     required this.date,
@@ -72,6 +82,8 @@ class UpdateTransactionRequest {
     required this.income,
     required this.name,
     this.categoryId,
+    this.merchantId,
+    this.tagIds = const [],
   });
 
   /// `yyyy-MM-dd`.
@@ -90,6 +102,10 @@ class UpdateTransactionRequest {
   /// Sure ignores a blank category, so a transaction cannot lose its category
   /// through the API; the app always has one for expenses and income.
   final String? categoryId;
+  final String? merchantId;
+
+  /// Always sent in full: Sure replaces the tags only when this is present.
+  final List<String> tagIds;
 
   String toJsonBody() => jsonEncode({
     'transaction': {
@@ -99,6 +115,8 @@ class UpdateTransactionRequest {
       'nature': income ? 'income' : 'expense',
       'name': name,
       'category_id': ?categoryId,
+      'merchant_id': ?merchantId,
+      'tag_ids': tagIds,
     },
   });
 }

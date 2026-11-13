@@ -73,6 +73,9 @@ class Entry {
     required this.createdAt,
     this.serverId,
     this.categoryId,
+    this.merchantId,
+    this.newMerchantName,
+    this.tagIds = const [],
     this.attemptedAccountId,
     this.baseSnapshot,
     this.unsyncedSince,
@@ -96,6 +99,16 @@ class Entry {
   /// `yyyy-MM-dd`.
   final String date;
   final String? categoryId;
+
+  /// The merchant on the server, or null.
+  final String? merchantId;
+
+  /// A merchant the user typed that the server does not have yet. The sync
+  /// creates it before it sends the entry (plan 6.2 step 4). Never logged.
+  final String? newMerchantName;
+
+  /// Ids of the tags (plan 5.2).
+  final List<String> tagIds;
 
   /// The description Sure shows (the user's note). Never logged.
   final String name;
@@ -157,10 +170,13 @@ class Entry {
   /// The version of this entry the server had when the phone last looked.
   ServerVersion? get serverVersion => ServerVersion.fromJsonText(baseSnapshot);
 
-  /// Does the server's [version] hold exactly what this entry holds? Only the
-  /// fields the phone itself edits count (merchant and tags are the web app's
-  /// until M6).
+  /// Does the server's [version] hold exactly what this entry holds? An entry
+  /// whose merchant is not created yet cannot match (the merchant is written to
+  /// it first).
   bool matches(ServerVersion version) =>
+      newMerchantName == null &&
+      version.merchantId == merchantId &&
+      sameTags(version.tagIds, tagIds) &&
       version.amountCents == amountCents &&
       version.income == isIncome &&
       version.date == date &&
@@ -168,6 +184,17 @@ class Entry {
       version.currency == currency &&
       version.categoryId == categoryId &&
       version.name == name;
+
+  /// The same tags, whatever their order.
+  static bool sameTags(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    final x = [...a]..sort();
+    final y = [...b]..sort();
+    for (var i = 0; i < x.length; i++) {
+      if (x[i] != y[i]) return false;
+    }
+    return true;
+  }
 
   /// The amount with its sign: expenses count against the balance.
   int get signedCents => type.isCredit ? amountCents : -amountCents;
@@ -207,6 +234,19 @@ abstract final class EntryError {
   static const String accountGone = 'account_gone';
   static const String categoryGone = 'category_gone';
 
+  /// A tag or the merchant of a waiting entry is gone on the server (plan 6.2
+  /// step 3). The entry is not sent.
+  static const String tagGone = 'tag_gone';
+  static const String merchantGone = 'merchant_gone';
+
+  /// The new merchant of an entry could not be created yet (the server did not
+  /// answer as expected). The entry waits; nothing about the transaction was
+  /// sent.
+  static const String merchantUnavailable = 'merchant_unavailable';
+
+  /// Sure refused to create the new merchant (HTTP 422).
+  static const String merchantRejected = 'merchant_rejected';
+
   /// HTTP 403 whose Sure code is not `insufficient_scope`.
   static const String forbidden = 'forbidden';
 
@@ -243,7 +283,10 @@ abstract final class EntryError {
       code == deleteConflict ||
       code == differsFromServer ||
       code == accountGone ||
-      code == categoryGone;
+      code == categoryGone ||
+      code == tagGone ||
+      code == merchantGone ||
+      code == merchantRejected;
 
   /// The entry was changed in the web app after the phone last saw it, and the
   /// phone has a change of its own too (plan 7). Nothing was sent.
@@ -285,6 +328,10 @@ class EntryDraft {
     required this.date,
     required this.categoryId,
     required this.name,
+    this.merchantId,
+    this.newMerchantName,
+    this.tagIds = const [],
+    this.typedNote,
   });
 
   final EntryType type;
@@ -300,6 +347,18 @@ class EntryDraft {
 
   /// Already resolved with [resolveEntryName].
   final String name;
+
+  /// A merchant the server has. At most one of this and [newMerchantName].
+  final String? merchantId;
+
+  /// A merchant the user typed that the server does not have yet.
+  final String? newMerchantName;
+  final List<String> tagIds;
+
+  /// What the user typed in the note field, or null when it was left empty (the
+  /// name is then the merchant's or the category's). Only a typed note is
+  /// remembered for the suggestions (plan 5.4).
+  final String? typedNote;
 }
 
 /// Sure requires a name for every transaction (plan 5.3). It is the user's note;

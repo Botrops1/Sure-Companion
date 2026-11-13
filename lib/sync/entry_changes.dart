@@ -7,6 +7,7 @@ import '../domain/server_version.dart';
 import '../security/safe_logger.dart';
 import 'connection_service.dart';
 import 'entry_uploader.dart';
+import 'merchant_creator.dart';
 
 /// Sends the changes and deletes of entries that the server already has (plan
 /// 6.2 step 4, `pending_update` and `pending_delete`): one entry at a time.
@@ -33,7 +34,8 @@ class EntryChangeUploader {
   EntryChangeUploader(
     this._client,
     this._entries,
-    this._creator, {
+    this._creator,
+    this._merchants, {
     SafeLogger? logger,
     DateTime Function()? clock,
   }) : _log = logger ?? SafeLogger.instance,
@@ -45,6 +47,9 @@ class EntryChangeUploader {
   /// Creates the new transaction of a move, and reads the accounts again a few
   /// seconds after a change.
   final EntryUploader _creator;
+
+  /// Makes a merchant the user typed before the change is sent.
+  final MerchantCreator _merchants;
   final SafeLogger _log;
   final DateTime Function() _clock;
 
@@ -133,10 +138,26 @@ class EntryChangeUploader {
   }
 
   Future<UploadOutcome> _patch(
-    Entry entry,
+    Entry first,
     String serverId,
     ServerSession session,
   ) async {
+    // A merchant the user typed is made first. Nothing of the change has been
+    // sent yet, and making a merchant can be repeated safely.
+    var entry = first;
+    if (entry.newMerchantName != null) {
+      final stop = await _merchants.ensure(
+        entry,
+        session,
+        before: SendAttempt.none,
+      );
+      if (stop != null) return stop;
+      final fresh = await _entries.byId(entry.localId);
+      if (fresh == null || fresh.syncState != SyncState.pendingUpdate) {
+        return const UploadOutcome(UploadStatus.skipped);
+      }
+      entry = fresh;
+    }
     final result = await _client.updateTransaction(
       session.choice.address,
       session.apiKey,
@@ -148,6 +169,8 @@ class EntryChangeUploader {
         income: entry.isIncome,
         name: entry.name,
         categoryId: entry.categoryId,
+        merchantId: entry.merchantId,
+        tagIds: entry.tagIds,
       ),
     );
     switch (result) {

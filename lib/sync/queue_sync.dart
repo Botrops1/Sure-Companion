@@ -1,6 +1,7 @@
 import '../data/repo/accounts_repository.dart';
 import '../data/repo/categories_repository.dart';
 import '../data/repo/entries_repository.dart';
+import '../data/repo/lookups_repository.dart';
 import '../domain/entry.dart';
 import '../security/safe_logger.dart';
 import 'connection_service.dart';
@@ -67,6 +68,7 @@ class QueueSync {
     this._entries,
     this._accounts,
     this._categories,
+    this._lookups,
     this._uploader,
     this._changes, {
     SafeLogger? logger,
@@ -75,6 +77,7 @@ class QueueSync {
   final EntriesRepository _entries;
   final AccountsRepository _accounts;
   final CategoriesRepository _categories;
+  final LookupsRepository _lookups;
   final EntryUploader _uploader;
   final EntryChangeUploader _changes;
   final SafeLogger _log;
@@ -193,11 +196,15 @@ class QueueSync {
     return outcome;
   }
 
-  /// Plan 6.2 step 3: a waiting entry whose account or category is gone on the
-  /// server is not sent. It becomes `needs_attention` (decision Q6: only
-  /// deletions are asked about, renames are harmless because ids are stored).
-  /// An account or category that is unknown to the phone counts as gone (for
-  /// example after the user confirmed a different Sure family).
+  /// Plan 6.2 step 3: a waiting entry whose account, category, tag or merchant
+  /// is gone on the server is not sent. It becomes `needs_attention` (decision
+  /// Q6: only deletions are asked about, renames are harmless because ids are
+  /// stored). An account or category that is unknown to the phone counts as gone
+  /// (for example after the user confirmed a different Sure family). A tag or
+  /// merchant counts as gone only when the server stopped listing it: one the
+  /// phone has never heard of may simply be newer than its 24-hour-old list (a
+  /// tag made in the web app), and if it really does not exist Sure refuses the
+  /// entry with a 422, which the user sees.
   Future<int> _checkReferences() async {
     final waiting = [
       for (final e in await _entries.loadPending())
@@ -210,16 +217,30 @@ class QueueSync {
     final categories = {
       for (final c in await _categories.loadAll()) c.id: c.isGone,
     };
+    final tags = {for (final t in await _lookups.loadTags()) t.id: t.isGone};
+    final merchants = {
+      for (final m in await _lookups.loadMerchants()) m.id: m.isGone,
+    };
     var count = 0;
     for (final entry in waiting) {
       final accountGone = accounts[entry.accountId] ?? true;
       final categoryId = entry.categoryId;
       final categoryGone =
           categoryId != null && (categories[categoryId] ?? true);
-      if (!accountGone && !categoryGone) continue;
+      final tagGone = entry.tagIds.any((id) => tags[id] ?? false);
+      final merchantId = entry.merchantId;
+      final merchantGone =
+          merchantId != null && (merchants[merchantId] ?? false);
+      if (!accountGone && !categoryGone && !tagGone && !merchantGone) continue;
       await _entries.markNeedsAttention(
         entry.localId,
-        accountGone ? EntryError.accountGone : EntryError.categoryGone,
+        accountGone
+            ? EntryError.accountGone
+            : categoryGone
+            ? EntryError.categoryGone
+            : tagGone
+            ? EntryError.tagGone
+            : EntryError.merchantGone,
         // An unclear earlier send may exist on the server: keep it locked.
         keepAttempt: true,
       );

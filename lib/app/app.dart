@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import '../state/entries_controller.dart';
+import '../state/lookups_controller.dart';
 import '../state/sync_controller.dart';
 import '../ui/app_gate.dart';
 import 'app_info.dart';
@@ -18,6 +19,7 @@ class SureCompanionApp extends StatelessWidget {
     required this.connection,
     required this.accounts,
     required this.entries,
+    required this.lookups,
     required this.sync,
   });
 
@@ -33,6 +35,10 @@ class SureCompanionApp extends StatelessWidget {
   /// Created in `main()`. Entries, categories and sending.
   final EntriesController entries;
 
+  /// Created in `main()`. Tags, merchants, the category order and the earlier
+  /// notes.
+  final LookupsController lookups;
+
   /// Created in `main()`. Decides when waiting entries are sent.
   final SyncController sync;
 
@@ -43,6 +49,7 @@ class SureCompanionApp extends StatelessWidget {
         ChangeNotifierProvider<ConnectionController>.value(value: connection),
         ChangeNotifierProvider<AccountsController>.value(value: accounts),
         ChangeNotifierProvider<EntriesController>.value(value: entries),
+        ChangeNotifierProvider<LookupsController>.value(value: lookups),
         ChangeNotifierProvider<SyncController>.value(value: sync),
       ],
       child: MaterialApp(

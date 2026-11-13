@@ -10,6 +10,7 @@ import '../../domain/entry.dart';
 import '../../domain/server_version.dart';
 import '../db/app_database.dart';
 import '../db/database_holder.dart';
+import 'usage_writes.dart';
 
 /// Entries in the local database (plan 5.2). Listeners are told after every
 /// change.
@@ -50,6 +51,9 @@ class EntriesRepository extends ChangeNotifier {
               currency: draft.currency,
               date: draft.date,
               categoryId: Value(draft.categoryId),
+              merchantId: Value(draft.merchantId),
+              newMerchantName: Value(draft.newMerchantName),
+              tagIds: Value(jsonEncode(draft.tagIds)),
               name: draft.name,
               origin: 'phone',
               syncState: SyncState.pendingCreate.dbName,
@@ -58,6 +62,11 @@ class EntriesRepository extends ChangeNotifier {
               updatedAt: now,
             ),
           );
+      // The "most used" order and the note suggestions (plan 5.4) are counted
+      // in the same transaction, so a saved entry is always counted once.
+      await bumpCategoryUsage(db, draft.categoryId);
+      final note = draft.typedNote;
+      if (note != null) await rememberNote(db, note, now);
       await db
           .into(db.settingsTable)
           .insertOnConflictUpdate(
@@ -436,6 +445,15 @@ class EntriesRepository extends ChangeNotifier {
         outcome = EditOutcome.notEditable;
         return;
       }
+      // Sure ignores a blank merchant on a change (plan 1), so a merchant that
+      // the server has cannot be removed: it is kept.
+      final keepsMerchant =
+          draft.merchantId == null &&
+          draft.newMerchantName == null &&
+          row.serverId != null &&
+          row.merchantId != null;
+      final merchantId = keepsMerchant ? row.merchantId : draft.merchantId;
+      final newMerchantName = keepsMerchant ? null : draft.newMerchantName;
       final same =
           row.type == draft.type.dbName &&
           row.accountId == draft.accountId &&
@@ -443,6 +461,9 @@ class EntriesRepository extends ChangeNotifier {
           row.currency == draft.currency &&
           row.date == draft.date &&
           row.categoryId == draft.categoryId &&
+          row.merchantId == merchantId &&
+          row.newMerchantName == newMerchantName &&
+          Entry.sameTags(entry.tagIds, draft.tagIds) &&
           row.name == draft.name;
       if (same && entry.syncState != SyncState.needsAttention) return;
 
@@ -466,6 +487,9 @@ class EntriesRepository extends ChangeNotifier {
           currency: Value(draft.currency),
           date: Value(draft.date),
           categoryId: Value(draft.categoryId),
+          merchantId: Value(merchantId),
+          newMerchantName: Value(newMerchantName),
+          tagIds: Value(jsonEncode(draft.tagIds)),
           name: Value(draft.name),
           syncState: Value(next.dbName),
           lastError: const Value(null),
@@ -476,6 +500,13 @@ class EntriesRepository extends ChangeNotifier {
           updatedAt: Value(now),
         ),
       );
+      if (row.categoryId != draft.categoryId) {
+        await bumpCategoryUsage(db, draft.categoryId);
+      }
+      final note = draft.typedNote;
+      if (note != null && note.trim() != row.name) {
+        await rememberNote(db, note, now);
+      }
       changed = true;
     });
     if (changed) notifyListeners();
@@ -555,6 +586,9 @@ class EntriesRepository extends ChangeNotifier {
           currency: Value(version.currency),
           date: Value(version.date),
           categoryId: Value(version.categoryId),
+          merchantId: Value(version.merchantId),
+          newMerchantName: const Value(null),
+          tagIds: Value(jsonEncode(version.tagIds)),
           name: Value(version.name),
           syncState: Value(SyncState.synced.dbName),
           attempt: Value(SendAttempt.none.dbName),
@@ -658,6 +692,106 @@ class EntriesRepository extends ChangeNotifier {
     return done;
   }
 
+  // ---- Merchants and tags that went missing (plan 6.2 step 3) -------------------
+
+  /// The sync made the merchant the user typed (or found it on the server by
+  /// name): the entry now points at it and no longer carries the typed name. Does
+  /// nothing if the user changed the merchant of the entry in the meantime.
+  Future<void> merchantCreated(
+    String localId,
+    String typedName,
+    String merchantId,
+  ) async {
+    final db = await _holder.get();
+    await db.transaction(() async {
+      final row = await _row(db, localId);
+      if (row == null || row.newMerchantName != typedName) return;
+      await (db.update(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).write(
+        EntriesTableCompanion(
+          merchantId: Value(merchantId),
+          newMerchantName: const Value(null),
+          updatedAt: Value(_clock()),
+        ),
+      );
+    });
+    notifyListeners();
+  }
+
+  /// The user's answer to "a tag of this entry is gone": the missing tags leave
+  /// the entry ([goneIds]) and it waits again. Returns false if the entry is not
+  /// in trouble for a tag.
+  Future<bool> removeTags(String localId, Set<String> goneIds) async {
+    final db = await _holder.get();
+    var done = false;
+    await db.transaction(() async {
+      final row = await _row(db, localId);
+      if (row == null || row.syncState != SyncState.needsAttention.dbName) {
+        return;
+      }
+      final kept = [
+        for (final t in _decodeTags(row.tagIds))
+          if (!goneIds.contains(t)) t,
+      ];
+      await (db.update(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).write(
+        EntriesTableCompanion(
+          tagIds: Value(jsonEncode(kept)),
+          syncState: Value(
+            (row.serverId == null
+                    ? SyncState.pendingCreate
+                    : SyncState.pendingUpdate)
+                .dbName,
+          ),
+          attemptCount: const Value(0),
+          lastError: const Value(null),
+          updatedAt: Value(_clock()),
+        ),
+      );
+      done = true;
+    });
+    if (done) notifyListeners();
+    return done;
+  }
+
+  /// The user's answer to "the merchant of this entry is gone": another merchant
+  /// ([merchantId]), or none (null; not for an entry that the server has, which
+  /// cannot lose its merchant through the API, plan 1). The entry waits again.
+  Future<bool> replaceMerchant(String localId, String? merchantId) async {
+    final db = await _holder.get();
+    var done = false;
+    await db.transaction(() async {
+      final row = await _row(db, localId);
+      if (row == null ||
+          row.syncState != SyncState.needsAttention.dbName ||
+          (merchantId == null && row.serverId != null)) {
+        return;
+      }
+      await (db.update(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).write(
+        EntriesTableCompanion(
+          merchantId: Value(merchantId),
+          newMerchantName: const Value(null),
+          syncState: Value(
+            (row.serverId == null
+                    ? SyncState.pendingCreate
+                    : SyncState.pendingUpdate)
+                .dbName,
+          ),
+          attemptCount: const Value(0),
+          lastError: const Value(null),
+          updatedAt: Value(_clock()),
+        ),
+      );
+      done = true;
+    });
+    if (done) notifyListeners();
+    return done;
+  }
+
   // ---- What the sync writes ------------------------------------------------
 
   /// The server answered a create (or the re-send before a delete) with this
@@ -727,6 +861,8 @@ class EntriesRepository extends ChangeNotifier {
           version.date == sent.date &&
           version.currency == sent.currency &&
           version.categoryId == sent.categoryId &&
+          version.merchantId == sent.merchantId &&
+          Entry.sameTags(version.tagIds, sent.tagIds) &&
           version.name == sent.name &&
           version.accountId == sentAccountId;
       if (serverHoldsWhatWasSent) {
@@ -1130,6 +1266,21 @@ class EntriesRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  static List<String> _decodeTags(String text) {
+    try {
+      final json = jsonDecode(text);
+      if (json is List) {
+        return [
+          for (final t in json)
+            if (t is String) t,
+        ];
+      }
+    } on FormatException {
+      // Not a list: no tags.
+    }
+    return const [];
+  }
+
   Entry _toEntry(EntryRow r) => Entry(
     localId: r.localId,
     serverId: r.serverId,
@@ -1139,6 +1290,9 @@ class EntriesRepository extends ChangeNotifier {
     currency: r.currency,
     date: r.date,
     categoryId: r.categoryId,
+    merchantId: r.merchantId,
+    newMerchantName: r.newMerchantName,
+    tagIds: _decodeTags(r.tagIds),
     name: r.name,
     syncState: SyncState.fromDb(r.syncState),
     attempt: SendAttempt.fromDb(r.attempt),

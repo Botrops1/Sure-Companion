@@ -254,18 +254,26 @@ void main() {
           'nature': 'income',
           'name': 'Gift',
           'category_id': 'cat-fun',
+          // Always sent in full (M6): without it Sure keeps the tags, and
+          // with `[]` it clears them.
+          'tag_ids': <String>[],
         });
         final call = sure.patchCalls.single;
         expect(call.method, 'PATCH');
         expect(call.headers['X-Api-Key'], testKey);
-        // Never the account, tags or merchant (they are not edited in M5).
+        // Never the account (Sure cannot change it); no merchant when there is
+        // none (Sure ignores a blank one).
         expect(call.body, isNot(contains('account_id')));
-        expect(call.body, isNot(contains('tag_ids')));
         expect(call.body, isNot(contains('merchant_id')));
       },
     );
 
-    test('leaves tags and merchant alone', () async {
+    test('sends the merchant and the full tag list (M6)', () async {
+      sure
+        ..setMerchant('shop-1', 'Test Shop')
+        ..setMerchant('shop-2', 'Other Shop')
+        ..setTag('tag-a', 'Trip')
+        ..setTag('tag-b', 'Gift');
       final id = sure.addWebTransaction(
         accountId: 'acc-1',
         date: '2026-11-05',
@@ -287,11 +295,34 @@ void main() {
               income: false,
               name: 'Changed',
               categoryId: 'cat-food',
+              merchantId: 'shop-2',
+              tagIds: ['tag-b'],
             ),
           );
       final tx = sure.transactionById(id)!;
-      expect(tx['merchant']['id'], 'shop-1');
-      expect((tx['tags'] as List).single['id'], 'tag-a');
+      expect(tx['merchant']['id'], 'shop-2');
+      expect((tx['tags'] as List).single['id'], 'tag-b');
+      expect(sure.patchedBodies.single['tag_ids'], ['tag-b']);
+      expect(sure.patchedBodies.single['merchant_id'], 'shop-2');
+
+      // An empty list clears the tags; a missing merchant is simply not sent.
+      await sure
+          .client(logger: log)
+          .updateTransaction(
+            address,
+            testKey,
+            id,
+            const UpdateTransactionRequest(
+              date: '2026-11-05',
+              amountText: '9.99',
+              currency: 'EUR',
+              income: false,
+              name: 'Changed',
+            ),
+          );
+      expect(sure.transactionById(id)!['tags'], isEmpty);
+      expect(sure.transactionById(id)!['merchant']['id'], 'shop-2');
+      expect(sure.patchedBodies.last.containsKey('merchant_id'), isFalse);
     });
 
     test('422 and 404 are told apart', () async {
