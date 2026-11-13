@@ -254,3 +254,49 @@ class NoteHistoryTable extends Table {
   @override
   Set<Column> get primaryKey => {noteText};
 }
+
+/// The user's shortcuts (plan 5.4, M8): shop buttons on the home screen that
+/// prefill the entry form. Local to this phone; never sent to the server. Added
+/// in schema version 5.
+///
+/// Everything except [label] and [type] is optional: a shortcut prefills what it
+/// holds and leaves the rest of the form as usual. The ids point at server data
+/// (account, category, merchant, tags); when the server no longer has one of
+/// them the shortcut is flagged on screen and keeps its id, so the user can pick
+/// a replacement. Nothing here is dropped by itself.
+@DataClassName('ShortcutRow')
+class ShortcutsTable extends Table {
+  @override
+  String get tableName => 'shortcuts';
+
+  /// UUID made on the phone.
+  TextColumn get id => text()();
+
+  /// The button's text, chosen by the user.
+  TextColumn get label => text()();
+
+  /// Place in the user's order, 0 first.
+  IntColumn get position => integer().withDefault(const Constant(0))();
+
+  /// `expense` or `income` (names of `EntryType`; a shortcut never makes a
+  /// transfer).
+  TextColumn get type => text().withDefault(const Constant('expense'))();
+  TextColumn get accountId => text().nullable()();
+  TextColumn get categoryId => text().nullable()();
+  TextColumn get merchantId => text().nullable()();
+
+  /// A merchant the user typed that the server did not have yet (plan 6.2 step
+  /// 4): the entry form hands it on and the sync creates it.
+  TextColumn get newMerchantName => text().nullable()();
+
+  /// The note the form starts with.
+  TextColumn get note => text().nullable()();
+
+  /// JSON list of tag ids.
+  TextColumn get tagIds => text().withDefault(const Constant('[]'))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

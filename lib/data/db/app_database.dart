@@ -21,6 +21,7 @@ part 'app_database.g.dart';
     MerchantsTable,
     CategoryUsageTable,
     NoteHistoryTable,
+    ShortcutsTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -31,8 +32,9 @@ class AppDatabase extends _$AppDatabase {
   /// Version 3 = M5 (`entries.external_id`, for moving a synced entry).
   /// Version 4 = M6 (tags, merchants, category usage, note history,
   /// `entries.new_merchant_name`).
+  /// Version 5 = M8 (shortcuts).
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -63,6 +65,9 @@ class AppDatabase extends _$AppDatabase {
         if (from >= 2) {
           await m.addColumn(entriesTable, entriesTable.newMerchantName);
         }
+      }
+      if (from < 5) {
+        await m.createTable(shortcutsTable);
       }
     },
     beforeOpen: (details) async {

@@ -4877,6 +4877,725 @@ class NoteHistoryTableCompanion extends UpdateCompanion<NoteHistoryRow> {
   }
 }
 
+class $ShortcutsTableTable extends ShortcutsTable
+    with TableInfo<$ShortcutsTableTable, ShortcutRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ShortcutsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('expense'),
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _merchantIdMeta = const VerificationMeta(
+    'merchantId',
+  );
+  @override
+  late final GeneratedColumn<String> merchantId = GeneratedColumn<String>(
+    'merchant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _newMerchantNameMeta = const VerificationMeta(
+    'newMerchantName',
+  );
+  @override
+  late final GeneratedColumn<String> newMerchantName = GeneratedColumn<String>(
+    'new_merchant_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tagIdsMeta = const VerificationMeta('tagIds');
+  @override
+  late final GeneratedColumn<String> tagIds = GeneratedColumn<String>(
+    'tag_ids',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    label,
+    position,
+    type,
+    accountId,
+    categoryId,
+    merchantId,
+    newMerchantName,
+    note,
+    tagIds,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'shortcuts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ShortcutRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('merchant_id')) {
+      context.handle(
+        _merchantIdMeta,
+        merchantId.isAcceptableOrUnknown(data['merchant_id']!, _merchantIdMeta),
+      );
+    }
+    if (data.containsKey('new_merchant_name')) {
+      context.handle(
+        _newMerchantNameMeta,
+        newMerchantName.isAcceptableOrUnknown(
+          data['new_merchant_name']!,
+          _newMerchantNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('tag_ids')) {
+      context.handle(
+        _tagIdsMeta,
+        tagIds.isAcceptableOrUnknown(data['tag_ids']!, _tagIdsMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ShortcutRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ShortcutRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      merchantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merchant_id'],
+      ),
+      newMerchantName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}new_merchant_name'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      tagIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tag_ids'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ShortcutsTableTable createAlias(String alias) {
+    return $ShortcutsTableTable(attachedDatabase, alias);
+  }
+}
+
+class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
+  /// UUID made on the phone.
+  final String id;
+
+  /// The button's text, chosen by the user.
+  final String label;
+
+  /// Place in the user's order, 0 first.
+  final int position;
+
+  /// `expense` or `income` (names of `EntryType`; a shortcut never makes a
+  /// transfer).
+  final String type;
+  final String? accountId;
+  final String? categoryId;
+  final String? merchantId;
+
+  /// A merchant the user typed that the server did not have yet (plan 6.2 step
+  /// 4): the entry form hands it on and the sync creates it.
+  final String? newMerchantName;
+
+  /// The note the form starts with.
+  final String? note;
+
+  /// JSON list of tag ids.
+  final String tagIds;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const ShortcutRow({
+    required this.id,
+    required this.label,
+    required this.position,
+    required this.type,
+    this.accountId,
+    this.categoryId,
+    this.merchantId,
+    this.newMerchantName,
+    this.note,
+    required this.tagIds,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['label'] = Variable<String>(label);
+    map['position'] = Variable<int>(position);
+    map['type'] = Variable<String>(type);
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || merchantId != null) {
+      map['merchant_id'] = Variable<String>(merchantId);
+    }
+    if (!nullToAbsent || newMerchantName != null) {
+      map['new_merchant_name'] = Variable<String>(newMerchantName);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['tag_ids'] = Variable<String>(tagIds);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  ShortcutsTableCompanion toCompanion(bool nullToAbsent) {
+    return ShortcutsTableCompanion(
+      id: Value(id),
+      label: Value(label),
+      position: Value(position),
+      type: Value(type),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      merchantId: merchantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(merchantId),
+      newMerchantName: newMerchantName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(newMerchantName),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      tagIds: Value(tagIds),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ShortcutRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ShortcutRow(
+      id: serializer.fromJson<String>(json['id']),
+      label: serializer.fromJson<String>(json['label']),
+      position: serializer.fromJson<int>(json['position']),
+      type: serializer.fromJson<String>(json['type']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      merchantId: serializer.fromJson<String?>(json['merchantId']),
+      newMerchantName: serializer.fromJson<String?>(json['newMerchantName']),
+      note: serializer.fromJson<String?>(json['note']),
+      tagIds: serializer.fromJson<String>(json['tagIds']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'label': serializer.toJson<String>(label),
+      'position': serializer.toJson<int>(position),
+      'type': serializer.toJson<String>(type),
+      'accountId': serializer.toJson<String?>(accountId),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'merchantId': serializer.toJson<String?>(merchantId),
+      'newMerchantName': serializer.toJson<String?>(newMerchantName),
+      'note': serializer.toJson<String?>(note),
+      'tagIds': serializer.toJson<String>(tagIds),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  ShortcutRow copyWith({
+    String? id,
+    String? label,
+    int? position,
+    String? type,
+    Value<String?> accountId = const Value.absent(),
+    Value<String?> categoryId = const Value.absent(),
+    Value<String?> merchantId = const Value.absent(),
+    Value<String?> newMerchantName = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    String? tagIds,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => ShortcutRow(
+    id: id ?? this.id,
+    label: label ?? this.label,
+    position: position ?? this.position,
+    type: type ?? this.type,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    merchantId: merchantId.present ? merchantId.value : this.merchantId,
+    newMerchantName: newMerchantName.present
+        ? newMerchantName.value
+        : this.newMerchantName,
+    note: note.present ? note.value : this.note,
+    tagIds: tagIds ?? this.tagIds,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ShortcutRow copyWithCompanion(ShortcutsTableCompanion data) {
+    return ShortcutRow(
+      id: data.id.present ? data.id.value : this.id,
+      label: data.label.present ? data.label.value : this.label,
+      position: data.position.present ? data.position.value : this.position,
+      type: data.type.present ? data.type.value : this.type,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      merchantId: data.merchantId.present
+          ? data.merchantId.value
+          : this.merchantId,
+      newMerchantName: data.newMerchantName.present
+          ? data.newMerchantName.value
+          : this.newMerchantName,
+      note: data.note.present ? data.note.value : this.note,
+      tagIds: data.tagIds.present ? data.tagIds.value : this.tagIds,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShortcutRow(')
+          ..write('id: $id, ')
+          ..write('label: $label, ')
+          ..write('position: $position, ')
+          ..write('type: $type, ')
+          ..write('accountId: $accountId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('merchantId: $merchantId, ')
+          ..write('newMerchantName: $newMerchantName, ')
+          ..write('note: $note, ')
+          ..write('tagIds: $tagIds, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    label,
+    position,
+    type,
+    accountId,
+    categoryId,
+    merchantId,
+    newMerchantName,
+    note,
+    tagIds,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ShortcutRow &&
+          other.id == this.id &&
+          other.label == this.label &&
+          other.position == this.position &&
+          other.type == this.type &&
+          other.accountId == this.accountId &&
+          other.categoryId == this.categoryId &&
+          other.merchantId == this.merchantId &&
+          other.newMerchantName == this.newMerchantName &&
+          other.note == this.note &&
+          other.tagIds == this.tagIds &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ShortcutsTableCompanion extends UpdateCompanion<ShortcutRow> {
+  final Value<String> id;
+  final Value<String> label;
+  final Value<int> position;
+  final Value<String> type;
+  final Value<String?> accountId;
+  final Value<String?> categoryId;
+  final Value<String?> merchantId;
+  final Value<String?> newMerchantName;
+  final Value<String?> note;
+  final Value<String> tagIds;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const ShortcutsTableCompanion({
+    this.id = const Value.absent(),
+    this.label = const Value.absent(),
+    this.position = const Value.absent(),
+    this.type = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.merchantId = const Value.absent(),
+    this.newMerchantName = const Value.absent(),
+    this.note = const Value.absent(),
+    this.tagIds = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ShortcutsTableCompanion.insert({
+    required String id,
+    required String label,
+    this.position = const Value.absent(),
+    this.type = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.merchantId = const Value.absent(),
+    this.newMerchantName = const Value.absent(),
+    this.note = const Value.absent(),
+    this.tagIds = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       label = Value(label),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ShortcutRow> custom({
+    Expression<String>? id,
+    Expression<String>? label,
+    Expression<int>? position,
+    Expression<String>? type,
+    Expression<String>? accountId,
+    Expression<String>? categoryId,
+    Expression<String>? merchantId,
+    Expression<String>? newMerchantName,
+    Expression<String>? note,
+    Expression<String>? tagIds,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (label != null) 'label': label,
+      if (position != null) 'position': position,
+      if (type != null) 'type': type,
+      if (accountId != null) 'account_id': accountId,
+      if (categoryId != null) 'category_id': categoryId,
+      if (merchantId != null) 'merchant_id': merchantId,
+      if (newMerchantName != null) 'new_merchant_name': newMerchantName,
+      if (note != null) 'note': note,
+      if (tagIds != null) 'tag_ids': tagIds,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ShortcutsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? label,
+    Value<int>? position,
+    Value<String>? type,
+    Value<String?>? accountId,
+    Value<String?>? categoryId,
+    Value<String?>? merchantId,
+    Value<String?>? newMerchantName,
+    Value<String?>? note,
+    Value<String>? tagIds,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ShortcutsTableCompanion(
+      id: id ?? this.id,
+      label: label ?? this.label,
+      position: position ?? this.position,
+      type: type ?? this.type,
+      accountId: accountId ?? this.accountId,
+      categoryId: categoryId ?? this.categoryId,
+      merchantId: merchantId ?? this.merchantId,
+      newMerchantName: newMerchantName ?? this.newMerchantName,
+      note: note ?? this.note,
+      tagIds: tagIds ?? this.tagIds,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (merchantId.present) {
+      map['merchant_id'] = Variable<String>(merchantId.value);
+    }
+    if (newMerchantName.present) {
+      map['new_merchant_name'] = Variable<String>(newMerchantName.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (tagIds.present) {
+      map['tag_ids'] = Variable<String>(tagIds.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShortcutsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('label: $label, ')
+          ..write('position: $position, ')
+          ..write('type: $type, ')
+          ..write('accountId: $accountId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('merchantId: $merchantId, ')
+          ..write('newMerchantName: $newMerchantName, ')
+          ..write('note: $note, ')
+          ..write('tagIds: $tagIds, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4895,6 +5614,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $NoteHistoryTableTable noteHistoryTable = $NoteHistoryTableTable(
     this,
   );
+  late final $ShortcutsTableTable shortcutsTable = $ShortcutsTableTable(this);
   late final Index entriesSyncState = Index(
     'entries_sync_state',
     'CREATE INDEX entries_sync_state ON entries (sync_state)',
@@ -4917,6 +5637,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     merchantsTable,
     categoryUsageTable,
     noteHistoryTable,
+    shortcutsTable,
     entriesSyncState,
     entriesDate,
   ];
@@ -7435,6 +8156,356 @@ typedef $$NoteHistoryTableTableProcessedTableManager =
       NoteHistoryRow,
       PrefetchHooks Function()
     >;
+typedef $$ShortcutsTableTableCreateCompanionBuilder =
+    ShortcutsTableCompanion Function({
+      required String id,
+      required String label,
+      Value<int> position,
+      Value<String> type,
+      Value<String?> accountId,
+      Value<String?> categoryId,
+      Value<String?> merchantId,
+      Value<String?> newMerchantName,
+      Value<String?> note,
+      Value<String> tagIds,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ShortcutsTableTableUpdateCompanionBuilder =
+    ShortcutsTableCompanion Function({
+      Value<String> id,
+      Value<String> label,
+      Value<int> position,
+      Value<String> type,
+      Value<String?> accountId,
+      Value<String?> categoryId,
+      Value<String?> merchantId,
+      Value<String?> newMerchantName,
+      Value<String?> note,
+      Value<String> tagIds,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$ShortcutsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $ShortcutsTableTable> {
+  $$ShortcutsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get merchantId => $composableBuilder(
+    column: $table.merchantId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get newMerchantName => $composableBuilder(
+    column: $table.newMerchantName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tagIds => $composableBuilder(
+    column: $table.tagIds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ShortcutsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $ShortcutsTableTable> {
+  $$ShortcutsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get merchantId => $composableBuilder(
+    column: $table.merchantId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get newMerchantName => $composableBuilder(
+    column: $table.newMerchantName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tagIds => $composableBuilder(
+    column: $table.tagIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ShortcutsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ShortcutsTableTable> {
+  $$ShortcutsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get merchantId => $composableBuilder(
+    column: $table.merchantId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get newMerchantName => $composableBuilder(
+    column: $table.newMerchantName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get tagIds =>
+      $composableBuilder(column: $table.tagIds, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$ShortcutsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ShortcutsTableTable,
+          ShortcutRow,
+          $$ShortcutsTableTableFilterComposer,
+          $$ShortcutsTableTableOrderingComposer,
+          $$ShortcutsTableTableAnnotationComposer,
+          $$ShortcutsTableTableCreateCompanionBuilder,
+          $$ShortcutsTableTableUpdateCompanionBuilder,
+          (
+            ShortcutRow,
+            BaseReferences<_$AppDatabase, $ShortcutsTableTable, ShortcutRow>,
+          ),
+          ShortcutRow,
+          PrefetchHooks Function()
+        > {
+  $$ShortcutsTableTableTableManager(
+    _$AppDatabase db,
+    $ShortcutsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ShortcutsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ShortcutsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ShortcutsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> merchantId = const Value.absent(),
+                Value<String?> newMerchantName = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String> tagIds = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ShortcutsTableCompanion(
+                id: id,
+                label: label,
+                position: position,
+                type: type,
+                accountId: accountId,
+                categoryId: categoryId,
+                merchantId: merchantId,
+                newMerchantName: newMerchantName,
+                note: note,
+                tagIds: tagIds,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String label,
+                Value<int> position = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> merchantId = const Value.absent(),
+                Value<String?> newMerchantName = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String> tagIds = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ShortcutsTableCompanion.insert(
+                id: id,
+                label: label,
+                position: position,
+                type: type,
+                accountId: accountId,
+                categoryId: categoryId,
+                merchantId: merchantId,
+                newMerchantName: newMerchantName,
+                note: note,
+                tagIds: tagIds,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ShortcutsTableTable, ShortcutRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ShortcutsTableTable,
+                    ShortcutRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ShortcutsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ShortcutsTableTable,
+      ShortcutRow,
+      $$ShortcutsTableTableFilterComposer,
+      $$ShortcutsTableTableOrderingComposer,
+      $$ShortcutsTableTableAnnotationComposer,
+      $$ShortcutsTableTableCreateCompanionBuilder,
+      $$ShortcutsTableTableUpdateCompanionBuilder,
+      (
+        ShortcutRow,
+        BaseReferences<_$AppDatabase, $ShortcutsTableTable, ShortcutRow>,
+      ),
+      ShortcutRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7457,4 +8528,6 @@ class $AppDatabaseManager {
       $$CategoryUsageTableTableTableManager(_db, _db.categoryUsageTable);
   $$NoteHistoryTableTableTableManager get noteHistoryTable =>
       $$NoteHistoryTableTableTableManager(_db, _db.noteHistoryTable);
+  $$ShortcutsTableTableTableManager get shortcutsTable =>
+      $$ShortcutsTableTableTableManager(_db, _db.shortcutsTable);
 }
