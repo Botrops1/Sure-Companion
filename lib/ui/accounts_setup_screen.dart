@@ -23,7 +23,7 @@ class AccountsSetupScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (!accounts.hasAnyAccounts)
+          if (!accounts.hasDownloadedAccounts)
             _NothingDownloaded(
               connection: context.watch<ConnectionController>(),
             )

@@ -52,8 +52,9 @@ class AccountsController extends ChangeNotifier {
   /// Writes amounts the way the family's locale does.
   MoneyFormat get money => _money;
 
-  /// Is there anything to choose from or show at all?
-  bool get hasAnyAccounts => _shown.isNotEmpty || _available.isNotEmpty;
+  /// Has the app ever downloaded the account list? (Not the same as "is
+  /// there anything to choose": a server may only have investment accounts.)
+  bool get hasDownloadedAccounts => _updatedAt != null;
 
   Future<void> load() async {
     if (_loading) {

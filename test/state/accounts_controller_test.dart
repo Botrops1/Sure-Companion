@@ -52,7 +52,7 @@ void main() {
       expect(c.available, isEmpty);
       expect(c.totals, isEmpty);
       expect(c.updatedAt, isNull);
-      expect(c.hasAnyAccounts, isFalse);
+      expect(c.hasDownloadedAccounts, isFalse);
       c.dispose();
     },
   );
@@ -60,7 +60,7 @@ void main() {
   test(
     'available: offered kinds only, not chosen, not gone, by name',
     () async {
-      await save([
+      final listed = [
         api('1', 'Test Wallet'),
         api('2', 'Test Depot', type: 'investment'),
         api('3', 'Test Card', type: 'credit_card'),
@@ -69,40 +69,16 @@ void main() {
         api('6', 'Test Debt', type: 'other_liability'),
         api('7', 'Test Cash', type: 'other_asset'),
         api('8', 'Chosen'),
-        api('9', 'Vanished'),
-      ]);
+      ];
+      await save([...listed, api('9', 'Vanished')]);
       await env.accounts.setSelected('8', true);
-      await env.accounts.replaceFromServer([
-        for (final id in ['1', '2', '3', '4', '5', '6', '7', '8'])
-          api(
-            id,
-            switch (id) {
-              '1' => 'Test Wallet',
-              '2' => 'Test Depot',
-              '3' => 'Test Card',
-              '4' => 'Test Loan',
-              '5' => 'Test Coins',
-              '6' => 'Test Debt',
-              '7' => 'Test Cash',
-              _ => 'Chosen',
-            },
-            type: switch (id) {
-              '2' => 'investment',
-              '3' => 'credit_card',
-              '4' => 'loan',
-              '5' => 'crypto',
-              '6' => 'other_liability',
-              '7' => 'other_asset',
-              _ => 'depository',
-            },
-          ),
-      ], t1);
+      await env.accounts.replaceFromServer(listed, t1); // '9' is now gone
 
       final c = env.newAccounts();
       await c.load();
       expect(c.available.map((a) => a.name), ['Test Cash', 'Test Wallet']);
       expect(c.shown.map((a) => a.name), ['Chosen']);
-      expect(c.hasAnyAccounts, isTrue);
+      expect(c.hasDownloadedAccounts, isTrue);
       c.dispose();
     },
   );

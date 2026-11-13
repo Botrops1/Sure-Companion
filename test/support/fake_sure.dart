@@ -19,6 +19,7 @@ class FakeSure {
 
   String family = familyId;
   String familyName = 'Test Family';
+  String familyLocale = 'de';
 
   /// If set, `/api/v1/family_settings` answers with this status.
   int? familyStatus;
@@ -103,7 +104,7 @@ class FakeSure {
           'id': family,
           'name': familyName,
           'currency': 'EUR',
-          'locale': 'de',
+          'locale': familyLocale,
           'date_format': '%d.%m.%Y',
           'country': 'DE',
           'timezone': 'Europe/Berlin',

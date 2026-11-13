@@ -108,10 +108,10 @@ class _AccountsSection extends StatelessWidget {
         const SizedBox(height: 4),
         if (accounts.shown.isEmpty)
           _EmptyAccounts(
-            title: accounts.hasAnyAccounts
+            title: accounts.hasDownloadedAccounts
                 ? l10n.homeNoAccountsChosen
                 : l10n.homeNoAccountsLoaded,
-            body: accounts.hasAnyAccounts
+            body: accounts.hasDownloadedAccounts
                 ? l10n.homeNoAccountsChosenBody
                 : l10n.homeNoAccountsLoadedBody,
           )

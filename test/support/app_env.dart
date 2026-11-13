@@ -18,14 +18,18 @@ import 'test_database.dart';
 /// [newConnection] / [newAccounts] on the same environment: the storage and
 /// the database stay.
 class AppEnv {
-  AppEnv({FakeSure? sure, MemorySecretStore? store, DateTime Function()? clock})
-    : sure = sure ?? (FakeSure()..upHosts.add('sure.example.ts.net')),
-      store = store ?? MemorySecretStore(),
-      clock = clock ?? DateTime.now,
-      holder = memoryHolder() {
-    settings = SettingsRepository(holder);
-    accounts = AccountsRepository(holder);
-    family = FamilySettingsRepository(holder);
+  AppEnv({
+    FakeSure? sure,
+    MemorySecretStore? store,
+    DateTime Function()? clock,
+    DatabaseHolder? holder,
+  }) : sure = sure ?? (FakeSure()..upHosts.add('sure.example.ts.net')),
+       store = store ?? MemorySecretStore(),
+       clock = clock ?? DateTime.now,
+       holder = holder ?? memoryHolder() {
+    settings = SettingsRepository(this.holder);
+    accounts = AccountsRepository(this.holder);
+    family = FamilySettingsRepository(this.holder);
   }
 
   final FakeSure sure;

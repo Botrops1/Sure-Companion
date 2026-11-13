@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/app/app.dart';
 import 'package:sure_companion/app/app_info.dart';
+import 'package:sure_companion/data/db/database_holder.dart';
 import 'package:sure_companion/data/repo/accounts_repository.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/accounts_controller.dart';
@@ -24,7 +25,8 @@ class AppHarness {
     FakeSure? sure,
     MemorySecretStore? store,
     DateTime Function()? clock,
-  }) : env = AppEnv(sure: sure, store: store, clock: clock);
+    DatabaseHolder? holder,
+  }) : env = AppEnv(sure: sure, store: store, clock: clock, holder: holder);
 
   final AppEnv env;
 
