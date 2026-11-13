@@ -9,9 +9,11 @@ import '../domain/account.dart';
 import '../domain/date_period.dart';
 import '../domain/sure_date_format.dart';
 import '../domain/money.dart';
+import '../domain/shortcut.dart';
 import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import '../state/entries_controller.dart';
+import '../state/shortcuts_controller.dart';
 import '../state/sync_controller.dart';
 import 'about_screen.dart';
 import 'accounts_setup_screen.dart';
@@ -20,6 +22,8 @@ import 'connection_settings_screen.dart';
 import 'entry_form_screen.dart';
 import 'history_screen.dart';
 import 'l10n_text.dart';
+import 'shortcut_checks.dart';
+import 'shortcuts_screen.dart';
 import 'time_text.dart';
 import 'waiting_screen.dart';
 
@@ -72,6 +76,7 @@ class HomeScreen extends StatelessWidget {
                   _open(context, const ConnectionSettingsScreen()),
             ),
             const _QueueCard(),
+            const _ShortcutsSection(),
             const _HistoryCard(),
             const SizedBox(height: 24),
             _AccountsSection(
@@ -166,6 +171,103 @@ class _AccountsSection extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
       ],
+    );
+  }
+}
+
+/// The shortcuts (plan 13, screen 3): one button per place the user goes often.
+/// A tap opens the entry form already filled in, with the cursor in the amount.
+/// Works offline: it reads only the local database.
+class _ShortcutsSection extends StatelessWidget {
+  const _ShortcutsSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final controller = context.watch<ShortcutsController>();
+    if (!controller.loaded) return const SizedBox.shrink();
+    void manage() => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const ShortcutsScreen()));
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // A Wrap, not a Row: with the largest text size the button moves to a
+          // second line instead of overflowing.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.shortcutsHeading,
+                  style: textTheme.titleMedium,
+                ),
+              ),
+              TextButton(onPressed: manage, child: Text(l10n.shortcutsManage)),
+            ],
+          ),
+          if (controller.shortcuts.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.shortcutsEmpty, style: textTheme.bodyMedium),
+                    const SizedBox(height: 12),
+                    FilledButton.tonal(
+                      onPressed: manage,
+                      child: Text(l10n.shortcutsAddFirst),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final shortcut in controller.shortcuts)
+                  _ShortcutChip(shortcut: shortcut),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShortcutChip extends StatelessWidget {
+  const _ShortcutChip({required this.shortcut});
+
+  final Shortcut shortcut;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final problems = shortcutProblems(context, shortcut);
+    return ActionChip(
+      tooltip: l10n.shortcutUseTooltip(shortcut.label),
+      avatar: problems.any
+          ? Icon(
+              Icons.warning_amber,
+              color: scheme.error,
+              semanticLabel: l10n.shortcutsProblemMark,
+            )
+          : null,
+      label: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 240),
+        child: Text(shortcut.label, overflow: TextOverflow.ellipsis),
+      ),
+      side: problems.any ? BorderSide(color: scheme.error) : null,
+      onPressed: () => openShortcut(context, shortcut),
     );
   }
 }

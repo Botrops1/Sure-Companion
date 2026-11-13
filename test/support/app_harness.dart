@@ -9,6 +9,7 @@ import 'package:sure_companion/state/accounts_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
 import 'package:sure_companion/state/entries_controller.dart';
 import 'package:sure_companion/state/lookups_controller.dart';
+import 'package:sure_companion/state/shortcuts_controller.dart';
 import 'package:sure_companion/state/sync_controller.dart';
 
 import 'app_env.dart';
@@ -42,6 +43,7 @@ class AppHarness {
   late AccountsController accounts;
   late EntriesController entries;
   late LookupsController lookups;
+  late ShortcutsController shortcuts;
   late SyncController sync;
 
   /// Starts the app like a new process would: reads the stored settings.
@@ -62,6 +64,7 @@ class AppHarness {
     accounts = env.newAccounts();
     entries = env.newEntries(controller);
     lookups = env.newLookups();
+    shortcuts = env.newShortcuts();
     sync = env.sync!;
     // A fresh app, not an update of an earlier one (it would keep its routes).
     await tester.pumpWidget(const SizedBox.shrink());
@@ -72,6 +75,7 @@ class AppHarness {
         accounts: accounts,
         entries: entries,
         lookups: lookups,
+        shortcuts: shortcuts,
         sync: sync,
       ),
     );
@@ -82,6 +86,7 @@ class AppHarness {
     await accounts.load();
     await entries.load();
     await lookups.load();
+    await shortcuts.load();
     await tester.pumpAndSettle();
   }
 }

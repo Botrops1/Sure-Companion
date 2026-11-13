@@ -209,7 +209,10 @@ void main() {
     await verifier.migrateAndValidate(db, 5);
 
     // Nothing of the old data changed.
-    expect((await db.select(db.accountsTable).get()).single.name, 'Test Wallet');
+    expect(
+      (await db.select(db.accountsTable).get()).single.name,
+      'Test Wallet',
+    );
     final entry = (await db.select(db.entriesTable).get()).single;
     expect(entry.syncState, 'pending_create');
     expect(entry.amountCents, 1250);

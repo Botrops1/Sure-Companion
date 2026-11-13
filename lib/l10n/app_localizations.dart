@@ -2151,6 +2151,282 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send without a merchant'**
   String get resolveNoMerchant;
+
+  /// No description provided for @shortcutsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get shortcutsHeading;
+
+  /// No description provided for @shortcutsManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get shortcutsManage;
+
+  /// No description provided for @shortcutsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'A shortcut is a button for a place you go often. It fills in the account, category, merchant, note and tags for you, so you only type the amount.'**
+  String get shortcutsEmpty;
+
+  /// No description provided for @shortcutsAddFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a shortcut'**
+  String get shortcutsAddFirst;
+
+  /// No description provided for @shortcutsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get shortcutsTitle;
+
+  /// No description provided for @shortcutsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a shortcut on the home screen to open the entry form already filled in. Drag the handle to change the order.'**
+  String get shortcutsIntro;
+
+  /// No description provided for @shortcutsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no shortcuts yet.'**
+  String get shortcutsNone;
+
+  /// No description provided for @shortcutsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New shortcut'**
+  String get shortcutsAdd;
+
+  /// No description provided for @shortcutsDragHandle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder'**
+  String get shortcutsDragHandle;
+
+  /// No description provided for @shortcutsProblemMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs your attention'**
+  String get shortcutsProblemMark;
+
+  /// No description provided for @shortcutUseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: new entry'**
+  String shortcutUseTooltip(String label);
+
+  /// No description provided for @shortcutProblemAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Its account is gone from the server, or it is no longer shown on the home screen.'**
+  String get shortcutProblemAccount;
+
+  /// No description provided for @shortcutProblemCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Its category was deleted on the server.'**
+  String get shortcutProblemCategory;
+
+  /// No description provided for @shortcutProblemMerchant.
+  ///
+  /// In en, this message translates to:
+  /// **'Its merchant was deleted on the server.'**
+  String get shortcutProblemMerchant;
+
+  /// No description provided for @shortcutProblemTags.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One of its tags was deleted on the server.} other{{count} of its tags were deleted on the server.}}'**
+  String shortcutProblemTags(int count);
+
+  /// No description provided for @shortcutProblemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This shortcut needs a change'**
+  String get shortcutProblemTitle;
+
+  /// No description provided for @shortcutProblemFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a replacement'**
+  String get shortcutProblemFix;
+
+  /// No description provided for @shortcutProblemUseAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it without the missing parts'**
+  String get shortcutProblemUseAnyway;
+
+  /// No description provided for @shortcutSummaryTags.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 tag} other{{count} tags}}'**
+  String shortcutSummaryTags(int count);
+
+  /// No description provided for @shortcutSummaryNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is filled in. Open it to choose what it fills in.'**
+  String get shortcutSummaryNothing;
+
+  /// No description provided for @shortcutNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New shortcut'**
+  String get shortcutNewTitle;
+
+  /// No description provided for @shortcutEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit shortcut'**
+  String get shortcutEditTitle;
+
+  /// No description provided for @shortcutLabelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the button'**
+  String get shortcutLabelLabel;
+
+  /// No description provided for @shortcutLabelHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'For example the shop or the place. At most {max} characters.'**
+  String shortcutLabelHelper(int max);
+
+  /// No description provided for @shortcutLabelRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the shortcut a name.'**
+  String get shortcutLabelRequired;
+
+  /// No description provided for @shortcutFillsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'What it fills in (all optional)'**
+  String get shortcutFillsIn;
+
+  /// No description provided for @shortcutAccountAny.
+  ///
+  /// In en, this message translates to:
+  /// **'The account I used last'**
+  String get shortcutAccountAny;
+
+  /// No description provided for @shortcutAccountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get shortcutAccountLabel;
+
+  /// No description provided for @shortcutCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get shortcutCategoryLabel;
+
+  /// No description provided for @shortcutCategoryChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'No category chosen'**
+  String get shortcutCategoryChoose;
+
+  /// No description provided for @shortcutMerchantLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant'**
+  String get shortcutMerchantLabel;
+
+  /// No description provided for @shortcutMerchantChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'No merchant chosen'**
+  String get shortcutMerchantChoose;
+
+  /// No description provided for @shortcutNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get shortcutNoteLabel;
+
+  /// No description provided for @shortcutTagsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get shortcutTagsLabel;
+
+  /// No description provided for @shortcutTagsChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'No tags chosen'**
+  String get shortcutTagsChoose;
+
+  /// No description provided for @shortcutClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get shortcutClear;
+
+  /// No description provided for @shortcutGoneValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available any more'**
+  String get shortcutGoneValue;
+
+  /// No description provided for @shortcutReplaceRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a replacement, or remove it.'**
+  String get shortcutReplaceRequired;
+
+  /// No description provided for @shortcutSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get shortcutSave;
+
+  /// No description provided for @shortcutSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut saved.'**
+  String get shortcutSaved;
+
+  /// No description provided for @shortcutSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'The shortcut could not be saved. Please try again.'**
+  String get shortcutSaveError;
+
+  /// No description provided for @shortcutDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete shortcut'**
+  String get shortcutDelete;
+
+  /// No description provided for @shortcutDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this shortcut?'**
+  String get shortcutDeleteConfirmTitle;
+
+  /// No description provided for @shortcutDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the button is removed. Entries you made with it stay.'**
+  String get shortcutDeleteConfirmBody;
+
+  /// No description provided for @shortcutDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut deleted.'**
+  String get shortcutDeleted;
+
+  /// No description provided for @shortcutGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This shortcut no longer exists.'**
+  String get shortcutGoneBody;
 }
 
 class _AppLocalizationsDelegate
