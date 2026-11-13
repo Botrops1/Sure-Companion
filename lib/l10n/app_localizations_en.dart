@@ -761,7 +761,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryResultGone =>
-      'Saved on this phone. It cannot be sent: its account or category no longer exists on the server. It needs your attention.';
+      'Saved on this phone. It cannot be sent: its account, category, tag or merchant no longer exists on the server. It needs your attention.';
 
   @override
   String get entryResultDiffers =>
@@ -1039,4 +1039,131 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get entryStatusDeleteRejected =>
       'Sure refused to delete this entry. It is kept here until you try again.';
+
+  @override
+  String get categoryPickerOrder => 'Order';
+
+  @override
+  String get categorySortUse => 'Most used first';
+
+  @override
+  String get categorySortName => 'By name';
+
+  @override
+  String get categoryPickerNoUse =>
+      'Used in the last 90 days, counted on this phone.';
+
+  @override
+  String get entryMerchantLabel => 'Merchant (optional)';
+
+  @override
+  String get entryMerchantChoose => 'Choose a merchant';
+
+  @override
+  String get entryMerchantUnknown => 'Another merchant';
+
+  @override
+  String entryMerchantNewMark(String name) {
+    return '$name (new)';
+  }
+
+  @override
+  String entryDeletedMark(String name) {
+    return '$name (deleted)';
+  }
+
+  @override
+  String get merchantPickerTitle => 'Choose a merchant';
+
+  @override
+  String get merchantPickerSearch => 'Search, or type a new name';
+
+  @override
+  String merchantPickerNew(String name) {
+    return 'Add “$name” as a new merchant';
+  }
+
+  @override
+  String get merchantPickerNewHint =>
+      'It is created on the server when the entry is sent.';
+
+  @override
+  String get merchantPickerNone => 'No merchant';
+
+  @override
+  String get merchantPickerCannotClear =>
+      'A merchant that is already on the server can be replaced, but not removed (Sure does not allow it).';
+
+  @override
+  String get merchantPickerEmpty =>
+      'There are no merchants yet. Type a name to add one.';
+
+  @override
+  String get entryTagsLabel => 'Tags (optional)';
+
+  @override
+  String get entryTagsChoose => 'Choose tags';
+
+  @override
+  String get entryTagUnknown => 'Another tag';
+
+  @override
+  String get tagPickerTitle => 'Choose tags';
+
+  @override
+  String get tagPickerEmpty =>
+      'There are no tags yet. Create them in Sure, then pull down on the home screen.';
+
+  @override
+  String get tagPickerDone => 'Done';
+
+  @override
+  String get entryNoteSuggestions => 'Earlier notes';
+
+  @override
+  String get entryStatusTagGone =>
+      'A tag of this entry no longer exists on the server, so it is not sent.';
+
+  @override
+  String get entryStatusMerchantGone =>
+      'The merchant of this entry no longer exists on the server, so it is not sent.';
+
+  @override
+  String get entryStatusMerchantRejected =>
+      'Sure did not accept the new merchant of this entry, so it is not sent.';
+
+  @override
+  String get entryStatusMerchantUnavailable =>
+      'The new merchant could not be created yet. It is tried again with the next sync.';
+
+  @override
+  String get resolveTagGoneTitle => 'A tag is gone';
+
+  @override
+  String get resolveTagGoneBody =>
+      'A tag of this entry no longer exists on the server, so the entry was not sent. Remove the missing tag, or edit the entry.';
+
+  @override
+  String get resolveRemoveTags => 'Remove the missing tags';
+
+  @override
+  String get resolveMerchantGoneTitle => 'The merchant is gone';
+
+  @override
+  String get resolveMerchantGoneBody =>
+      'The merchant of this entry no longer exists on the server, so the entry was not sent. Choose another merchant.';
+
+  @override
+  String get resolveMerchantRejectedTitle =>
+      'The new merchant was not accepted';
+
+  @override
+  String get resolveMerchantRejectedBody =>
+      'Sure did not accept the new merchant of this entry, so the entry was not sent. Choose another merchant, or send it without one.';
+
+  @override
+  String get resolveUseMerchant => 'Use this merchant';
+
+  @override
+  String get resolveNoMerchant => 'Send without a merchant';
 }

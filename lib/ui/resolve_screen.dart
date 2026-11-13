@@ -10,9 +10,11 @@ import '../domain/sure_date_format.dart';
 import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
+import '../state/lookups_controller.dart';
 import 'category_picker_screen.dart';
 import 'entry_form_screen.dart';
 import 'l10n_text.dart';
+import 'merchant_picker_screen.dart';
 
 /// Plan 13, screen 9: an entry that needs a decision (plan 7 and 6.2 step 3).
 /// Nothing is sent and nothing is deleted until the user chooses, and the
@@ -26,7 +28,9 @@ import 'l10n_text.dart';
 ///   or discard),
 /// - the user deleted it but it was changed in the web app (delete anyway or
 ///   keep it),
-/// - the account or the category was deleted on the server (pick another).
+/// - the account or the category was deleted on the server (pick another),
+/// - a tag was deleted on the server (remove it), or the merchant was deleted
+///   or not accepted (pick another, or send without).
 class ResolveScreen extends StatefulWidget {
   const ResolveScreen({super.key, required this.localId});
 
@@ -41,6 +45,7 @@ class _ResolveScreenState extends State<ResolveScreen> {
   bool _closing = false;
   String? _pickedAccountId;
   String? _pickedCategoryId;
+  String? _pickedMerchantId;
 
   void _close(String? message) {
     if (_closing) return;
@@ -119,6 +124,20 @@ class _ResolveScreenState extends State<ResolveScreen> {
         title = l10n.resolveAccountGoneTitle;
         body = l10n.resolveAccountGoneBody;
         actions = _accountGoneActions(l10n, entries, entry);
+      case EntryError.tagGone:
+        title = l10n.resolveTagGoneTitle;
+        body = l10n.resolveTagGoneBody;
+        actions = _tagGoneActions(l10n, entries, entry);
+      case EntryError.merchantGone:
+      case EntryError.merchantRejected:
+        final gone = code == EntryError.merchantGone;
+        title = gone
+            ? l10n.resolveMerchantGoneTitle
+            : l10n.resolveMerchantRejectedTitle;
+        body = gone
+            ? l10n.resolveMerchantGoneBody
+            : l10n.resolveMerchantRejectedBody;
+        actions = _merchantActions(l10n, entries, entry);
       default:
         title = l10n.resolveCategoryGoneTitle;
         body = l10n.resolveCategoryGoneBody;
@@ -432,6 +451,95 @@ class _ResolveScreenState extends State<ResolveScreen> {
     ];
   }
 
+  List<Widget> _tagGoneActions(
+    AppLocalizations l10n,
+    EntriesController entries,
+    Entry entry,
+  ) {
+    final lookups = context.watch<LookupsController>();
+    final gone = {
+      for (final id in entry.tagIds)
+        if (lookups.tagById(id)?.isGone ?? false) id,
+    };
+    return [
+      _Choice(
+        primary: true,
+        label: l10n.resolveRemoveTags,
+        hint: '',
+        onPressed: _busy
+            ? null
+            : () => _run(
+                () => entries.removeTags(entry.localId, gone),
+                l10n.resolveSaved,
+              ),
+      ),
+    ];
+  }
+
+  List<Widget> _merchantActions(
+    AppLocalizations l10n,
+    EntriesController entries,
+    Entry entry,
+  ) {
+    final lookups = context.watch<LookupsController>();
+    final picked = lookups.merchants.any((m) => m.id == _pickedMerchantId)
+        ? _pickedMerchantId
+        : null;
+    final label = lookups.merchantById(picked)?.name;
+    return [
+      InkWell(
+        onTap: _busy
+            ? null
+            : () async {
+                final choice = await Navigator.of(context).push<MerchantPick>(
+                  MaterialPageRoute(
+                    builder: (_) => MerchantPickerScreen(
+                      selectedId: picked,
+                      canClear: false,
+                    ),
+                  ),
+                );
+                if (choice is ExistingMerchant && mounted) {
+                  setState(() => _pickedMerchantId = choice.id);
+                }
+              },
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: l10n.entryMerchantLabel,
+            suffixIcon: const Icon(Icons.arrow_drop_down),
+          ),
+          child: Text(label ?? l10n.entryMerchantChoose),
+        ),
+      ),
+      const SizedBox(height: 16),
+      _Choice(
+        primary: true,
+        label: l10n.resolveUseMerchant,
+        hint: '',
+        onPressed: _busy || picked == null
+            ? null
+            : () => _run(
+                () => entries.replaceMerchant(entry.localId, picked),
+                l10n.resolveSaved,
+              ),
+      ),
+      // An entry that the server has cannot lose its merchant through the API.
+      if (entry.serverId == null) ...[
+        const SizedBox(height: 16),
+        _Choice(
+          label: l10n.resolveNoMerchant,
+          hint: '',
+          onPressed: _busy
+              ? null
+              : () => _run(
+                  () => entries.replaceMerchant(entry.localId, null),
+                  l10n.resolveSaved,
+                ),
+        ),
+      ],
+    ];
+  }
+
   /// The entry as it is, with one field replaced.
   static EntryDraft _draftFrom(
     Entry entry, {
@@ -445,6 +553,9 @@ class _ResolveScreenState extends State<ResolveScreen> {
     date: entry.date,
     categoryId: categoryId ?? entry.categoryId ?? '',
     name: entry.name,
+    merchantId: entry.merchantId,
+    newMerchantName: entry.newMerchantName,
+    tagIds: entry.tagIds,
   );
 }
 

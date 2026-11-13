@@ -1345,7 +1345,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryResultGone.
   ///
   /// In en, this message translates to:
-  /// **'Saved on this phone. It cannot be sent: its account or category no longer exists on the server. It needs your attention.'**
+  /// **'Saved on this phone. It cannot be sent: its account, category, tag or merchant no longer exists on the server. It needs your attention.'**
   String get entryResultGone;
 
   /// No description provided for @entryResultDiffers.
@@ -1827,6 +1827,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sure refused to delete this entry. It is kept here until you try again.'**
   String get entryStatusDeleteRejected;
+
+  /// No description provided for @categoryPickerOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get categoryPickerOrder;
+
+  /// No description provided for @categorySortUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Most used first'**
+  String get categorySortUse;
+
+  /// No description provided for @categorySortName.
+  ///
+  /// In en, this message translates to:
+  /// **'By name'**
+  String get categorySortName;
+
+  /// No description provided for @categoryPickerNoUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Used in the last 90 days, counted on this phone.'**
+  String get categoryPickerNoUse;
+
+  /// No description provided for @entryMerchantLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant (optional)'**
+  String get entryMerchantLabel;
+
+  /// No description provided for @entryMerchantChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a merchant'**
+  String get entryMerchantChoose;
+
+  /// No description provided for @entryMerchantUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Another merchant'**
+  String get entryMerchantUnknown;
+
+  /// No description provided for @entryMerchantNewMark.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (new)'**
+  String entryMerchantNewMark(String name);
+
+  /// No description provided for @entryDeletedMark.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (deleted)'**
+  String entryDeletedMark(String name);
+
+  /// No description provided for @merchantPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a merchant'**
+  String get merchantPickerTitle;
+
+  /// No description provided for @merchantPickerSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search, or type a new name'**
+  String get merchantPickerSearch;
+
+  /// No description provided for @merchantPickerNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Add “{name}” as a new merchant'**
+  String merchantPickerNew(String name);
+
+  /// No description provided for @merchantPickerNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It is created on the server when the entry is sent.'**
+  String get merchantPickerNewHint;
+
+  /// No description provided for @merchantPickerNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No merchant'**
+  String get merchantPickerNone;
+
+  /// No description provided for @merchantPickerCannotClear.
+  ///
+  /// In en, this message translates to:
+  /// **'A merchant that is already on the server can be replaced, but not removed (Sure does not allow it).'**
+  String get merchantPickerCannotClear;
+
+  /// No description provided for @merchantPickerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no merchants yet. Type a name to add one.'**
+  String get merchantPickerEmpty;
+
+  /// No description provided for @entryTagsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags (optional)'**
+  String get entryTagsLabel;
+
+  /// No description provided for @entryTagsChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose tags'**
+  String get entryTagsChoose;
+
+  /// No description provided for @entryTagUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Another tag'**
+  String get entryTagUnknown;
+
+  /// No description provided for @tagPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose tags'**
+  String get tagPickerTitle;
+
+  /// No description provided for @tagPickerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no tags yet. Create them in Sure, then pull down on the home screen.'**
+  String get tagPickerEmpty;
+
+  /// No description provided for @tagPickerDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get tagPickerDone;
+
+  /// No description provided for @entryNoteSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier notes'**
+  String get entryNoteSuggestions;
+
+  /// No description provided for @entryStatusTagGone.
+  ///
+  /// In en, this message translates to:
+  /// **'A tag of this entry no longer exists on the server, so it is not sent.'**
+  String get entryStatusTagGone;
+
+  /// No description provided for @entryStatusMerchantGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The merchant of this entry no longer exists on the server, so it is not sent.'**
+  String get entryStatusMerchantGone;
+
+  /// No description provided for @entryStatusMerchantRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure did not accept the new merchant of this entry, so it is not sent.'**
+  String get entryStatusMerchantRejected;
+
+  /// No description provided for @entryStatusMerchantUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The new merchant could not be created yet. It is tried again with the next sync.'**
+  String get entryStatusMerchantUnavailable;
+
+  /// No description provided for @resolveTagGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A tag is gone'**
+  String get resolveTagGoneTitle;
+
+  /// No description provided for @resolveTagGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A tag of this entry no longer exists on the server, so the entry was not sent. Remove the missing tag, or edit the entry.'**
+  String get resolveTagGoneBody;
+
+  /// No description provided for @resolveRemoveTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the missing tags'**
+  String get resolveRemoveTags;
+
+  /// No description provided for @resolveMerchantGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The merchant is gone'**
+  String get resolveMerchantGoneTitle;
+
+  /// No description provided for @resolveMerchantGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The merchant of this entry no longer exists on the server, so the entry was not sent. Choose another merchant.'**
+  String get resolveMerchantGoneBody;
+
+  /// No description provided for @resolveMerchantRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The new merchant was not accepted'**
+  String get resolveMerchantRejectedTitle;
+
+  /// No description provided for @resolveMerchantRejectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure did not accept the new merchant of this entry, so the entry was not sent. Choose another merchant, or send it without one.'**
+  String get resolveMerchantRejectedBody;
+
+  /// No description provided for @resolveUseMerchant.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this merchant'**
+  String get resolveUseMerchant;
+
+  /// No description provided for @resolveNoMerchant.
+  ///
+  /// In en, this message translates to:
+  /// **'Send without a merchant'**
+  String get resolveNoMerchant;
 }
 
 class _AppLocalizationsDelegate

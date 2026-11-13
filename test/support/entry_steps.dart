@@ -68,6 +68,17 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) async {
   );
 }
 
+/// Drags the form until [finder] can really be tapped. `ensureVisible` is not
+/// enough on a small screen with large text: the form is long and a button that
+/// is already built can still lie just below the screen.
+Future<void> scrollIntoReach(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 30; i++) {
+    if (finder.hitTestable().evaluate().isNotEmpty) return;
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+    await tester.pump();
+  }
+}
+
 Future<void> pickCategory(WidgetTester tester, String label) async {
   await scrollTo(tester, find.text('Choose a category'));
   await tester.ensureVisible(find.text('Choose a category'));
@@ -81,7 +92,7 @@ Future<void> pickCategory(WidgetTester tester, String label) async {
 /// (`pumpAndSettle` would wait until it has gone away again).
 Future<void> save(WidgetTester tester) async {
   await scrollTo(tester, find.text('Save'));
-  await tester.ensureVisible(find.text('Save'));
+  await scrollIntoReach(tester, find.text('Save'));
   await tester.tap(find.text('Save'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
