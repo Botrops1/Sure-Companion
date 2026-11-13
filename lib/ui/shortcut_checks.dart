@@ -10,13 +10,21 @@ import '../state/lookups_controller.dart';
 import 'entry_form_screen.dart';
 import 'shortcut_editor_screen.dart';
 
-/// Does [shortcut] still point at things that exist? Watches the controllers, so
-/// the answer follows a download. Until the phone has read its database nothing
-/// is flagged (an empty list would make everything look deleted).
-ShortcutProblems shortcutProblems(BuildContext context, Shortcut shortcut) {
-  final accounts = context.watch<AccountsController>();
-  final entries = context.watch<EntriesController>();
-  final lookups = context.watch<LookupsController>();
+/// Does [shortcut] still point at things that exist? While a screen is drawn
+/// ([listen] true) the controllers are watched, so the answer follows a
+/// download. In a tap handler pass `listen: false`. Until the phone has read its
+/// database nothing is flagged (an empty list would make everything look
+/// deleted).
+ShortcutProblems shortcutProblems(
+  BuildContext context,
+  Shortcut shortcut, {
+  bool listen = true,
+}) {
+  T get<T extends ChangeNotifier>() =>
+      listen ? context.watch<T>() : context.read<T>();
+  final accounts = get<AccountsController>();
+  final entries = get<EntriesController>();
+  final lookups = get<LookupsController>();
   if (!accounts.loaded || !entries.loaded || !lookups.loaded) {
     return ShortcutProblems.none;
   }
@@ -100,7 +108,7 @@ ShortcutPrefill shortcutPrefill(
 /// shortcut points at something that is gone, ask first: change the shortcut, or
 /// use it without the missing parts (plan 14, M8). Nothing is changed by itself.
 Future<void> openShortcut(BuildContext context, Shortcut shortcut) async {
-  final problems = shortcutProblems(context, shortcut);
+  final problems = shortcutProblems(context, shortcut, listen: false);
   final navigator = Navigator.of(context);
   if (!problems.any) {
     await navigator.push(

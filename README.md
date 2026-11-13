@@ -8,7 +8,7 @@ without a connection and let it sync to your Sure server later.
 
 ## Status
 
-Early development. Milestone **M7 (transfers)**: after you connect and choose your accounts (M1, M2), the
+Early development. Milestone **M8 (shortcuts)**: after you connect and choose your accounts (M1, M2), the
 big **+** button (or a tap on an account) opens a form for an expense or an income: amount, account, category, date and
 note (M3). The entry is saved in the encrypted database on the phone first, then sent to Sure. Everything is shown in your
 family's formats (for example `1.234,56 €`). If the server cannot be reached, the entry stays on the phone. The home screen
@@ -32,6 +32,10 @@ currency. The app saves it as two entries (money out of one account, money into 
 Sure then suggests the pair as a transfer; confirm it once in the web app (until then Sure's budgets and reports count it as
 an expense plus an income; balances are right either way). In the history and the waiting list a transfer is one line;
 changing it replaces both entries in Sure, deleting it deletes both.
+
+**Shortcuts (M8):** make a button for a place you go often ("Bakery": account, merchant, category, note, tags). On the home
+screen, tap it, type the amount and save. Buttons are made and put in order under **Manage**. If something a shortcut uses was
+deleted on the server, the button shows a warning and asks you to choose a replacement (or to use it without the missing part).
 
 The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions in
 [`docs/open-questions.md`](docs/open-questions.md).

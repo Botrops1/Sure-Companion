@@ -1,6 +1,6 @@
 # Sure Companion: implementation plan
 
-Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances), M3 (add a transaction), M4 (offline queue and sync), M5 (history, edit and delete), M6 (categories, tags, merchants, note suggestions) and M7 (transfers) are implemented; see section 14.
+Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances), M3 (add a transaction), M4 (offline queue and sync), M5 (history, edit and delete), M6 (categories, tags, merchants, note suggestions), M7 (transfers) and M8 (shortcuts) are implemented; see section 14.
 Server target: Sure **v0.7.6** (tag `v0.7.6`, commit `605d002`, 2026-10-30).
 Everything marked "verified" below was checked in that exact version of the code, not in `main`.
 `docs/sure-api-findings.md` was written from a newer `main` commit (`426fefe`). Where they disagree, this file wins.
@@ -322,7 +322,7 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
 | Table | Purpose |
 |---|---|
 | `settings` | Key/value: server addresses, category sort mode, number-format override, lock on/off, last sync time, last error. **M1** kept the server addresses, the "allow unencrypted" switch, the last working address and the family id/name in the Keystore-backed secure storage. **Since M2** they are in this table (keys `server_addresses`, `allow_unencrypted`, `last_working_address`, `family_id`, `family_name`). The first start after the update imports the old secure-storage entries once and deletes them. Only the API key and the database key stay in secure storage. |
-| `shortcuts` | label, position, type, account_id, merchant_id, category_id, note, tag_ids. |
+| `shortcuts` | **Since M8 (schema version 5):** `id` (UUID), `label`, `position`, `type` (`expense` or `income`), `account_id`, `category_id`, `merchant_id`, `new_merchant_name`, `note`, `tag_ids` (JSON list), `created_at`, `updated_at`. Only `label` and `type` are always set; the rest is optional (what is empty is not prefilled). Local to the phone, never sent to Sure. The ids are not checked by the database: a shortcut whose account, category, merchant or tag is gone on the server is flagged on screen and keeps its id until the user replaces or removes it. |
 | `note_history` | text, use_count, last_used_at. Fed by the notes you type (not a name that is only the category's or merchant's name) and by the 90-day read. |
 | `category_usage` | category_id, use_count_90d. **Since M6:** not recomputed from `entries` (the phone only keeps the current month). It is replaced by the 90-day read (6.2 step 6) and raised by one for every entry saved on the phone (in the same database transaction as the entry). |
 | `diagnostics` | Last 200 **sanitised** events (section 10). |
@@ -1035,6 +1035,46 @@ straight into the amount.
 **Test:** 1) Create "Bakery" → account A, merchant Bakery, category Food, note "Bread". 2) Tap it on home: the form is
 prefilled, type the amount, save: 3 taps total. 3) Delete the Food category in the web: the shortcut shows a
 warning and asks for a replacement.
+
+**Done in M8 (implementation notes):**
+- **Database v5:** one new table, `shortcuts` (columns in 5.4). Installing over M7 keeps all data; the migration step only
+  creates the table (test: `test/data/migration_test.dart`, v4 to v5).
+- **What a shortcut holds:** a name (the button's text, at most 30 characters, blanks collapsed), expense or income, and
+  optionally an account, a category, a merchant (an existing one, or a typed new name that the sync creates, exactly like the
+  entry form, Q7), a note and tags. Only the name is required: a shortcut without an account uses the account used last, one
+  without a category leaves it for the user to choose (the entry form still needs a category to save). **No transfer
+  shortcuts** (a transfer needs two accounts and is rare in a shop).
+- **Home:** a "Shortcuts" section between the status/waiting cards and the history card, one button per shortcut in the
+  user's order, and "Manage". With no shortcut it says what a shortcut is and offers "Create a shortcut". It reads only the
+  local database, so it looks the same offline.
+- **Using one:** a tap opens the normal entry form, prefilled (type, account, category, merchant, note, tags). The cursor is
+  already in the amount field, so the shop visit is: tap the button, type the amount, tap Save. The date is today. The form
+  is the same form as before: everything can still be changed, and the entry is saved and sent by the same code (it carries
+  `external_id` and `source`, plan 6.4). A typed merchant name that the server has by now is used by its id, so it is never
+  created twice.
+- **Screens:** `ShortcutsScreen` (list, drag handle to reorder, tap to edit, "New shortcut") and `ShortcutEditorScreen`
+  (name, expense/income, account, category, merchant, note, tags; an "x" removes a part; delete with a confirmation that says
+  only the button goes).
+- **Gone parts (M8 test step 3):** a shortcut points at an account, category, merchant or tag that the phone no longer has
+  or that the server stopped listing (the same rule as for waiting entries, 6.2 step 3: unknown counts as gone). An
+  **account that is no longer shown on the home screen** counts as gone too, because the entry form would not offer it and
+  would silently use another account. Such a shortcut gets a red warning on its button and in the list. Tapping the button
+  does **not** open the form but asks: "Choose a replacement" (opens the editor, where the missing part is red and the
+  shortcut cannot be saved until it is replaced or removed), "Use it without the missing parts" (opens the form with
+  everything else prefilled; the shortcut itself is not changed) or Cancel. Nothing is dropped or replaced by itself. The
+  warning follows the downloads: the lists are refreshed every 24 h or on a pull-down, so a deletion in the web app shows
+  up then (the test uses "check again").
+- **A different family** (confirmed switch, rule 7): the shortcuts are kept, not deleted (a shortcut is the user's own work),
+  and all of them show warnings until the user points them at the new family's accounts and categories.
+- **Not synced between phones.** Shortcuts live in the phone's database only; a second phone has its own.
+- **Known limits:** a shortcut cannot hold an amount or a date on purpose (the amount is the point of the form; the date
+  is today). The warning for a deleted category needs a download first; offline the phone does not know yet. Nothing here was
+  tried against a real Sure server (shortcuts add no new server request: they only fill in the form that already existed).
+- **Test coverage:** `test/domain/shortcut_test.dart` (what is gone, what the form is given), `test/data/
+  shortcuts_repository_test.dart` (create, change, delete, reorder), the migration test, and the phone steps above as
+  widget tests in `test/ui/shortcuts_screens_test.dart` (create, use with the amount typed and Save, offline, restart,
+  deleted category / merchant / tag / account, replace, remove, use anyway, reorder by drag, delete, large text on a small
+  screen).
 
 ### M9: Settings, app lock, polish
 App lock (off / every open), blank app-switcher preview while the lock is on, number-format and language override,
