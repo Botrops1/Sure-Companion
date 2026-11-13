@@ -8,14 +8,19 @@ without a connection and let it sync to your Sure server later.
 
 ## Status
 
-Early development. Milestone **M4 (offline queue and sync)**: after you connect and choose your accounts (M1, M2), the big
-**+** button (or a tap on an account) opens a form for an expense or an income: amount, account, category, date and note
-(M3). The entry is saved in the encrypted database on the phone first, then sent to Sure. Everything is shown in your
+Early development. Milestone **M5 (history, edit and delete)**: after you connect and choose your accounts (M1, M2), the
+big **+** button (or a tap on an account) opens a form for an expense or an income: amount, account, category, date and
+note (M3). The entry is saved in the encrypted database on the phone first, then sent to Sure. Everything is shown in your
 family's formats (for example `1.234,56 €`). If the server cannot be reached, the entry stays on the phone. The home screen
 counts the waiting entries, shows how long the oldest has been waiting and turns red when something went wrong. The app
 sends what is waiting when it opens, when you come back to it, right after you save, when you pull down, and again after
-10 s, 30 s and 2 min while it stays open. A list shows every waiting entry and why it has not arrived. You cannot see,
-edit or delete entries yet (M5). The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions in
+10 s, 30 s and 2 min while it stays open (M4).
+
+**History (M5):** the current month, grouped by day and filtered by account, also shows what other people entered in the
+web app. Tap an entry to change it, swipe it away (or use the bin icon) to delete it. Before every change or delete of an
+entry that is already on the server, the app reads it again, so it never overwrites or deletes something you changed in
+the web app without asking: you see both versions and choose. Entries made as a split or a transfer in the web app are
+shown but cannot be changed on the phone. The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions in
 [`docs/open-questions.md`](docs/open-questions.md).
 
 Targets Sure **v0.7.6**.
