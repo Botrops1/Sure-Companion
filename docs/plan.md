@@ -1,6 +1,6 @@
 # Sure Companion: implementation plan
 
-Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances) and M3 (add a transaction) are implemented; see section 14.
+Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances), M3 (add a transaction) and M4 (offline queue and sync) are implemented; see section 14.
 Server target: Sure **v0.7.6** (tag `v0.7.6`, commit `605d002`, 2026-10-30).
 Everything marked "verified" below was checked in that exact version of the code, not in `main`.
 `docs/sure-api-findings.md` was written from a newer `main` commit (`426fefe`). Where they disagree, this file wins.
@@ -296,7 +296,7 @@ One row per transaction, whether it was typed on this phone or downloaded from t
 | `attempted_account_id` | Account used in the last create attempt. Locked while `attempt = unknown` (section 6.4). |
 | `base_snapshot` (JSON) | The server version we last saw. Used to detect web edits (section 7). |
 | `unsynced_since` | When this row first differed from the server. Drives "unsynced for 2 h 14 min". |
-| `attempt_count`, `last_attempt_at`, `next_attempt_at`, `last_error` (code only) | Retry bookkeeping. |
+| `attempt_count`, `last_attempt_at`, `next_attempt_at`, `last_error` (code only) | Retry bookkeeping. Since M4: `attempt_count` = server errors (HTTP 5xx) in a row (see 6.3), `last_attempt_at` = when the last send started, `next_attempt_at` stays empty (the in-session retries are timers in memory). |
 | `read_only_reason` | `split`, `web_transfer`, … or null. |
 | `created_at`, `updated_at` (phone clock) | |
 
@@ -346,6 +346,7 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
    a different Sure family"). This protects against a wrong address.
 3. **Check references of waiting entries.** Any waiting entry whose account, category, tag or merchant is now
    gone on the server → `needs_attention`, with a "pick a replacement" prompt. It is not sent.
+   *(M4: the accounts and categories are downloaded by the connection check before this step, so that step 3 sees fresh data. An account or category that the phone does not know at all counts as gone, which also holds back entries of an old family after a confirmed family switch, rule 7.)*
 4. **Upload waiting entries**, oldest first, one at a time:
    - `pending_create` → (if a new merchant is needed, create it first: section 1 question 2, Q7) → `POST /transactions`
      with `external_id`. On 201/200: store `server_id` and `base_snapshot`, set `synced`. If the server
@@ -370,7 +371,7 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
 | What happened | Meaning | What the app does |
 |---|---|---|
 | No connection, DNS failure, timeout | network | Entry stays pending. `attempt=unknown` if the request may have been sent. Retry later in the same session (10 s, 30 s, 2 min), then wait for the next trigger. |
-| HTTP 5xx | server problem (or missing "full control" share, Q4) | Same as network, at most 3 tries per entry per day. After that, `needs_attention` with the hint "check the account is shared with full control". |
+| HTTP 5xx | server problem (or missing "full control" share, Q4) | Entry stays pending, `attempt=unknown`. At most 3 tries per entry per day: after the 3rd server error in a row (each within 24 h of the previous try; any other result in between, such as no connection, starts the count again), `needs_attention` with the hint "check the account is shared with full control", and the account stays locked. The user can tap "try this entry again". **Since M4:** server errors are retried only at the next trigger (open, resume, save, pull, "try now"), not by the 10 s / 30 s / 2 min timer, so a short server restart cannot use up all three tries. A server error for one account does not stop entries of other accounts. |
 | HTTP 401 | key revoked or wrong | Stop sync, show "Your key no longer works. Enter a new one." **Keep every queued entry.** |
 | HTTP 403 `insufficient_scope` | key is read-only | Same, with "the key needs read_write". |
 | HTTP 404 on update/delete | deleted in web | Update: ask ("re-create as new, or discard?"). Delete: done. |
@@ -396,7 +397,8 @@ Waiting entries stay safely in the database.
    screen until you resolve it.
 7. **Logging out** asks first if entries are waiting, and offers "sync now" or "keep them for after the new
    login". The queue belongs to a `family_id`. After logging in to a different family, old entries are only
-   sent after you confirm.
+   sent after you confirm. *(M4 holds old entries back by the reference check in 6.2 step 3, because their accounts do
+   not exist in the new family; the dialog on logout and the explicit "send anyway" come with M9.)*
 
 ### 6.5 Edit and delete: the full matrix
 
@@ -742,6 +744,45 @@ one next week. 4) After about 10 s, the balance on the phone updates.
 ### M4: Offline queue and sync
 Waiting states, "unsynced for …" timers, sync on open/resume/save/pull, retries and backoff, uncertain-send
 handling, error banner, waiting & problems screen, 401/403 handling.
+**Done in M4 (implementation notes):**
+- **No database change.** M3 already created every column; M4 only gives some of them their meaning (5.2 above).
+- **Who does what.** `lib/sync/queue_sync.dart` (`QueueSync`) is one queue run: reference check (6.2 step 3), then the
+  `pending_create` entries oldest first through `EntryUploader` (one request each). `lib/state/sync_controller.dart`
+  (`SyncController`) decides *when*: one run at a time, a trigger during a run sets a "run again when done" flag (so an entry
+  saved while the queue is busy is never missed). Triggers: app start (after the connection check), return to the foreground
+  (the connection check is skipped if under 60 s old), right after Save, pull down / "Check again", "Try now", and the
+  in-session retry timer. `EntriesController.save()` writes the entry, calls the sync controller, and builds the message for
+  the form from what is stored on the entry, so it is the same however the send was started.
+- **Retries:** only when the server cannot be reached (no address answers, or the connection breaks during a send): after 10 s,
+  30 s and 2 min, then it waits for the next trigger. After a broken connection the connection is checked again (plan 9.1), so
+  the home screen does not say "connected" while nothing can be sent. The timer is cancelled when the app goes to the
+  background. A request that is already running is not cancelled (it has its own 20 s timeout).
+- **A run stops** on 401, 403, 429 (the rest stays untouched and gets the reason written to it), on a broken connection, and on a
+  redirect. It does **not** stop on a 422 (only that entry needs attention) or on a server error (only the entries of that
+  account are skipped for this run).
+- **The unclear lock (6.4 rule 3) survives everything:** the state "a request went out, result unknown" is kept through later
+  clear refusals (401, 403, 429, 422), through "needs attention" for a gone account, and through three server errors. An entry left
+  "in flight" by a stopped app is treated as unclear at the start of the next run. Retrying always uses the same `external_id`
+  and goes to the account of the unclear attempt. If the entry's account was changed on the phone meanwhile, the server
+  has it in the old account, so the result is `needs_attention` (`differs_from_server`), never "synced" (the delete +
+  create of rule 3 comes with editing in M5).
+- **Reference check (6.2 step 3):** accounts and categories only (tags and merchants arrive in M6). Gone or unknown means
+  `needs_attention` (`account_gone`, `category_gone`), nothing sent, nothing deleted. Resolving ("pick a replacement") is M5.
+- **Home screen:** the queue card (number waiting, number needing attention, "Oldest entry: unsynced for 2 h 14 min", which
+  counts up while the app is open) is **red** when the server cannot be reached, when the key does not work, when the last try
+  of an entry failed, or when an entry needs attention (decision Q5). Under each account: "−23,50 € waiting on this phone"
+  (decision Q18; only entries the server does not have, never added to the server balance). "Show list" opens the waiting-and-
+  problems screen (plan screen 8); "Try now" sends at once.
+- **Waiting-and-problems screen:** every entry the server does not have, with its amount, account, category, date, how long it
+  has been waiting, and the reason in plain words. An entry that stopped with a problem and that the server does not hold
+  (for example after three server errors, or a 422) has "Try this entry again". Editing and deleting waiting entries is M5.
+- **Not done on purpose (later milestones):** download of transactions and history (M5), edit/delete and the rows of 6.5
+  (M5), tag and merchant references (M6), transfers (M7), the logout dialog and "send anyway" for an old family (M9),
+  "Server busy until hh:mm" (hosted Sure only; the run just stops and waits for the next trigger).
+- **Test coverage:** `test/sync/queue_sync_test.dart` (rules 6.4 and the answers of 6.3, with a fake server),
+  `test/data/entries_repository_test.dart`, and the five test steps below as widget tests in `test/ui/queue_screens_test.dart`.
+  Nothing here was tried against a real Sure server.
+
 **Test:** 1) Airplane mode, add 3 entries. Home shows "3 waiting, unsynced for 1 min" and counts up.
 2) Force-close the app, reopen: still 3 waiting. 3) Airplane off, open the app: all 3 arrive in the web app
 **once**. 4) Stop the Sure container (`docker stop …`), add an entry: red banner. Start it again and reopen

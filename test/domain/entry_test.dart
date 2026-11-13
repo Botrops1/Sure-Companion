@@ -83,4 +83,50 @@ void main() {
       expect(SendAttempt.fromDb(a.dbName), a);
     }
   });
+
+  test('the direction of money is decided in one place', () {
+    expect(EntryType.income.isCredit, isTrue);
+    expect(EntryType.transferIn.isCredit, isTrue);
+    expect(EntryType.expense.isCredit, isFalse);
+    expect(EntryType.transferOut.isCredit, isFalse);
+    Entry entry(EntryType type) => Entry(
+      localId: 'x',
+      type: type,
+      accountId: 'a',
+      amountCents: 500,
+      currency: 'EUR',
+      date: '2026-11-13',
+      name: 'n',
+      syncState: SyncState.pendingCreate,
+      attempt: SendAttempt.none,
+      createdAt: DateTime.utc(2026),
+    );
+    expect(entry(EntryType.expense).signedCents, -500);
+    expect(entry(EntryType.income).signedCents, 500);
+    expect(entry(EntryType.transferIn).signedCents, 500);
+    expect(entry(EntryType.transferOut).signedCents, -500);
+  });
+
+  test('only the key codes count as a key problem; a code added later never '
+      'does by accident', () {
+    for (final code in [
+      EntryError.unauthorized,
+      EntryError.keyProblem,
+      EntryError.forbidden,
+      EntryError.insufficientScope,
+    ]) {
+      expect(EntryError.isKeyProblem(code), isTrue, reason: code);
+    }
+    for (final code in [
+      EntryError.offline,
+      EntryError.network,
+      EntryError.serverError,
+      EntryError.rateLimited,
+      EntryError.wrongFamily,
+      EntryError.accountGone,
+      'some_code_added_in_m6',
+    ]) {
+      expect(EntryError.isKeyProblem(code), isFalse, reason: code);
+    }
+  });
 }

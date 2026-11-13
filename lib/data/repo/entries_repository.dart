@@ -88,6 +88,59 @@ class EntriesRepository extends ChangeNotifier {
     return rows.map(_toEntry).toList();
   }
 
+  /// Entries waiting to be created on the server, oldest first: the order they
+  /// are sent in (plan 6.2 step 4).
+  Future<List<Entry>> loadPendingCreate() async {
+    final db = await _holder.get();
+    final rows =
+        await (db.select(db.entriesTable)
+              ..where((t) => t.syncState.equals(SyncState.pendingCreate.dbName))
+              ..orderBy([
+                (t) => OrderingTerm.asc(t.createdAt),
+                (t) => OrderingTerm.asc(t.localId),
+              ]))
+            .get();
+    return rows.map(_toEntry).toList();
+  }
+
+  Future<int> countPendingCreate() async {
+    final db = await _holder.get();
+    final count = db.entriesTable.localId.count();
+    final row =
+        await (db.selectOnly(db.entriesTable)
+              ..addColumns([count])
+              ..where(
+                db.entriesTable.syncState.equals(
+                  SyncState.pendingCreate.dbName,
+                ),
+              ))
+            .getSingle();
+    return row.read(count) ?? 0;
+  }
+
+  /// The effect of entries that are only on this phone, per account, in minor
+  /// units with the sign (expense negative). Entries that the server already
+  /// has (a `server_id` is known) are left out: its balance includes them.
+  /// Shown next to the server balance, never added to it (decision Q18).
+  Future<Map<String, int>> waitingCentsByAccount() async {
+    final db = await _holder.get();
+    final rows =
+        await (db.select(db.entriesTable)..where(
+              (t) =>
+                  t.syncState.equals(SyncState.synced.dbName).not() &
+                  t.serverId.isNull(),
+            ))
+            .get();
+    final sums = <String, int>{};
+    for (final r in rows) {
+      final signed = EntryType.fromDb(r.type).isCredit
+          ? r.amountCents
+          : -r.amountCents;
+      sums[r.accountId] = (sums[r.accountId] ?? 0) + signed;
+    }
+    return sums;
+  }
+
   Future<int> countNotSynced() async {
     final db = await _holder.get();
     final count = db.entriesTable.localId.count();
@@ -113,35 +166,91 @@ class EntriesRepository extends ChangeNotifier {
   /// account it goes to (plan 6.4 rule 3).
   Future<void> markInFlight(String localId, String accountId) => _update(
     localId,
-    (e) => EntriesTableCompanion(
+    (_) => EntriesTableCompanion(
       attempt: Value(SendAttempt.inFlight.dbName),
       attemptedAccountId: Value(accountId),
-      attemptCount: Value(e.attemptCount + 1),
       lastAttemptAt: Value(_clock()),
     ),
   );
 
-  /// Nothing was created on the server: no request left the phone, or the
-  /// server clearly refused it (not logged in, no permission, busy). The entry
-  /// stays `pending_create`.
-  Future<void> markNotSent(String localId, String code) => _update(
+  /// The app was stopped while requests were on their way (or a send ended
+  /// without a result being written). Nobody knows what the server did, so
+  /// these entries become "unclear" and keep their locked account (plan 6.4).
+  /// Only called at the start of a queue run, when no send is running.
+  Future<int> resolveStaleInFlight() async {
+    final db = await _holder.get();
+    final changed =
+        await (db.update(
+          db.entriesTable,
+        )..where((t) => t.attempt.equals(SendAttempt.inFlight.dbName))).write(
+          EntriesTableCompanion(
+            attempt: Value(SendAttempt.unknown.dbName),
+            updatedAt: Value(_clock()),
+          ),
+        );
+    if (changed > 0) notifyListeners();
+    return changed;
+  }
+
+  /// This request created nothing on the server: it was clearly refused (not
+  /// logged in, no permission, busy). The entry stays `pending_create`.
+  ///
+  /// [attempt] is what the entry was before this request: an earlier unclear
+  /// send is still unclear (that request may have arrived), so the account
+  /// stays locked (plan 6.4 rule 3).
+  Future<void> markNotSent(
+    String localId,
+    String code, {
+    SendAttempt attempt = SendAttempt.none,
+  }) => _update(
     localId,
     (_) => EntriesTableCompanion(
-      attempt: Value(SendAttempt.none.dbName),
+      attempt: Value(attempt.dbName),
       lastError: Value(code),
     ),
   );
 
+  /// No request was made at all (for example offline). Only the reason is
+  /// written; the unclear state of an earlier send is left alone. One database
+  /// write for all [localIds]; entries that already show this reason are not
+  /// touched, and nobody is told when nothing changed (this runs at every
+  /// retry).
+  Future<void> recordNotSent(Iterable<String> localIds, String code) async {
+    final ids = localIds.toList();
+    if (ids.isEmpty) return;
+    final db = await _holder.get();
+    final changed =
+        await (db.update(db.entriesTable)..where(
+              (t) =>
+                  t.localId.isIn(ids) &
+                  (t.lastError.isNull() | t.lastError.equals(code).not()),
+            ))
+            .write(
+              EntriesTableCompanion(
+                lastError: Value(code),
+                updatedAt: Value(_clock()),
+              ),
+            );
+    if (changed > 0) notifyListeners();
+  }
+
   /// A request was sent but the result is unknown (timeout, lost connection,
   /// server error). The entry stays `pending_create` and its account is locked
   /// (plan 6.4 rule 3).
-  Future<void> markUnknown(String localId, String code) => _update(
-    localId,
-    (_) => EntriesTableCompanion(
-      attempt: Value(SendAttempt.unknown.dbName),
-      lastError: Value(code),
-    ),
-  );
+  ///
+  /// [serverErrors] is the new count of server errors in a row (see
+  /// [Entry.attemptCount]); left as it is when null.
+  Future<void> markUnknown(String localId, String code, {int? serverErrors}) =>
+      _update(
+        localId,
+        (_) => EntriesTableCompanion(
+          attempt: Value(SendAttempt.unknown.dbName),
+          lastError: Value(code),
+          attemptCount: serverErrors == null
+              ? const Value.absent()
+              : Value(serverErrors),
+        ),
+      );
 
   /// The server has the entry. Keeps its id and the version we saw (plan 7).
   Future<void> markSynced(String localId, ApiTransaction server) => _update(
@@ -152,6 +261,7 @@ class EntriesRepository extends ChangeNotifier {
       serverId: Value(server.id),
       baseSnapshot: Value(jsonEncode(server.toSnapshot())),
       unsyncedSince: const Value(null),
+      attemptCount: const Value(0),
       lastError: const Value(null),
     ),
   );
@@ -159,15 +269,22 @@ class EntriesRepository extends ChangeNotifier {
   /// A problem the user has to look at. Nothing is deleted or dropped (plan
   /// 6.4 rule 6). [server] is given when the server did create or already have
   /// the entry, but in a different form.
+  ///
+  /// By default the entry counts as "nothing unclear" afterwards (the server
+  /// answered). An earlier unclear send must stay unclear, so its account stays
+  /// locked (plan 6.4 rule 3): pass [attempt] (what the entry was before the
+  /// request that was just refused), or [keepAttempt] to leave it as it is.
   Future<void> markNeedsAttention(
     String localId,
     String code, {
     ApiTransaction? server,
+    SendAttempt attempt = SendAttempt.none,
+    bool keepAttempt = false,
   }) => _update(
     localId,
     (_) => EntriesTableCompanion(
       syncState: Value(SyncState.needsAttention.dbName),
-      attempt: Value(SendAttempt.none.dbName),
+      attempt: keepAttempt ? const Value.absent() : Value(attempt.dbName),
       lastError: Value(code),
       serverId: server == null ? const Value.absent() : Value(server.id),
       baseSnapshot: server == null
@@ -175,6 +292,38 @@ class EntriesRepository extends ChangeNotifier {
           : Value(jsonEncode(server.toSnapshot())),
     ),
   );
+
+  /// The user asks to try an entry again that stopped with a problem. It goes
+  /// back to `pending_create`; an unclear earlier send stays unclear (the
+  /// locked account and the external id are kept), so trying again can never
+  /// create a duplicate. Returns false when the entry is not such an entry.
+  Future<bool> retryProblem(String localId) async {
+    final db = await _holder.get();
+    var changed = false;
+    await db.transaction(() async {
+      final row = await (db.select(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).getSingleOrNull();
+      if (row == null ||
+          row.syncState != SyncState.needsAttention.dbName ||
+          row.serverId != null) {
+        return;
+      }
+      await (db.update(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).write(
+        EntriesTableCompanion(
+          syncState: Value(SyncState.pendingCreate.dbName),
+          attemptCount: const Value(0),
+          lastError: const Value(null),
+          updatedAt: Value(_clock()),
+        ),
+      );
+      changed = true;
+    });
+    if (changed) notifyListeners();
+    return changed;
+  }
 
   Future<void> _update(
     String localId,
@@ -209,6 +358,7 @@ class EntriesRepository extends ChangeNotifier {
     baseSnapshot: r.baseSnapshot,
     unsyncedSince: r.unsyncedSince,
     attemptCount: r.attemptCount,
+    lastAttemptAt: r.lastAttemptAt,
     lastError: r.lastError,
     createdAt: r.createdAt,
   );

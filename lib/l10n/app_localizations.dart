@@ -868,17 +868,245 @@ abstract class AppLocalizations {
   /// **'New entry for {name}'**
   String homeAddToAccount(String name);
 
-  /// No description provided for @homeNotSynced.
+  /// No description provided for @queueWaiting.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 entry is saved on this phone but not sent to Sure yet.} other{{count} entries are saved on this phone but not sent to Sure yet.}}'**
-  String homeNotSynced(int count);
+  /// **'{count, plural, =1{1 entry is waiting to be sent to Sure} other{{count} entries are waiting to be sent to Sure}}'**
+  String queueWaiting(int count);
 
-  /// No description provided for @homeNotSyncedHint.
+  /// No description provided for @queueNeedsAttention.
   ///
   /// In en, this message translates to:
-  /// **'Nothing is lost. Sending them again later comes in a following version of the app.'**
-  String get homeNotSyncedHint;
+  /// **'{count, plural, =1{1 entry needs your attention} other{{count} entries need your attention}}'**
+  String queueNeedsAttention(int count);
+
+  /// No description provided for @queueUnsyncedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest entry: unsynced for {duration}'**
+  String queueUnsyncedFor(String duration);
+
+  /// No description provided for @queueSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get queueSending;
+
+  /// No description provided for @queueSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is lost. The entries are kept on this phone and sent as soon as the server can be reached.'**
+  String get queueSafe;
+
+  /// No description provided for @queueProblemOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The server cannot be reached right now.'**
+  String get queueProblemOffline;
+
+  /// No description provided for @queueProblemKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Your key does not work, so nothing can be sent.'**
+  String get queueProblemKey;
+
+  /// No description provided for @queueProblemServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is not answering the way Sure does.'**
+  String get queueProblemServer;
+
+  /// No description provided for @queueProblemLastTry.
+  ///
+  /// In en, this message translates to:
+  /// **'The last try did not work. Open the list to see why.'**
+  String get queueProblemLastTry;
+
+  /// No description provided for @queueShowList.
+  ///
+  /// In en, this message translates to:
+  /// **'Show list'**
+  String get queueShowList;
+
+  /// No description provided for @queueTryNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Try now'**
+  String get queueTryNow;
+
+  /// No description provided for @durationLessThanMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'less than 1 min'**
+  String get durationLessThanMinute;
+
+  /// No description provided for @durationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String durationMinutes(int minutes);
+
+  /// No description provided for @durationHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String durationHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @durationDaysHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} d {hours} h'**
+  String durationDaysHours(int days, int hours);
+
+  /// No description provided for @homeAccountWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} waiting on this phone'**
+  String homeAccountWaiting(String amount);
+
+  /// No description provided for @waitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting and problems'**
+  String get waitingTitle;
+
+  /// No description provided for @waitingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is waiting'**
+  String get waitingEmpty;
+
+  /// No description provided for @waitingEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every entry you saved is on the server.'**
+  String get waitingEmptyBody;
+
+  /// No description provided for @waitingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These entries are saved on this phone but the server does not have them (yet). Nothing here is ever deleted by the app.'**
+  String get waitingIntro;
+
+  /// No description provided for @waitingTryNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Try sending now'**
+  String get waitingTryNow;
+
+  /// No description provided for @waitingSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get waitingSending;
+
+  /// No description provided for @waitingTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try this entry again'**
+  String get waitingTryAgain;
+
+  /// No description provided for @waitingUnsyncedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsynced for {duration}'**
+  String waitingUnsyncedFor(String duration);
+
+  /// No description provided for @waitingUnknownAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown account'**
+  String get waitingUnknownAccount;
+
+  /// No description provided for @waitingUnknownCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown category'**
+  String get waitingUnknownCategory;
+
+  /// No description provided for @waitingLaterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing or deleting an entry that is waiting comes in a following version of the app.'**
+  String get waitingLaterNote;
+
+  /// No description provided for @entryStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to be sent.'**
+  String get entryStatusWaiting;
+
+  /// No description provided for @entryStatusOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the server could not be reached. It is sent when it can be.'**
+  String get entryStatusOffline;
+
+  /// No description provided for @entryStatusUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'A request went out, but no answer came back, so the app does not know if it arrived. Sending it again is safe: Sure recognises it and does not create it twice.'**
+  String get entryStatusUnclear;
+
+  /// No description provided for @entryStatusServerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure reported an error, so the app does not know if it arrived. It will try again (tried {count} of 3).'**
+  String entryStatusServerError(int count);
+
+  /// No description provided for @entryStatusServerErrorStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure kept reporting an error, so the app stopped trying. Check that this account is shared with your Sure user with full control, then try this entry again.'**
+  String get entryStatusServerErrorStopped;
+
+  /// No description provided for @entryStatusKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: your key does not work. Enter a new key on the home screen. The entry stays here.'**
+  String get entryStatusKey;
+
+  /// No description provided for @entryStatusBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the server is busy.'**
+  String get entryStatusBusy;
+
+  /// No description provided for @entryStatusWrongFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: this address belongs to a different Sure family.'**
+  String get entryStatusWrongFamily;
+
+  /// No description provided for @entryStatusServerProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the server did not answer the way Sure does.'**
+  String get entryStatusServerProblem;
+
+  /// No description provided for @entryStatusDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure has this entry, but with different values than you typed. It is kept as it is until you can decide what to do.'**
+  String get entryStatusDiffers;
+
+  /// No description provided for @entryStatusAccountGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The account of this entry no longer exists on the server, so it is not sent.'**
+  String get entryStatusAccountGone;
+
+  /// No description provided for @entryStatusCategoryGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The category of this entry no longer exists on the server, so it is not sent.'**
+  String get entryStatusCategoryGone;
+
+  /// No description provided for @entryStatusRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure rejected this entry ({code}). It is kept here.'**
+  String entryStatusRefused(String code);
 
   /// No description provided for @entryTitle.
   ///
@@ -1113,6 +1341,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved on this phone, but Sure rejected it ({code}). The entry is kept and needs your attention.'**
   String entryResultRefused(String code);
+
+  /// No description provided for @entryResultGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. It cannot be sent: its account or category no longer exists on the server. It needs your attention.'**
+  String get entryResultGone;
 
   /// No description provided for @entryResultDiffers.
   ///

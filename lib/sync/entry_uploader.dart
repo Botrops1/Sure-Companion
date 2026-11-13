@@ -38,23 +38,31 @@ enum UploadStatus {
   /// entry stays `pending_create` with `attempt = unknown`.
   uncertain,
 
+  /// The third server error (HTTP 5xx) in a row: the entry is
+  /// `needs_attention` and is not sent again by itself (plan 6.3). The request
+  /// may have arrived, so the account stays locked.
+  gaveUp,
+
   /// The server answered, but with something that is not Sure's answer (for
   /// example a redirect). Nothing was created.
   failed,
 }
 
 class UploadOutcome {
-  const UploadOutcome(this.status, {this.code});
+  const UploadOutcome(this.status, {this.code, this.retryAfter});
 
   final UploadStatus status;
+
+  /// From HTTP 429: how long the server asked us to wait.
+  final Duration? retryAfter;
 
   /// A short code such as `validation_failed` (the entry's `last_error`).
   final String? code;
 }
 
-/// Sends a saved entry to Sure (plan 6.2 step 4, `pending_create`). One entry,
-/// one request. M3 sends right after saving; the waiting queue with retries
-/// and backoff is M4.
+/// Sends one saved entry to Sure (plan 6.2 step 4, `pending_create`): one
+/// entry, one request. The queue (`QueueSync`) decides which entries are sent,
+/// in which order and when to stop.
 ///
 /// Rules it keeps (plan 6.4):
 /// - the request carries `external_id` = the entry's local id, so repeating it
@@ -67,13 +75,23 @@ class EntryUploader {
     this._entries,
     this._accounts, {
     SafeLogger? logger,
+    DateTime Function()? clock,
     this.balanceRefreshDelay = const Duration(seconds: 10),
-  }) : _log = logger ?? SafeLogger.instance;
+  }) : _log = logger ?? SafeLogger.instance,
+       _clock = clock ?? DateTime.now;
+
+  /// Three server errors in a row stop the automatic sending of an entry.
+  static const int maxServerErrors = 3;
+
+  /// Server errors are counted "per day" (plan 6.3): if the last try was longer
+  /// ago than this, the count starts again.
+  static const Duration serverErrorWindow = Duration(hours: 24);
 
   final SureApiClient _client;
   final EntriesRepository _entries;
   final AccountsSync _accounts;
   final SafeLogger _log;
+  final DateTime Function() _clock;
 
   /// Sure recalculates balances a moment after a change, in a background job.
   /// The accounts are read again this long after an upload (plan 6.2 step 6).
@@ -95,6 +113,11 @@ class EntryUploader {
     final accountId = entry.attempt == SendAttempt.unknown
         ? (entry.attemptedAccountId ?? entry.accountId)
         : entry.accountId;
+    // What the entry was before this request. A clear refusal of this request
+    // must not make an earlier unclear send look harmless.
+    final before = entry.attempt == SendAttempt.unknown
+        ? SendAttempt.unknown
+        : SendAttempt.none;
     await _entries.markInFlight(localId, accountId);
 
     final result = await _client.createTransaction(
@@ -116,7 +139,7 @@ class EntryUploader {
       case ApiOk(:final value):
         return _stored(entry, accountId, value, session);
       case ApiErr(:final failure):
-        return _failed(localId, failure);
+        return _failed(entry, before, failure);
     }
   }
 
@@ -134,7 +157,10 @@ class EntryUploader {
         server.amountCents == entry.amountCents &&
         server.income == entry.isIncome &&
         server.date == entry.date &&
-        server.accountId == accountId &&
+        // The entry's own account: if it was changed on the phone while the
+        // first send was unclear, the server has it in the old account and the
+        // user has to decide (M5 resolves this; plan 6.4 rule 3).
+        server.accountId == entry.accountId &&
         server.currency == entry.currency &&
         server.categoryId == entry.categoryId &&
         server.name == entry.name;
@@ -156,50 +182,106 @@ class EntryUploader {
     );
   }
 
-  Future<UploadOutcome> _failed(String localId, ApiFailure failure) async {
+  Future<UploadOutcome> _failed(
+    Entry entry,
+    SendAttempt before,
+    ApiFailure failure,
+  ) async {
+    final localId = entry.localId;
     switch (failure.kind) {
       case ApiFailureKind.unauthorized:
-        await _entries.markNotSent(localId, 'unauthorized');
+        await _entries.markNotSent(
+          localId,
+          EntryError.unauthorized,
+          attempt: before,
+        );
         _log.log(LogEvent.entryNotSent, count: 1);
         return const UploadOutcome(
           UploadStatus.unauthorized,
-          code: 'unauthorized',
+          code: EntryError.unauthorized,
         );
       case ApiFailureKind.forbidden:
-        final code = failure.errorCode ?? 'forbidden';
-        await _entries.markNotSent(localId, code);
+        // Sure's own code for a read-only key; anything else is just "forbidden".
+        final code = failure.errorCode == EntryError.insufficientScope
+            ? EntryError.insufficientScope
+            : EntryError.forbidden;
+        await _entries.markNotSent(localId, code, attempt: before);
         _log.log(LogEvent.entryNotSent, count: 1);
         return UploadOutcome(UploadStatus.forbidden, code: code);
       case ApiFailureKind.rateLimited:
-        await _entries.markNotSent(localId, 'rate_limited');
+        await _entries.markNotSent(
+          localId,
+          EntryError.rateLimited,
+          attempt: before,
+        );
         _log.log(LogEvent.entryNotSent, count: 1);
-        return const UploadOutcome(
+        return UploadOutcome(
           UploadStatus.rateLimited,
-          code: 'rate_limited',
+          code: EntryError.rateLimited,
+          retryAfter: failure.retryAfter,
         );
       case ApiFailureKind.redirected:
-        await _entries.markNotSent(localId, 'redirected');
+        await _entries.markNotSent(
+          localId,
+          EntryError.redirected,
+          attempt: before,
+        );
         _log.log(LogEvent.entryNotSent, count: 1);
-        return const UploadOutcome(UploadStatus.failed, code: 'redirected');
+        return const UploadOutcome(
+          UploadStatus.failed,
+          code: EntryError.redirected,
+        );
       case ApiFailureKind.rejected:
         final code = failure.errorCode ?? 'rejected';
-        await _entries.markNeedsAttention(localId, code);
+        // Sure refused this request, so nothing was created by it. An earlier
+        // unclear send stays unclear (plan 6.4 rule 3).
+        await _entries.markNeedsAttention(localId, code, attempt: before);
         _log.log(LogEvent.entryNeedsAttention, count: 1);
         return UploadOutcome(UploadStatus.rejected, code: code);
+      case ApiFailureKind.serverError:
+        return _serverError(entry, EntryError.serverError);
+      case ApiFailureKind.unexpected:
+        return _serverError(entry, EntryError.unexpected);
       case ApiFailureKind.network:
       case ApiFailureKind.timeout:
-      case ApiFailureKind.serverError:
-      case ApiFailureKind.unexpected:
-        final code = switch (failure.kind) {
-          ApiFailureKind.network => 'network',
-          ApiFailureKind.timeout => 'timeout',
-          ApiFailureKind.serverError => 'server_error',
-          _ => 'unexpected',
-        };
+        // Being offline is no reason to give up: not counted (plan 6.3).
+        final code = failure.kind == ApiFailureKind.network
+            ? EntryError.network
+            : EntryError.timeout;
         await _entries.markUnknown(localId, code);
         _log.log(LogEvent.entryUnknown, count: 1);
         return UploadOutcome(UploadStatus.uncertain, code: code);
     }
+  }
+
+  /// HTTP 5xx or an unreadable answer: the request may have arrived. Counted;
+  /// the third one in a row (each within a day of the one before) stops the
+  /// automatic sending and asks the user (plan 6.3). Any other result in
+  /// between starts the count again.
+  Future<UploadOutcome> _serverError(Entry entry, String code) async {
+    final last = entry.lastAttemptAt;
+    final inARow =
+        last != null &&
+        _clock().difference(last) < serverErrorWindow &&
+        (entry.lastError == EntryError.serverError ||
+            entry.lastError == EntryError.unexpected);
+    final count = (inARow ? entry.attemptCount : 0) + 1;
+    await _entries.markUnknown(entry.localId, code, serverErrors: count);
+    if (count >= maxServerErrors) {
+      // Keep the unclear state: it may exist on the server.
+      await _entries.markNeedsAttention(
+        entry.localId,
+        EntryError.serverError,
+        keepAttempt: true,
+      );
+      _log.log(LogEvent.entryNeedsAttention, count: 1);
+      return const UploadOutcome(
+        UploadStatus.gaveUp,
+        code: EntryError.serverError,
+      );
+    }
+    _log.log(LogEvent.entryUnknown, count: 1);
+    return UploadOutcome(UploadStatus.uncertain, code: code);
   }
 
   /// One extra read of the accounts a few seconds after an upload, so the

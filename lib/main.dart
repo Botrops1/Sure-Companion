@@ -19,10 +19,12 @@ import 'security/secret_store.dart';
 import 'state/accounts_controller.dart';
 import 'state/connection_controller.dart';
 import 'state/entries_controller.dart';
+import 'state/sync_controller.dart';
 import 'sync/accounts_sync.dart';
 import 'sync/categories_sync.dart';
 import 'sync/server_data_sync.dart';
 import 'sync/entry_uploader.dart';
+import 'sync/queue_sync.dart';
 import 'sync/connection_service.dart';
 
 void main() {
@@ -49,17 +51,25 @@ void main() {
     ServerDataSync(accountsSync, CategoriesSync(api, categoriesRepo)),
   );
   final accounts = AccountsController(accountsRepo, familyRepo, database);
+  final uploader = EntryUploader(api, entriesRepo, accountsSync);
+  final sync = SyncController(
+    connection,
+    entriesRepo,
+    QueueSync(entriesRepo, accountsRepo, categoriesRepo, uploader),
+    uploader,
+  );
   final entries = EntriesController(
     entriesRepo,
     categoriesRepo,
     familyRepo,
     database,
-    connection,
-    EntryUploader(api, entriesRepo, accountsSync),
+    sync,
   );
 
   // Starts reading the stored settings. The app shows a spinner until done.
-  unawaited(connection.load());
+  // When the connection check is over, waiting entries are sent (plan 6.1:
+  // sync on app start).
+  unawaited(connection.load().then((_) => sync.syncNow()));
   unawaited(accounts.load());
   unawaited(entries.load());
   runApp(
@@ -68,6 +78,7 @@ void main() {
       connection: connection,
       accounts: accounts,
       entries: entries,
+      sync: sync,
     ),
   );
 }

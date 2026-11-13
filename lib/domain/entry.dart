@@ -14,6 +14,10 @@ enum EntryType {
 
   static EntryType fromDb(String text) =>
       values.firstWhere((t) => t.dbName == text);
+
+  /// Money comes in (income, the receiving half of a transfer). The ONE place
+  /// that says which direction an entry has.
+  bool get isCredit => this == income || this == transferIn;
 }
 
 /// Where an entry stands against the server (plan 5.2).
@@ -72,6 +76,7 @@ class Entry {
     this.baseSnapshot,
     this.unsyncedSince,
     this.attemptCount = 0,
+    this.lastAttemptAt,
     this.lastError,
   });
 
@@ -95,7 +100,16 @@ class Entry {
   final String? attemptedAccountId;
   final String? baseSnapshot;
   final DateTime? unsyncedSince;
+
+  /// How many times in a row the server answered a send of this entry with an
+  /// error (HTTP 5xx), each within a day of the one before. Three in a row stop
+  /// the automatic sending (plan 6.3). Any other result in between (for example
+  /// no connection) starts the count again, and network failures are never
+  /// counted: being offline is no reason to give up.
   final int attemptCount;
+
+  /// When the last send of this entry started.
+  final DateTime? lastAttemptAt;
 
   /// A short code, never a message with content.
   final String? lastError;
@@ -103,6 +117,63 @@ class Entry {
 
   Money get money => Money(amountCents, currency);
   bool get isIncome => type == EntryType.income;
+
+  /// Waiting to be created on the server (the only kind the queue sends in M4).
+  bool get isWaiting => syncState == SyncState.pendingCreate;
+  bool get needsAttention => syncState == SyncState.needsAttention;
+
+  /// The amount with its sign: expenses count against the balance.
+  int get signedCents => type.isCredit ? amountCents : -amountCents;
+}
+
+/// The short codes kept in an entry's `last_error`. Never a message, never
+/// content (CLAUDE.md "Logging and privacy"). Sure's own 422 and 403 codes
+/// (for example `validation_failed`, `insufficient_scope`) are kept as they
+/// come; the codes below are the app's own.
+abstract final class EntryError {
+  /// No address answered, so nothing was sent.
+  static const String offline = 'offline';
+
+  /// A request was sent, but no answer came (lost connection).
+  static const String network = 'network';
+  static const String timeout = 'timeout';
+
+  /// HTTP 5xx. Often: the account is not shared with full control (plan 1 Q4).
+  static const String serverError = 'server_error';
+
+  /// The server answered with something that is not Sure's answer.
+  static const String unexpected = 'unexpected';
+  static const String serverProblem = 'server_problem';
+  static const String redirected = 'redirected';
+
+  /// No key, or a key that does not work (HTTP 401).
+  static const String unauthorized = 'unauthorized';
+  static const String keyProblem = 'key_problem';
+  static const String rateLimited = 'rate_limited';
+  static const String wrongFamily = 'wrong_family';
+
+  /// The server has the entry, but not the way it was typed.
+  static const String differsFromServer = 'differs_from_server';
+
+  /// The account or category of a waiting entry is gone on the server (plan
+  /// 6.2 step 3, decision Q6). The entry is not sent.
+  static const String accountGone = 'account_gone';
+  static const String categoryGone = 'category_gone';
+
+  /// HTTP 403 whose Sure code is not `insufficient_scope`.
+  static const String forbidden = 'forbidden';
+
+  /// HTTP 403: the key may only read.
+  static const String insufficientScope = 'insufficient_scope';
+
+  /// Codes that mean "the key is the problem" for an entry that still waits. A
+  /// list of what counts, so a code added later is never blamed on the key by
+  /// accident.
+  static bool isKeyProblem(String code) =>
+      code == unauthorized ||
+      code == keyProblem ||
+      code == forbidden ||
+      code == insufficientScope;
 }
 
 /// What the entry form hands over to be saved. Already checked by the caller

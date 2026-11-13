@@ -77,16 +77,15 @@ void main() {
     expect(await repo.countNotSynced(), 1);
   });
 
-  test('markInFlight remembers the account and counts the attempt', () async {
+  test('markInFlight remembers the account and the time of the try', () async {
     final e = await repo.createLocal(draft);
     await repo.markInFlight(e.localId, 'a1');
     final after = (await repo.byId(e.localId))!;
     expect(after.attempt, SendAttempt.inFlight);
     expect(after.attemptedAccountId, 'a1');
-    expect(after.attemptCount, 1);
-    await repo.markUnknown(e.localId, 'timeout');
-    await repo.markInFlight(e.localId, 'a1');
-    expect((await repo.byId(e.localId))!.attemptCount, 2);
+    expect(after.lastAttemptAt!.toUtc(), now);
+    // The counter only counts server errors in a row (plan 6.3), not tries.
+    expect(after.attemptCount, 0);
   });
 
   test('countNotSynced and loadNotSynced ignore synced entries', () async {
@@ -100,6 +99,174 @@ void main() {
         .write(const EntriesTableCompanion(syncState: Value('synced')));
     expect(await repo.countNotSynced(), 1);
     expect((await repo.loadNotSynced()).map((e) => e.localId), [b.localId]);
+  });
+
+  test('loadPendingCreate: only waiting entries, oldest first', () async {
+    final a = await repo.createLocal(draft);
+    now = now.add(const Duration(minutes: 1));
+    final b = await repo.createLocal(draft);
+    now = now.add(const Duration(minutes: 1));
+    final c = await repo.createLocal(draft);
+    await repo.markNeedsAttention(b.localId, 'validation_failed');
+    expect((await repo.loadPendingCreate()).map((e) => e.localId), [
+      a.localId,
+      c.localId,
+    ]);
+    expect(await repo.countPendingCreate(), 2);
+    expect(await repo.countNotSynced(), 3);
+  });
+
+  group('the unclear state (plan 6.4 rule 3) is never cleared by accident', () {
+    test('a clear refusal puts back what the entry was before', () async {
+      final e = await repo.createLocal(draft);
+      await repo.markInFlight(e.localId, 'a1');
+      await repo.markNotSent(
+        e.localId,
+        'unauthorized',
+        attempt: SendAttempt.unknown,
+      );
+      var after = (await repo.byId(e.localId))!;
+      expect(after.attempt, SendAttempt.unknown);
+      expect(after.lastError, 'unauthorized');
+      await repo.markInFlight(e.localId, 'a1');
+      await repo.markNotSent(e.localId, 'unauthorized');
+      after = (await repo.byId(e.localId))!;
+      expect(after.attempt, SendAttempt.none, reason: 'it was clear before');
+    });
+
+    test('recordNotSent only writes the reason', () async {
+      final e = await repo.createLocal(draft);
+      await repo.markInFlight(e.localId, 'a1');
+      await repo.markUnknown(e.localId, 'network');
+      await repo.recordNotSent([e.localId], 'offline');
+      final after = (await repo.byId(e.localId))!;
+      expect(after.attempt, SendAttempt.unknown);
+      expect(after.attemptedAccountId, 'a1');
+      expect(after.lastError, 'offline');
+    });
+
+    test('recordNotSent writes many at once and says nothing when nothing '
+        'changes (it runs at every retry)', () async {
+      final a = await repo.createLocal(draft);
+      final b = await repo.createLocal(draft);
+      var told = 0;
+      repo.addListener(() => told++);
+
+      await repo.recordNotSent([a.localId, b.localId], 'offline');
+      expect(told, 1, reason: 'one change, one notification');
+      expect((await repo.byId(a.localId))!.lastError, 'offline');
+      expect((await repo.byId(b.localId))!.lastError, 'offline');
+
+      final db = await holder.get();
+      final before = await (db.select(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(a.localId))).getSingle();
+      now = now.add(const Duration(minutes: 1));
+      await repo.recordNotSent([a.localId, b.localId], 'offline');
+      expect(told, 1, reason: 'already shows this reason');
+      final after = await (db.select(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(a.localId))).getSingle();
+      expect(after.updatedAt, before.updatedAt, reason: 'untouched');
+
+      await repo.recordNotSent([a.localId], 'rate_limited');
+      expect(told, 2);
+      expect((await repo.byId(a.localId))!.lastError, 'rate_limited');
+      expect((await repo.byId(b.localId))!.lastError, 'offline');
+      await repo.recordNotSent(const [], 'offline'); // nothing to do
+      expect(told, 2);
+    });
+
+    test(
+      'needs attention keeps an unclear send unclear when asked to',
+      () async {
+        final e = await repo.createLocal(draft);
+        await repo.markInFlight(e.localId, 'a1');
+        await repo.markUnknown(e.localId, 'server_error', serverErrors: 3);
+        await repo.markNeedsAttention(
+          e.localId,
+          'server_error',
+          keepAttempt: true,
+        );
+        var after = (await repo.byId(e.localId))!;
+        expect(after.syncState, SyncState.needsAttention);
+        expect(after.attempt, SendAttempt.unknown);
+        expect(after.attemptCount, 3);
+        // Without it (the server clearly answered) the entry counts as clear.
+        await repo.markNeedsAttention(e.localId, 'validation_failed');
+        after = (await repo.byId(e.localId))!;
+        expect(after.attempt, SendAttempt.none);
+      },
+    );
+
+    test('resolveStaleInFlight only touches entries left in flight', () async {
+      final a = await repo.createLocal(draft);
+      final b = await repo.createLocal(draft);
+      await repo.markInFlight(a.localId, 'a1');
+      expect(await repo.resolveStaleInFlight(), 1);
+      expect((await repo.byId(a.localId))!.attempt, SendAttempt.unknown);
+      expect((await repo.byId(b.localId))!.attempt, SendAttempt.none);
+      expect(await repo.resolveStaleInFlight(), 0);
+    });
+
+    test('try again: back to waiting, still unclear, the count starts '
+        'again; not for entries the server has or that are fine', () async {
+      final e = await repo.createLocal(draft);
+      expect(await repo.retryProblem(e.localId), isFalse, reason: 'waiting');
+      await repo.markInFlight(e.localId, 'a1');
+      await repo.markUnknown(e.localId, 'server_error', serverErrors: 3);
+      await repo.markNeedsAttention(
+        e.localId,
+        'server_error',
+        keepAttempt: true,
+      );
+      expect(await repo.retryProblem(e.localId), isTrue);
+      final after = (await repo.byId(e.localId))!;
+      expect(after.syncState, SyncState.pendingCreate);
+      expect(after.attempt, SendAttempt.unknown);
+      expect(after.attemptedAccountId, 'a1');
+      expect(after.attemptCount, 0);
+      expect(after.lastError, isNull);
+
+      // An entry the server already holds in another form needs a decision.
+      final db = await holder.get();
+      await db.customStatement(
+        "UPDATE entries SET sync_state = 'needs_attention', "
+        "server_id = 'tx-1' WHERE local_id = '${e.localId}'",
+      );
+      expect(await repo.retryProblem(e.localId), isFalse);
+      expect(await repo.retryProblem('no-such-entry'), isFalse);
+    });
+  });
+
+  group('what is waiting per account (decision Q18)', () {
+    test('signed sums; synced entries and entries the server already has are '
+        'left out', () async {
+      await repo.createLocal(draft); // -12,50
+      await repo.createLocal(
+        const EntryDraft(
+          type: EntryType.income,
+          accountId: 'a1',
+          currency: 'EUR',
+          amountCents: 5000,
+          date: '2026-11-13',
+          categoryId: 'c1',
+          name: 'Gift',
+        ),
+      ); // +50,00
+      final held = await repo.createLocal(draft);
+      final done = await repo.createLocal(draft);
+      final db = await holder.get();
+      await db.customStatement(
+        "UPDATE entries SET sync_state = 'needs_attention', server_id = 'tx-1' "
+        "WHERE local_id = '${held.localId}'",
+      );
+      await db.customStatement(
+        "UPDATE entries SET sync_state = 'synced' "
+        "WHERE local_id = '${done.localId}'",
+      );
+      expect(await repo.waitingCentsByAccount(), {'a1': 3750});
+    });
   });
 
   test('listeners are told after a change', () async {
