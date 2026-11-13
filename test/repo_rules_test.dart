@@ -176,12 +176,46 @@ void androidManifestTests() {
     expect(manifest, contains('android:allowBackup="false"'));
   });
 
-  test('requests no other permissions than INTERNET', () {
+  test('requests no other permissions than INTERNET and USE_BIOMETRIC', () {
     final permissions = RegExp(r'<uses-permission android:name="([^"]+)"')
         .allMatches(manifest)
         .map((m) => m.group(1))
         .toList();
-    expect(permissions, ['android.permission.INTERNET']);
+    // USE_BIOMETRIC: the fingerprint prompt of the app lock (M9).
+    expect(permissions, [
+      'android.permission.INTERNET',
+      'android.permission.USE_BIOMETRIC',
+    ]);
+  });
+
+  test('app lock: a FragmentActivity and a screen-privacy channel (M9)', () {
+    final activity = File(
+      'android/app/src/main/kotlin/io/github/botrops1/surecompanion/MainActivity.kt',
+    ).readAsStringSync();
+    // local_auth needs a FragmentActivity.
+    expect(activity, contains('FlutterFragmentActivity()'));
+    // Same channel name and method as lib/security/screen_privacy.dart.
+    final dart = File('lib/security/screen_privacy.dart').readAsStringSync();
+    expect(dart, contains("'io.github.botrops1.surecompanion/screen_privacy'"));
+    expect(
+      activity,
+      contains('"io.github.botrops1.surecompanion/screen_privacy"'),
+    );
+    expect(activity, contains('"setSecure"'));
+    expect(activity, contains('FLAG_SECURE'));
+  });
+
+  test('app lock: launch themes are AppCompat (Android 8 crash otherwise)', () {
+    for (final path in [
+      'android/app/src/main/res/values/styles.xml',
+      'android/app/src/main/res/values-night/styles.xml',
+    ]) {
+      final styles = File(path).readAsStringSync();
+      final launch = RegExp(r'<style name="LaunchTheme" parent="([^"]+)"')
+          .firstMatch(styles)!
+          .group(1)!;
+      expect(launch, startsWith('@style/Theme.AppCompat'), reason: path);
+    }
   });
 
   test('network security config trusts only system CAs', () {
