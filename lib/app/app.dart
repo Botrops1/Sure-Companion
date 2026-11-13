@@ -7,6 +7,7 @@ import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/lookups_controller.dart';
+import '../state/shortcuts_controller.dart';
 import '../state/sync_controller.dart';
 import '../ui/app_gate.dart';
 import 'app_info.dart';
@@ -20,6 +21,7 @@ class SureCompanionApp extends StatelessWidget {
     required this.accounts,
     required this.entries,
     required this.lookups,
+    required this.shortcuts,
     required this.sync,
   });
 
@@ -39,6 +41,9 @@ class SureCompanionApp extends StatelessWidget {
   /// notes.
   final LookupsController lookups;
 
+  /// Created in `main()`. The user's shortcuts (M8).
+  final ShortcutsController shortcuts;
+
   /// Created in `main()`. Decides when waiting entries are sent.
   final SyncController sync;
 
@@ -50,6 +55,7 @@ class SureCompanionApp extends StatelessWidget {
         ChangeNotifierProvider<AccountsController>.value(value: accounts),
         ChangeNotifierProvider<EntriesController>.value(value: entries),
         ChangeNotifierProvider<LookupsController>.value(value: lookups),
+        ChangeNotifierProvider<ShortcutsController>.value(value: shortcuts),
         ChangeNotifierProvider<SyncController>.value(value: sync),
       ],
       child: MaterialApp(

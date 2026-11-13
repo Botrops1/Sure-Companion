@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/data/db/app_database.dart';
@@ -27,7 +27,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 6);
 
     // Old data is still there.
     expect((await db.select(db.settingsTable).get()).single.value, 'x');
@@ -94,7 +94,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 6);
 
     final rows = await db.select(db.entriesTable).get();
     expect(rows, hasLength(2));
@@ -137,7 +137,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 6);
 
     final entry = (await db.select(db.entriesTable).get()).single;
     expect(entry.tagIds, '["tag-1"]');
@@ -183,9 +183,124 @@ void main() {
     await db.close();
   });
 
+  test('v4 to v5 keeps everything and adds an empty shortcuts table', () async {
+    final schema = await verifier.schemaAt(4);
+
+    // What an M6 or M7 phone holds: an account, an entry and a tag.
+    schema.rawDatabase.execute(
+      'INSERT INTO accounts (id, name, account_type, currency, status, '
+      'balance_cents, fetched_at, selected, sort_order) VALUES '
+      "('acc-1', 'Test Wallet', 'depository', 'EUR', 'active', 1250, "
+      '1700000000, 1, 0)',
+    );
+    schema.rawDatabase.execute(
+      'INSERT INTO entries (local_id, type, account_id, amount_cents, '
+      'currency, date, name, origin, sync_state, attempt, attempt_count, '
+      "tag_ids, created_at, updated_at) VALUES ('e-1', 'expense', 'acc-1', "
+      "1250, 'EUR', '2026-11-13', 'Bread', 'phone', 'pending_create', 'none', "
+      "0, '[]', 1700000000, 1700000000)",
+    );
+    schema.rawDatabase.execute(
+      "INSERT INTO tags (id, name, fetched_at) VALUES ('t-1', 'Trip', "
+      '1700000000)',
+    );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 6);
+
+    // Nothing of the old data changed.
+    expect(
+      (await db.select(db.accountsTable).get()).single.name,
+      'Test Wallet',
+    );
+    final entry = (await db.select(db.entriesTable).get()).single;
+    expect(entry.syncState, 'pending_create');
+    expect(entry.amountCents, 1250);
+    expect((await db.select(db.tagsTable).get()).single.name, 'Trip');
+
+    // The new table starts empty and can be written, with its defaults.
+    expect(await db.select(db.shortcutsTable).get(), isEmpty);
+    final now = DateTime.utc(2026, 11, 13);
+    await db
+        .into(db.shortcutsTable)
+        .insert(
+          ShortcutsTableCompanion.insert(
+            id: 's-1',
+            label: 'Bakery',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    final shortcut = (await db.select(db.shortcutsTable).get()).single;
+    expect(shortcut.type, 'expense');
+    expect(shortcut.position, 0);
+    expect(shortcut.tagIds, '[]');
+    expect(shortcut.accountId, isNull);
+    expect(shortcut.categoryId, isNull);
+    expect(shortcut.merchantId, isNull);
+    expect(shortcut.newMerchantName, isNull);
+    expect(shortcut.note, isNull);
+    await db.close();
+  });
+
+  test('v5 to v6 keeps the shortcuts and adds amount, currency and the '
+      'transfer account', () async {
+    final schema = await verifier.schemaAt(5);
+
+    // What the phone of the M8 first version holds: two shortcuts.
+    schema.rawDatabase.execute(
+      'INSERT INTO shortcuts (id, label, position, type, account_id, '
+      'category_id, merchant_id, note, tag_ids, created_at, updated_at) '
+      "VALUES ('s-1', 'Bakery', 0, 'expense', 'acc-1', 'cat-1', 'm-1', "
+      "'Bread', '[\"t-1\"]', 1700000000, 1700000000), "
+      "('s-2', 'Pay day', 1, 'income', NULL, NULL, NULL, NULL, '[]', "
+      '1700000000, 1700000000)',
+    );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 6);
+
+    final rows = await (db.select(
+      db.shortcutsTable,
+    )..orderBy([(t) => OrderingTerm.asc(t.position)])).get();
+    expect(rows, hasLength(2));
+    expect(rows[0].label, 'Bakery');
+    expect(rows[0].accountId, 'acc-1');
+    expect(rows[0].categoryId, 'cat-1');
+    expect(rows[0].merchantId, 'm-1');
+    expect(rows[0].note, 'Bread');
+    expect(rows[0].tagIds, '["t-1"]');
+    expect(rows[1].type, 'income');
+    // The new columns start empty: nothing changes for an old shortcut.
+    for (final r in rows) {
+      expect(r.toAccountId, isNull);
+      expect(r.amountCents, isNull);
+      expect(r.currency, isNull);
+    }
+
+    // They can be written.
+    await (db.update(
+      db.shortcutsTable,
+    )..where((t) => t.id.equals('s-1'))).write(
+      const ShortcutsTableCompanion(
+        type: Value('transfer_out'),
+        toAccountId: Value('acc-2'),
+        amountCents: Value(1250),
+        currency: Value('EUR'),
+      ),
+    );
+    final changed = await (db.select(
+      db.shortcutsTable,
+    )..where((t) => t.id.equals('s-1'))).getSingle();
+    expect(changed.toAccountId, 'acc-2');
+    expect(changed.amountCents, 1250);
+    expect(changed.currency, 'EUR');
+    await db.close();
+  });
+
   test('a fresh install gets the same schema as an upgraded phone', () async {
-    final db = AppDatabase(await verifier.startAt(4));
-    await verifier.migrateAndValidate(db, 4);
+    final db = AppDatabase(await verifier.startAt(6));
+    await verifier.migrateAndValidate(db, 6);
     await db.close();
   });
 }

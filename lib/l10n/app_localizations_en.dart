@@ -1231,4 +1231,193 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolveNoMerchant => 'Send without a merchant';
+
+  @override
+  String get shortcutsHeading => 'Shortcuts';
+
+  @override
+  String get shortcutsManage => 'Manage';
+
+  @override
+  String get shortcutsEmpty =>
+      'A shortcut is a button for a place you go often, or a transfer you make often. It fills in the account, category, merchant, note and tags for you, and the amount too if you want, so you only type what is left.';
+
+  @override
+  String get shortcutsAddFirst => 'Create a shortcut';
+
+  @override
+  String get shortcutsTitle => 'Shortcuts';
+
+  @override
+  String get shortcutsIntro =>
+      'Tap a shortcut on the home screen to open the entry form already filled in. Drag the handle to change the order.';
+
+  @override
+  String get shortcutsNone => 'You have no shortcuts yet.';
+
+  @override
+  String get shortcutsAdd => 'New shortcut';
+
+  @override
+  String get shortcutsDragHandle => 'Drag to reorder';
+
+  @override
+  String get shortcutsProblemMark => 'Needs your attention';
+
+  @override
+  String shortcutUseTooltip(String label) {
+    return '$label: new entry';
+  }
+
+  @override
+  String get shortcutProblemAccount =>
+      'Its account is gone from the server, or it is no longer shown on the home screen.';
+
+  @override
+  String get shortcutProblemToAccount =>
+      'The account it moves money to is gone from the server, or it is no longer shown on the home screen.';
+
+  @override
+  String get shortcutProblemCategory =>
+      'Its category was deleted on the server.';
+
+  @override
+  String get shortcutProblemMerchant =>
+      'Its merchant was deleted on the server.';
+
+  @override
+  String shortcutProblemTags(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count of its tags were deleted on the server.',
+      one: 'One of its tags was deleted on the server.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shortcutProblemTitle => 'This shortcut needs a change';
+
+  @override
+  String get shortcutProblemFix => 'Choose a replacement';
+
+  @override
+  String get shortcutProblemUseAnyway => 'Use it without the missing parts';
+
+  @override
+  String shortcutSummaryTags(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tags',
+      one: '1 tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shortcutSummaryTransfer(String from, String to) {
+    return '$from → $to';
+  }
+
+  @override
+  String get shortcutSummaryNothing =>
+      'Nothing is filled in. Open it to choose what it fills in.';
+
+  @override
+  String get shortcutNewTitle => 'New shortcut';
+
+  @override
+  String get shortcutEditTitle => 'Edit shortcut';
+
+  @override
+  String get shortcutLabelLabel => 'Name of the button';
+
+  @override
+  String shortcutLabelHelper(int max) {
+    return 'For example the shop or the place. At most $max characters.';
+  }
+
+  @override
+  String get shortcutLabelRequired => 'Give the shortcut a name.';
+
+  @override
+  String get shortcutFillsIn => 'What it fills in (all optional)';
+
+  @override
+  String get shortcutAccountAny => 'The account I used last';
+
+  @override
+  String get shortcutAccountLabel => 'Account';
+
+  @override
+  String get shortcutCategoryLabel => 'Category';
+
+  @override
+  String get shortcutCategoryChoose => 'No category chosen';
+
+  @override
+  String get shortcutMerchantLabel => 'Merchant';
+
+  @override
+  String get shortcutMerchantChoose => 'No merchant chosen';
+
+  @override
+  String get shortcutNoteLabel => 'Note';
+
+  @override
+  String get shortcutAmountLabel => 'Amount (optional)';
+
+  @override
+  String get shortcutAmountHelper =>
+      'Filled in for you when you tap the button. You can still change it there.';
+
+  @override
+  String get shortcutAmountNeedsAccount =>
+      'Choose an account first: the amount is in that account\'s currency.';
+
+  @override
+  String get shortcutFromRequired => 'Choose the account the money leaves.';
+
+  @override
+  String get shortcutTagsLabel => 'Tags';
+
+  @override
+  String get shortcutTagsChoose => 'No tags chosen';
+
+  @override
+  String get shortcutClear => 'Remove';
+
+  @override
+  String get shortcutGoneValue => 'Not available any more';
+
+  @override
+  String get shortcutReplaceRequired => 'Choose a replacement, or remove it.';
+
+  @override
+  String get shortcutSave => 'Save';
+
+  @override
+  String get shortcutSaved => 'Shortcut saved.';
+
+  @override
+  String get shortcutSaveError =>
+      'The shortcut could not be saved. Please try again.';
+
+  @override
+  String get shortcutDelete => 'Delete shortcut';
+
+  @override
+  String get shortcutDeleteConfirmTitle => 'Delete this shortcut?';
+
+  @override
+  String get shortcutDeleteConfirmBody =>
+      'Only the button is removed. Entries you made with it stay.';
+
+  @override
+  String get shortcutDeleted => 'Shortcut deleted.';
+
+  @override
+  String get shortcutGoneBody => 'This shortcut no longer exists.';
 }

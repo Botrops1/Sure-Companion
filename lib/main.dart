@@ -15,12 +15,14 @@ import 'data/repo/entries_repository.dart';
 import 'data/repo/family_settings_repository.dart';
 import 'data/repo/lookups_repository.dart';
 import 'data/repo/settings_repository.dart';
+import 'data/repo/shortcuts_repository.dart';
 import 'security/safe_logger.dart';
 import 'security/secret_store.dart';
 import 'state/accounts_controller.dart';
 import 'state/connection_controller.dart';
 import 'state/entries_controller.dart';
 import 'state/lookups_controller.dart';
+import 'state/shortcuts_controller.dart';
 import 'state/sync_controller.dart';
 import 'sync/accounts_sync.dart';
 import 'sync/categories_sync.dart';
@@ -88,6 +90,10 @@ void main() {
     sync,
   );
   final lookups = LookupsController(lookupsRepo, database, entriesRepo);
+  final shortcuts = ShortcutsController(
+    ShortcutsRepository(database),
+    database,
+  );
 
   // Starts reading the stored settings. The app shows a spinner until done.
   // When the connection check is over, waiting entries are sent and the month
@@ -96,6 +102,7 @@ void main() {
   unawaited(accounts.load());
   unawaited(entries.load());
   unawaited(lookups.load());
+  unawaited(shortcuts.load());
   runApp(
     SureCompanionApp(
       appInfo: loadAppInfo(),
@@ -103,6 +110,7 @@ void main() {
       accounts: accounts,
       entries: entries,
       lookups: lookups,
+      shortcuts: shortcuts,
       sync: sync,
     ),
   );

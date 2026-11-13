@@ -6,11 +6,13 @@ import 'package:sure_companion/data/repo/entries_repository.dart';
 import 'package:sure_companion/data/repo/family_settings_repository.dart';
 import 'package:sure_companion/data/repo/lookups_repository.dart';
 import 'package:sure_companion/data/repo/settings_repository.dart';
+import 'package:sure_companion/data/repo/shortcuts_repository.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/accounts_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
 import 'package:sure_companion/state/entries_controller.dart';
 import 'package:sure_companion/state/lookups_controller.dart';
+import 'package:sure_companion/state/shortcuts_controller.dart';
 import 'package:sure_companion/state/sync_controller.dart';
 import 'package:sure_companion/sync/accounts_sync.dart';
 import 'package:sure_companion/sync/categories_sync.dart';
@@ -48,6 +50,7 @@ class AppEnv {
     categories = CategoriesRepository(this.holder);
     lookups = LookupsRepository(this.holder);
     entries = EntriesRepository(this.holder, clock: this.clock);
+    shortcuts = ShortcutsRepository(this.holder, clock: this.clock);
   }
 
   /// Whether the connection check also does the 90-day read for the "most
@@ -66,6 +69,7 @@ class AppEnv {
   late final CategoriesRepository categories;
   late final LookupsRepository lookups;
   late final EntriesRepository entries;
+  late final ShortcutsRepository shortcuts;
 
   ConnectionRepository newConnectionRepository() =>
       ConnectionRepository(store, settings, logger: log);
@@ -184,6 +188,8 @@ class AppEnv {
       );
 
   LookupsController newLookups() => LookupsController(lookups, holder, entries);
+
+  ShortcutsController newShortcuts() => ShortcutsController(shortcuts, holder);
 
   AccountsController newAccounts() =>
       AccountsController(accounts, family, holder);

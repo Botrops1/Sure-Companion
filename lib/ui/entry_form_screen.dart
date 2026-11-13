@@ -10,6 +10,7 @@ import '../domain/date_period.dart';
 import '../domain/money.dart';
 import '../domain/entry.dart';
 import '../domain/note_suggestions.dart';
+import '../domain/shortcut.dart';
 import '../domain/sure_date_format.dart';
 import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
@@ -40,6 +41,7 @@ class EntryFormScreen extends StatefulWidget {
     this.initialAccountId,
     this.editLocalId,
     this.fromServerVersion = false,
+    this.prefill,
   });
 
   /// Preselects this account (tapped on the home screen). Otherwise the last
@@ -52,6 +54,11 @@ class EntryFormScreen extends StatefulWidget {
   /// With [editLocalId]: start from the version the server holds instead of the
   /// phone's own (plan 7, "Edit").
   final bool fromServerVersion;
+
+  /// A new entry that starts filled in by a shortcut (M8). Everything in it was
+  /// checked: nothing points at something that is gone. The cursor is in the
+  /// amount field, so only the amount has to be typed.
+  final ShortcutPrefill? prefill;
 
   @override
   State<EntryFormScreen> createState() => _EntryFormScreenState();
@@ -104,12 +111,41 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   void initState() {
     super.initState();
     _date = _today();
+    _applyPrefill(widget.prefill);
     // A fresh field repaints its error text while the user corrects it.
     _amount.addListener(() {
       if (_triedToSave) setState(() {});
     });
     // The suggestions under the note follow what is typed.
     _note.addListener(() => setState(() {}));
+  }
+
+  /// What a shortcut fills in (plan 14, M8). Before the listeners below are
+  /// added, so setting the note does not ask for a repaint during `initState`.
+  void _applyPrefill(ShortcutPrefill? prefill) {
+    if (prefill == null || _editing) return;
+    _type = prefill.type;
+    _accountId = prefill.accountId;
+    _toAccountId = prefill.toAccountId;
+    _categoryId = prefill.categoryId;
+    _merchantId = prefill.merchantId;
+    _newMerchantName = prefill.newMerchantName;
+    _tagIds = {...prefill.tagIds};
+    _note.text = prefill.note ?? '';
+    // An amount comes selected: typing a new one replaces it, Save keeps it.
+    final cents = prefill.amountCents;
+    final account = prefill.accountId == null
+        ? null
+        : context.read<AccountsController>().accountById(prefill.accountId!);
+    if (cents != null && account != null) {
+      final text = context.read<AccountsController>().money.editable(
+        Money(cents, account.currency),
+      );
+      _amount.value = TextEditingValue(
+        text: text,
+        selection: TextSelection(baseOffset: 0, extentOffset: text.length),
+      );
+    }
   }
 
   @override
