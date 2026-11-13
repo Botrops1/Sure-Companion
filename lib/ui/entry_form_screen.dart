@@ -11,6 +11,7 @@ import '../domain/money.dart';
 import '../domain/entry.dart';
 import '../domain/note_suggestions.dart';
 import '../domain/sure_date_format.dart';
+import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
 import '../security/safe_logger.dart';
 import '../state/accounts_controller.dart';
@@ -25,9 +26,10 @@ import 'tag_picker_screen.dart';
 import 'widgets/category_avatar.dart';
 
 /// The entry form (plan 13, screen 4): expense or income, amount, account,
-/// category, date, merchant, note (with earlier notes as suggestions) and tags.
-/// Transfers come later. It makes a new entry, or (with [editLocalId]) changes an existing
-/// one, which can also be deleted from here.
+/// category, date, merchant, note (with earlier notes as suggestions) and tags,
+/// or a transfer between two accounts (no category, merchant or tags). It makes
+/// a new entry, or (with [editLocalId]; for a transfer either of its halves)
+/// changes an existing one, which can also be deleted from here.
 ///
 /// Saving writes the entry to the phone's database first and only then says
 /// "Saved". The form closes at once; the send to Sure continues in the
@@ -62,6 +64,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
   EntryType _type = EntryType.expense;
   String? _accountId;
+
+  /// The account a transfer goes to (the form's "account" is then the one the
+  /// money leaves).
+  String? _toAccountId;
   String? _categoryId;
   String? _merchantId;
 
@@ -75,6 +81,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
   // Editing an existing entry.
   Entry? _original;
+
+  /// With a transfer being edited: both halves ([_original] is its out half).
+  Transfer? _transfer;
   bool _prefilled = false;
 
   /// The name the entry had when it was made without a note (the category's
@@ -83,6 +92,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   String? _initialAutoName;
 
   bool get _editing => widget.editLocalId != null;
+
+  /// The form makes or changes a transfer (M7).
+  bool get _isTransfer => _type.isTransfer;
 
   @override
   void initState() {
@@ -108,6 +120,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   }
 
   void _prefillFrom(Entry entry, EntriesController entries) {
+    if (entry.isTransferHalf) {
+      _prefillTransfer(entry, entries);
+      return;
+    }
     _original = entry;
     final money = context.read<AccountsController>().money;
     final server = widget.fromServerVersion ? entry.serverVersion : null;
@@ -138,6 +154,39 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         : null;
   }
 
+  /// Both halves of a transfer are changed together: the form shows the
+  /// transfer, whichever half was opened. With [widget.fromServerVersion] the
+  /// opened half's side and the amount, date and note start from what the
+  /// server holds.
+  void _prefillTransfer(Entry opened, EntriesController entries) {
+    final transfer = entries.findTransfer(opened.transferGroupId);
+    final out = transfer?.out;
+    final into = transfer?.into;
+    if (transfer == null || out == null || into == null) return;
+    final accounts = context.read<AccountsController>();
+    final server = widget.fromServerVersion ? opened.serverVersion : null;
+    _transfer = transfer;
+    _original = out;
+    _type = EntryType.transferOut;
+    _accountId = opened.type == EntryType.transferOut && server != null
+        ? server.accountId
+        : out.accountId;
+    _toAccountId = opened.type == EntryType.transferIn && server != null
+        ? server.accountId
+        : into.accountId;
+    final cents = server?.amountCents ?? out.amountCents;
+    final currency = server?.currency ?? out.currency;
+    _date = parseIsoDate(server?.date ?? out.date) ?? _today();
+    _amount.text = accounts.money.editable(Money(cents, currency));
+    _note.text =
+        transfer.typedNote(
+          fromName: accounts.accountName(_accountId!),
+          toName: accounts.accountName(_toAccountId!),
+          name: server?.name,
+        ) ??
+        '';
+  }
+
   @override
   void dispose() {
     _amount.dispose();
@@ -165,6 +214,14 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     if (own != null && !own.isGone && !list.any((a) => a.id == own.id)) {
       list.add(own);
     }
+    final target = _transfer?.into == null
+        ? null
+        : accounts.accountById(_toAccountId ?? _transfer!.into!.accountId);
+    if (target != null &&
+        !target.isGone &&
+        !list.any((a) => a.id == target.id)) {
+      list.add(target);
+    }
     return list;
   }
 
@@ -182,6 +239,22 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         byId(widget.initialAccountId) ??
         byId(entries.lastUsedAccountId) ??
         (usable.isEmpty ? null : usable.first);
+  }
+
+  /// The accounts a transfer from [from] can go to: another account in the same
+  /// currency (the amount is the same on both sides).
+  List<Account> _targets(List<Account> usable, Account from) => [
+    for (final a in usable)
+      if (a.id != from.id && a.currency == from.currency) a,
+  ];
+
+  /// The account the transfer goes to: what the user chose if it is still
+  /// possible, else the only possible one, else none yet.
+  Account? _selectedTarget(List<Account> targets) {
+    for (final a in targets) {
+      if (a.id == _toAccountId) return a;
+    }
+    return targets.length == 1 ? targets.first : null;
   }
 
   Future<void> _pickCategory() async {
@@ -277,11 +350,16 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     return problem == null ? null : amountProblemText(l10n, problem, currency);
   }
 
-  Future<void> _save(EntriesController entries, Account? account) async {
+  Future<void> _save(
+    EntriesController entries,
+    Account? account,
+    List<Account> usable,
+  ) async {
     setState(() {
       _triedToSave = true;
       _saveFailed = false;
     });
+    if (_isTransfer) return _saveTransfer(entries, account, usable);
     final category = [
       for (final c in entries.categories)
         if (c.id == _categoryId) c,
@@ -348,24 +426,90 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       return;
     }
 
+    await _commit(l10n, messenger, navigator, () async {
+      if (_editing) {
+        final result = await entries.saveEdit(widget.editLocalId!, draft);
+        return result.saved ? result.sending : null;
+      }
+      return (await entries.save(draft)).sending;
+    });
+  }
+
+  /// A transfer: two entries from one form (M7).
+  Future<void> _saveTransfer(
+    EntriesController entries,
+    Account? from,
+    List<Account> usable,
+  ) async {
+    if (from == null) return;
+    final to = _selectedTarget(_targets(usable, from));
+    final parsed = parseAmount(_amount.text, from.currency);
+    if (parsed.cents == null || to == null) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final names = transferHalfNames(
+      note: _note.text,
+      fromName: from.name,
+      toName: to.name,
+    );
+    final note = _note.text.trim();
+    final draft = TransferDraft(
+      fromAccountId: from.id,
+      toAccountId: to.id,
+      currency: from.currency,
+      amountCents: parsed.cents!,
+      date: isoDate(_date),
+      outName: names.out,
+      inName: names.into,
+      typedNote: note.isEmpty ? null : note,
+    );
+    final transfer = _transfer;
+    // Nothing changed: nothing to save, nothing to send.
+    if (transfer != null &&
+        !widget.fromServerVersion &&
+        !transfer.needsAttention &&
+        transfer.out!.accountId == draft.fromAccountId &&
+        transfer.into!.accountId == draft.toAccountId &&
+        transfer.amountCents == draft.amountCents &&
+        transfer.date == draft.date &&
+        transfer.out!.name == draft.outName &&
+        transfer.into!.name == draft.inName) {
+      navigator.pop();
+      return;
+    }
+    await _commit(l10n, messenger, navigator, () async {
+      if (transfer != null) {
+        final result = await entries.saveTransferEdit(transfer.groupId, draft);
+        return result.saved ? result.sending : null;
+      }
+      return (await entries.saveTransfer(draft)).sending;
+    });
+  }
+
+  /// Writes to the phone's database; only then says "Saved", closes the form
+  /// and shows how the send went. [write] returns the send (or null when the
+  /// entry cannot be changed any more).
+  Future<void> _commit(
+    AppLocalizations l10n,
+    ScaffoldMessengerState messenger,
+    NavigatorState navigator,
+    Future<Future<SendReport>?> Function() write,
+  ) async {
     setState(() => _saving = true);
     final Future<SendReport> sending;
     try {
-      if (_editing) {
-        final result = await entries.saveEdit(widget.editLocalId!, draft);
-        if (!result.saved) {
-          if (mounted) {
-            setState(() => _saving = false);
-            messenger
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(l10n.entryNotEditable)));
-          }
-          return;
+      final started = await write();
+      if (started == null) {
+        if (mounted) {
+          setState(() => _saving = false);
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(l10n.entryNotEditable)));
         }
-        sending = result.sending;
-      } else {
-        sending = (await entries.save(draft)).sending;
+        return;
       }
+      sending = started;
     } catch (e) {
       // Not in the database: do NOT say "Saved". The form stays as it is.
       SafeLogger.instance.log(LogEvent.uiError, error: e);
@@ -475,9 +619,17 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
     final currency = account!.currency;
     final money = accounts.money;
+    final targets = _isTransfer ? _targets(usable, account) : <Account>[];
+    final target = _isTransfer ? _selectedTarget(targets) : null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_editing ? l10n.entryEditTitle : l10n.entryTitle),
+        title: Text(
+          _editing
+              ? (_isTransfer
+                    ? l10n.entryTransferEditTitle
+                    : l10n.entryEditTitle)
+              : l10n.entryTitle,
+        ),
         actions: [
           if (_editing && _original != null)
             IconButton(
@@ -496,23 +648,32 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Text(l10n.entryFromServerNote),
               ),
-            SegmentedButton<EntryType>(
-              segments: [
-                ButtonSegment(
-                  value: EntryType.expense,
-                  label: Text(l10n.entryTypeExpense),
-                ),
-                ButtonSegment(
-                  value: EntryType.income,
-                  label: Text(l10n.entryTypeIncome),
-                ),
-              ],
-              selected: {_type},
-              onSelectionChanged: _saving
-                  ? null
-                  : (value) => setState(() => _type = value.first),
-            ),
-            const SizedBox(height: 16),
+            // A transfer cannot become an expense or an income (or the other way
+            // round): they are different things in Sure.
+            if (!(_editing && _isTransfer)) ...[
+              SegmentedButton<EntryType>(
+                segments: [
+                  ButtonSegment(
+                    value: EntryType.expense,
+                    label: Text(l10n.entryTypeExpense),
+                  ),
+                  ButtonSegment(
+                    value: EntryType.income,
+                    label: Text(l10n.entryTypeIncome),
+                  ),
+                  if (!_editing)
+                    ButtonSegment(
+                      value: EntryType.transferOut,
+                      label: Text(l10n.entryTypeTransfer),
+                    ),
+                ],
+                selected: {_type},
+                onSelectionChanged: _saving
+                    ? null
+                    : (value) => setState(() => _type = value.first),
+              ),
+              const SizedBox(height: 16),
+            ],
             TextField(
               controller: _amount,
               focusNode: _amountFocus,
@@ -538,7 +699,11 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               initialValue: account.id,
               key: ValueKey('account-${account.id}'),
               isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.entryAccountLabel),
+              decoration: InputDecoration(
+                labelText: _isTransfer
+                    ? l10n.entryTransferFromLabel
+                    : l10n.entryAccountLabel,
+              ),
               items: [
                 for (final a in usable)
                   DropdownMenuItem(
@@ -550,14 +715,52 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                   ? null
                   : (value) => setState(() => _accountId = value),
             ),
-            if (_original?.serverId != null &&
+            if (_isTransfer) ...[
+              const SizedBox(height: 16),
+              if (targets.isEmpty)
+                Text(l10n.entryTransferNoTarget)
+              else
+                DropdownButtonFormField<String>(
+                  initialValue: target?.id,
+                  key: ValueKey('to-account-${account.id}-${target?.id}'),
+                  isExpanded: true,
+                  hint: Text(l10n.entryTransferToChoose),
+                  decoration: InputDecoration(
+                    labelText: l10n.entryTransferToLabel,
+                    errorText: _triedToSave && target == null
+                        ? l10n.entryTransferToRequired
+                        : null,
+                  ),
+                  items: [
+                    for (final a in targets)
+                      DropdownMenuItem(
+                        value: a.id,
+                        child: Text(a.name, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: _saving
+                      ? null
+                      : (value) => setState(() => _toAccountId = value),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _editing
+                      ? l10n.entryTransferEditNote
+                      : l10n.entryTransferNote,
+                  style: textTheme.bodySmall,
+                ),
+              ),
+            ] else if (_original?.serverId != null &&
                 account.id != _original!.accountId)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(l10n.entryMoveNote, style: textTheme.bodySmall),
               ),
             const SizedBox(height: 16),
-            if (entries.categories.isEmpty)
+            if (_isTransfer)
+              const SizedBox.shrink()
+            else if (entries.categories.isEmpty)
               _NoCategories(
                 title: l10n.entryNoCategoriesTitle,
                 body: l10n.entryNoCategoriesBody,
@@ -622,24 +825,26 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            InkWell(
-              onTap: _saving ? null : _pickMerchant,
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: l10n.entryMerchantLabel,
-                  suffixIcon: const Icon(Icons.arrow_drop_down),
-                ),
-                child: Text(
-                  _merchantLabel(l10n, lookups) ?? l10n.entryMerchantChoose,
-                  style: _merchantLabel(l10n, lookups) == null
-                      ? textTheme.bodyLarge?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        )
-                      : textTheme.bodyLarge,
+            if (!_isTransfer) ...[
+              const SizedBox(height: 16),
+              InkWell(
+                onTap: _saving ? null : _pickMerchant,
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: l10n.entryMerchantLabel,
+                    suffixIcon: const Icon(Icons.arrow_drop_down),
+                  ),
+                  child: Text(
+                    _merchantLabel(l10n, lookups) ?? l10n.entryMerchantChoose,
+                    style: _merchantLabel(l10n, lookups) == null
+                        ? textTheme.bodyLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          )
+                        : textTheme.bodyLarge,
+                  ),
                 ),
               ),
-            ),
+            ],
             const SizedBox(height: 16),
             TextField(
               controller: _note,
@@ -682,30 +887,33 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                   ),
                 ),
               ),
-            const SizedBox(height: 16),
-            InkWell(
-              onTap: _saving ? null : _pickTags,
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: l10n.entryTagsLabel,
-                  suffixIcon: const Icon(Icons.arrow_drop_down),
-                ),
-                child: _tagIds.isEmpty
-                    ? Text(
-                        l10n.entryTagsChoose,
-                        style: textTheme.bodyLarge?.copyWith(
-                          color: scheme.onSurfaceVariant,
+            if (!_isTransfer) ...[
+              const SizedBox(height: 16),
+              InkWell(
+                onTap: _saving ? null : _pickTags,
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: l10n.entryTagsLabel,
+                    suffixIcon: const Icon(Icons.arrow_drop_down),
+                  ),
+                  child: _tagIds.isEmpty
+                      ? Text(
+                          l10n.entryTagsChoose,
+                          style: textTheme.bodyLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        )
+                      : Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            for (final id in _tagIds)
+                              _tagChip(l10n, lookups, id),
+                          ],
                         ),
-                      )
-                    : Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          for (final id in _tagIds) _tagChip(l10n, lookups, id),
-                        ],
-                      ),
+                ),
               ),
-            ),
+            ],
             if (_saveFailed)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
@@ -716,7 +924,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               ),
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: _saving ? null : () => _save(entries, account),
+              onPressed: _saving ? null : () => _save(entries, account, usable),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(_saving ? l10n.entrySaving : l10n.entrySave),

@@ -629,6 +629,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryTypeIncome => 'Income';
 
   @override
+  String get entryTypeTransfer => 'Transfer';
+
+  @override
+  String get entryTransferEditTitle => 'Edit transfer';
+
+  @override
+  String get entryTransferFromLabel => 'From account';
+
+  @override
+  String get entryTransferToLabel => 'To account';
+
+  @override
+  String get entryTransferToChoose => 'Choose the account the money goes to';
+
+  @override
+  String get entryTransferToRequired => 'Choose the account the money goes to';
+
+  @override
+  String get entryTransferNoTarget =>
+      'A transfer needs a second account with the same currency. Choose more accounts on the home screen first.';
+
+  @override
+  String get entryTransferNote =>
+      'A transfer is saved as two entries: money out of the first account and money into the second. Sure pairs them as a transfer by itself. Confirm the pair once in the web app; until then Sure\'s budgets and reports count it as an expense plus an income. Balances are right either way.';
+
+  @override
+  String get entryTransferEditNote =>
+      'Changing a transfer replaces both of its entries in Sure: the old ones are deleted and new ones are created. That is done when the server can be reached.';
+
+  @override
+  String entryTransferTitle(String from, String to) {
+    return 'Transfer: $from → $to';
+  }
+
+  @override
+  String entryTransferSemantics(String from, String to) {
+    return 'Transfer from $from to $to';
+  }
+
+  @override
+  String get entryTransferDeleteConfirmTitle => 'Delete this transfer?';
+
+  @override
+  String get entryTransferDeleteConfirmOnServer =>
+      'Both entries of the transfer are removed from this phone now, and from Sure as soon as the server can be reached.';
+
+  @override
+  String get resolveTransferHalfNote =>
+      'This entry is one half of a transfer. The other half waits until this one is settled, so the two never end up different.';
+
+  @override
+  String get resolveTransferDelete => 'Delete the transfer';
+
+  @override
+  String get resolveTransferDeleteHint =>
+      'Deletes both halves of the transfer.';
+
+  @override
+  String get entryTransferOneHalfTitle => 'Only half of a transfer';
+
+  @override
+  String get entryTransferOneHalfBody =>
+      'Only one of the two entries of this transfer is left on this phone (the other one was deleted). It cannot be changed here, only deleted.';
+
+  @override
   String get entryAmountLabel => 'Amount';
 
   @override

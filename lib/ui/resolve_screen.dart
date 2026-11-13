@@ -7,6 +7,7 @@ import '../domain/entry.dart';
 import '../domain/money.dart';
 import '../domain/server_version.dart';
 import '../domain/sure_date_format.dart';
+import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
@@ -157,11 +158,16 @@ class _ResolveScreenState extends State<ResolveScreen> {
             ),
             const SizedBox(height: 8),
             Text(body),
+            if (entry.isTransferHalf) ...[
+              const SizedBox(height: 8),
+              Text(l10n.resolveTransferHalfNote),
+            ],
             const SizedBox(height: 16),
             _VersionCard(
               heading: l10n.resolvePhoneVersion,
               version: _phoneVersion(entry),
               other: showVersions ? entry.serverVersion : null,
+              showCategory: !entry.isTransferHalf,
             ),
             if (showVersions) ...[
               const SizedBox(height: 12),
@@ -169,6 +175,7 @@ class _ResolveScreenState extends State<ResolveScreen> {
                 heading: l10n.resolveServerVersion,
                 version: entry.serverVersion!,
                 other: _phoneVersion(entry),
+                showCategory: !entry.isTransferHalf,
               ),
             ],
             const SizedBox(height: 24),
@@ -184,7 +191,7 @@ class _ResolveScreenState extends State<ResolveScreen> {
   static ServerVersion _phoneVersion(Entry entry) => ServerVersion(
     date: entry.date,
     amountCents: entry.amountCents,
-    income: entry.isIncome,
+    income: entry.isCredit,
     currency: entry.currency,
     name: entry.name,
     accountId: entry.accountId,
@@ -209,17 +216,21 @@ class _ResolveScreenState extends State<ResolveScreen> {
               l10n.resolveSaved,
             ),
     ),
+    // Not for a transfer half: taking the server's version of one half would
+    // leave the two halves different. "Edit…" starts from the server's version
+    // and changes both.
     if (entry.serverVersion != null) ...[
-      _Choice(
-        label: l10n.resolveKeepServer,
-        hint: l10n.resolveKeepServerHint,
-        onPressed: _busy
-            ? null
-            : () => _run(
-                () => entries.keepServerVersion(entry.localId),
-                l10n.resolveSavedServer,
-              ),
-      ),
+      if (!entry.isTransferHalf)
+        _Choice(
+          label: l10n.resolveKeepServer,
+          hint: l10n.resolveKeepServerHint,
+          onPressed: _busy
+              ? null
+              : () => _run(
+                  () => entries.keepServerVersion(entry.localId),
+                  l10n.resolveSavedServer,
+                ),
+        ),
       _Choice(
         label: l10n.resolveEdit,
         hint: l10n.resolveEditHint,
@@ -262,37 +273,45 @@ class _ResolveScreenState extends State<ResolveScreen> {
           : () =>
                 _run(() => entries.recreate(entry.localId), l10n.resolveSaved),
     ),
-    _Choice(
-      label: l10n.resolveDiscard,
-      hint: l10n.resolveDiscardHint,
-      onPressed: _busy
-          ? null
-          : () async {
-              final confirmed = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: Text(l10n.resolveDiscardConfirmTitle),
-                  content: Text(l10n.resolveDiscardConfirmBody),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      child: Text(l10n.commonCancel),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      child: Text(l10n.resolveDiscard),
-                    ),
-                  ],
-                ),
-              );
-              if (confirmed == true) {
-                await _run(
-                  () => entries.discard(entry.localId),
-                  l10n.resolveSavedDiscarded,
+    if (entry.isTransferHalf)
+      // "Discard" would leave the other half alone on the server.
+      _Choice(
+        label: l10n.resolveTransferDelete,
+        hint: l10n.resolveTransferDeleteHint,
+        onPressed: _busy ? null : () => _deleteAnyway(l10n, entries, entry),
+      )
+    else
+      _Choice(
+        label: l10n.resolveDiscard,
+        hint: l10n.resolveDiscardHint,
+        onPressed: _busy
+            ? null
+            : () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text(l10n.resolveDiscardConfirmTitle),
+                    content: Text(l10n.resolveDiscardConfirmBody),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: Text(l10n.commonCancel),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: Text(l10n.resolveDiscard),
+                      ),
+                    ],
+                  ),
                 );
-              }
-            },
-    ),
+                if (confirmed == true) {
+                  await _run(
+                    () => entries.discard(entry.localId),
+                    l10n.resolveSavedDiscarded,
+                  );
+                }
+              },
+      ),
   ];
 
   List<Widget> _deleteConflictActions(
@@ -304,28 +323,10 @@ class _ResolveScreenState extends State<ResolveScreen> {
       primary: true,
       label: l10n.resolveDeleteAnyway,
       hint: '',
-      onPressed: _busy
-          ? null
-          : () async {
-              setState(() => _busy = true);
-              final messenger = ScaffoldMessenger.of(context);
-              final result = await entries.delete(entry.localId);
-              if (!mounted) return;
-              _close(null);
-              messenger
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(content: Text(l10n.entryDeleteSending)),
-                );
-              final report = await result.sending;
-              messenger
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(content: Text(deleteReportText(l10n, report))),
-                );
-            },
+      onPressed: _busy ? null : () => _deleteAnyway(l10n, entries, entry),
     ),
-    if (entry.serverVersion != null)
+    // Not for a transfer half: the other half is deleted too.
+    if (entry.serverVersion != null && !entry.isTransferHalf)
       _Choice(
         label: l10n.resolveKeepIt,
         hint: l10n.resolveKeepItHint,
@@ -338,6 +339,27 @@ class _ResolveScreenState extends State<ResolveScreen> {
       ),
   ];
 
+  /// Deletes the entry (for a transfer half: the whole transfer) although the
+  /// server has a version the phone did not see.
+  Future<void> _deleteAnyway(
+    AppLocalizations l10n,
+    EntriesController entries,
+    Entry entry,
+  ) async {
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await entries.delete(entry.localId);
+    if (!mounted) return;
+    _close(null);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.entryDeleteSending)));
+    final report = await result.sending;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(deleteReportText(l10n, report))));
+  }
+
   /// The other accounts the entry may go to: the ones the phone shows, that the
   /// server still has, in the same currency (the amount is kept as typed).
   List<Account> _replacementAccounts(
@@ -345,7 +367,11 @@ class _ResolveScreenState extends State<ResolveScreen> {
     Entry entry,
   ) => [
     for (final a in accounts.shown)
-      if (!a.isGone && a.id != entry.accountId && a.currency == entry.currency)
+      if (!a.isGone &&
+          a.id != entry.accountId &&
+          a.id !=
+              context.read<EntriesController>().partnerOf(entry)?.accountId &&
+          a.currency == entry.currency)
         a,
   ];
 
@@ -389,6 +415,20 @@ class _ResolveScreenState extends State<ResolveScreen> {
         onPressed: _busy || picked == null
             ? null
             : () => _run(() async {
+                final transfer = entries.findTransfer(entry.transferGroupId);
+                if (entry.isTransferHalf) {
+                  if (transfer == null) return false;
+                  final result = await entries.saveTransferEdit(
+                    transfer.groupId,
+                    _transferDraftWith(
+                      context.read<AccountsController>(),
+                      transfer,
+                      entry,
+                      picked,
+                    ),
+                  );
+                  return result.saved;
+                }
                 final result = await entries.saveEdit(
                   entry.localId,
                   _draftFrom(entry, accountId: picked),
@@ -397,6 +437,41 @@ class _ResolveScreenState extends State<ResolveScreen> {
               }, l10n.resolveSaved),
       ),
     ];
+  }
+
+  /// The transfer as it is, with the account of [half] replaced.
+  static TransferDraft _transferDraftWith(
+    AccountsController accounts,
+    Transfer transfer,
+    Entry half,
+    String accountId,
+  ) {
+    final out = transfer.out!;
+    final into = transfer.into!;
+    final fromId = half.type == EntryType.transferOut
+        ? accountId
+        : out.accountId;
+    final toId = half.type == EntryType.transferIn ? accountId : into.accountId;
+    final fromName = accounts.accountName(fromId) ?? '';
+    final toName = accounts.accountName(toId) ?? '';
+    final typed = transfer.typedNote(
+      fromName: accounts.accountName(out.accountId),
+      toName: accounts.accountName(into.accountId),
+    );
+    final names = transferHalfNames(
+      note: typed ?? '',
+      fromName: fromName,
+      toName: toName,
+    );
+    return TransferDraft(
+      fromAccountId: fromId,
+      toAccountId: toId,
+      currency: out.currency,
+      amountCents: out.amountCents,
+      date: out.date,
+      outName: names.out,
+      inName: names.into,
+    );
   }
 
   List<Widget> _categoryGoneActions(
@@ -607,11 +682,15 @@ class _VersionCard extends StatelessWidget {
     required this.heading,
     required this.version,
     required this.other,
+    this.showCategory = true,
   });
 
   final String heading;
   final ServerVersion version;
   final ServerVersion? other;
+
+  /// A transfer has no category.
+  final bool showCategory;
 
   @override
   Widget build(BuildContext context) {
@@ -649,11 +728,12 @@ class _VersionCard extends StatelessWidget {
         accountOf(version),
         other != null && other!.accountId != version.accountId,
       ),
-      _Line(
-        l10n.entryCategoryLabel,
-        categoryOf(version),
-        other != null && other!.categoryId != version.categoryId,
-      ),
+      if (showCategory)
+        _Line(
+          l10n.entryCategoryLabel,
+          categoryOf(version),
+          other != null && other!.categoryId != version.categoryId,
+        ),
       _Line(
         l10n.resolveNote,
         version.name,

@@ -8,6 +8,7 @@ import '../domain/date_period.dart';
 import '../domain/entry.dart';
 import '../domain/money.dart';
 import '../domain/sure_date_format.dart';
+import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
@@ -49,10 +50,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ? _accountFilter
         : null;
     final visible = [
-      for (final e in entries.history)
-        if (!_dismissed.contains(e.localId) &&
-            (filter == null || e.accountId == filter))
-          e,
+      for (final item in entries.historyItems)
+        if (!item.localIds.any(_dismissed.contains) &&
+            (filter == null ||
+                (item.entry ?? item.transfer!.first).accountId == filter ||
+                (item.transfer?.halves.any((h) => h.accountId == filter) ??
+                    false)))
+          item,
     ];
 
     return Scaffold(
@@ -127,8 +131,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ],
                     )
                   : _EntryList(
-                      entries: visible,
-                      onDeleted: (id) => setState(() => _dismissed.add(id)),
+                      items: visible,
+                      onDeleted: (ids) =>
+                          setState(() => _dismissed.addAll(ids)),
                     ),
             ),
           ),
@@ -146,10 +151,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
 /// The entries grouped by day, newest first.
 class _EntryList extends StatelessWidget {
-  const _EntryList({required this.entries, required this.onDeleted});
+  const _EntryList({required this.items, required this.onDeleted});
 
-  final List<Entry> entries;
-  final void Function(String localId) onDeleted;
+  final List<ListItem> items;
+  final void Function(Iterable<String> localIds) onDeleted;
 
   @override
   Widget build(BuildContext context) {
@@ -159,12 +164,12 @@ class _EntryList extends StatelessWidget {
     // Headers and entries in one flat list, so the list can be built lazily.
     final rows = <Object>[];
     String? currentDay;
-    for (final entry in entries) {
-      if (entry.date != currentDay) {
-        currentDay = entry.date;
+    for (final item in items) {
+      if (item.date != currentDay) {
+        currentDay = item.date;
         rows.add(currentDay);
       }
-      rows.add(entry);
+      rows.add(item);
     }
 
     return ListView.builder(
@@ -188,7 +193,11 @@ class _EntryList extends StatelessWidget {
             ),
           );
         }
-        return _EntryTile(entry: row as Entry, onDeleted: onDeleted);
+        final item = row as ListItem;
+        final transfer = item.transfer;
+        return transfer != null
+            ? _TransferTile(transfer: transfer, onDeleted: onDeleted)
+            : _EntryTile(entry: item.entry!, onDeleted: onDeleted);
       },
     );
   }
@@ -198,12 +207,12 @@ class _EntryTile extends StatelessWidget {
   const _EntryTile({required this.entry, required this.onDeleted});
 
   final Entry entry;
-  final void Function(String localId) onDeleted;
+  final void Function(Iterable<String> localIds) onDeleted;
 
   Future<bool> _confirm(BuildContext context) async {
     final confirmed = await confirmDelete(context, entry);
     if (confirmed && context.mounted) {
-      onDeleted(entry.localId);
+      onDeleted([entry.localId]);
       // `deleteEntryAndTell` takes what it needs from the context before it
       // waits for anything.
       unawaited(deleteEntryAndTell(context, entry));
@@ -312,6 +321,142 @@ class _EntryTile extends StatelessWidget {
       },
       child: Dismissible(
         key: ValueKey('history-${entry.localId}'),
+        direction: DismissDirection.endToStart,
+        confirmDismiss: (_) => _confirm(context),
+        background: Container(
+          color: scheme.errorContainer,
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: 24),
+          child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+        ),
+        child: tile,
+      ),
+    );
+  }
+}
+
+/// A transfer: its two halves in one line (M7). Tap to change it, swipe to
+/// delete both halves.
+class _TransferTile extends StatelessWidget {
+  const _TransferTile({required this.transfer, required this.onDeleted});
+
+  final Transfer transfer;
+  final void Function(Iterable<String> localIds) onDeleted;
+
+  Future<bool> _confirm(BuildContext context) async {
+    final focus = transfer.focus;
+    final confirmed = await confirmDelete(context, focus);
+    if (confirmed && context.mounted) {
+      onDeleted(transfer.halves.map((h) => h.localId));
+      unawaited(deleteEntryAndTell(context, focus));
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final accounts = context.watch<AccountsController>();
+    final entries = context.watch<EntriesController>();
+
+    String nameOf(Entry? half) => half == null
+        ? '?'
+        : accounts.accountName(half.accountId) ?? l10n.waitingUnknownAccount;
+    final from = nameOf(transfer.out);
+    final to = nameOf(transfer.into);
+    final title = l10n.entryTransferTitle(from, to);
+    final note = transfer.typedNote(
+      fromName: transfer.out == null ? null : from,
+      toName: transfer.into == null ? null : to,
+    );
+    final amount = accounts.money.format(
+      Money(transfer.amountCents, transfer.currency),
+    );
+
+    Widget? status;
+    if (transfer.needsAttention) {
+      status = Text(
+        l10n.historyAttentionTag,
+        style: textTheme.bodySmall?.copyWith(
+          color: scheme.error,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+    } else if (transfer.isWaiting) {
+      status = ElapsedText(
+        since: transfer.unsyncedSince,
+        now: entries.now,
+        builder: (d) => l10n.historyWaitingTag(durationText(l10n, d)),
+        style: textTheme.bodySmall,
+      );
+    } else if (!transfer.complete) {
+      status = Text(l10n.entryTransferOneHalfTitle, style: textTheme.bodySmall);
+    }
+
+    final tile = InkWell(
+      onTap: () => openEntry(context, transfer.focus),
+      child: MergeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(right: 12, top: 2),
+                  child: Icon(Icons.swap_horiz, size: 20),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        label: l10n.entryTransferSemantics(from, to),
+                        excludeSemantics: true,
+                        child: Text(title, style: textTheme.bodyLarge),
+                      ),
+                      if (note != null) Text(note, style: textTheme.bodySmall),
+                      ?status,
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.4,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    // Money only moves between two of your accounts: neither
+                    // green nor red.
+                    child: Text(
+                      amount,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // A split or web transfer is never part of a transfer made here, but a
+    // half may be held read-only for another reason: then it is only shown.
+    if (transfer.halves.any((h) => h.isReadOnly)) return tile;
+    return Semantics(
+      customSemanticsActions: {
+        CustomSemanticsAction(label: l10n.entryDelete): () => _confirm(context),
+      },
+      child: Dismissible(
+        key: ValueKey('history-transfer-${transfer.groupId}'),
         direction: DismissDirection.endToStart,
         confirmDismiss: (_) => _confirm(context),
         background: Container(
