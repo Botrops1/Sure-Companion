@@ -9,6 +9,9 @@ ShortcutDraft draft(
   String label, {
   EntryType type = EntryType.expense,
   String? accountId,
+  String? toAccountId,
+  int? amountCents,
+  String? currency,
   String? categoryId,
   String? merchantId,
   String? newMerchantName,
@@ -18,6 +21,9 @@ ShortcutDraft draft(
   label: label,
   type: type,
   accountId: accountId,
+  toAccountId: toAccountId,
+  amountCents: amountCents,
+  currency: currency,
   categoryId: categoryId,
   merchantId: merchantId,
   newMerchantName: newMerchantName,
@@ -79,6 +85,54 @@ void main() {
       expect(list[1].merchantId, isNull);
     },
   );
+
+  test('an amount with its currency, and a transfer with both accounts, are '
+      'stored and read back', () async {
+    await repo.create(
+      draft(
+        'Coffee',
+        accountId: 'a1',
+        amountCents: 340,
+        currency: 'EUR',
+        categoryId: 'c1',
+      ),
+    );
+    await repo.create(
+      draft(
+        'Rent',
+        type: EntryType.transferOut,
+        accountId: 'a1',
+        toAccountId: 'a2',
+        amountCents: 50000,
+        currency: 'EUR',
+        note: 'Rent',
+      ),
+    );
+    final list = await repo.loadAll();
+    expect(list[0].amountCents, 340);
+    expect(list[0].currency, 'EUR');
+    expect(list[0].toAccountId, isNull);
+    expect(list[1].type, EntryType.transferOut);
+    expect(list[1].isTransfer, isTrue);
+    expect(list[1].accountId, 'a1');
+    expect(list[1].toAccountId, 'a2');
+    expect(list[1].amountCents, 50000);
+    expect(list[1].currency, 'EUR');
+    expect(list[1].categoryId, isNull);
+  });
+
+  test('changing a shortcut can add and remove the amount', () async {
+    final id = await repo.create(draft('A', accountId: 'a1'));
+    await repo.update(
+      id,
+      draft('A', accountId: 'a1', amountCents: 100, currency: 'EUR'),
+    );
+    expect((await repo.loadAll()).single.amountCents, 100);
+    await repo.update(id, draft('A', accountId: 'a1'));
+    final s = (await repo.loadAll()).single;
+    expect(s.amountCents, isNull);
+    expect(s.currency, isNull);
+  });
 
   test('new shortcuts go to the end', () async {
     await repo.create(draft('A'));

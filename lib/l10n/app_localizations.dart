@@ -2167,7 +2167,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'A shortcut is a button for a place you go often. It fills in the account, category, merchant, note and tags for you, so you only type the amount.'**
+  /// **'A shortcut is a button for a place you go often, or a transfer you make often. It fills in the account, category, merchant, note and tags for you, and the amount too if you want, so you only type what is left.'**
   String get shortcutsEmpty;
 
   /// No description provided for @shortcutsAddFirst.
@@ -2224,6 +2224,12 @@ abstract class AppLocalizations {
   /// **'Its account is gone from the server, or it is no longer shown on the home screen.'**
   String get shortcutProblemAccount;
 
+  /// No description provided for @shortcutProblemToAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'The account it moves money to is gone from the server, or it is no longer shown on the home screen.'**
+  String get shortcutProblemToAccount;
+
   /// No description provided for @shortcutProblemCategory.
   ///
   /// In en, this message translates to:
@@ -2265,6 +2271,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 tag} other{{count} tags}}'**
   String shortcutSummaryTags(int count);
+
+  /// No description provided for @shortcutSummaryTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} → {to}'**
+  String shortcutSummaryTransfer(String from, String to);
 
   /// No description provided for @shortcutSummaryNothing.
   ///
@@ -2349,6 +2361,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Note'**
   String get shortcutNoteLabel;
+
+  /// No description provided for @shortcutAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (optional)'**
+  String get shortcutAmountLabel;
+
+  /// No description provided for @shortcutAmountHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled in for you when you tap the button. You can still change it there.'**
+  String get shortcutAmountHelper;
+
+  /// No description provided for @shortcutAmountNeedsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an account first: the amount is in that account\'s currency.'**
+  String get shortcutAmountNeedsAccount;
+
+  /// No description provided for @shortcutFromRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the account the money leaves.'**
+  String get shortcutFromRequired;
 
   /// No description provided for @shortcutTagsLabel.
   ///

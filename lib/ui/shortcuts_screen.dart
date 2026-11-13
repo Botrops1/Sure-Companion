@@ -86,13 +86,7 @@ class _ShortcutTile extends StatelessWidget {
     return Card(
       child: ListTile(
         onTap: onTap,
-        leading: problems.any
-            ? Icon(
-                Icons.warning_amber,
-                color: scheme.error,
-                semanticLabel: l10n.shortcutsProblemMark,
-              )
-            : null,
+        leading: shortcutIcon(context, shortcut, problems, size: 32),
         title: Text(shortcut.label),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

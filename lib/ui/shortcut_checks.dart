@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../domain/category.dart';
 import '../domain/merchant.dart';
+import '../domain/money.dart';
 import '../domain/shortcut.dart';
 import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
@@ -9,6 +11,7 @@ import '../state/entries_controller.dart';
 import '../state/lookups_controller.dart';
 import 'entry_form_screen.dart';
 import 'shortcut_editor_screen.dart';
+import 'widgets/category_avatar.dart';
 
 /// Does [shortcut] still point at things that exist? While a screen is drawn
 /// ([listen] true) the controllers are watched, so the answer follows a
@@ -50,8 +53,9 @@ ShortcutProblems shortcutProblems(
   );
 }
 
-/// The parts of [shortcut] that are fine, as short texts for a list:
-/// account, category, merchant, note and the number of tags.
+/// The parts of [shortcut] that are fine, as short texts for a list: the
+/// accounts (a transfer reads "A → B"), category, merchant, note, amount and the
+/// number of tags.
 List<String> shortcutSummary(
   BuildContext context,
   Shortcut shortcut,
@@ -62,12 +66,28 @@ List<String> shortcutSummary(
   final entries = context.watch<EntriesController>();
   final lookups = context.watch<LookupsController>();
   final account = shortcut.accountId;
+  final toAccount = shortcut.toAccountId;
   final category = shortcut.categoryId;
   final merchant = shortcut.merchantId;
   final note = shortcut.note?.trim() ?? '';
   final okTags = shortcut.tagIds.length - problems.tagIds.length;
+  final amount = shortcut.amountCents;
+  final currency = shortcut.currency;
+  final fromName = account == null || problems.account
+      ? null
+      : accounts.accountName(account);
+  final toName = toAccount == null || problems.toAccount
+      ? null
+      : accounts.accountName(toAccount);
   return [
-    if (account != null && !problems.account) ?accounts.accountName(account),
+    if (shortcut.isTransfer && fromName != null && toName != null)
+      l10n.shortcutSummaryTransfer(fromName, toName)
+    else ...[
+      ?fromName,
+      ?toName,
+    ],
+    if (amount != null && currency != null && !problems.account)
+      accounts.money.format(Money(amount, currency)),
     if (category != null && !problems.category)
       ?entries.categoryLabel(category),
     if (merchant != null && !problems.merchant)
@@ -78,12 +98,73 @@ List<String> shortcutSummary(
   ];
 }
 
+/// The category of [shortcut] when it has one that is still there (it gives the
+/// button its colour and icon), else null.
+EntryCategory? shortcutCategory(
+  BuildContext context,
+  Shortcut shortcut,
+  ShortcutProblems problems, {
+  bool listen = true,
+}) {
+  final id = shortcut.categoryId;
+  if (id == null || problems.category || shortcut.isTransfer) return null;
+  final entries = listen
+      ? context.watch<EntriesController>()
+      : context.read<EntriesController>();
+  for (final c in entries.categories) {
+    if (c.id == id) return c;
+  }
+  return null;
+}
+
+/// The colour a shortcut's button is outlined in: its category's colour, or the
+/// warning colour while something it uses is gone. Null = the theme's usual.
+Color? shortcutOutline(
+  BuildContext context,
+  Shortcut shortcut,
+  ShortcutProblems problems,
+) {
+  if (problems.any) return Theme.of(context).colorScheme.error;
+  return parseHexColor(shortcutCategory(context, shortcut, problems)?.color);
+}
+
+/// The small picture before a shortcut's name: a warning while something is
+/// gone, two arrows for a transfer, the coloured category icon for a shortcut
+/// with a category, else nothing.
+Widget? shortcutIcon(
+  BuildContext context,
+  Shortcut shortcut,
+  ShortcutProblems problems, {
+  double size = 24,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final scheme = Theme.of(context).colorScheme;
+  if (problems.any) {
+    return Icon(
+      Icons.warning_amber,
+      size: size,
+      color: scheme.error,
+      semanticLabel: l10n.shortcutsProblemMark,
+    );
+  }
+  if (shortcut.isTransfer) {
+    return Icon(
+      Icons.swap_horiz,
+      size: size,
+      semanticLabel: l10n.entryTypeTransfer,
+    );
+  }
+  final category = shortcutCategory(context, shortcut, problems);
+  return category == null ? null : CategoryAvatar(category, size: size);
+}
+
 /// One sentence per broken part, in plain words.
 List<String> shortcutProblemLines(
   AppLocalizations l10n,
   ShortcutProblems problems,
 ) => [
   if (problems.account) l10n.shortcutProblemAccount,
+  if (problems.toAccount) l10n.shortcutProblemToAccount,
   if (problems.category) l10n.shortcutProblemCategory,
   if (problems.merchant) l10n.shortcutProblemMerchant,
   if (problems.tagIds.isNotEmpty)
@@ -97,10 +178,12 @@ ShortcutPrefill shortcutPrefill(
   ShortcutProblems problems,
 ) {
   final merchants = context.read<LookupsController>().merchants;
+  final accounts = context.read<AccountsController>();
   return prefillOf(
     shortcut,
     problems,
     existingMerchantId: (name) => merchantNamed(merchants, name)?.id,
+    currencyOfAccount: (id) => accounts.accountById(id)?.currency,
   );
 }
 

@@ -1240,7 +1240,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutsEmpty =>
-      'A shortcut is a button for a place you go often. It fills in the account, category, merchant, note and tags for you, so you only type the amount.';
+      'A shortcut is a button for a place you go often, or a transfer you make often. It fills in the account, category, merchant, note and tags for you, and the amount too if you want, so you only type what is left.';
 
   @override
   String get shortcutsAddFirst => 'Create a shortcut';
@@ -1272,6 +1272,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shortcutProblemAccount =>
       'Its account is gone from the server, or it is no longer shown on the home screen.';
+
+  @override
+  String get shortcutProblemToAccount =>
+      'The account it moves money to is gone from the server, or it is no longer shown on the home screen.';
 
   @override
   String get shortcutProblemCategory =>
@@ -1310,6 +1314,11 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 tag',
     );
     return '$_temp0';
+  }
+
+  @override
+  String shortcutSummaryTransfer(String from, String to) {
+    return '$from → $to';
   }
 
   @override
@@ -1356,6 +1365,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutNoteLabel => 'Note';
+
+  @override
+  String get shortcutAmountLabel => 'Amount (optional)';
+
+  @override
+  String get shortcutAmountHelper =>
+      'Filled in for you when you tap the button. You can still change it there.';
+
+  @override
+  String get shortcutAmountNeedsAccount =>
+      'Choose an account first: the amount is in that account\'s currency.';
+
+  @override
+  String get shortcutFromRequired => 'Choose the account the money leaves.';
 
   @override
   String get shortcutTagsLabel => 'Tags';

@@ -33,9 +33,11 @@ Sure then suggests the pair as a transfer; confirm it once in the web app (until
 an expense plus an income; balances are right either way). In the history and the waiting list a transfer is one line;
 changing it replaces both entries in Sure, deleting it deletes both.
 
-**Shortcuts (M8):** make a button for a place you go often ("Bakery": account, merchant, category, note, tags). On the home
-screen, tap it, type the amount and save. Buttons are made and put in order under **Manage**. If something a shortcut uses was
-deleted on the server, the button shows a warning and asks you to choose a replacement (or to use it without the missing part).
+**Shortcuts (M8):** make a button for a place you go often ("Bakery": account, merchant, category, note, tags, and if you
+like a fixed amount) or for a transfer you make often (two arrows on the button). On the home screen, tap it, type the amount
+(or just save, if the shortcut has one) and save. A button is outlined in the colour of its category and shows the category's
+icon. Buttons are made and put in order under **Manage**. If something a shortcut uses was deleted on the server, the button
+shows a warning and asks you to choose a replacement (or to use it without the missing part).
 
 The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions in
 [`docs/open-questions.md`](docs/open-questions.md).

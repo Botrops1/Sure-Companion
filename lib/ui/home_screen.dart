@@ -251,22 +251,18 @@ class _ShortcutChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final problems = shortcutProblems(context, shortcut);
+    // Outlined in the colour of its category (red while something is gone) and
+    // with its icon before the name, so a button is recognised at a glance.
+    final outline = shortcutOutline(context, shortcut, problems);
     return ActionChip(
       tooltip: l10n.shortcutUseTooltip(shortcut.label),
-      avatar: problems.any
-          ? Icon(
-              Icons.warning_amber,
-              color: scheme.error,
-              semanticLabel: l10n.shortcutsProblemMark,
-            )
-          : null,
+      avatar: shortcutIcon(context, shortcut, problems),
       label: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 240),
         child: Text(shortcut.label, overflow: TextOverflow.ellipsis),
       ),
-      side: problems.any ? BorderSide(color: scheme.error) : null,
+      side: outline == null ? null : BorderSide(color: outline, width: 2),
       onPressed: () => openShortcut(context, shortcut),
     );
   }

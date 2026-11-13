@@ -126,11 +126,26 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     if (prefill == null || _editing) return;
     _type = prefill.type;
     _accountId = prefill.accountId;
+    _toAccountId = prefill.toAccountId;
     _categoryId = prefill.categoryId;
     _merchantId = prefill.merchantId;
     _newMerchantName = prefill.newMerchantName;
     _tagIds = {...prefill.tagIds};
     _note.text = prefill.note ?? '';
+    // An amount comes selected: typing a new one replaces it, Save keeps it.
+    final cents = prefill.amountCents;
+    final account = prefill.accountId == null
+        ? null
+        : context.read<AccountsController>().accountById(prefill.accountId!);
+    if (cents != null && account != null) {
+      final text = context.read<AccountsController>().money.editable(
+        Money(cents, account.currency),
+      );
+      _amount.value = TextEditingValue(
+        text: text,
+        selection: TextSelection(baseOffset: 0, extentOffset: text.length),
+      );
+    }
   }
 
   @override

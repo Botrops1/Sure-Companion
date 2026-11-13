@@ -3,8 +3,12 @@
 // server deletes something the shortcut points at.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:sure_companion/domain/money.dart';
 import 'package:sure_companion/domain/entry.dart';
 import 'package:sure_companion/domain/shortcut.dart';
+
+import 'package:sure_companion/ui/widgets/category_avatar.dart';
 
 import '../support/app_harness.dart';
 import '../support/entry_steps.dart';
@@ -14,8 +18,9 @@ FakeSure m8Server() => FakeSure()
   ..upHosts.add('sure.example.ts.net')
   ..setAccount('a1', 'Test Wallet', cents: 123456)
   ..setAccount('a2', 'Test Savings', cents: 5000)
-  ..setCategory('c-food', 'Food')
-  ..setCategory('c-fun', 'Fun')
+  ..setAccount('a3', 'Test Dollars', cents: 700, currency: 'USD')
+  ..setCategory('c-food', 'Food', color: '#e99537', icon: 'cake')
+  ..setCategory('c-fun', 'Fun', color: '#6471eb', icon: 'gamepad-2')
   ..setCategory('c-pay', 'Salary')
   ..setTag('t-trip', 'Trip')
   ..setTag('t-gift', 'Gift')
@@ -756,11 +761,559 @@ void main() {
       await tester.tap(find.text('Manage'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byType(ListTile).first);
+      await tester.ensureVisible(find.text('Bus'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Bus'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit shortcut'), findsOneWidget);
       expect(tester.takeException(), isNull);
       current?.sync.appPaused();
       await finish(tester);
+    });
+  });
+
+  group('M8 follow-up: how the buttons look', () {
+    ShortcutDraft draftOf(
+      String label, {
+      String? categoryId,
+      EntryType type = EntryType.expense,
+      String? accountId,
+      String? toAccountId,
+    }) => ShortcutDraft(
+      label: label,
+      type: type,
+      categoryId: categoryId,
+      accountId: accountId,
+      toAccountId: toAccountId,
+    );
+
+    m8Test('the outline has the colour of the category and its coloured icon '
+        'comes before the name; the others stay plain', (tester) async {
+      final h = await openApp(tester);
+      await h.env.shortcuts.create(draftOf('Bakery', categoryId: 'c-food'));
+      await h.env.shortcuts.create(draftOf('Games', categoryId: 'c-fun'));
+      await h.env.shortcuts.create(draftOf('Bare'));
+      await h.env.shortcuts.create(
+        draftOf(
+          'Move',
+          type: EntryType.transferOut,
+          accountId: 'a1',
+          toAccountId: 'a2',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final bakery = tester.widget<ActionChip>(chip('Bakery'));
+      expect(bakery.side?.color, const Color(0xFFE99537));
+      expect(bakery.side?.width, 2);
+      expect(
+        find.descendant(
+          of: chip('Bakery'),
+          matching: find.byIcon(LucideIcons.cake),
+        ),
+        findsOneWidget,
+      );
+      // The icon sits before the name.
+      expect(
+        tester.getTopLeft(find.byType(CategoryAvatar).first).dx,
+        lessThan(tester.getTopLeft(find.text('Bakery')).dx),
+      );
+
+      final games = tester.widget<ActionChip>(chip('Games'));
+      expect(games.side?.color, const Color(0xFF6471EB));
+      expect(
+        find.descendant(
+          of: chip('Games'),
+          matching: find.byIcon(LucideIcons.gamepad2),
+        ),
+        findsOneWidget,
+      );
+
+      // No category: no colour, no icon.
+      expect(tester.widget<ActionChip>(chip('Bare')).side, isNull);
+      expect(
+        find.descendant(
+          of: chip('Bare'),
+          matching: find.byType(CategoryAvatar),
+        ),
+        findsNothing,
+      );
+    });
+
+    m8Test('a transfer shortcut has the icon of two arrows and no colour', (
+      tester,
+    ) async {
+      final h = await openApp(tester);
+      await h.env.shortcuts.create(
+        draftOf(
+          'Move',
+          type: EntryType.transferOut,
+          accountId: 'a1',
+          toAccountId: 'a2',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: chip('Move'),
+          matching: find.byIcon(Icons.swap_horiz),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<ActionChip>(chip('Move')).side, isNull);
+      // The list shows the same picture.
+      await tester.tap(find.text('Manage'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.swap_horiz), findsOneWidget);
+    });
+
+    m8Test('a shortcut with a deleted category is outlined in the warning '
+        'colour and loses the category icon until it is fixed', (tester) async {
+      final sure = m8Server();
+      final h = await openApp(tester, sure: sure);
+      await h.env.shortcuts.create(draftOf('Bakery', categoryId: 'c-food'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(LucideIcons.cake), findsOneWidget);
+
+      await serverChanged(tester, h, () => sure.removeCategory('c-food'));
+      final error = Theme.of(tester.element(chip('Bakery'))).colorScheme.error;
+      expect(tester.widget<ActionChip>(chip('Bakery')).side?.color, error);
+      expect(find.byIcon(Icons.warning_amber), findsOneWidget);
+      expect(find.byIcon(LucideIcons.cake), findsNothing);
+    });
+  });
+
+  group('M8 follow-up: an amount in a shortcut', () {
+    Future<void> openNewShortcut(WidgetTester tester) async {
+      await tester.tap(find.text('Create a shortcut'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New shortcut'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Name of the button'),
+        'Coffee',
+      );
+    }
+
+    Future<void> pickAccount(
+      WidgetTester tester,
+      int dropdown,
+      String name,
+    ) async {
+      await tester.tap(
+        find.byType(DropdownButtonFormField<String?>).at(dropdown),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+    }
+
+    m8Test('saved with the currency of its account, and shown in the list', (
+      tester,
+    ) async {
+      final h = await openApp(tester);
+      await openNewShortcut(tester);
+      await pickAccount(tester, 0, 'Test Wallet');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Amount (optional)'),
+        '3,40',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      final s = h.shortcuts.shortcuts.single;
+      expect(s.amountCents, 340);
+      expect(s.currency, 'EUR');
+      expect(
+        find.textContaining(h.accounts.money.format(const Money(340, 'EUR'))),
+        findsOneWidget,
+      );
+    });
+
+    m8Test('the amount is optional', (tester) async {
+      final h = await openApp(tester);
+      await openNewShortcut(tester);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      final s = h.shortcuts.shortcuts.single;
+      expect(s.amountCents, isNull);
+      expect(s.currency, isNull);
+    });
+
+    m8Test('an amount needs an account, and has to be a good amount', (
+      tester,
+    ) async {
+      final h = await openApp(tester);
+      await openNewShortcut(tester);
+      expect(
+        find.text(
+          "Choose an account first: the amount is in that account's currency.",
+        ),
+        findsOneWidget,
+        reason: 'said before anything is typed',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Amount (optional)'),
+        '3,40',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(h.shortcuts.shortcuts, isEmpty);
+      expect(find.text('New shortcut'), findsWidgets);
+
+      await pickAccount(tester, 0, 'Test Wallet');
+      // Too many decimals for euros.
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Amount (optional)'),
+        '3,405',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(h.shortcuts.shortcuts, isEmpty);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Amount (optional)'),
+        '0',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(h.shortcuts.shortcuts, isEmpty, reason: 'zero is not an amount');
+    });
+
+    m8Test('the editor shows the saved amount, and it can be removed', (
+      tester,
+    ) async {
+      final h = await openApp(tester);
+      await h.env.shortcuts.create(
+        const ShortcutDraft(
+          label: 'Coffee',
+          type: EntryType.expense,
+          accountId: 'a1',
+          amountCents: 340,
+          currency: 'EUR',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Manage'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Coffee'));
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Amount (optional)'),
+      );
+      expect(
+        field.controller!.text,
+        h.accounts.money.editable(const Money(340, 'EUR')),
+      );
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Amount (optional)'),
+        '',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(h.shortcuts.shortcuts.single.amountCents, isNull);
+      expect(h.shortcuts.shortcuts.single.currency, isNull);
+    });
+
+    m8Test('tap the button and Save: the amount is already in the form (two '
+        'taps), and typing replaces it', (tester) async {
+      final h = await openApp(tester);
+      await h.env.shortcuts.create(
+        const ShortcutDraft(
+          label: 'Coffee',
+          type: EntryType.expense,
+          accountId: 'a1',
+          categoryId: 'c-food',
+          amountCents: 340,
+          currency: 'EUR',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(chip('Coffee'));
+      await tester.pumpAndSettle();
+      final amount = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Amount'),
+      );
+      final text = h.accounts.money.editable(const Money(340, 'EUR'));
+      expect(amount.controller!.text, text);
+      // Selected, so the first key typed replaces it.
+      expect(amount.controller!.selection.start, 0);
+      expect(amount.controller!.selection.end, text.length);
+
+      await save(tester);
+      expect(h.sure.createdBodies.single['amount'], '3.40');
+      expect(h.sure.createdBodies.single['category_id'], 'c-food');
+      await tester.pump(const Duration(seconds: 12));
+
+      // The same button, another amount typed over it.
+      await tester.tap(chip('Coffee'));
+      await tester.pumpAndSettle();
+      await typeAmount(tester, '5');
+      await save(tester);
+      expect(h.sure.createdBodies.last['amount'], '5.00');
+      // The shortcut keeps its own amount.
+      expect(h.shortcuts.shortcuts.single.amountCents, 340);
+    });
+
+    m8Test('an amount typed in euros is not used for an account that has '
+        'another currency now', (tester) async {
+      final h = await openApp(tester);
+      await h.env.shortcuts.create(
+        const ShortcutDraft(
+          label: 'Coffee',
+          type: EntryType.expense,
+          accountId: 'a1',
+          categoryId: 'c-food',
+          amountCents: 340,
+          currency: 'GBP',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(chip('Coffee'));
+      await tester.pumpAndSettle();
+      final amount = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Amount'),
+      );
+      expect(amount.controller!.text, isEmpty);
+      expect(find.text('Test Wallet'), findsOneWidget, reason: 'the rest is');
+    });
+  });
+
+  group('M8 follow-up: transfer shortcuts', () {
+    Future<void> openNewTransfer(WidgetTester tester) async {
+      await tester.tap(find.text('Create a shortcut'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New shortcut'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Name of the button'),
+        'Rent',
+      );
+      await tester.tap(find.text('Transfer'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pick(WidgetTester tester, int dropdown, String name) async {
+      await tester.tap(
+        find.byType(DropdownButtonFormField<String?>).at(dropdown),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+    }
+
+    m8Test('make one: both accounts, an amount and a note; no category, '
+        'merchant or tags', (tester) async {
+      final h = await openApp(tester);
+      await openNewTransfer(tester);
+      expect(find.text('From account'), findsOneWidget);
+      expect(find.text('To account'), findsOneWidget);
+      expect(find.text('Category'), findsNothing);
+      expect(find.text('Merchant'), findsNothing);
+      expect(find.text('Tags'), findsNothing);
+
+      await pick(tester, 0, 'Test Wallet');
+      await pick(tester, 1, 'Test Savings');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Amount (optional)'),
+        '50',
+      );
+      await tester.enterText(find.widgetWithText(TextField, 'Note'), 'Rent');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      final s = h.shortcuts.shortcuts.single;
+      expect(s.type, EntryType.transferOut);
+      expect(s.accountId, 'a1');
+      expect(s.toAccountId, 'a2');
+      expect(s.amountCents, 5000);
+      expect(s.currency, 'EUR');
+      expect(s.note, 'Rent');
+      expect(s.categoryId, isNull);
+      expect(s.merchantId, isNull);
+      expect(s.tagIds, isEmpty);
+      expect(find.textContaining('Test Wallet → Test Savings'), findsOneWidget);
+    });
+
+    m8Test('it needs both accounts', (tester) async {
+      final h = await openApp(tester);
+      await openNewTransfer(tester);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose the account the money leaves.'), findsOneWidget);
+      expect(h.shortcuts.shortcuts, isEmpty);
+
+      await pick(tester, 0, 'Test Wallet');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose the account the money goes to'), findsWidgets);
+      expect(h.shortcuts.shortcuts, isEmpty);
+    });
+
+    m8Test('the second account must have the same currency', (tester) async {
+      final h = await openApp(tester);
+      await h.env.accounts.setSelected('a3', true);
+      await tester.pumpAndSettle();
+      await openNewTransfer(tester);
+      await pick(tester, 0, 'Test Wallet');
+      await tester.tap(find.byType(DropdownButtonFormField<String?>).at(1));
+      await tester.pumpAndSettle();
+      expect(find.text('Test Savings'), findsWidgets);
+      expect(find.text('Test Dollars'), findsNothing);
+      await tester.tap(find.text('Test Savings').last);
+      await tester.pumpAndSettle();
+
+      // Another first account of another currency empties the second one.
+      await pick(tester, 0, 'Test Dollars');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(h.shortcuts.shortcuts, isEmpty);
+      expect(
+        find.textContaining('needs a second account with the same currency'),
+        findsOneWidget,
+      );
+    });
+
+    m8Test('tap it: the transfer form opens with both accounts and the '
+        'amount; Save sends the two halves', (tester) async {
+      final h = await openApp(tester);
+      await h.env.shortcuts.create(
+        const ShortcutDraft(
+          label: 'Rent',
+          type: EntryType.transferOut,
+          accountId: 'a1',
+          toAccountId: 'a2',
+          amountCents: 5000,
+          currency: 'EUR',
+          note: 'Rent',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(chip('Rent'));
+      await tester.pumpAndSettle();
+      expect(find.text('From account'), findsOneWidget);
+      expect(find.text('Test Wallet'), findsOneWidget);
+      expect(find.text('Test Savings'), findsOneWidget);
+      expect(find.text('Rent'), findsOneWidget);
+      final amount = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Amount'),
+      );
+      expect(amount.controller!.text, isNotEmpty);
+
+      await save(tester);
+      final bodies = h.sure.createdBodies;
+      expect(bodies, hasLength(2));
+      final out = bodies.singleWhere((b) => b['nature'] == 'expense');
+      final into = bodies.singleWhere((b) => b['nature'] == 'income');
+      expect(out['account_id'], 'a1');
+      expect(into['account_id'], 'a2');
+      expect(out['amount'], '50.00');
+      expect(into['amount'], '50.00');
+      expect(out['name'], 'Rent');
+    });
+
+    m8Test('a transfer shortcut without an amount asks for it, like any '
+        'transfer', (tester) async {
+      final h = await openApp(tester);
+      await h.env.shortcuts.create(
+        const ShortcutDraft(
+          label: 'Rent',
+          type: EntryType.transferOut,
+          accountId: 'a1',
+          toAccountId: 'a2',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(chip('Rent'));
+      await tester.pumpAndSettle();
+      await typeAmount(tester, '12,50');
+      await save(tester);
+      expect(h.sure.createdBodies, hasLength(2));
+      expect(h.sure.createdBodies.first['amount'], '12.50');
+    });
+
+    m8Test('the second account was deleted: warning, a question, the red '
+        'field in the editor, and "use anyway"', (tester) async {
+      final sure = m8Server();
+      final h = await openApp(tester, sure: sure);
+      await h.env.shortcuts.create(
+        const ShortcutDraft(
+          label: 'Rent',
+          type: EntryType.transferOut,
+          accountId: 'a1',
+          toAccountId: 'a2',
+          amountCents: 5000,
+          currency: 'EUR',
+        ),
+      );
+      await serverChanged(tester, h, () => sure.removeAccount('a2'));
+      expect(find.byIcon(Icons.warning_amber), findsOneWidget);
+      expect(find.byIcon(Icons.swap_horiz), findsNothing);
+
+      await tester.tap(chip('Rent'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('The account it moves money to is gone'),
+        findsOneWidget,
+      );
+
+      // Use anyway: a transfer form with the first account and the amount, and
+      // the second account left to choose.
+      await tester.tap(find.text('Use it without the missing parts'));
+      await tester.pumpAndSettle();
+      expect(find.text('From account'), findsOneWidget);
+      expect(find.text('Test Wallet'), findsOneWidget);
+      final amount = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Amount'),
+      );
+      expect(amount.controller!.text, isNotEmpty);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Fix it: the editor shows the missing account in red even though no
+      // other account is left, and refuses to save until it is dealt with.
+      await tester.tap(chip('Rent'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose a replacement'));
+      await tester.pumpAndSettle();
+      expect(find.text('Not available any more'), findsOneWidget);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a replacement, or remove it.'), findsOneWidget);
+      expect(h.shortcuts.shortcuts.single.toAccountId, 'a2');
+    });
+
+    m8Test('changing the type to expense drops the second account', (
+      tester,
+    ) async {
+      final h = await openApp(tester);
+      await h.env.shortcuts.create(
+        const ShortcutDraft(
+          label: 'Rent',
+          type: EntryType.transferOut,
+          accountId: 'a1',
+          toAccountId: 'a2',
+          amountCents: 5000,
+          currency: 'EUR',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Manage'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rent'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Expense'));
+      await tester.pumpAndSettle();
+      expect(find.text('To account'), findsNothing);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      final s = h.shortcuts.shortcuts.single;
+      expect(s.type, EntryType.expense);
+      expect(s.toAccountId, isNull);
+      expect(s.accountId, 'a1');
+      expect(s.amountCents, 5000, reason: 'the amount and account stay');
     });
   });
 }

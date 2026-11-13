@@ -4,6 +4,9 @@ import 'package:sure_companion/domain/shortcut.dart';
 
 Shortcut shortcut({
   String? accountId = 'a1',
+  String? toAccountId,
+  int? amountCents,
+  String? currency,
   String? categoryId = 'c1',
   String? merchantId = 'm1',
   String? newMerchantName,
@@ -16,6 +19,9 @@ Shortcut shortcut({
   position: 0,
   type: type,
   accountId: accountId,
+  toAccountId: toAccountId,
+  amountCents: amountCents,
+  currency: currency,
   categoryId: categoryId,
   merchantId: merchantId,
   newMerchantName: newMerchantName,
@@ -165,6 +171,141 @@ void main() {
       );
       expect(p.merchantId, 'm9');
       expect(p.newMerchantName, isNull);
+    });
+  });
+
+  group(
+    'amount: only with an account, only in the currency it was typed in',
+    () {
+      final withAmount = shortcut(amountCents: 340, currency: 'EUR');
+
+      test('the amount is prefilled when the account is there with that '
+          'currency', () {
+        final p = prefillOf(
+          withAmount,
+          ShortcutProblems.none,
+          currencyOfAccount: (id) => 'EUR',
+        );
+        expect(p.amountCents, 340);
+      });
+
+      test(
+        'a number is never read in another currency than it was typed in',
+        () {
+          final p = prefillOf(
+            withAmount,
+            ShortcutProblems.none,
+            currencyOfAccount: (id) => 'USD',
+          );
+          expect(p.amountCents, isNull);
+          expect(p.accountId, 'a1', reason: 'the rest is still prefilled');
+        },
+      );
+
+      test('an account the phone does not know has no currency: no amount', () {
+        final p = prefillOf(
+          withAmount,
+          ShortcutProblems.none,
+          currencyOfAccount: (id) => null,
+        );
+        expect(p.amountCents, isNull);
+      });
+
+      test('"use anyway" with the account gone leaves the amount out too', () {
+        final problems = checkShortcut(
+          withAmount,
+          lookups(goneAccounts: {'a1'}),
+        );
+        final p = prefillOf(
+          withAmount,
+          problems,
+          currencyOfAccount: (id) => 'EUR',
+        );
+        expect(p.accountId, isNull);
+        expect(p.amountCents, isNull);
+      });
+
+      test('without an account there is no amount', () {
+        final p = prefillOf(
+          shortcut(accountId: null, amountCents: 340, currency: 'EUR'),
+          ShortcutProblems.none,
+          currencyOfAccount: (id) => 'EUR',
+        );
+        expect(p.amountCents, isNull);
+      });
+
+      test('no amount saved, no amount prefilled', () {
+        expect(
+          prefillOf(shortcut(), ShortcutProblems.none).amountCents,
+          isNull,
+        );
+      });
+    },
+  );
+
+  group('transfer shortcuts', () {
+    Shortcut transfer({String? to = 'a2', int? amount = 5000}) => shortcut(
+      type: EntryType.transferOut,
+      toAccountId: to,
+      amountCents: amount,
+      currency: amount == null ? null : 'EUR',
+      // A transfer has none of these, whatever an old row might hold.
+      categoryId: 'c1',
+      merchantId: 'm1',
+      tagIds: const ['t1'],
+    );
+
+    test('it is a transfer', () {
+      expect(transfer().isTransfer, isTrue);
+      expect(shortcut().isTransfer, isFalse);
+      expect(shortcut(type: EntryType.income).isTransfer, isFalse);
+    });
+
+    test('the form gets both accounts, the amount and the note, and no '
+        'category, merchant or tags', () {
+      final p = prefillOf(
+        transfer(),
+        ShortcutProblems.none,
+        currencyOfAccount: (id) => 'EUR',
+      );
+      expect(p.type, EntryType.transferOut);
+      expect(p.accountId, 'a1');
+      expect(p.toAccountId, 'a2');
+      expect(p.amountCents, 5000);
+      expect(p.note, 'Bread');
+      expect(p.categoryId, isNull);
+      expect(p.merchantId, isNull);
+      expect(p.newMerchantName, isNull);
+      expect(p.tagIds, isEmpty);
+    });
+
+    test('a gone second account is found and left out by "use anyway"', () {
+      final t = transfer();
+      final problems = checkShortcut(t, lookups(goneAccounts: {'a2'}));
+      expect(problems.toAccount, isTrue);
+      expect(problems.account, isFalse);
+      expect(problems.any, isTrue);
+      final p = prefillOf(t, problems);
+      expect(p.toAccountId, isNull);
+      expect(p.accountId, 'a1');
+    });
+
+    test('a gone first account takes the amount with it, not the second '
+        'account', () {
+      final t = transfer();
+      final problems = checkShortcut(t, lookups(goneAccounts: {'a1'}));
+      final p = prefillOf(t, problems, currencyOfAccount: (id) => 'EUR');
+      expect(p.accountId, isNull);
+      expect(p.amountCents, isNull);
+      expect(p.toAccountId, 'a2');
+    });
+
+    test('toDraft keeps the second account and the amount', () {
+      final d = transfer().toDraft();
+      expect(d.type, EntryType.transferOut);
+      expect(d.toAccountId, 'a2');
+      expect(d.amountCents, 5000);
+      expect(d.currency, 'EUR');
     });
   });
 

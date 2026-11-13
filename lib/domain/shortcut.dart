@@ -10,10 +10,13 @@ class Shortcut {
     required this.position,
     required this.type,
     this.accountId,
+    this.toAccountId,
     this.categoryId,
     this.merchantId,
     this.newMerchantName,
     this.note,
+    this.amountCents,
+    this.currency,
     this.tagIds = const [],
   });
 
@@ -23,9 +26,14 @@ class Shortcut {
   final String label;
   final int position;
 
-  /// `expense` or `income`.
+  /// `expense`, `income` or `transferOut` (a transfer, see [isTransfer]).
   final EntryType type;
+
+  /// The account of an expense or income, or the one a transfer leaves.
   final String? accountId;
+
+  /// The account a transfer goes to. Only for a transfer.
+  final String? toAccountId;
   final String? categoryId;
   final String? merchantId;
 
@@ -33,17 +41,30 @@ class Shortcut {
   /// 4). At most one of this and [merchantId].
   final String? newMerchantName;
   final String? note;
+
+  /// An amount to start the form with, in minor units of [currency]. Only
+  /// together with an account.
+  final int? amountCents;
+
+  /// The currency of [amountCents] (the account's currency when it was set).
+  final String? currency;
   final List<String> tagIds;
+
+  /// A transfer between two accounts (no category, merchant or tags).
+  bool get isTransfer => type.isTransfer;
 
   /// The shortcut as the editor hands it over, with the id and place it has.
   ShortcutDraft toDraft() => ShortcutDraft(
     label: label,
     type: type,
     accountId: accountId,
+    toAccountId: toAccountId,
     categoryId: categoryId,
     merchantId: merchantId,
     newMerchantName: newMerchantName,
     note: note,
+    amountCents: amountCents,
+    currency: currency,
     tagIds: tagIds,
   );
 }
@@ -56,20 +77,26 @@ class ShortcutDraft {
     required this.label,
     required this.type,
     this.accountId,
+    this.toAccountId,
     this.categoryId,
     this.merchantId,
     this.newMerchantName,
     this.note,
+    this.amountCents,
+    this.currency,
     this.tagIds = const [],
   });
 
   final String label;
   final EntryType type;
   final String? accountId;
+  final String? toAccountId;
   final String? categoryId;
   final String? merchantId;
   final String? newMerchantName;
   final String? note;
+  final int? amountCents;
+  final String? currency;
   final List<String> tagIds;
 }
 
@@ -111,6 +138,7 @@ class ShortcutLookups {
 class ShortcutProblems {
   const ShortcutProblems({
     this.account = false,
+    this.toAccount = false,
     this.category = false,
     this.merchant = false,
     this.tagIds = const [],
@@ -119,13 +147,17 @@ class ShortcutProblems {
   static const ShortcutProblems none = ShortcutProblems();
 
   final bool account;
+
+  /// The account a transfer goes to.
+  final bool toAccount;
   final bool category;
   final bool merchant;
 
   /// The tags that are gone.
   final List<String> tagIds;
 
-  bool get any => account || category || merchant || tagIds.isNotEmpty;
+  bool get any =>
+      account || toAccount || category || merchant || tagIds.isNotEmpty;
 }
 
 /// Checks [shortcut] against what the phone knows. An id the phone does not
@@ -133,10 +165,12 @@ class ShortcutProblems {
 /// step 3).
 ShortcutProblems checkShortcut(Shortcut shortcut, ShortcutLookups lookups) {
   final account = shortcut.accountId;
+  final toAccount = shortcut.toAccountId;
   final category = shortcut.categoryId;
   final merchant = shortcut.merchantId;
   return ShortcutProblems(
     account: account != null && !lookups.accountUsable(account),
+    toAccount: toAccount != null && !lookups.accountUsable(toAccount),
     category: category != null && !lookups.categoryUsable(category),
     merchant: merchant != null && !lookups.merchantUsable(merchant),
     tagIds: [
@@ -152,31 +186,65 @@ class ShortcutPrefill {
   const ShortcutPrefill({
     required this.type,
     this.accountId,
+    this.toAccountId,
     this.categoryId,
     this.merchantId,
     this.newMerchantName,
     this.note,
+    this.amountCents,
     this.tagIds = const [],
   });
 
   final EntryType type;
   final String? accountId;
+  final String? toAccountId;
   final String? categoryId;
   final String? merchantId;
   final String? newMerchantName;
   final String? note;
+
+  /// In minor units of the currency of [accountId]. Set only when that account
+  /// is known and has the currency the amount was saved in.
+  final int? amountCents;
   final List<String> tagIds;
 }
 
 /// The prefill of [shortcut] without the parts in [problems] ("use anyway"
-/// leaves them empty for the user to fill in). [existingMerchantId] answers
-/// whether the server has a merchant of that name by now: a typed merchant that
-/// exists is used by its id, so it is never created a second time.
+/// leaves them out for the user to fill in).
+///
+/// - [existingMerchantId] answers whether the server has a merchant of that
+///   name by now: a typed merchant that exists is used by its id, so it is never
+///   created a second time.
+/// - [currencyOfAccount] gives an account's currency. The amount is only used
+///   when the account is still there and still has the currency the amount was
+///   saved in, so a number is never read in another currency than it was typed
+///   in. Without this function the amount is trusted (tests).
 ShortcutPrefill prefillOf(
   Shortcut shortcut,
   ShortcutProblems problems, {
   String? Function(String name)? existingMerchantId,
+  String? Function(String accountId)? currencyOfAccount,
 }) {
+  final accountId = problems.account ? null : shortcut.accountId;
+  final amount = shortcut.amountCents;
+  final amountFits =
+      amount != null &&
+      accountId != null &&
+      (currencyOfAccount == null ||
+          currencyOfAccount(accountId) == shortcut.currency);
+  final toAccountId = problems.toAccount ? null : shortcut.toAccountId;
+
+  // A transfer has no category, merchant or tags.
+  if (shortcut.isTransfer) {
+    return ShortcutPrefill(
+      type: shortcut.type,
+      accountId: accountId,
+      toAccountId: toAccountId,
+      note: shortcut.note,
+      amountCents: amountFits ? amount : null,
+    );
+  }
+
   var merchantId = problems.merchant ? null : shortcut.merchantId;
   var newMerchantName = shortcut.newMerchantName;
   if (merchantId == null && newMerchantName != null) {
@@ -188,11 +256,12 @@ ShortcutPrefill prefillOf(
   }
   return ShortcutPrefill(
     type: shortcut.type,
-    accountId: problems.account ? null : shortcut.accountId,
+    accountId: accountId,
     categoryId: problems.category ? null : shortcut.categoryId,
     merchantId: merchantId,
     newMerchantName: newMerchantName,
     note: shortcut.note,
+    amountCents: amountFits ? amount : null,
     tagIds: [
       for (final id in shortcut.tagIds)
         if (!problems.tagIds.contains(id)) id,
