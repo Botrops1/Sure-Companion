@@ -56,53 +56,47 @@ class _HistoryScreenState extends State<HistoryScreen> {
     ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.historyTitle),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(24),
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              l10n.homeHistoryBody(
-                _day(period.start, entries.dateFormat),
-                _day(period.end, entries.dateFormat),
-              ),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ),
-      ),
+      appBar: AppBar(title: Text(l10n.historyTitle)),
       body: Column(
         children: [
-          if (filterAccounts.length > 1)
-            SizedBox(
-              height: 56,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+          // In the body, not in the app bar: with large text it grows.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                l10n.homeHistoryBody(
+                  _day(period.start, entries.dateFormat),
+                  _day(period.end, entries.dateFormat),
                 ),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+          ),
+          if (filterAccounts.length > 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              // A Wrap, not a sideways list: every account is visible at once,
+              // and with large text the chips move to another line.
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
                       label: Text(l10n.historyAllAccounts),
                       selected: filter == null,
                       onSelected: (_) => setState(() => _accountFilter = null),
                     ),
-                  ),
-                  for (final account in filterAccounts)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
+                    for (final account in filterAccounts)
+                      ChoiceChip(
                         label: Text(account.name),
                         selected: filter == account.id,
                         onSelected: (_) =>
                             setState(() => _accountFilter = account.id),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           Expanded(
@@ -259,22 +253,54 @@ class _EntryTile extends StatelessWidget {
       );
     }
 
-    final tile = ListTile(
-      title: Text(entry.name),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [Text('$accountName · $categoryName'), ?status],
-      ),
-      trailing: Text(
-        amount,
-        style: textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.w600,
-          color: entry.isIncome ? scheme.primary : null,
-          fontFeatures: const [FontFeature.tabularFigures()],
+    // Not a ListTile: with large text the amount would take the room of the
+    // description. The text gets the space; the amount keeps its size as long as
+    // it fits in 45% of the row and only an extreme one shrinks.
+    final tile = InkWell(
+      onTap: () => openEntry(context, entry),
+      child: MergeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(entry.name, style: textTheme.bodyLarge),
+                      Text(
+                        '$accountName · $categoryName',
+                        style: textTheme.bodySmall,
+                      ),
+                      ?status,
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.45,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      amount,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: entry.isIncome ? scheme.primary : null,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      isThreeLine: status != null,
-      onTap: () => openEntry(context, entry),
     );
 
     // Entries that are only shown cannot be deleted, so they cannot be swiped.
