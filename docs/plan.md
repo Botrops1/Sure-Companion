@@ -1,6 +1,6 @@
 # Sure Companion: implementation plan
 
-Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances), M3 (add a transaction), M4 (offline queue and sync) and M5 (history, edit and delete) are implemented; see section 14.
+Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances), M3 (add a transaction), M4 (offline queue and sync), M5 (history, edit and delete) and M6 (categories, tags, merchants, note suggestions) are implemented; see section 14.
 Server target: Sure **v0.7.6** (tag `v0.7.6`, commit `605d002`, 2026-10-30).
 Everything marked "verified" below was checked in that exact version of the code, not in `main`.
 `docs/sure-api-findings.md` was written from a newer `main` commit (`426fefe`). Where they disagree, this file wins.
@@ -291,6 +291,7 @@ One row per transaction, whether it was typed on this phone or downloaded from t
 | `transfer_group_id` | Links the two halves of a transfer. |
 | `account_id`, `amount_cents` (always positive), `currency`, `date` (calendar date, no time) | |
 | `category_id`, `merchant_id`, `tag_ids` (JSON list), `name`, `notes` | `name` is Sure's visible description (section 5.3). |
+| `new_merchant_name` | A merchant the user typed that the server does not have yet. The sync makes it first (6.2 step 4), then writes the id to `merchant_id` and clears this. *(Added in schema version 4, M6.)* |
 | `origin` | `phone` or `server` (downloaded) |
 | `sync_state` | `synced`, `pending_create`, `pending_update`, `pending_delete`, `needs_attention` |
 | `attempt` | `none`, `in_flight`, `unknown` (a request was sent but we do not know if it arrived) |
@@ -322,8 +323,8 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
 |---|---|
 | `settings` | Key/value: server addresses, category sort mode, number-format override, lock on/off, last sync time, last error. **M1** kept the server addresses, the "allow unencrypted" switch, the last working address and the family id/name in the Keystore-backed secure storage. **Since M2** they are in this table (keys `server_addresses`, `allow_unencrypted`, `last_working_address`, `family_id`, `family_name`). The first start after the update imports the old secure-storage entries once and deletes them. Only the API key and the database key stay in secure storage. |
 | `shortcuts` | label, position, type, account_id, merchant_id, category_id, note, tag_ids. |
-| `note_history` | text, use_count, last_used_at. Fed by your saved entries and downloaded transaction names. |
-| `category_usage` | category_id, use_count_90d (recomputed from `entries`). |
+| `note_history` | text, use_count, last_used_at. Fed by the notes you type (not a name that is only the category's or merchant's name) and by the 90-day read. |
+| `category_usage` | category_id, use_count_90d. **Since M6:** not recomputed from `entries` (the phone only keeps the current month). It is replaced by the 90-day read (6.2 step 6) and raised by one for every entry saved on the phone (in the same database transaction as the entry). |
 | `diagnostics` | Last 200 **sanitised** events (section 10). |
 
 ---
@@ -363,8 +364,9 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
    start>&end_date=<month end>&per_page=100` (more pages only if needed). Merge: rows the phone has not
    changed are overwritten by the server version. Rows with local changes keep the phone version. Rows that
    vanished from the server in that window, and that the phone did not change, are deleted locally.
-6. **Finish**: store last-sync time, clear the error banner if everything went well, recompute
-   category usage and note history. If something was uploaded, schedule one extra `GET /accounts` after
+6. **Finish**: store last-sync time, clear the error banner if everything went well. *(Category usage and note
+   history are not recomputed here. Since M6 they come from the 90-day read, which runs with the lookups of step 2, see
+   M6 below.)* If something was uploaded, schedule one extra `GET /accounts` after
    about 10 s (balances catch up, section 1 Q6).
 
 ### 6.3 Errors and retries
@@ -441,7 +443,7 @@ Even though your server has no limit, the app stays well below the hosted limit 
 | Save a new entry (POST + accounts refresh later) | 2 | 6 entries → 12 |
 | Edit / delete a synced entry (GET + PATCH/DELETE) | 2 | 2 → 4 |
 | Lookups once a day (family settings, categories, tags, merchants) | 4–5 | 5 |
-| First install: 90-day seed for note suggestions and category frequency | ≤ 5 once | — |
+| 90-day read for note suggestions and category frequency (first download, then at most once a week) | ≤ 5 each | ≈ 5 per week |
 | **Total** | | **≈ 30–35 per day; busiest hour ≈ 10–15** |
 
 Caching rules: lookups 24 h (or pull-to-refresh); balances on every sync; resume-sync at most every 60 s.
@@ -541,7 +543,7 @@ Recommendation (Q9):
 | `local_auth` | Biometric / PIN lock (MainActivity must become `FlutterFragmentActivity`). |
 | `intl` + `flutter_localizations` | Number, date and currency formatting; translations via ARB files. |
 | `uuid` | Local ids = `external_id`. |
-| `lucide_icons_flutter` | The same icon set Sure uses for categories. |
+| `lucide_icons_flutter` 4.0.1 | The same icon set Sure uses for categories (added in M6). |
 | `package_info_plus` | Version shown in About and diagnostics. |
 | `flutter_lints` (dev) | Code checks; plus `avoid_print`. |
 
@@ -889,8 +891,57 @@ one appears. 7) While offline, add an entry with category X. Delete X in the web
 Category colours and icons, frequency order + "by name" setting, subcategories, tags with colours,
 merchant picker (+ new merchant via CSV create if Q7 = yes), note suggestions after 3 letters, 90-day seed.
 **Test:** 1) Categories show the same colours and icons as the web app. 2) After several "Groceries" entries, Groceries moves
-to the top. Switch to "by name" in settings. 3) Tag an entry with 2 tags: visible in the web. 4) Type "Bäc" in the
+to the top. Switch to "by name" (the ⇅ menu of the category list; the settings screen comes in M9). 3) Tag an entry with 2 tags: visible in the web. 4) Type "Bäc" in the
 note: up to 3 earlier notes appear. 5) Pick a merchant: shown in the web app.
+
+**Done in M6 (implementation notes):**
+- **Database version 4** adds four tables (`tags`, `merchants`, `category_usage`, `note_history`) and one column
+  (`entries.new_merchant_name`), with a migration step and a migration test for every older version
+  (`test/data/migration_test.dart`). `lib/ui/category_icon_table.dart` is a lookup from Sure's icon names to icons of the new
+  package `lucide_icons_flutter` 4.0.1 (all 143 names of Sure's `Category.icon_codes` exist in it; a name that is not in the
+  table is shown as a coloured circle with the first letter).
+- **Tags and merchants** are downloaded after the categories, under the same 24 h rule (`lib/sync/lookups_sync.dart`).
+  *Found in Sure's source (v0.7.6):* `GET /tags` and `GET /merchants` answer with a plain JSON **array** (no wrapper, no
+  paging; plan 1 said "no paging" but not that), and `POST /merchants` answers `201` with `{imported, skipped, merchants}`.
+  A name the family already has is skipped (empty `merchants`), so the app then looks the name up in the list.
+- **Category list:** subcategories sit under their parent; the order is "most used first" (a group counts its own use plus its
+  children's; ties by name) or "by name". *Deviation from plan 14/13:* the choice is a menu on the category list itself, not
+  in a settings screen (that screen is M9, which will show the same switch). It is stored as the `category_sort` setting.
+- **Most used and note suggestions.** `category_usage` and `note_history` are fed (a) when an entry is saved on the phone,
+  in the same transaction as the entry, and (b) by a **90-day read** (`lib/sync/usage_seed.dart`): up to 5 requests of 100
+  transactions of the chosen accounts, newest first, run on the first download and again when the last one is older than
+  **7 days** (plan 8 said "once"; a weekly repeat lets old uses drop out and picks up what others typed in the web app, for
+  about 5 requests a week). The read replaces the category counts and adds notes; entries that are only on the phone are
+  counted on top. It is a convenience: a failure is only logged, never shown, and the next check tries again. Names that are
+  only the category's or merchant's name are not remembered as notes. Transactions that the web app adds between two reads are
+  not counted until the next read.
+- **Suggestions** appear after three letters, at most three, matching the start of a note or of one of its words, ignoring
+  case (also for Ä, Ö, Ü), most used first (`lib/domain/note_suggestions.dart`). Tapping one fills the note.
+- **Merchant picker** (search box over the family's merchants). A typed name that does not exist, ignoring case, can be added as
+  a new merchant (decision Q7). The entry then carries `new_merchant_name`; **before** the transaction is sent the sync makes
+  the merchant with a one-line CSV upload (`POST /merchants`, multipart, part `file`, header `name`), writes the id to the
+  entry, and sends. Making a merchant can be repeated without harm, so there is no "unclear" state: if it fails nothing of the
+  transaction has been sent (offline: the entry waits; server error: tried again at the next trigger, written as
+  `merchant_unavailable`, not counted; 422: `needs_attention` `merchant_rejected`; 401/403/429: like any send). An entry with
+  no note takes the merchant's name (decision Q8).
+- **Tags** go up as the full `tag_ids` list on every create and every change (`[]` clears them). **Merchant** goes up when
+  there is one. *Changes to M5:* a change no longer leaves tags and merchant out; because the form always starts from the
+  entry's own tags and merchant, what the web app set survives. `Entry.matches` and the "did the server keep what we sent"
+  check now include merchant and tags. A merchant that the server has cannot be removed (Sure ignores a blank one): the picker
+  hides "No merchant" for such an entry and the repository keeps the merchant even if a draft without one arrives.
+- **Reference check (6.2 step 3)** now also looks at tags and merchants: one that the server stopped listing makes the entry
+  `needs_attention` (`tag_gone`, `merchant_gone`) and it is not sent. A tag or merchant the phone has never heard of is **not**
+  treated as gone (it may be newer than the 24 h list; if it really does not exist Sure answers 422 and the user sees that).
+  Resolve screen: "Remove the missing tags"; "Use this merchant" (pick another) or, for an entry the server does not have,
+  "Send without a merchant".
+- **Not done on purpose (later milestones):** a merchant/tag/category chosen by shortcuts (M8), the settings screen (M9),
+  creating tags from the phone (not in the plan), transfers (M7).
+- **Test coverage:** `test/sync/lookups_sync_test.dart` (download and cache, create and change with tags and merchant, the new
+  merchant in every failure case, references, the 90-day read, counting), `test/api/lookups_client_test.dart` (the CSV upload
+  and the plain-array answers), `test/domain/category_order_test.dart`, `note_suggestions_test.dart`, `merchant_test.dart`,
+  `test/ui/category_icon_test.dart` and the phone steps below as widget tests in `test/ui/m6_screens_test.dart`. **Nothing
+  here was tried against a real Sure server.** Two things in particular are only known from reading Sure's source: the CSV
+  upload (content type `text/csv`, part name `file`) and that `GET /tags` and `GET /merchants` are plain arrays.
 
 ### M7: Transfers (if Q3 = yes)
 Transfer type with from/to cash accounts, two halves with their own ids, shown as one entry, edit/delete both,
