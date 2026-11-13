@@ -15,13 +15,13 @@ import '../state/connection_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/shortcuts_controller.dart';
 import '../state/sync_controller.dart';
-import 'about_screen.dart';
 import 'accounts_setup_screen.dart';
 import 'api_key_screen.dart';
 import 'connection_settings_screen.dart';
 import 'entry_form_screen.dart';
 import 'history_screen.dart';
 import 'l10n_text.dart';
+import 'settings_screen.dart';
 import 'shortcut_checks.dart';
 import 'shortcuts_screen.dart';
 import 'time_text.dart';
@@ -48,12 +48,7 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: l10n.homeSettingsTooltip,
-            onPressed: () => _open(context, const ConnectionSettingsScreen()),
-          ),
-          IconButton(
-            icon: const Icon(Icons.info_outline),
-            tooltip: l10n.aboutTooltip,
-            onPressed: () => _open(context, AboutScreen(appInfo: appInfo)),
+            onPressed: () => _open(context, SettingsScreen(appInfo: appInfo)),
           ),
         ],
       ),
@@ -541,16 +536,20 @@ class _AccountTile extends StatelessWidget {
     // Tap an account = new entry for that account (plan 13, screen 3). An
     // account the server no longer has cannot receive entries.
     if (account.isGone) return content;
-    return Semantics(
-      button: true,
-      hint: l10n.homeAddToAccount(account.name),
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => EntryFormScreen(initialAccountId: account.id),
+    // One element for a screen reader: the name, the balance and what waits,
+    // read as the label of the button ("Test Wallet, 12,50 €, button").
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        hint: l10n.homeAddToAccount(account.name),
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => EntryFormScreen(initialAccountId: account.id),
+            ),
           ),
+          child: content,
         ),
-        child: content,
       ),
     );
   }

@@ -44,6 +44,14 @@ enum LogEvent {
   merchantsStored,
   merchantCreated,
   usageSeeded,
+  appLocked,
+  appUnlocked,
+  unlockFailed,
+  lockUnavailable,
+  lockEnabled,
+  lockDisabled,
+  lockSettingUnreadable,
+  diagnosticsCopied,
 }
 
 enum LogHttpMethod { get, post, patch, put, delete }

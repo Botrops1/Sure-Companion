@@ -1,0 +1,299 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+
+import '../app/app_info.dart';
+import '../domain/category_order.dart';
+import '../domain/number_format_choice.dart';
+import '../l10n/app_localizations.dart';
+import '../security/safe_logger.dart';
+import '../state/accounts_controller.dart';
+import '../state/connection_controller.dart';
+import '../state/diagnostics_builder.dart';
+import '../state/entries_controller.dart';
+import '../state/lock_controller.dart';
+import '../state/lookups_controller.dart';
+import 'about_screen.dart';
+import 'connection_settings_screen.dart';
+
+/// Plan 13, screen 12: everything the user can set, in one list. The server
+/// addresses and the key have their own screen (it came with M1); the rest is
+/// here: app lock, category order, number format, diagnostics and About.
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key, required this.appInfo});
+
+  final Future<AppInfo> appInfo;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  void _open(Widget screen) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  Future<void> _toggleLock(bool wanted) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final lock = context.read<LockController>();
+    if (!wanted) {
+      await lock.disable();
+      return;
+    }
+    final result = await lock.enable();
+    if (!mounted) return;
+    switch (result) {
+      case LockEnableResult.enabled:
+        break;
+      case LockEnableResult.unsupported:
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.settingsLockNoScreenLock)),
+        );
+      case LockEnableResult.failed:
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.settingsLockEnableFailed)),
+        );
+    }
+  }
+
+  Future<void> _chooseCategoryOrder() async {
+    final l10n = AppLocalizations.of(context);
+    final lookups = context.read<LookupsController>();
+    final chosen = await showDialog<CategorySort>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(l10n.settingsCategoryOrder),
+        children: [
+          for (final sort in CategorySort.values)
+            _ChoiceTile(
+              title: sort == CategorySort.use
+                  ? l10n.categorySortUse
+                  : l10n.categorySortName,
+              selected: lookups.categorySort == sort,
+              onTap: () => Navigator.pop(context, sort),
+            ),
+        ],
+      ),
+    );
+    if (chosen != null) await lookups.setCategorySort(chosen);
+  }
+
+  Future<void> _chooseNumberFormat() async {
+    final l10n = AppLocalizations.of(context);
+    final accounts = context.read<AccountsController>();
+    final current = accounts.numberFormatOverride;
+    final currency = accounts.familyCurrency;
+    // `''` is "same as Sure" (a dialog result cannot be null and also mean
+    // "closed without choosing").
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(l10n.settingsNumberFormat),
+        children: [
+          _ChoiceTile(
+            title: l10n.settingsNumberFormatExample(
+              l10n.settingsNumberFormatSame,
+              numberFormatExample(accounts.familyLocale, currency),
+            ),
+            selected: current == null,
+            onTap: () => Navigator.pop(context, ''),
+          ),
+          for (final choice in numberFormatChoices)
+            _ChoiceTile(
+              title: l10n.settingsNumberFormatExample(
+                choice.name,
+                numberFormatExample(choice.locale, currency),
+              ),
+              selected: current == choice.locale,
+              onTap: () => Navigator.pop(context, choice.locale),
+            ),
+        ],
+      ),
+    );
+    if (chosen == null) return;
+    final locale = chosen.isEmpty ? null : chosen;
+    await accounts.setNumberFormat(locale);
+  }
+
+  Future<void> _showDiagnostics() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final logger = context.read<SafeLogger>();
+    final info = await widget.appInfo;
+    if (!mounted) return;
+    final report = buildDiagnostics(
+      info: info,
+      connection: context.read<ConnectionController>(),
+      accounts: context.read<AccountsController>(),
+      entries: context.read<EntriesController>(),
+      lock: context.read<LockController>(),
+      logger: logger,
+      numberFormatOverride: context
+          .read<AccountsController>()
+          .numberFormatOverride,
+    ).format();
+    final copy = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.diagnosticsDialogTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.diagnosticsDialogBody),
+              const SizedBox(height: 12),
+              SelectableText(
+                report,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(fontFamily: 'monospace'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.commonClose),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.diagnosticsCopy),
+          ),
+        ],
+      ),
+    );
+    if (copy != true) return;
+    await Clipboard.setData(ClipboardData(text: report));
+    logger.log(LogEvent.diagnosticsCopied);
+    messenger.showSnackBar(SnackBar(content: Text(l10n.diagnosticsCopied)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final lock = context.watch<LockController>();
+    final lookups = context.watch<LookupsController>();
+    final accounts = context.watch<AccountsController>();
+    // A stored value that is not on the list counts as "same as Sure".
+    final numberFormatValue =
+        numberFormatChoiceFor(accounts.numberFormatOverride)?.name ??
+        l10n.settingsNumberFormatSame;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        children: [
+          _SectionHeader(l10n.settingsSectionConnection),
+          ListTile(
+            leading: const Icon(Icons.dns_outlined),
+            title: Text(l10n.settingsServerTitle),
+            subtitle: Text(l10n.settingsServerSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(const ConnectionSettingsScreen()),
+          ),
+          _SectionHeader(l10n.settingsSectionSecurity),
+          SwitchListTile(
+            secondary: const Icon(Icons.lock_outline),
+            title: Text(l10n.settingsLockTitle),
+            subtitle: Text(l10n.settingsLockSubtitle),
+            value: lock.enabled,
+            // Not while the system prompt is on screen.
+            onChanged: lock.busy ? null : _toggleLock,
+          ),
+          if (lock.enabled && lock.noScreenLock)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                l10n.settingsLockNoScreenLockOpened,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          _SectionHeader(l10n.settingsSectionDisplay),
+          ListTile(
+            leading: const Icon(Icons.sort),
+            title: Text(l10n.settingsCategoryOrder),
+            subtitle: Text(
+              lookups.categorySort == CategorySort.use
+                  ? l10n.categorySortUse
+                  : l10n.categorySortName,
+            ),
+            onTap: _chooseCategoryOrder,
+          ),
+          ListTile(
+            leading: const Icon(Icons.numbers),
+            title: Text(l10n.settingsNumberFormat),
+            subtitle: Text(
+              '$numberFormatValue\n${l10n.settingsNumberFormatNote}',
+            ),
+            isThreeLine: true,
+            enabled: accounts.loaded,
+            onTap: _chooseNumberFormat,
+          ),
+          _SectionHeader(l10n.settingsSectionHelp),
+          ListTile(
+            leading: const Icon(Icons.copy_all_outlined),
+            title: Text(l10n.settingsDiagnosticsTitle),
+            subtitle: Text(l10n.settingsDiagnosticsSubtitle),
+            onTap: _showDiagnostics,
+          ),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: Text(l10n.aboutTitle),
+            subtitle: Text(l10n.settingsAboutSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(AboutScreen(appInfo: widget.appInfo)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.primary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One line of a choice dialog; a check mark shows the current one.
+class _ChoiceTile extends StatelessWidget {
+  const _ChoiceTile({
+    required this.title,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      title: Text(title),
+      selected: selected,
+      trailing: selected ? const Icon(Icons.check) : null,
+      onTap: onTap,
+    );
+  }
+}

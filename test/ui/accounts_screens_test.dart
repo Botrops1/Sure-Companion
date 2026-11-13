@@ -380,7 +380,9 @@ void main() {
       );
       await harness.start(tester);
 
-      expect(find.text("The app's database cannot be opened"), findsOneWidget);
+      // The lock setting lives in the same database: unreadable means the app
+      // stays locked (it never opens on an error). One "Try again" fixes both.
+      expect(find.text('Sure Companion is locked'), findsOneWidget);
       expect(harness.store.values['api_key'], testKey, reason: 'key untouched');
 
       failing = false;

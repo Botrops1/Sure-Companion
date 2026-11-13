@@ -3,13 +3,16 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../security/safe_logger.dart';
 import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import '../state/entries_controller.dart';
+import '../state/lock_controller.dart';
 import '../state/lookups_controller.dart';
 import '../state/shortcuts_controller.dart';
 import '../state/sync_controller.dart';
 import '../ui/app_gate.dart';
+import '../ui/lock_gate.dart';
 import 'app_info.dart';
 import 'theme.dart';
 
@@ -23,6 +26,8 @@ class SureCompanionApp extends StatelessWidget {
     required this.lookups,
     required this.shortcuts,
     required this.sync,
+    required this.lock,
+    this.logger,
   });
 
   /// Loaded once at start; the About screen reads it.
@@ -47,6 +52,13 @@ class SureCompanionApp extends StatelessWidget {
   /// Created in `main()`. Decides when waiting entries are sent.
   final SyncController sync;
 
+  /// Created in `main()`. The app lock (M9); the caller starts `load()`.
+  final LockController lock;
+
+  /// The safe logger whose events "Copy diagnostics" shows. The app-wide one
+  /// unless a test hands in its own.
+  final SafeLogger? logger;
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -57,6 +69,8 @@ class SureCompanionApp extends StatelessWidget {
         ChangeNotifierProvider<LookupsController>.value(value: lookups),
         ChangeNotifierProvider<ShortcutsController>.value(value: shortcuts),
         ChangeNotifierProvider<SyncController>.value(value: sync),
+        ChangeNotifierProvider<LockController>.value(value: lock),
+        Provider<SafeLogger>.value(value: logger ?? SafeLogger.instance),
       ],
       child: MaterialApp(
         onGenerateTitle: (context) => AppLocalizations.of(context).appName,
@@ -71,6 +85,8 @@ class SureCompanionApp extends StatelessWidget {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
+        // Above the Navigator: while the app is locked nothing below is visible.
+        builder: (context, child) => LockGate(child: child ?? const SizedBox()),
         home: AppGate(appInfo: appInfo),
       ),
     );

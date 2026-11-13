@@ -335,7 +335,9 @@ void main() {
 
   group('connection settings', () {
     Future<void> openSettings(WidgetTester tester) async {
-      await tester.tap(find.byTooltip('Connection settings'));
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Server and key'));
       await tester.pumpAndSettle();
     }
 
@@ -380,7 +382,9 @@ void main() {
       // Back on the settings screen, with a confirmation.
       expect(find.text('Connected to Test Family'), findsOneWidget);
       expect(find.text('Replace key'), findsOneWidget);
-      await tester.pageBack();
+      await tester.pageBack(); // to Settings
+      await tester.pumpAndSettle();
+      await tester.pageBack(); // to home
       await tester.pumpAndSettle();
       expect(find.text('Connected'), findsOneWidget);
     });
@@ -399,9 +403,11 @@ void main() {
         'https://b.example.org',
         'Add',
       );
-      await tester.pageBack();
+      await tester.pageBack(); // to Settings: the check starts here
       await tester.pumpAndSettle();
       expect(harness.sure.familyCalls.length, before + 1);
+      await tester.pageBack(); // to home
+      await tester.pumpAndSettle();
 
       // No change: no extra request.
       await openSettings(tester);

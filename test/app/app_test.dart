@@ -16,11 +16,13 @@ void main() {
     );
   });
 
-  testWidgets('the info button opens the About screen', (tester) async {
+  testWidgets('Settings opens the About screen', (tester) async {
     final harness = AppHarness(store: MemorySecretStore(setUpStorage()));
     await harness.start(tester);
 
-    await tester.tap(find.byTooltip('About this app'));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About'));
     await tester.pumpAndSettle();
 
     expect(find.text('About'), findsOneWidget);
