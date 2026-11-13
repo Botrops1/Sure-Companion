@@ -183,7 +183,7 @@ class AppEnv {
         clock: clock,
       );
 
-  LookupsController newLookups() => LookupsController(lookups, holder);
+  LookupsController newLookups() => LookupsController(lookups, holder, entries);
 
   AccountsController newAccounts() =>
       AccountsController(accounts, family, holder);

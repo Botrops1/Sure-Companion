@@ -87,7 +87,7 @@ void main() {
     database,
     sync,
   );
-  final lookups = LookupsController(lookupsRepo, database);
+  final lookups = LookupsController(lookupsRepo, database, entriesRepo);
 
   // Starts reading the stored settings. The app shows a spinner until done.
   // When the connection check is over, waiting entries are sent and the month

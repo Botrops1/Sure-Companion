@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/db/database_holder.dart';
 import '../data/db/database_opener.dart';
+import '../data/repo/entries_repository.dart';
 import '../data/repo/lookups_repository.dart';
 import '../domain/category.dart';
 import '../domain/category_order.dart';
@@ -15,12 +16,15 @@ import '../security/secret_store.dart';
 /// notes. Reads only the local database (plan 3.1) and reloads by itself when it
 /// changes.
 class LookupsController extends ChangeNotifier {
-  LookupsController(this._lookups, this._holder) {
+  LookupsController(this._lookups, this._holder, this._entries) {
     _lookups.addListener(load);
     _holder.addListener(load);
+    // Saving an entry counts its category and remembers its note.
+    _entries.addListener(load);
   }
 
   final LookupsRepository _lookups;
+  final EntriesRepository _entries;
   final DatabaseHolder _holder;
 
   bool _loaded = false;
@@ -130,6 +134,7 @@ class LookupsController extends ChangeNotifier {
     _disposed = true;
     _lookups.removeListener(load);
     _holder.removeListener(load);
+    _entries.removeListener(load);
     super.dispose();
   }
 }
