@@ -802,6 +802,37 @@ void main() {
     });
   });
 
+  test('nothing about edits, deletes and downloads reaches the log', () async {
+    final e = await syncedEntry(
+      d: draft(name: 'Secret bakery note', cents: 7777),
+    );
+    sure.editOnWeb(e.serverId!, cents: 8888);
+    await edit(e.localId, draft(name: 'Another secret', cents: 9999));
+    await sync.syncNow(download: true); // a conflict
+    await env.entries.keepPhoneVersion(e.localId);
+    await sync.syncNow();
+    await env.entries.requestDelete(e.localId);
+    await sync.syncNow();
+    final text = env.log.entries.map((e) => e.format()).join('\n');
+    for (final secret in [
+      'Secret bakery',
+      'Another secret',
+      '77.77',
+      '7777',
+      '8888',
+      '9999',
+      testKey,
+      'a1',
+      'c-food',
+      e.serverId!,
+      e.localId,
+      'sure.example',
+    ]) {
+      expect(text, isNot(contains(secret)), reason: secret);
+    }
+    expect(text, contains('/transactions/:id'));
+  });
+
   group('plan 6.2 step 5: the month comes down', () {
     test(
       'new entries from the web app are added, shown as from the server',
