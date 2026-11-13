@@ -48,6 +48,15 @@ class ConnectionReport {
   final ApiFailure? failure;
 }
 
+/// What a failed request means for the connection (plan 6.3).
+ConnectionOutcome outcomeFor(ApiFailure failure) => switch (failure.kind) {
+  ApiFailureKind.unauthorized => ConnectionOutcome.keyRejected,
+  ApiFailureKind.forbidden => ConnectionOutcome.forbidden,
+  ApiFailureKind.rateLimited => ConnectionOutcome.rateLimited,
+  ApiFailureKind.network || ApiFailureKind.timeout => ConnectionOutcome.offline,
+  _ => ConnectionOutcome.serverProblem,
+};
+
 /// Picks the server address and checks the key (plan 9.1, 6.2 step 2).
 /// Lives in `lib/sync/` because it talks to the server.
 class ConnectionService {
@@ -98,14 +107,7 @@ class ConnectionService {
             family: value,
           );
         case ApiErr(:final failure):
-          final outcome = switch (failure.kind) {
-            ApiFailureKind.unauthorized => ConnectionOutcome.keyRejected,
-            ApiFailureKind.forbidden => ConnectionOutcome.forbidden,
-            ApiFailureKind.rateLimited => ConnectionOutcome.rateLimited,
-            ApiFailureKind.network ||
-            ApiFailureKind.timeout => ConnectionOutcome.offline,
-            _ => ConnectionOutcome.serverProblem,
-          };
+          final outcome = outcomeFor(failure);
           last = ConnectionReport(outcome, choice: choice, failure: failure);
           if (outcome != ConnectionOutcome.offline) return last;
       }

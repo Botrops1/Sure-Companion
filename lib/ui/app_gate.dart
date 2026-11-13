@@ -50,7 +50,17 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
       case ConnectionPhase.loading:
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       case ConnectionPhase.storageError:
-        return _StorageErrorScreen(onRetry: controller.load);
+        return _StorageErrorScreen(
+          title: AppLocalizations.of(context).storageErrorTitle,
+          body: AppLocalizations.of(context).storageErrorBody,
+          onRetry: controller.load,
+        );
+      case ConnectionPhase.databaseError:
+        return _StorageErrorScreen(
+          title: AppLocalizations.of(context).databaseErrorTitle,
+          body: AppLocalizations.of(context).databaseErrorBody,
+          onRetry: controller.load,
+        );
       case ConnectionPhase.noKey:
         return const ServerSetupScreen();
       default:
@@ -60,8 +70,14 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
 }
 
 class _StorageErrorScreen extends StatelessWidget {
-  const _StorageErrorScreen({required this.onRetry});
+  const _StorageErrorScreen({
+    required this.title,
+    required this.body,
+    required this.onRetry,
+  });
 
+  final String title;
+  final String body;
   final VoidCallback onRetry;
 
   @override
@@ -83,13 +99,13 @@ class _StorageErrorScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                l10n.storageErrorTitle,
+                title,
                 style: theme.textTheme.titleMedium,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
-                l10n.storageErrorBody,
+                body,
                 style: theme.textTheme.bodyMedium,
                 textAlign: TextAlign.center,
               ),

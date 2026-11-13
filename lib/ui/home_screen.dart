@@ -3,13 +3,18 @@ import 'package:provider/provider.dart';
 
 import '../app/app_info.dart';
 import '../l10n/app_localizations.dart';
+import '../domain/account.dart';
+import '../domain/money.dart';
+import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import 'about_screen.dart';
+import 'accounts_setup_screen.dart';
 import 'api_key_screen.dart';
 import 'connection_settings_screen.dart';
 import 'l10n_text.dart';
+import 'time_text.dart';
 
-/// M1 home: only the connection status. Accounts arrive in M2.
+/// Home: the connection status, then the chosen accounts with their balances.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.appInfo});
 
@@ -53,10 +58,201 @@ class HomeScreen extends StatelessWidget {
                   _open(context, const ConnectionSettingsScreen()),
             ),
             const SizedBox(height: 24),
+            _AccountsSection(
+              onChoose: () => _open(context, const AccountsSetupScreen()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The accounts the user chose, with balances from the local database. Works
+/// offline: it never waits for the server.
+class _AccountsSection extends StatelessWidget {
+  const _AccountsSection({required this.onChoose});
+
+  final VoidCallback onChoose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final accounts = context.watch<AccountsController>();
+    if (!accounts.loaded) return const SizedBox.shrink();
+
+    final updatedAt = accounts.updatedAt;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // A Wrap, not a Row: with the largest text size the button moves to a
+        // second line instead of overflowing.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.homeAccountsHeading,
+                style: textTheme.titleMedium,
+              ),
+            ),
+            TextButton(
+              onPressed: onChoose,
+              child: Text(l10n.homeChooseAccounts),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        if (accounts.shown.isEmpty)
+          _EmptyAccounts(
+            title: accounts.hasAnyAccounts
+                ? l10n.homeNoAccountsChosen
+                : l10n.homeNoAccountsLoaded,
+            body: accounts.hasAnyAccounts
+                ? l10n.homeNoAccountsChosenBody
+                : l10n.homeNoAccountsLoadedBody,
+          )
+        else ...[
+          Card(
+            child: Column(
+              children: [
+                for (final account in accounts.shown)
+                  _AccountTile(account: account, money: accounts.money),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Column(
+                children: [
+                  for (final total in accounts.totals)
+                    _AmountRow(
+                      label: l10n.homeTotal,
+                      amount: accounts.money.format(total),
+                      bold: true,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          updatedAt == null
+              ? l10n.homeBalancesNotUpdated
+              : l10n.homeBalancesUpdated(formatWhen(context, updatedAt)),
+          style: textTheme.bodySmall,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyAccounts extends StatelessWidget {
+  const _EmptyAccounts({required this.title, required this.body});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(body, style: textTheme.bodyMedium),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountTile extends StatelessWidget {
+  const _AccountTile({required this.account, required this.money});
+
+  final Account account;
+  final MoneyFormat money;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _AmountRow(
+            label: account.name,
+            amount: money.format(account.balance),
+            dimmed: account.isGone,
+          ),
+          if (account.isGone)
             Text(
-              l10n.homeEmptyNote,
-              style: Theme.of(context).textTheme.bodyMedium,
-              textAlign: TextAlign.center,
+              l10n.homeAccountGone,
+              style: textTheme.bodySmall?.copyWith(color: scheme.error),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A name on the left and an amount on the right. The name wraps; the amount
+/// does not shrink.
+class _AmountRow extends StatelessWidget {
+  const _AmountRow({
+    required this.label,
+    required this.amount,
+    this.bold = false,
+    this.dimmed = false,
+  });
+
+  final String label;
+  final String amount;
+  final bool bold;
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final color = dimmed ? scheme.onSurfaceVariant : null;
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: (bold ? textTheme.titleMedium : textTheme.bodyLarge)
+                    ?.copyWith(color: color),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              amount,
+              style: textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: color,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ],
         ),
@@ -150,6 +346,7 @@ class _StatusCard extends StatelessWidget {
       case ConnectionPhase.loading:
       case ConnectionPhase.noKey:
       case ConnectionPhase.storageError:
+      case ConnectionPhase.databaseError:
         break;
     }
 
@@ -191,10 +388,7 @@ class _StatusCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  l10n.homeLastChecked(
-                    MaterialLocalizations.of(context)
-                        .formatTimeOfDay(TimeOfDay.fromDateTime(last)),
-                  ),
+                  l10n.homeLastChecked(formatWhen(context, last)),
                   style: textTheme.bodySmall,
                 ),
               ),

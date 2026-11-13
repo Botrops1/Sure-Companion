@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/api/api_account.dart';
 import 'package:sure_companion/api/family_settings.dart';
@@ -31,9 +30,6 @@ final t1 = DateTime.utc(2026, 11, 13, 10, 0);
 final t2 = DateTime.utc(2026, 11, 13, 11, 30);
 
 void main() {
-  // The tests open the same file twice on purpose (wrong key, lost key).
-  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-
   late DatabaseHolder holder;
   setUp(() => holder = memoryHolder());
   tearDown(() => holder.close());

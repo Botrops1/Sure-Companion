@@ -68,3 +68,19 @@ String keySubmitErrorText(AppLocalizations l10n, KeySubmitResult result) {
       return '';
   }
 }
+
+/// Short plain-words name of an account kind, or null for kinds the app has no
+/// wording for (the list then shows only the currency).
+String? accountKindLabel(AppLocalizations l10n, String type) {
+  switch (type) {
+    case 'depository':
+      return l10n.accountKindDepository;
+    case 'other_asset':
+      return l10n.accountKindOtherAsset;
+    case 'property':
+      return l10n.accountKindProperty;
+    case 'vehicle':
+      return l10n.accountKindVehicle;
+  }
+  return null;
+}

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/data/db/app_database.dart';
 import 'package:sure_companion/data/db/database_holder.dart';
@@ -13,9 +13,6 @@ import '../support/memory_secret_store.dart';
 const plainHeader = 'SQLite format 3';
 
 void main() {
-  // The tests open the same file twice on purpose (wrong key, lost key).
-  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-
   late Directory dir;
   late File file;
   late MemorySecretStore store;

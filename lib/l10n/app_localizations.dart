@@ -622,11 +622,173 @@ abstract class AppLocalizations {
   /// **'Something answered, but it does not behave like Sure. Check your server addresses.'**
   String get homeServerProblemBody;
 
-  /// No description provided for @homeEmptyNote.
+  /// No description provided for @homeAccountsHeading.
   ///
   /// In en, this message translates to:
-  /// **'Accounts and transactions arrive in the next steps. For now this screen only shows the connection.'**
-  String get homeEmptyNote;
+  /// **'Accounts'**
+  String get homeAccountsHeading;
+
+  /// No description provided for @homeChooseAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose accounts'**
+  String get homeChooseAccounts;
+
+  /// No description provided for @homeNoAccountsChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts chosen yet'**
+  String get homeNoAccountsChosen;
+
+  /// No description provided for @homeNoAccountsChosenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the accounts you want to see on this screen.'**
+  String get homeNoAccountsChosenBody;
+
+  /// No description provided for @homeNoAccountsLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts downloaded yet'**
+  String get homeNoAccountsLoaded;
+
+  /// No description provided for @homeNoAccountsLoadedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts are downloaded when the app is connected to your server. Pull down to try again.'**
+  String get homeNoAccountsLoadedBody;
+
+  /// No description provided for @homeAccountGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found on the server any more. The balance is the last one the app knew.'**
+  String get homeAccountGone;
+
+  /// No description provided for @homeTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get homeTotal;
+
+  /// No description provided for @homeBalancesUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances updated {when}'**
+  String homeBalancesUpdated(String when);
+
+  /// No description provided for @homeBalancesNotUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances have not been downloaded yet'**
+  String get homeBalancesNotUpdated;
+
+  /// No description provided for @accountsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose accounts'**
+  String get accountsTitle;
+
+  /// No description provided for @accountsShownHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on the home screen'**
+  String get accountsShownHeading;
+
+  /// No description provided for @accountsShownEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet. Tap an account below to show it.'**
+  String get accountsShownEmpty;
+
+  /// No description provided for @accountsOtherHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Other accounts'**
+  String get accountsOtherHeading;
+
+  /// No description provided for @accountsOtherEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No other accounts to choose from.'**
+  String get accountsOtherEmpty;
+
+  /// No description provided for @accountsNoneLoadedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts downloaded yet'**
+  String get accountsNoneLoadedTitle;
+
+  /// No description provided for @accountsNoneLoadedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app needs a connection to your server to download your accounts.'**
+  String get accountsNoneLoadedBody;
+
+  /// No description provided for @accountsDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download accounts'**
+  String get accountsDownload;
+
+  /// No description provided for @accountsHiddenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment, crypto, loan and credit card accounts are not offered.'**
+  String get accountsHiddenNote;
+
+  /// No description provided for @accountsShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {name} on the home screen'**
+  String accountsShow(String name);
+
+  /// No description provided for @accountsHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {name} from the home screen'**
+  String accountsHide(String name);
+
+  /// No description provided for @accountsDragHandle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to change the order'**
+  String get accountsDragHandle;
+
+  /// No description provided for @accountsGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found on the server any more'**
+  String get accountsGone;
+
+  /// No description provided for @accountsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{currency} · {kind}'**
+  String accountsSubtitle(String currency, String kind);
+
+  /// No description provided for @accountKindDepository.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash or bank account'**
+  String get accountKindDepository;
+
+  /// No description provided for @accountKindOtherAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Other asset'**
+  String get accountKindOtherAsset;
+
+  /// No description provided for @accountKindProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'Property'**
+  String get accountKindProperty;
+
+  /// No description provided for @accountKindVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get accountKindVehicle;
 
   /// No description provided for @storageErrorTitle.
   ///
@@ -639,6 +801,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing was deleted. Try again. If it keeps failing, restart the phone.'**
   String get storageErrorBody;
+
+  /// No description provided for @databaseErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The app\'s database cannot be opened'**
+  String get databaseErrorTitle;
+
+  /// No description provided for @databaseErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was deleted. Try again. If it keeps failing, restart the phone. As a last resort, clear this app\'s storage in the Android settings. That removes everything the app keeps on this phone, including the key.'**
+  String get databaseErrorBody;
 
   /// No description provided for @connectionTitle.
   ///
