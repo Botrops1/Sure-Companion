@@ -934,6 +934,14 @@ note: up to 3 earlier notes appear. 5) Pick a merchant: shown in the web app.
   treated as gone (it may be newer than the 24 h list; if it really does not exist Sure answers 422 and the user sees that).
   Resolve screen: "Remove the missing tags"; "Use this merchant" (pick another) or, for an entry the server does not have,
   "Send without a merchant".
+- **Open issue, to check later (reported on the phone, M6 step 2):** after adding 4 entries to one category and 4 to a
+  subcategory, the "most used" order did not visibly change. No bug was found in the code (a test with the seeded counts and
+  saves through the form orders correctly). The likely reason is that the order counts the last 90 days of the **chosen
+  accounts only** (up to the newest 500 transactions), plus entries saved on the phone: a category with more history than 4
+  entries does not move, and the counts differ from the web app's report, which counts all accounts (the owner's screenshots
+  show Cash Back above Transportation and Entertainment on the phone, which does not match the web's counts). To check:
+  compare the counts of the chosen accounts only in the web app, and, if wanted, rank the entries saved on this phone first
+  (needs a new column, so a migration) or add a "recently used" list on top. Nothing was changed for this.
 - **Not done on purpose (later milestones):** a merchant/tag/category chosen by shortcuts (M8), the settings screen (M9),
   creating tags from the phone (not in the plan), transfers (M7).
 - **Test coverage:** `test/sync/lookups_sync_test.dart` (download and cache, create and change with tags and merchant, the new
