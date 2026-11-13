@@ -25,6 +25,10 @@ enum LogEvent {
   keyRejected,
   familyMismatch,
   storageError,
+  databaseReset,
+  databaseError,
+  legacySettingsImported,
+  accountsStored,
 }
 
 enum LogHttpMethod { get, post, patch, put, delete }
