@@ -19,6 +19,7 @@ dependencies:
   flutter_secure_storage: 11.2.0
   http: 1.6.0
   intl: 0.20.3
+  local_auth: 3.0.2
   lucide_icons_flutter: 4.0.1
   package_info_plus: 10.2.2
   path: 1.9.1
