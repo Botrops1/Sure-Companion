@@ -8,6 +8,7 @@ import '../domain/entry.dart';
 import '../security/safe_logger.dart';
 import 'accounts_sync.dart';
 import 'connection_service.dart';
+import 'merchant_creator.dart';
 
 /// What happened to one entry when it was sent.
 enum UploadStatus {
@@ -79,7 +80,8 @@ class EntryUploader {
   EntryUploader(
     this._client,
     this._entries,
-    this._accounts, {
+    this._accounts,
+    this._merchants, {
     SafeLogger? logger,
     DateTime Function()? clock,
     this.balanceRefreshDelay = const Duration(seconds: 10),
@@ -96,6 +98,9 @@ class EntryUploader {
   final SureApiClient _client;
   final EntriesRepository _entries;
   final AccountsSync _accounts;
+
+  /// Makes a merchant the user typed before its transaction is sent.
+  final MerchantCreator _merchants;
   final SafeLogger _log;
   final DateTime Function() _clock;
 
@@ -116,16 +121,36 @@ class EntryUploader {
     ServerSession session, {
     bool forDelete = false,
   }) async {
-    final entry = await _entries.byId(localId);
+    final first = await _entries.byId(localId);
     final expected = forDelete
         ? SyncState.pendingDelete
         : SyncState.pendingCreate;
-    if (entry == null ||
-        entry.syncState != expected ||
-        (forDelete && entry.serverId != null) ||
-        entry.attempt == SendAttempt.inFlight ||
-        !(entry.type == EntryType.expense || entry.type == EntryType.income)) {
+    if (first == null ||
+        first.syncState != expected ||
+        (forDelete && first.serverId != null) ||
+        first.attempt == SendAttempt.inFlight ||
+        !(first.type == EntryType.expense || first.type == EntryType.income)) {
       return const UploadOutcome(UploadStatus.skipped);
+    }
+
+    // What the entry was before this request. A clear refusal of this request
+    // must not make an earlier unclear send look harmless.
+    final before = first.attempt == SendAttempt.unknown
+        ? SendAttempt.unknown
+        : SendAttempt.none;
+
+    // A merchant the user typed is made first (plan 6.2 step 4). No request for
+    // the transaction has left yet, so a failure here leaves nothing unclear.
+    // (Not when the entry is only being sent to be deleted.)
+    var entry = first;
+    if (!forDelete && entry.newMerchantName != null) {
+      final stop = await _merchants.ensure(entry, session, before: before);
+      if (stop != null) return stop;
+      final fresh = await _entries.byId(localId);
+      if (fresh == null || fresh.syncState != expected) {
+        return const UploadOutcome(UploadStatus.skipped);
+      }
+      entry = fresh;
     }
 
     // Plan 6.4 rule 3: while an earlier send is unresolved, the entry goes to
@@ -133,11 +158,6 @@ class EntryUploader {
     final accountId = entry.attempt == SendAttempt.unknown
         ? (entry.attemptedAccountId ?? entry.accountId)
         : entry.accountId;
-    // What the entry was before this request. A clear refusal of this request
-    // must not make an earlier unclear send look harmless.
-    final before = entry.attempt == SendAttempt.unknown
-        ? SendAttempt.unknown
-        : SendAttempt.none;
     await _entries.markInFlight(localId, accountId);
 
     final result = await _client.createTransaction(
@@ -152,6 +172,8 @@ class EntryUploader {
         income: entry.isIncome,
         name: entry.name,
         categoryId: entry.categoryId,
+        merchantId: entry.merchantId,
+        tagIds: entry.tagIds,
       ),
     );
 

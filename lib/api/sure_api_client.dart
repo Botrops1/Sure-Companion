@@ -8,6 +8,7 @@ import '../domain/server_address.dart';
 import '../security/safe_logger.dart';
 import 'api_account.dart';
 import 'api_category.dart';
+import 'api_lookups.dart';
 import 'api_result.dart';
 import 'api_transaction.dart';
 import 'family_settings.dart';
@@ -150,6 +151,71 @@ class SureApiClient {
   /// 20 pages of 100 categories. Far more than a family has.
   static const int maxCategoryPages = 20;
 
+  /// `GET /api/v1/tags`: the family's tags (no paging, a plain array).
+  Future<ApiResult<List<ApiTag>>> fetchTags(
+    ServerAddress address,
+    String apiKey,
+  ) {
+    return _send<List<ApiTag>>(
+      address,
+      method: LogHttpMethod.get,
+      path: '/api/v1/tags',
+      pathTemplate: '/tags',
+      timeout: requestTimeout,
+      apiKey: apiKey,
+      parse: (body, _) => ApiTag.listFromJson(jsonDecode(body)),
+    );
+  }
+
+  /// `GET /api/v1/merchants`: the family's merchants and the provider merchants
+  /// seen on the accounts (no paging, a plain array).
+  Future<ApiResult<List<ApiMerchant>>> fetchMerchants(
+    ServerAddress address,
+    String apiKey,
+  ) {
+    return _send<List<ApiMerchant>>(
+      address,
+      method: LogHttpMethod.get,
+      path: '/api/v1/merchants',
+      pathTemplate: '/merchants',
+      timeout: requestTimeout,
+      apiKey: apiKey,
+      parse: (body, _) => ApiMerchant.listFromJson(jsonDecode(body)),
+    );
+  }
+
+  /// `POST /api/v1/merchants`: Sure 0.7.6 only makes merchants from a CSV
+  /// upload (plan 1, question 2, decision Q7). The upload has one column,
+  /// `name`, and one row. Sure finds or creates by name, so repeating this is
+  /// safe; a name the family already has is skipped, and the answer then lists
+  /// no merchant ([MerchantCreateAnswer.merchants] is empty).
+  Future<ApiResult<MerchantCreateAnswer>> createMerchant(
+    ServerAddress address,
+    String apiKey,
+    String name,
+  ) {
+    final boundary = 'sure-companion-${DateTime.now().microsecondsSinceEpoch}';
+    final csv = 'name\r\n"${name.replaceAll('"', '""')}"\r\n';
+    final body = utf8.encode(
+      '--$boundary\r\n'
+      'Content-Disposition: form-data; name="file"; filename="merchants.csv"\r\n'
+      'Content-Type: text/csv\r\n\r\n'
+      '$csv\r\n'
+      '--$boundary--\r\n',
+    );
+    return _send<MerchantCreateAnswer>(
+      address,
+      method: LogHttpMethod.post,
+      path: '/api/v1/merchants',
+      pathTemplate: '/merchants',
+      timeout: requestTimeout,
+      apiKey: apiKey,
+      bodyBytes: body,
+      contentType: 'multipart/form-data; boundary=$boundary',
+      parse: (body, _) => MerchantCreateAnswer.fromJson(jsonDecode(body)),
+    );
+  }
+
   /// `POST /api/v1/transactions` with the entry's `external_id`. Sends one
   /// request and never retries: the caller decides what an unclear failure
   /// (timeout, network, 5xx) means (plan 6.4).
@@ -187,6 +253,7 @@ class SureApiClient {
     required List<String> accountIds,
     required String startDate,
     required String endDate,
+    int maxPages = maxTransactionPages,
   }) async {
     final all = <ApiTransaction>[];
     var unreadable = 0;
@@ -218,9 +285,9 @@ class SureApiClient {
           unreadable += value.unreadable;
           // A safety stop. The list is then marked as not complete, so nothing
           // is concluded from what is missing in it.
-          if (value.totalPages > maxTransactionPages) truncated = true;
-          totalPages = value.totalPages > maxTransactionPages
-              ? maxTransactionPages
+          if (value.totalPages > maxPages) truncated = true;
+          totalPages = value.totalPages > maxPages
+              ? maxPages
               : value.totalPages;
       }
       page++;
@@ -300,6 +367,8 @@ class SureApiClient {
     required Duration timeout,
     required String? apiKey,
     String? body,
+    List<int>? bodyBytes,
+    String contentType = 'application/json; charset=utf-8',
     required T? Function(String body, int status) parse,
   }) async {
     final started = DateTime.now();
@@ -315,8 +384,11 @@ class SureApiClient {
             ..headers['Accept'] = 'application/json';
       if (apiKey != null) request.headers['X-Api-Key'] = apiKey;
       if (body != null) {
-        request.headers['Content-Type'] = 'application/json; charset=utf-8';
+        request.headers['Content-Type'] = contentType;
         request.body = body;
+      } else if (bodyBytes != null) {
+        request.headers['Content-Type'] = contentType;
+        request.bodyBytes = bodyBytes;
       }
 
       final response = await (() async {

@@ -63,6 +63,8 @@ void main() {
           'nature': 'expense',
           'name': 'Bread',
           'category_id': 'cat-food',
+          // Always sent, also empty (M6).
+          'tag_ids': <String>[],
           'external_id': 'aaaaaaaa-0000-4000-8000-000000000001',
           'source': 'sure_companion',
         });

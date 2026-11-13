@@ -406,6 +406,29 @@ class EntriesController extends ChangeNotifier {
     return done;
   }
 
+  /// "Remove the missing tags": the tags the server dropped leave the entry and
+  /// it is sent.
+  Future<bool> removeTags(String localId, Set<String> goneIds) async {
+    final done = await _entries.removeTags(localId, goneIds);
+    if (done) {
+      _log.log(LogEvent.entryResolved, count: 1);
+      await _sync.syncNow();
+    }
+    return done;
+  }
+
+  /// "Use this merchant" / "Send without a merchant" after the entry's merchant
+  /// is gone or was refused. [merchantId] null means none (only for an entry
+  /// that the server does not have).
+  Future<bool> replaceMerchant(String localId, String? merchantId) async {
+    final done = await _entries.replaceMerchant(localId, merchantId);
+    if (done) {
+      _log.log(LogEvent.entryResolved, count: 1);
+      await _sync.syncNow();
+    }
+    return done;
+  }
+
   /// "Discard" after the entry was deleted in the web app.
   Future<bool> discard(String localId) async {
     final done = await _entries.discard(localId);
@@ -445,6 +468,9 @@ class EntriesController extends ChangeNotifier {
             return const SendReport(SendResult.conflict);
           case EntryError.accountGone:
           case EntryError.categoryGone:
+          case EntryError.tagGone:
+          case EntryError.merchantGone:
+          case EntryError.merchantRejected:
             return const SendReport(SendResult.gone);
           case EntryError.serverError:
           case EntryError.serverErrorUpdate:

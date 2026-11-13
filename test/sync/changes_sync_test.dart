@@ -61,6 +61,9 @@ void main() {
     String categoryId = 'c-food',
     String name = 'Bread',
     String date = '2026-11-13',
+    String? merchantId,
+    String? newMerchantName,
+    List<String> tagIds = const [],
   }) => EntryDraft(
     type: type,
     accountId: accountId,
@@ -69,6 +72,9 @@ void main() {
     date: date,
     categoryId: categoryId,
     name: name,
+    merchantId: merchantId,
+    newMerchantName: newMerchantName,
+    tagIds: tagIds,
   );
 
   Future<Entry> byId(String id) async => (await env.entries.byId(id))!;
@@ -427,8 +433,8 @@ void main() {
 
   group('plan 6.5 row 3: synced entries', () {
     test('M5 step 2: edit the amount: one GET to check, one PATCH, synced; '
-        'the PATCH holds the full set of fields but no account, tags or '
-        'merchant', () async {
+        'the PATCH holds the full set of fields and the tags, but no account '
+        'and no merchant when there is none', () async {
       final e = await syncedEntry();
       await edit(e.localId, draft(cents: 2000));
       expect((await byId(e.localId)).syncState, SyncState.pendingUpdate);
@@ -443,6 +449,7 @@ void main() {
         'nature': 'expense',
         'name': 'Bread',
         'category_id': 'c-food',
+        'tag_ids': <String>[],
       });
       expect(sure.transactions.single['amount_cents'], 2000);
       final entry = await byId(e.localId);
@@ -473,10 +480,20 @@ void main() {
 
     test('merchant and tags set in the web app survive a phone edit', () async {
       final e = await syncedEntry();
+      sure
+        ..setTag('t1', 'Trip')
+        ..setMerchant('m1', 'Test Shop');
       // Set in the web app BEFORE the phone looks: the phone's copy is current.
       sure.editOnWeb(e.serverId!, tagIds: ['t1'], merchantId: 'm1');
       await sync.syncNow(download: true);
-      await edit(e.localId, draft(cents: 3000));
+      // The form starts from the entry, so the draft carries what it has.
+      final seen = await byId(e.localId);
+      expect(seen.tagIds, ['t1']);
+      expect(seen.merchantId, 'm1');
+      await edit(
+        e.localId,
+        draft(cents: 3000, tagIds: seen.tagIds, merchantId: seen.merchantId),
+      );
       await sync.syncNow();
       final tx = sure.transactions.single;
       expect(tx['amount_cents'], 3000);

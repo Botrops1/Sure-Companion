@@ -102,9 +102,10 @@ void main() {
     });
   });
 
-  group('Entry.matches (only what the phone itself edits)', () {
-    test('merchant and tags of the server do not matter', () {
-      expect(entry().matches(version(merchant: 'm1', tags: ['t1'])), isTrue);
+  group('Entry.matches', () {
+    test('merchant and tags count since M6 (the phone edits them)', () {
+      expect(entry().matches(version(merchant: 'm1', tags: ['t1'])), isFalse);
+      expect(entry().matches(version()), isTrue);
     });
 
     test('type, amount, account, category and name do', () {

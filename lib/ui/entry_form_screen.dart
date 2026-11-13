@@ -9,19 +9,24 @@ import '../domain/amount_input.dart';
 import '../domain/date_period.dart';
 import '../domain/money.dart';
 import '../domain/entry.dart';
+import '../domain/note_suggestions.dart';
 import '../domain/sure_date_format.dart';
 import '../l10n/app_localizations.dart';
 import '../security/safe_logger.dart';
 import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
+import '../state/lookups_controller.dart';
 import 'accounts_setup_screen.dart';
 import 'category_picker_screen.dart';
 import 'entry_actions.dart';
 import 'l10n_text.dart';
+import 'merchant_picker_screen.dart';
+import 'tag_picker_screen.dart';
+import 'widgets/category_avatar.dart';
 
 /// The entry form (plan 13, screen 4): expense or income, amount, account,
-/// category (plain list), date and note. Transfers, merchant and tags come
-/// later. It makes a new entry, or (with [editLocalId]) changes an existing
+/// category, date, merchant, note (with earlier notes as suggestions) and tags.
+/// Transfers come later. It makes a new entry, or (with [editLocalId]) changes an existing
 /// one, which can also be deleted from here.
 ///
 /// Saving writes the entry to the phone's database first and only then says
@@ -58,6 +63,11 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   EntryType _type = EntryType.expense;
   String? _accountId;
   String? _categoryId;
+  String? _merchantId;
+
+  /// A merchant the user typed that the server does not have yet.
+  String? _newMerchantName;
+  Set<String> _tagIds = {};
   late DateTime _date;
   bool _saving = false;
   bool _triedToSave = false;
@@ -82,6 +92,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     _amount.addListener(() {
       if (_triedToSave) setState(() {});
     });
+    // The suggestions under the note follow what is typed.
+    _note.addListener(() => setState(() {}));
   }
 
   @override
@@ -106,6 +118,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         : EntryType.expense;
     _accountId = server?.accountId ?? entry.accountId;
     _categoryId = server?.categoryId ?? entry.categoryId;
+    _merchantId = server != null ? server.merchantId : entry.merchantId;
+    _newMerchantName = server != null ? null : entry.newMerchantName;
+    _tagIds = {...(server?.tagIds ?? entry.tagIds)};
     _date =
         parseIsoDate(server?.date ?? entry.date) ??
         (parseIsoDate(entry.date) ?? _today());
@@ -115,7 +130,12 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final categoryName = entries.categoryPlainName(
       server?.categoryId ?? entry.categoryId,
     );
-    _initialAutoName = name == categoryName ? name : null;
+    final merchantName =
+        context.read<LookupsController>().merchantById(_merchantId)?.name ??
+        _newMerchantName;
+    _initialAutoName = name == categoryName || name == merchantName
+        ? name
+        : null;
   }
 
   @override
@@ -173,6 +193,69 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     if (picked != null && mounted) setState(() => _categoryId = picked);
   }
 
+  /// Sure ignores a blank merchant on a change, so an entry that the server has
+  /// and that already has a merchant can only get another one (plan 1).
+  bool get _canClearMerchant =>
+      _original?.serverId == null || _original?.merchantId == null;
+
+  Future<void> _pickMerchant() async {
+    final picked = await Navigator.of(context).push<MerchantPick>(
+      MaterialPageRoute(
+        builder: (_) => MerchantPickerScreen(
+          selectedId: _merchantId,
+          newName: _newMerchantName,
+          canClear: _canClearMerchant,
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      switch (picked) {
+        case ExistingMerchant(:final id):
+          _merchantId = id;
+          _newMerchantName = null;
+        case NewMerchant(:final name):
+          _merchantId = null;
+          _newMerchantName = name;
+        case NoMerchant():
+          _merchantId = null;
+          _newMerchantName = null;
+      }
+    });
+  }
+
+  Future<void> _pickTags() async {
+    final picked = await Navigator.of(context).push<Set<String>>(
+      MaterialPageRoute(builder: (_) => TagPickerScreen(selected: _tagIds)),
+    );
+    if (picked != null && mounted) setState(() => _tagIds = picked);
+  }
+
+  /// One chosen tag: its name and colour; a tag the phone does not list is
+  /// shown as "Another tag" and a deleted one is marked (never dropped silently).
+  Widget _tagChip(AppLocalizations l10n, LookupsController lookups, String id) {
+    final tag = lookups.tagById(id);
+    final label = tag == null
+        ? l10n.entryTagUnknown
+        : (tag.isGone ? l10n.entryDeletedMark(tag.name) : tag.name);
+    return Chip(
+      avatar: ColorDot(parseHexColor(tag?.color)),
+      label: Text(label),
+      visualDensity: VisualDensity.compact,
+    );
+  }
+
+  /// The name shown for the chosen merchant, or null for none.
+  String? _merchantLabel(AppLocalizations l10n, LookupsController lookups) {
+    final typed = _newMerchantName;
+    if (typed != null) return l10n.entryMerchantNewMark(typed);
+    final id = _merchantId;
+    if (id == null) return null;
+    final known = lookups.merchantById(id);
+    if (known == null) return l10n.entryMerchantUnknown;
+    return known.isGone ? l10n.entryDeletedMark(known.name) : known.name;
+  }
+
   Future<void> _pickDate() async {
     final today = _today();
     final picked = await showDatePicker(
@@ -215,9 +298,17 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
     // An entry that was named after its category follows a new category.
     final original = _original;
+    final lookups = context.read<LookupsController>();
+    final merchantName =
+        _newMerchantName ?? lookups.merchantById(_merchantId)?.name;
     final note = _editing && _note.text.trim() == _initialAutoName
         ? ''
         : _note.text;
+    final name = resolveEntryName(
+      note: note,
+      merchantName: merchantName,
+      categoryName: category.name,
+    )!;
     final draft = EntryDraft(
       type: _type,
       accountId: account.id,
@@ -225,7 +316,19 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       amountCents: parsed.cents!,
       date: isoDate(_date),
       categoryId: category.id,
-      name: resolveEntryName(note: note, categoryName: category.name)!,
+      name: name,
+      merchantId: _merchantId,
+      newMerchantName: _newMerchantName,
+      tagIds: [..._tagIds],
+      // Only a note the user wrote is remembered for the suggestions.
+      typedNote:
+          isRememberableNote(
+            note,
+            categoryName: category.name,
+            merchantName: merchantName,
+          )
+          ? note.trim()
+          : null,
     );
 
     // Nothing changed: nothing to save, nothing to send.
@@ -237,6 +340,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         draft.amountCents == original.amountCents &&
         draft.date == original.date &&
         draft.categoryId == original.categoryId &&
+        draft.merchantId == original.merchantId &&
+        draft.newMerchantName == original.newMerchantName &&
+        Entry.sameTags(draft.tagIds, original.tagIds) &&
         draft.name == original.name) {
       navigator.pop();
       return;
@@ -321,6 +427,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         if (c.id == _categoryId) c,
     ].firstOrNull;
     final scheme = Theme.of(context).colorScheme;
+    final lookups = context.watch<LookupsController>();
+    final suggestions = lookups.noteSuggestions(_note.text);
 
     if (usable.isEmpty) {
       return Scaffold(
@@ -465,13 +573,23 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                         ? l10n.entryCategoryRequired
                         : null,
                   ),
-                  child: Text(
-                    category?.label ?? l10n.entryCategoryChoose,
-                    style: category == null
-                        ? textTheme.bodyLarge?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          )
-                        : textTheme.bodyLarge,
+                  child: Row(
+                    children: [
+                      if (category != null) ...[
+                        CategoryAvatar(category, size: 24),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Text(
+                          category?.label ?? l10n.entryCategoryChoose,
+                          style: category == null
+                              ? textTheme.bodyLarge?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                )
+                              : textTheme.bodyLarge,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -505,6 +623,24 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               ],
             ),
             const SizedBox(height: 16),
+            InkWell(
+              onTap: _saving ? null : _pickMerchant,
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: l10n.entryMerchantLabel,
+                  suffixIcon: const Icon(Icons.arrow_drop_down),
+                ),
+                child: Text(
+                  _merchantLabel(l10n, lookups) ?? l10n.entryMerchantChoose,
+                  style: _merchantLabel(l10n, lookups) == null
+                      ? textTheme.bodyLarge?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        )
+                      : textTheme.bodyLarge,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             TextField(
               controller: _note,
               enabled: !_saving,
@@ -514,6 +650,60 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 labelText: l10n.entryNoteLabel,
                 helperText: l10n.entryNoteHelper,
                 helperMaxLines: 2,
+              ),
+            ),
+            if (suggestions.isNotEmpty && !_saving)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Semantics(
+                  container: true,
+                  label: l10n.entryNoteSuggestions,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final text in suggestions)
+                        ActionChip(
+                          avatar: const Icon(Icons.history, size: 18),
+                          label: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 260),
+                            child: Text(text, overflow: TextOverflow.ellipsis),
+                          ),
+                          onPressed: () => setState(() {
+                            _note.value = TextEditingValue(
+                              text: text,
+                              selection: TextSelection.collapsed(
+                                offset: text.length,
+                              ),
+                            );
+                          }),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: 16),
+            InkWell(
+              onTap: _saving ? null : _pickTags,
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: l10n.entryTagsLabel,
+                  suffixIcon: const Icon(Icons.arrow_drop_down),
+                ),
+                child: _tagIds.isEmpty
+                    ? Text(
+                        l10n.entryTagsChoose,
+                        style: textTheme.bodyLarge?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      )
+                    : Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final id in _tagIds) _tagChip(l10n, lookups, id),
+                        ],
+                      ),
               ),
             ),
             if (_saveFailed)

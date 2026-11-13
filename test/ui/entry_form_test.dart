@@ -68,7 +68,9 @@ void main() {
       final harness = await startedApp(tester);
       await openForm(tester);
       await typeAmount(tester, '2,20');
-      await pickCategory(tester, 'Food › Bread');
+      // In the picker the subcategory sits under its parent (M6); the form
+      // then shows both names.
+      await pickCategory(tester, 'Bread');
       expect(find.text('Food › Bread'), findsOneWidget);
       await save(tester);
       expect(harness.sure.createdBodies.single['category_id'], 'c-bread');

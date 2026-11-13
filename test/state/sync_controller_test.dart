@@ -9,6 +9,7 @@ import 'package:sure_companion/sync/accounts_sync.dart';
 import 'package:sure_companion/sync/categories_sync.dart';
 import 'package:sure_companion/sync/connection_service.dart';
 import 'package:sure_companion/sync/entry_changes.dart';
+import 'package:sure_companion/sync/lookups_sync.dart';
 import 'package:sure_companion/sync/queue_sync.dart';
 import 'package:sure_companion/sync/transactions_sync.dart';
 import 'package:sure_companion/sync/server_data_sync.dart';
@@ -46,6 +47,7 @@ void main() {
       ServerDataSync(
         AccountsSync(api, env.accounts, env.family, logger: env.log),
         CategoriesSync(api, env.categories, logger: env.log),
+        LookupsSync(api, env.lookups, logger: env.log),
       ),
     );
     final uploader = env.newUploader();
@@ -56,8 +58,15 @@ void main() {
         env.entries,
         env.accounts,
         env.categories,
+        env.lookups,
         uploader,
-        EntryChangeUploader(api, env.entries, uploader, logger: env.log),
+        EntryChangeUploader(
+          api,
+          env.entries,
+          uploader,
+          env.newMerchantCreator(),
+          logger: env.log,
+        ),
         logger: env.log,
       ),
       uploader,

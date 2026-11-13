@@ -40,6 +40,10 @@ enum LogEvent {
   entryDeleted,
   entryResolved,
   transactionsStored,
+  tagsStored,
+  merchantsStored,
+  merchantCreated,
+  usageSeeded,
 }
 
 enum LogHttpMethod { get, post, patch, put, delete }
