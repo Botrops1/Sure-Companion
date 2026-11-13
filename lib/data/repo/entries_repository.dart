@@ -8,6 +8,7 @@ import '../../api/api_transaction.dart';
 import '../../domain/date_period.dart';
 import '../../domain/entry.dart';
 import '../../domain/server_version.dart';
+import '../../domain/transfer.dart';
 import '../db/app_database.dart';
 import '../db/database_holder.dart';
 import 'usage_writes.dart';
@@ -116,6 +117,10 @@ class EntriesRepository extends ChangeNotifier {
 
   /// Everything that still has to go to the server (a create, a change or a
   /// delete), oldest first: the order they are sent in (plan 6.2 step 4).
+  ///
+  /// The two halves of a transfer are saved in the same second, so the order
+  /// among entries of the same second is fixed here: the half the money leaves
+  /// first (plan 6.2 step 4: "the out-half first").
   Future<List<Entry>> loadPending() async {
     final db = await _holder.get();
     final rows =
@@ -132,7 +137,18 @@ class EntriesRepository extends ChangeNotifier {
                 (t) => OrderingTerm.asc(t.localId),
               ]))
             .get();
-    return rows.map(_toEntry).toList();
+    final entries = rows.map(_toEntry).toList();
+    // `List.sort` is not stable, so the original position is part of the key.
+    final position = {for (var i = 0; i < entries.length; i++) entries[i]: i};
+    entries.sort((a, b) {
+      final byTime = a.createdAt.compareTo(b.createdAt);
+      if (byTime != 0) return byTime;
+      final rank =
+          (a.type == EntryType.transferIn ? 1 : 0) -
+          (b.type == EntryType.transferIn ? 1 : 0);
+      return rank != 0 ? rank : position[a]!.compareTo(position[b]!);
+    });
+    return entries;
   }
 
   Future<int> countPending() async {
@@ -468,15 +484,7 @@ class EntriesRepository extends ChangeNotifier {
       if (same && entry.syncState != SyncState.needsAttention) return;
 
       final now = _clock();
-      final next = switch (entry.syncState) {
-        SyncState.synced || SyncState.pendingUpdate => SyncState.pendingUpdate,
-        SyncState.pendingCreate => SyncState.pendingCreate,
-        SyncState.pendingDelete => SyncState.pendingDelete, // unreachable
-        SyncState.needsAttention =>
-          row.serverId == null
-              ? SyncState.pendingCreate
-              : SyncState.pendingUpdate,
-      };
+      final next = _stateAfterEdit(row);
       await (db.update(
         db.entriesTable,
       )..where((t) => t.localId.equals(localId))).write(
@@ -528,35 +536,217 @@ class EntriesRepository extends ChangeNotifier {
     await db.transaction(() async {
       final row = await _row(db, localId);
       if (row == null) return;
-      final entry = _toEntry(row);
-      if (entry.isReadOnly) return;
-      if (entry.syncState == SyncState.pendingDelete) {
-        outcome = DeleteOutcome.queued;
-        return;
-      }
-      if (row.serverId == null && row.attempt == SendAttempt.none.dbName) {
-        await (db.delete(
-          db.entriesTable,
-        )..where((t) => t.localId.equals(localId))).go();
-        outcome = DeleteOutcome.removedLocally;
-        return;
-      }
-      final now = _clock();
-      await (db.update(
-        db.entriesTable,
-      )..where((t) => t.localId.equals(localId))).write(
-        EntriesTableCompanion(
-          syncState: Value(SyncState.pendingDelete.dbName),
-          lastError: const Value(null),
-          attemptCount: const Value(0),
-          unsyncedSince: Value(row.unsyncedSince ?? now),
-          updatedAt: Value(now),
-        ),
-      );
-      outcome = DeleteOutcome.queued;
+      outcome = await _deleteRow(db, row);
     });
     if (outcome != DeleteOutcome.notAllowed) notifyListeners();
     return outcome;
+  }
+
+  /// [requestDelete] for one row, inside the caller's transaction.
+  Future<DeleteOutcome> _deleteRow(AppDatabase db, EntryRow row) async {
+    final entry = _toEntry(row);
+    if (entry.isReadOnly) return DeleteOutcome.notAllowed;
+    if (entry.syncState == SyncState.pendingDelete) {
+      return DeleteOutcome.queued;
+    }
+    if (row.serverId == null && row.attempt == SendAttempt.none.dbName) {
+      await (db.delete(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(row.localId))).go();
+      return DeleteOutcome.removedLocally;
+    }
+    final now = _clock();
+    await (db.update(
+      db.entriesTable,
+    )..where((t) => t.localId.equals(row.localId))).write(
+      EntriesTableCompanion(
+        syncState: Value(SyncState.pendingDelete.dbName),
+        lastError: const Value(null),
+        attemptCount: const Value(0),
+        unsyncedSince: Value(row.unsyncedSince ?? now),
+        updatedAt: Value(now),
+      ),
+    );
+    return DeleteOutcome.queued;
+  }
+
+  SyncState _stateAfterEdit(EntryRow row) => switch (SyncState.fromDb(
+    row.syncState,
+  )) {
+    SyncState.synced || SyncState.pendingUpdate => SyncState.pendingUpdate,
+    SyncState.pendingCreate => SyncState.pendingCreate,
+    SyncState.pendingDelete => SyncState.pendingDelete, // unreachable
+    SyncState.needsAttention =>
+      row.serverId == null ? SyncState.pendingCreate : SyncState.pendingUpdate,
+  };
+
+  // ---- Transfers (M7, plan 6.5 last row) -----------------------------------
+
+  /// Saves a transfer on the phone: its two halves, in ONE transaction, both
+  /// waiting to be created (plan 6.4 rule 1: the screen says "Saved" only after
+  /// this returns). Each half is an entry of its own with its own `external_id`
+  /// (its local id), so every send rule of 6.4 holds for each half separately.
+  Future<Transfer> createTransferLocal(TransferDraft draft) async {
+    final db = await _holder.get();
+    final now = _clock();
+    final groupId = _uuid.v4();
+    await db.transaction(() async {
+      for (final out in [true, false]) {
+        await db
+            .into(db.entriesTable)
+            .insert(
+              EntriesTableCompanion.insert(
+                localId: _uuid.v4(),
+                type:
+                    (out ? EntryType.transferOut : EntryType.transferIn).dbName,
+                transferGroupId: Value(groupId),
+                accountId: out ? draft.fromAccountId : draft.toAccountId,
+                amountCents: draft.amountCents,
+                currency: draft.currency,
+                date: draft.date,
+                name: out ? draft.outName : draft.inName,
+                origin: 'phone',
+                syncState: SyncState.pendingCreate.dbName,
+                unsyncedSince: Value(now),
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+      }
+      final note = draft.typedNote;
+      if (note != null) await rememberNote(db, note, now);
+      await db
+          .into(db.settingsTable)
+          .insertOnConflictUpdate(
+            SettingsTableCompanion(
+              key: const Value(lastUsedAccountKey),
+              value: Value(draft.fromAccountId),
+            ),
+          );
+    });
+    notifyListeners();
+    return (await loadTransfer(groupId))!;
+  }
+
+  /// The halves of a transfer that are on the phone, or null if there are none.
+  Future<Transfer?> loadTransfer(String groupId) async {
+    final db = await _holder.get();
+    final rows = await (db.select(
+      db.entriesTable,
+    )..where((t) => t.transferGroupId.equals(groupId))).get();
+    if (rows.isEmpty) return null;
+    return transferOf(groupId, rows.map(_toEntry));
+  }
+
+  /// Changes both halves together, on the phone first (plan 6.5: "edit both
+  /// halves together"). A half that changed follows the normal rules of an edit
+  /// (a waiting create stays one create; a synced half becomes a waiting
+  /// change; a problem goes back to waiting). The sync sends the change of a
+  /// synced half as "delete the old half, create a new one" (see
+  /// `EntryChangeUploader`). A half that did not change is left alone.
+  ///
+  /// A transfer with only one half on the phone cannot be edited.
+  Future<EditOutcome> updateTransferLocal(
+    String groupId,
+    TransferDraft draft,
+  ) async {
+    final db = await _holder.get();
+    var outcome = EditOutcome.saved;
+    var changed = false;
+    await db.transaction(() async {
+      final rows = await (db.select(
+        db.entriesTable,
+      )..where((t) => t.transferGroupId.equals(groupId))).get();
+      if (rows.isEmpty) {
+        outcome = EditOutcome.notFound;
+        return;
+      }
+      final transfer = transferOf(groupId, rows.map(_toEntry));
+      if (!transfer.canEdit) {
+        outcome = EditOutcome.notEditable;
+        return;
+      }
+      final now = _clock();
+      for (final out in [true, false]) {
+        final entry = out ? transfer.out! : transfer.into!;
+        final accountId = out ? draft.fromAccountId : draft.toAccountId;
+        final name = out ? draft.outName : draft.inName;
+        final same =
+            entry.accountId == accountId &&
+            entry.amountCents == draft.amountCents &&
+            entry.currency == draft.currency &&
+            entry.date == draft.date &&
+            entry.name == name;
+        if (same && !entry.needsAttention) continue;
+        final row = rows.firstWhere((r) => r.localId == entry.localId);
+        await (db.update(
+          db.entriesTable,
+        )..where((t) => t.localId.equals(entry.localId))).write(
+          EntriesTableCompanion(
+            accountId: Value(accountId),
+            amountCents: Value(draft.amountCents),
+            currency: Value(draft.currency),
+            date: Value(draft.date),
+            name: Value(name),
+            syncState: Value(_stateAfterEdit(row).dbName),
+            lastError: const Value(null),
+            attemptCount: const Value(0),
+            unsyncedSince: Value(row.unsyncedSince ?? now),
+            updatedAt: Value(now),
+          ),
+        );
+        changed = true;
+      }
+      final note = draft.typedNote;
+      if (changed && note != null && note.trim() != transfer.first.name) {
+        await rememberNote(db, note, now);
+      }
+    });
+    if (changed) notifyListeners();
+    return outcome;
+  }
+
+  /// Deletes the whole transfer (the screen has asked "sure?"): each half
+  /// follows the rules of [requestDelete], in one transaction. A transfer that
+  /// never reached the server is simply gone; a half the server has is deleted
+  /// there as soon as that can be done. Works whether or not Sure has matched
+  /// the pair as a transfer in the meantime.
+  Future<DeleteOutcome> requestDeleteTransfer(String groupId) async {
+    final db = await _holder.get();
+    var outcome = DeleteOutcome.notAllowed;
+    await db.transaction(() async {
+      final rows = await (db.select(
+        db.entriesTable,
+      )..where((t) => t.transferGroupId.equals(groupId))).get();
+      var queued = false;
+      var removed = false;
+      for (final row in rows) {
+        switch (await _deleteRow(db, row)) {
+          case DeleteOutcome.queued:
+            queued = true;
+          case DeleteOutcome.removedLocally:
+            removed = true;
+          case DeleteOutcome.notAllowed:
+            break;
+        }
+      }
+      outcome = queued
+          ? DeleteOutcome.queued
+          : removed
+          ? DeleteOutcome.removedLocally
+          : DeleteOutcome.notAllowed;
+    });
+    if (outcome != DeleteOutcome.notAllowed) notifyListeners();
+    return outcome;
+  }
+
+  /// The other half of the transfer [entry] belongs to, or null.
+  Future<Entry?> partnerOf(Entry entry) async {
+    final group = entry.transferGroupId;
+    if (group == null) return null;
+    final transfer = await loadTransfer(group);
+    if (transfer == null) return null;
+    return transfer.halves.where((h) => h.localId != entry.localId).firstOrNull;
   }
 
   // ---- The user's answer on the resolve screen (plan 7, 13 screen 9) -------
@@ -580,7 +770,7 @@ class EntriesRepository extends ChangeNotifier {
         db.entriesTable,
       )..where((t) => t.localId.equals(localId))).write(
         EntriesTableCompanion(
-          type: Value(version.income ? 'income' : 'expense'),
+          type: Value(_typeForServer(row, version.income)),
           accountId: Value(version.accountId),
           amountCents: Value(version.amountCents),
           currency: Value(version.currency),
@@ -857,7 +1047,7 @@ class EntriesRepository extends ChangeNotifier {
       }
       final serverHoldsWhatWasSent =
           version.amountCents == sent.amountCents &&
-          version.income == sent.isIncome &&
+          version.income == sent.isCredit &&
           version.date == sent.date &&
           version.currency == sent.currency &&
           version.categoryId == sent.categoryId &&
@@ -1151,7 +1341,7 @@ class EntriesRepository extends ChangeNotifier {
           db.entriesTable,
         )..where((r) => r.localId.equals(row!.localId))).write(
           EntriesTableCompanion(
-            type: Value(t.income ? 'income' : 'expense'),
+            type: Value(_typeForServer(row, t.income)),
             accountId: Value(t.accountId),
             amountCents: Value(t.amountCents),
             currency: Value(t.currency),
@@ -1192,7 +1382,7 @@ class EntriesRepository extends ChangeNotifier {
   }
 
   bool _sameAsRow(EntryRow r, ApiTransaction t) =>
-      r.type == (t.income ? 'income' : 'expense') &&
+      r.type == _typeForServer(r, t.income) &&
       r.accountId == t.accountId &&
       r.amountCents == t.amountCents &&
       r.currency == t.currency &&
@@ -1243,6 +1433,17 @@ class EntriesRepository extends ChangeNotifier {
     await (db.update(
       db.entriesTable,
     )..where((r) => r.localId.equals(row.localId))).write(write);
+  }
+
+  /// The `type` a row gets from what the server says about it. The server only
+  /// knows the direction: a half of a transfer made on the phone keeps being a
+  /// transfer half, whatever the server shows (M7).
+  static String _typeForServer(EntryRow row, bool income) {
+    final own = EntryType.fromDb(row.type);
+    if (own.isTransfer && row.transferGroupId != null) {
+      return (income ? EntryType.transferIn : EntryType.transferOut).dbName;
+    }
+    return income ? 'income' : 'expense';
   }
 
   Future<EntryRow?> _row(AppDatabase db, String localId) => (db.select(
@@ -1305,7 +1506,15 @@ class EntriesRepository extends ChangeNotifier {
     createdAt: r.createdAt,
     externalId: r.externalId,
     origin: r.origin,
-    readOnlyReason: r.readOnlyReason,
+    // Sure marks both halves `web_transfer` once it has matched them. For a
+    // transfer made on the phone that changes nothing: the phone changes and
+    // deletes both halves together (plan 6.5), it never edits one half alone.
+    readOnlyReason:
+        r.transferGroupId != null &&
+            r.readOnlyReason == EntryReadOnly.webTransfer
+        ? null
+        : r.readOnlyReason,
+    transferGroupId: r.transferGroupId,
   );
 }
 
