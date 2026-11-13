@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../domain/account.dart';
+import '../l10n/app_localizations.dart';
+import '../state/accounts_controller.dart';
+import '../state/connection_controller.dart';
+import 'l10n_text.dart';
+
+/// Pick which accounts the home screen shows, and drag them into order
+/// (plan 13, screen 10). Only offered kinds can be picked (decision Q17).
+class AccountsSetupScreen extends StatelessWidget {
+  const AccountsSetupScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final accounts = context.watch<AccountsController>();
+    final textTheme = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.accountsTitle)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (!accounts.hasDownloadedAccounts)
+            _NothingDownloaded(
+              connection: context.watch<ConnectionController>(),
+            )
+          else ...[
+            _Heading(l10n.accountsShownHeading),
+            if (accounts.shown.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  l10n.accountsShownEmpty,
+                  style: textTheme.bodyMedium,
+                ),
+              )
+            else
+              ReorderableListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                buildDefaultDragHandles: false,
+                itemCount: accounts.shown.length,
+                onReorderItem: accounts.reorder,
+                itemBuilder: (context, index) {
+                  final account = accounts.shown[index];
+                  return _ShownTile(
+                    key: ValueKey(account.id),
+                    account: account,
+                    index: index,
+                    onHide: () => accounts.hide(account.id),
+                  );
+                },
+              ),
+            const SizedBox(height: 16),
+            _Heading(l10n.accountsOtherHeading),
+            if (accounts.available.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  l10n.accountsOtherEmpty,
+                  style: textTheme.bodyMedium,
+                ),
+              )
+            else
+              for (final account in accounts.available)
+                _OtherTile(
+                  account: account,
+                  onShow: () => accounts.show(account.id),
+                ),
+          ],
+          const SizedBox(height: 16),
+          Text(l10n.accountsHiddenNote, style: textTheme.bodySmall),
+        ],
+      ),
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
+}
+
+String _subtitle(AppLocalizations l10n, Account account) {
+  final kind = accountKindLabel(l10n, account.accountType);
+  return kind == null
+      ? account.currency
+      : l10n.accountsSubtitle(account.currency, kind);
+}
+
+class _ShownTile extends StatelessWidget {
+  const _ShownTile({
+    super.key,
+    required this.account,
+    required this.index,
+    required this.onHide,
+  });
+
+  final Account account;
+  final int index;
+  final VoidCallback onHide;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      child: ListTile(
+        title: Text(account.name),
+        subtitle: account.isGone
+            ? Text(l10n.accountsGone, style: TextStyle(color: scheme.error))
+            : Text(_subtitle(l10n, account)),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.visibility_off_outlined),
+              tooltip: l10n.accountsHide(account.name),
+              onPressed: onHide,
+            ),
+            ReorderableDragStartListener(
+              index: index,
+              child: Tooltip(
+                message: l10n.accountsDragHandle,
+                child: const SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Icon(Icons.drag_handle),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OtherTile extends StatelessWidget {
+  const _OtherTile({required this.account, required this.onShow});
+
+  final Account account;
+  final VoidCallback onShow;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Card(
+      child: Semantics(
+        // Read out as "Show <name> on the home screen", not just the name.
+        label: l10n.accountsShow(account.name),
+        button: true,
+        excludeSemantics: true,
+        onTap: onShow,
+        child: ListTile(
+          title: Text(account.name),
+          subtitle: Text(_subtitle(l10n, account)),
+          trailing: Icon(
+            Icons.add_circle_outline,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          onTap: onShow,
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown when no account has been downloaded yet (first start, or offline
+/// from the very beginning).
+class _NothingDownloaded extends StatelessWidget {
+  const _NothingDownloaded({required this.connection});
+
+  final ConnectionController connection;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.accountsNoneLoadedTitle, style: textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(l10n.accountsNoneLoadedBody, style: textTheme.bodyMedium),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: connection.isChecking
+                  ? null
+                  : () => connection.checkConnection(force: true),
+              child: connection.isChecking
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l10n.accountsDownload),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/app/app.dart';
 import 'package:sure_companion/app/app_info.dart';
-import 'package:sure_companion/data/repo/connection_repository.dart';
+import 'package:sure_companion/data/db/database_holder.dart';
+import 'package:sure_companion/data/repo/accounts_repository.dart';
 import 'package:sure_companion/security/safe_logger.dart';
+import 'package:sure_companion/state/accounts_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
-import 'package:sure_companion/sync/connection_service.dart';
 
+import 'app_env.dart';
 import 'fake_sure.dart';
 import 'memory_secret_store.dart';
 
@@ -16,17 +18,25 @@ const testAppInfo = AppInfo(
   buildTime: null,
 );
 
-/// The whole app on a fake Sure server and an in-memory secure storage.
+/// The whole app on a fake Sure server, an in-memory secure storage and an
+/// in-memory database.
 class AppHarness {
-  AppHarness({FakeSure? sure, MemorySecretStore? store})
-    : sure = sure ?? (FakeSure()..upHosts.add('sure.example.ts.net')),
-      store = store ?? MemorySecretStore();
+  AppHarness({
+    FakeSure? sure,
+    MemorySecretStore? store,
+    DateTime Function()? clock,
+    DatabaseHolder? holder,
+  }) : env = AppEnv(sure: sure, store: store, clock: clock, holder: holder);
 
-  final FakeSure sure;
-  final MemorySecretStore store;
-  final SafeLogger log = SafeLogger();
+  final AppEnv env;
+
+  FakeSure get sure => env.sure;
+  MemorySecretStore get store => env.store;
+  SafeLogger get log => env.log;
+  AccountsRepository get accountsRepo => env.accounts;
 
   late ConnectionController controller;
+  late AccountsController accounts;
 
   /// Starts the app like a new process would: reads the stored settings.
   Future<void> start(
@@ -42,25 +52,26 @@ class AppHarness {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    controller = ConnectionController(
-      ConnectionRepository(store),
-      ConnectionService(sure.client(logger: log)),
-      logger: log,
-    );
+    controller = env.newConnection();
+    accounts = env.newAccounts();
     // A fresh app, not an update of an earlier one (it would keep its routes).
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(
       SureCompanionApp(
         appInfo: Future.value(testAppInfo),
         connection: controller,
+        accounts: accounts,
       ),
     );
     await controller.load();
+    await accounts.load();
     await tester.pumpAndSettle();
   }
 }
 
-/// Pre-filled storage for "the owner already set the app up".
+/// Pre-filled secure storage for "the owner already set the app up", in the
+/// format M1 wrote it. The app imports it into the database on first start
+/// (this doubles as a test of updating from M1).
 Map<String, String> setUpStorage({
   List<String> addresses = const ['https://sure.example.ts.net'],
   bool allowUnencrypted = false,

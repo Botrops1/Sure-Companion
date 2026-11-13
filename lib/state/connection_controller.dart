@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/db/database_opener.dart';
 import '../data/repo/connection_repository.dart';
 import '../domain/server_address.dart';
 import '../security/safe_logger.dart';
 import '../security/secret_store.dart';
+import '../sync/accounts_sync.dart';
 import '../sync/connection_service.dart';
 
 /// What the app knows about its connection to the server.
@@ -13,6 +15,9 @@ enum ConnectionPhase {
 
   /// The secure storage could not be read or written. Nothing was deleted.
   storageError,
+
+  /// The local database could not be opened. Nothing was deleted.
+  databaseError,
 
   /// No API key stored yet (first start, or the key was removed).
   noKey,
@@ -50,7 +55,8 @@ enum KeySubmitResult {
 class ConnectionController extends ChangeNotifier {
   ConnectionController(
     this._repo,
-    this._service, {
+    this._service,
+    this._sync, {
     SafeLogger? logger,
     DateTime Function()? clock,
     this.resumeThrottle = const Duration(seconds: 60),
@@ -59,6 +65,7 @@ class ConnectionController extends ChangeNotifier {
 
   final ConnectionRepository _repo;
   final ConnectionService _service;
+  final AccountsSync _sync;
   final SafeLogger _log;
   final DateTime Function() _clock;
 
@@ -93,6 +100,17 @@ class ConnectionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The two kinds of "the phone's storage failed". Nothing is deleted for
+  /// either; the user can try again.
+  static bool _isStorageFailure(Object e) =>
+      e is SecretStoreException || e is DatabaseOpenException;
+
+  ConnectionPhase _storageFailurePhase(Object e) {
+    if (e is DatabaseOpenException) return ConnectionPhase.databaseError;
+    _log.log(LogEvent.storageError);
+    return ConnectionPhase.storageError;
+  }
+
   /// Reads the stored settings, then (with a key) checks the connection in
   /// the background. The home screen is usable before the check ends.
   Future<void> load() async {
@@ -101,9 +119,9 @@ class ConnectionController extends ChangeNotifier {
     try {
       _settings = await _repo.load();
       _hasKey = await _repo.hasKey();
-    } on SecretStoreException {
-      _log.log(LogEvent.storageError);
-      _set(ConnectionPhase.storageError);
+    } catch (e) {
+      if (!_isStorageFailure(e)) rethrow;
+      _set(_storageFailurePhase(e));
       return;
     }
     if (!_hasKey) {
@@ -134,9 +152,9 @@ class ConnectionController extends ChangeNotifier {
         _checkAgain = false;
         await _checkOnce();
       } while (_checkAgain);
-    } on SecretStoreException {
-      _log.log(LogEvent.storageError);
-      _phase = ConnectionPhase.storageError;
+    } catch (e) {
+      if (!_isStorageFailure(e)) rethrow;
+      _phase = _storageFailurePhase(e);
     } finally {
       _checking = false;
       notifyListeners();
@@ -155,34 +173,43 @@ class ConnectionController extends ChangeNotifier {
     _active = report.choice;
     if (report.choice != null) await _rememberWorking(report.choice!);
 
-    switch (report.outcome) {
+    if (report.outcome != ConnectionOutcome.connected) {
+      _phase = _phaseFor(report.outcome);
+      return;
+    }
+
+    final family = report.family!;
+    final stored = _settings.familyId;
+    if (stored != null && stored != family.id) {
+      _log.log(LogEvent.familyMismatch);
+      _phase = ConnectionPhase.wrongFamily;
+      return;
+    }
+    if (stored == null || _settings.familyName != family.name) {
+      await _repo.saveFamily(family.id, family.name);
+      _settings = _settings.copyWith(
+        familyId: () => family.id,
+        familyName: () => family.name,
+      );
+    }
+    _phase = _phaseFor(await _sync.run(report.choice!, key, family));
+  }
+
+  ConnectionPhase _phaseFor(ConnectionOutcome outcome) {
+    switch (outcome) {
       case ConnectionOutcome.connected:
-        final family = report.family!;
-        final stored = _settings.familyId;
-        if (stored != null && stored != family.id) {
-          _log.log(LogEvent.familyMismatch);
-          _phase = ConnectionPhase.wrongFamily;
-        } else {
-          if (stored == null || _settings.familyName != family.name) {
-            await _repo.saveFamily(family.id, family.name);
-            _settings = _settings.copyWith(
-              familyId: () => family.id,
-              familyName: () => family.name,
-            );
-          }
-          _phase = ConnectionPhase.connected;
-        }
+        return ConnectionPhase.connected;
       case ConnectionOutcome.offline:
-        _phase = ConnectionPhase.offline;
+        return ConnectionPhase.offline;
       case ConnectionOutcome.keyRejected:
         _log.log(LogEvent.keyRejected);
-        _phase = ConnectionPhase.keyRejected;
+        return ConnectionPhase.keyRejected;
       case ConnectionOutcome.forbidden:
-        _phase = ConnectionPhase.forbidden;
+        return ConnectionPhase.forbidden;
       case ConnectionOutcome.rateLimited:
-        _phase = ConnectionPhase.rateLimited;
+        return ConnectionPhase.rateLimited;
       case ConnectionOutcome.serverProblem:
-        _phase = ConnectionPhase.serverProblem;
+        return ConnectionPhase.serverProblem;
     }
   }
 
@@ -242,9 +269,9 @@ class ConnectionController extends ChangeNotifier {
   Future<void> _saveSettings(ConnectionSettings next) async {
     try {
       await _repo.saveSettings(next);
-    } on SecretStoreException {
-      _log.log(LogEvent.storageError);
-      _set(ConnectionPhase.storageError);
+    } catch (e) {
+      if (!_isStorageFailure(e)) rethrow;
+      _set(_storageFailurePhase(e));
       return;
     }
     _settings = next;
@@ -294,9 +321,14 @@ class ConnectionController extends ChangeNotifier {
         familyId: family.id,
         familyName: family.name,
       );
-    } on SecretStoreException {
-      _log.log(LogEvent.storageError);
-      _set(ConnectionPhase.storageError);
+      // The user confirmed a different family: what was downloaded for the
+      // old one must not stay (it would show up as "not found on the server").
+      if (stored != null && stored != family.id) {
+        await _sync.forgetCachedData();
+      }
+    } catch (e) {
+      if (!_isStorageFailure(e)) rethrow;
+      _set(_storageFailurePhase(e));
       return KeySubmitResult.serverProblem;
     }
     _log.log(LogEvent.keyStored);
@@ -308,6 +340,21 @@ class ConnectionController extends ChangeNotifier {
     _active = report.choice;
     _lastCheckedAt = _clock();
     _set(ConnectionPhase.connected);
+
+    // The key is valid and saved. Download the accounts right away so the
+    // home screen is filled. A failure here does not undo the saved key; the
+    // home screen shows what went wrong.
+    _checking = true;
+    notifyListeners();
+    try {
+      _phase = _phaseFor(await _sync.run(report.choice!, key, family));
+    } catch (e) {
+      if (!_isStorageFailure(e)) rethrow;
+      _phase = _storageFailurePhase(e);
+    } finally {
+      _checking = false;
+      notifyListeners();
+    }
     return KeySubmitResult.success;
   }
 
@@ -316,9 +363,9 @@ class ConnectionController extends ChangeNotifier {
   Future<void> removeKey() async {
     try {
       await _repo.removeKey();
-    } on SecretStoreException {
-      _log.log(LogEvent.storageError);
-      _set(ConnectionPhase.storageError);
+    } catch (e) {
+      if (!_isStorageFailure(e)) rethrow;
+      _set(_storageFailurePhase(e));
       return;
     }
     _log.log(LogEvent.keyRemoved);

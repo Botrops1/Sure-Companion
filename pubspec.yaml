@@ -15,16 +15,30 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  drift: 2.35.4
   flutter_secure_storage: 11.2.0
   http: 1.6.0
   intl: 0.20.3
   package_info_plus: 10.2.2
+  path: 1.9.1
+  path_provider: 2.1.6
   provider: 6.1.5+1
+  sqlite3: 3.9.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: 6.0.0
+  build_runner: 2.17.1
+  drift_dev: 2.35.3
+
+# Database encryption (plan 5): use the SQLCipher build of SQLite instead of plain SQLite.
+# Without this line the database file would NOT be encrypted. The app also checks at
+# runtime that SQLCipher is really loaded and refuses to open the database otherwise.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher
 
 flutter:
   uses-material-design: true

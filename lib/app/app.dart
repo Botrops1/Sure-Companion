@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import '../ui/app_gate.dart';
 import 'app_info.dart';
@@ -13,6 +14,7 @@ class SureCompanionApp extends StatelessWidget {
     super.key,
     required this.appInfo,
     required this.connection,
+    required this.accounts,
   });
 
   /// Loaded once at start; the About screen reads it.
@@ -21,10 +23,16 @@ class SureCompanionApp extends StatelessWidget {
   /// Created in `main()`; the caller starts `load()`.
   final ConnectionController connection;
 
+  /// Created in `main()`. Reads the local database and reloads by itself.
+  final AccountsController accounts;
+
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<ConnectionController>.value(
-      value: connection,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<ConnectionController>.value(value: connection),
+        ChangeNotifierProvider<AccountsController>.value(value: accounts),
+      ],
       child: MaterialApp(
         onGenerateTitle: (context) => AppLocalizations.of(context).appName,
         theme: buildTheme(Brightness.light),

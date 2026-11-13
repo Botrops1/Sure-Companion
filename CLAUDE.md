@@ -47,7 +47,10 @@ verified against Sure v0.7.6).
 - Follow the uncertain-send rules (plan 6.4) exactly: lock the attempted account, resolve before delete.
 - Before every PATCH/DELETE of a synced transaction: GET it and compare with `base_snapshot`. Ask on conflict.
 - Money is integer cents plus a currency code. Never `double` for money. Always send the account's currency and `nature`.
-- Any change to the database schema needs a drift migration and a migration test.
+- Any change to the database schema needs a drift migration and a migration test. Steps: edit `lib/data/db/tables.dart`,
+  raise `schemaVersion`, add the step in `onUpgrade`, run `dart run build_runner build` and `tool/dump_schema.sh`, and commit
+  the generated `*.g.dart` and `drift_schemas/` files (CI does not generate code).
+- The database is always opened with `openEncryptedDatabase` (SQLCipher). Never open it another way, never enable statement logging.
 
 ## Logging and privacy (strict)
 - Never log, print, put in exceptions shown to logs, or send anywhere: amounts, balances, API keys, tokens,
@@ -79,7 +82,8 @@ verified against Sure v0.7.6).
 - Only copy what `docs/plan.md` section 4.2 lists. Copying anything else needs an update of that table.
 
 ## Sandbox facts
-- Works: Flutter install, `flutter analyze`, `flutter test`, `flutter build web`.
+- Works: Flutter install, `flutter analyze`, `flutter test` (including real SQLCipher: the `sqlite3` build hook downloads a prebuilt
+  binary from GitHub releases), `dart run build_runner build`, `flutter build web`.
 - Does not work: Android SDK (dl.google.com blocked), so no APK builds here; Docker daemon not running.
   APKs are built only by `.github/workflows/build-apk.yml`.
 - Tests use fake HTTP (`package:http/testing.dart`) with JSON shaped exactly like Sure v0.7.6's jbuilder views.

@@ -312,8 +312,101 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something answered, but it does not behave like Sure. Check your server addresses.';
 
   @override
-  String get homeEmptyNote =>
-      'Accounts and transactions arrive in the next steps. For now this screen only shows the connection.';
+  String get homeAccountsHeading => 'Accounts';
+
+  @override
+  String get homeChooseAccounts => 'Choose accounts';
+
+  @override
+  String get homeNoAccountsChosen => 'No accounts chosen yet';
+
+  @override
+  String get homeNoAccountsChosenBody =>
+      'Choose the accounts you want to see on this screen.';
+
+  @override
+  String get homeNoAccountsLoaded => 'No accounts downloaded yet';
+
+  @override
+  String get homeNoAccountsLoadedBody =>
+      'Accounts are downloaded when the app is connected to your server. Pull down to try again.';
+
+  @override
+  String get homeAccountGone =>
+      'Not found on the server any more. The balance is the last one the app knew.';
+
+  @override
+  String get homeTotal => 'Total';
+
+  @override
+  String homeBalancesUpdated(String when) {
+    return 'Balances updated $when';
+  }
+
+  @override
+  String get homeBalancesNotUpdated => 'Balances have not been downloaded yet';
+
+  @override
+  String get accountsTitle => 'Choose accounts';
+
+  @override
+  String get accountsShownHeading => 'Shown on the home screen';
+
+  @override
+  String get accountsShownEmpty => 'None yet. Tap an account below to show it.';
+
+  @override
+  String get accountsOtherHeading => 'Other accounts';
+
+  @override
+  String get accountsOtherEmpty => 'No other accounts to choose from.';
+
+  @override
+  String get accountsNoneLoadedTitle => 'No accounts downloaded yet';
+
+  @override
+  String get accountsNoneLoadedBody =>
+      'The app needs a connection to your server to download your accounts.';
+
+  @override
+  String get accountsDownload => 'Download accounts';
+
+  @override
+  String get accountsHiddenNote =>
+      'Investment, crypto, loan and credit card accounts are not offered.';
+
+  @override
+  String accountsShow(String name) {
+    return 'Show $name on the home screen';
+  }
+
+  @override
+  String accountsHide(String name) {
+    return 'Hide $name from the home screen';
+  }
+
+  @override
+  String get accountsDragHandle => 'Drag to change the order';
+
+  @override
+  String get accountsGone => 'Not found on the server any more';
+
+  @override
+  String accountsSubtitle(String currency, String kind) {
+    return '$currency · $kind';
+  }
+
+  @override
+  String get accountKindDepository => 'Cash or bank account';
+
+  @override
+  String get accountKindOtherAsset => 'Other asset';
+
+  @override
+  String get accountKindProperty => 'Property';
+
+  @override
+  String get accountKindVehicle => 'Vehicle';
 
   @override
   String get storageErrorTitle => 'The phone\'s secure storage cannot be read';
@@ -321,6 +414,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get storageErrorBody =>
       'Nothing was deleted. Try again. If it keeps failing, restart the phone.';
+
+  @override
+  String get databaseErrorTitle => 'The app\'s database cannot be opened';
+
+  @override
+  String get databaseErrorBody =>
+      'Nothing was deleted. Try again. If it keeps failing, restart the phone. As a last resort, clear this app\'s storage in the Android settings. That removes everything the app keeps on this phone, including the key.';
 
   @override
   String get connectionTitle => 'Connection';

@@ -7,10 +7,16 @@ import 'package:http/io_client.dart';
 import 'api/sure_api_client.dart';
 import 'app/app.dart';
 import 'app/app_info.dart';
+import 'data/db/database_holder.dart';
+import 'data/repo/accounts_repository.dart';
 import 'data/repo/connection_repository.dart';
+import 'data/repo/family_settings_repository.dart';
+import 'data/repo/settings_repository.dart';
 import 'security/safe_logger.dart';
 import 'security/secret_store.dart';
+import 'state/accounts_controller.dart';
 import 'state/connection_controller.dart';
+import 'sync/accounts_sync.dart';
 import 'sync/connection_service.dart';
 
 void main() {
@@ -22,12 +28,27 @@ void main() {
   final httpClient = IOClient(
     HttpClient()..connectionTimeout = const Duration(seconds: 5),
   );
+  final api = SureApiClient(httpClient: httpClient);
+  final secrets = FlutterSecretStore();
+  // One encrypted database for the whole app, opened on first use.
+  final database = DatabaseHolder.encrypted(secrets);
+  final accountsRepo = AccountsRepository(database);
+  final familyRepo = FamilySettingsRepository(database);
   final connection = ConnectionController(
-    ConnectionRepository(FlutterSecretStore()),
-    ConnectionService(SureApiClient(httpClient: httpClient)),
+    ConnectionRepository(secrets, SettingsRepository(database)),
+    ConnectionService(api),
+    AccountsSync(api, accountsRepo, familyRepo),
   );
+  final accounts = AccountsController(accountsRepo, familyRepo, database);
 
   // Starts reading the stored settings. The app shows a spinner until done.
   unawaited(connection.load());
-  runApp(SureCompanionApp(appInfo: loadAppInfo(), connection: connection));
+  unawaited(accounts.load());
+  runApp(
+    SureCompanionApp(
+      appInfo: loadAppInfo(),
+      connection: connection,
+      accounts: accounts,
+    ),
+  );
 }

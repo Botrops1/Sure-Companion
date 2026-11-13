@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import '../../domain/server_address.dart';
+import '../../security/safe_logger.dart';
 import '../../security/secret_store.dart';
+import 'settings_repository.dart';
 
 /// Connection settings that are not secret keys. Never contains the API key.
 class ConnectionSettings {
@@ -52,45 +54,65 @@ class ConnectionSettings {
   );
 }
 
-/// Keeps the server addresses and the API key in the phone's secure storage.
+/// Keeps the server addresses and the family in the encrypted database
+/// (plan 5.4) and the API key in the phone's secure storage (Android Keystore).
 ///
-/// Plan 5.4 puts settings in the encrypted database. That database arrives in
-/// M2; until then (and so that the app opens offline without asking again) M1
-/// uses secure storage, which is encrypted by the Android Keystore too.
+/// M1 kept everything in secure storage. [load] imports those old entries once
+/// (so updating the app keeps the addresses) and then deletes them.
 class ConnectionRepository {
-  ConnectionRepository(this._store);
+  ConnectionRepository(this._store, this._settings, {SafeLogger? logger})
+    : _log = logger ?? SafeLogger.instance;
 
   final SecretStore _store;
+  final SettingsRepository _settings;
+  final SafeLogger _log;
 
-  static const _kSettings = 'server_settings';
-  static const _kFamily = 'family';
+  // Keys in the `settings` table.
+  static const _kAddresses = 'server_addresses';
+  static const _kAllowUnencrypted = 'allow_unencrypted';
+  static const _kLastWorking = 'last_working_address';
+  static const _kFamilyId = 'family_id';
+  static const _kFamilyName = 'family_name';
+
+  // Entries in secure storage.
   static const _kApiKey = 'api_key';
 
-  /// Throws [SecretStoreException] if the storage cannot be read. A damaged
-  /// entry is treated as empty; it is only replaced when the user saves again.
+  // Where M1 kept the non-secret settings (secure storage). Read once, then
+  // deleted.
+  static const _legacySettings = 'server_settings';
+  static const _legacyFamily = 'family';
+
+  /// Throws [SecretStoreException] if the secure storage cannot be read, and
+  /// `DatabaseOpenException` if the database cannot be opened.
   Future<ConnectionSettings> load() async {
-    final settings = _decode(await _store.read(_kSettings));
-    final family = _decode(await _store.read(_kFamily));
+    await _importLegacy();
+    final values = await _settings.getAll();
+    List<String> addresses = const [];
+    try {
+      final decoded = jsonDecode(values[_kAddresses] ?? '[]');
+      if (decoded is List) {
+        addresses = [
+          for (final a in decoded)
+            if (a is String) a,
+        ];
+      }
+    } on FormatException {
+      // A damaged entry counts as empty; it is replaced when the user saves.
+    }
     return ConnectionSettings(
-      addresses: [
-        for (final a in (settings['addresses'] as List? ?? const []))
-          if (a is String) a,
-      ],
-      allowUnencrypted: settings['allowUnencrypted'] == true,
-      lastWorkingAddress: settings['lastWorking'] as String?,
-      familyId: family['id'] as String?,
-      familyName: family['name'] as String?,
+      addresses: addresses,
+      allowUnencrypted: values[_kAllowUnencrypted] == 'true',
+      lastWorkingAddress: values[_kLastWorking],
+      familyId: values[_kFamilyId],
+      familyName: values[_kFamilyName],
     );
   }
 
-  Future<void> saveSettings(ConnectionSettings s) => _store.write(
-    _kSettings,
-    jsonEncode({
-      'addresses': s.addresses,
-      'allowUnencrypted': s.allowUnencrypted,
-      'lastWorking': s.lastWorkingAddress,
-    }),
-  );
+  Future<void> saveSettings(ConnectionSettings s) => _settings.setAll({
+    _kAddresses: jsonEncode(s.addresses),
+    _kAllowUnencrypted: s.allowUnencrypted ? 'true' : 'false',
+    _kLastWorking: s.lastWorkingAddress,
+  });
 
   Future<bool> hasKey() async => (await _store.read(_kApiKey)) != null;
 
@@ -109,11 +131,53 @@ class ConnectionRepository {
   }
 
   Future<void> saveFamily(String familyId, String familyName) =>
-      _store.write(_kFamily, jsonEncode({'id': familyId, 'name': familyName}));
+      _settings.setAll({_kFamilyId: familyId, _kFamilyName: familyName});
 
   /// Removes only the key. The family id stays, so entering a key of another
   /// family later is noticed.
   Future<void> removeKey() => _store.delete(_kApiKey);
+
+  /// Copies the M1 entries into the database (never over something already
+  /// there), then deletes them from secure storage. Safe to repeat: if it is
+  /// interrupted, the old entries are still there for the next start.
+  Future<void> _importLegacy() async {
+    final legacySettings = await _store.read(_legacySettings);
+    final legacyFamily = await _store.read(_legacyFamily);
+    if (legacySettings == null && legacyFamily == null) return;
+
+    final old = _decode(legacySettings);
+    final oldFamily = _decode(legacyFamily);
+    final existing = await _settings.getAll();
+    final toWrite = <String, String?>{};
+    void keep(String key, String? value) {
+      if (value != null && !existing.containsKey(key)) toWrite[key] = value;
+    }
+
+    final addresses = old['addresses'];
+    if (addresses is List) {
+      keep(
+        _kAddresses,
+        jsonEncode([
+          for (final a in addresses)
+            if (a is String) a,
+        ]),
+      );
+    }
+    if (old.containsKey('allowUnencrypted')) {
+      keep(
+        _kAllowUnencrypted,
+        old['allowUnencrypted'] == true ? 'true' : 'false',
+      );
+    }
+    keep(_kLastWorking, old['lastWorking'] as String?);
+    keep(_kFamilyId, oldFamily['id'] as String?);
+    keep(_kFamilyName, oldFamily['name'] as String?);
+
+    if (toWrite.isNotEmpty) await _settings.setAll(toWrite);
+    await _store.delete(_legacySettings);
+    await _store.delete(_legacyFamily);
+    _log.log(LogEvent.legacySettingsImported, count: toWrite.length);
+  }
 
   Map<String, dynamic> _decode(String? text) {
     if (text == null) return const {};

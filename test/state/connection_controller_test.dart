@@ -1,32 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sure_companion/data/repo/connection_repository.dart';
 import 'package:sure_companion/domain/server_address.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/connection_controller.dart';
-import 'package:sure_companion/sync/connection_service.dart';
 
+import '../support/app_env.dart';
 import '../support/fake_sure.dart';
 import '../support/memory_secret_store.dart';
 
 void main() {
+  late AppEnv env;
   late FakeSure sure;
   late MemorySecretStore store;
   late SafeLogger log;
   late DateTime now;
 
-  ConnectionController newController() => ConnectionController(
-    ConnectionRepository(store),
-    ConnectionService(sure.client(logger: log)),
-    logger: log,
-    clock: () => now,
-  );
+  ConnectionController newController() => env.newConnection();
 
   setUp(() {
-    sure = FakeSure()..upHosts.add('sure.example.ts.net');
-    store = MemorySecretStore();
-    log = SafeLogger();
     now = DateTime(2026, 11, 12, 10);
+    env = AppEnv(clock: () => now);
+    sure = env.sure;
+    store = env.store;
+    log = env.log;
   });
+  tearDown(() => env.dispose());
 
   Future<ConnectionController> connected() async {
     final c = newController();

@@ -109,4 +109,58 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets('home with accounts and the account chooser', (tester) async {
+    final sure = FakeSure()
+      ..upHosts.add('sure.example.ts.net')
+      ..setAccount(
+        'a1',
+        'Test Wallet with a very long name that has to wrap around',
+        cents: 123456789012,
+      )
+      ..setAccount('a2', 'Test Savings', cents: -5000)
+      ..setAccount('a3', 'Test Dollars', cents: 1000, currency: 'USD')
+      ..setAccount('a4', 'Test Vanishing Cash Box', cents: 1250)
+      ..setAccount(
+        'a5',
+        'Another quite long account name for the other list',
+        type: 'other_asset',
+      );
+    final harness = AppHarness(
+      sure: sure,
+      store: MemorySecretStore(setUpStorage()),
+    );
+    await harness.start(tester, size: phone, textScale: bigText);
+    for (final id in ['a1', 'a2', 'a3', 'a4']) {
+      await harness.accountsRepo.setSelected(id, true);
+    }
+    sure.removeAccount('a4');
+    await harness.controller.checkConnection(force: true);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'home');
+
+    await tester.scrollUntilVisible(
+      find.text('Choose accounts'),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Choose accounts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose accounts'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'chooser');
+
+    final scrollable = find
+        .descendant(
+          of: find.byType(Scaffold).last,
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.textContaining('are not offered'),
+      200,
+      scrollable: scrollable,
+    );
+    expect(tester.takeException(), isNull, reason: 'chooser bottom');
+  });
 }

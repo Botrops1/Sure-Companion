@@ -1,0 +1,137 @@
+import 'package:flutter/foundation.dart';
+
+import '../data/db/database_holder.dart';
+import '../data/db/database_opener.dart';
+import '../data/repo/accounts_repository.dart';
+import '../data/repo/family_settings_repository.dart';
+import '../domain/account.dart';
+import '../domain/money.dart';
+import '../security/secret_store.dart';
+
+/// What the home screen and the accounts setup screen show. Reads only the
+/// local database (plan 3.1), and reloads whenever it changes.
+class AccountsController extends ChangeNotifier {
+  AccountsController(this._accounts, this._family, this._holder) {
+    _accounts.addListener(load);
+    _family.addListener(load);
+    _holder.addListener(load);
+  }
+
+  final AccountsRepository _accounts;
+  final FamilySettingsRepository _family;
+  final DatabaseHolder _holder;
+
+  bool _loaded = false;
+  bool _loading = false;
+  bool _again = false;
+  bool _disposed = false;
+
+  List<Account> _shown = const [];
+  List<Account> _available = const [];
+  List<Money> _totals = const [];
+  DateTime? _updatedAt;
+  MoneyFormat _money = MoneyFormat(null);
+
+  /// False until the first read of the database has finished.
+  bool get loaded => _loaded;
+
+  /// Accounts chosen for the home screen, in the user's order. Includes
+  /// accounts the server stopped listing (the user decides what to do).
+  List<Account> get shown => _shown;
+
+  /// Accounts the user may still add: offered kinds, not chosen, still on
+  /// the server. Sorted by name.
+  List<Account> get available => _available;
+
+  /// Sum of the shown accounts per currency, without accounts that are gone.
+  List<Money> get totals => _totals;
+
+  /// When the server last answered with the account list.
+  DateTime? get updatedAt => _updatedAt;
+
+  /// Writes amounts the way the family's locale does.
+  MoneyFormat get money => _money;
+
+  /// Has the app ever downloaded the account list? (Not the same as "is
+  /// there anything to choose": a server may only have investment accounts.)
+  bool get hasDownloadedAccounts => _updatedAt != null;
+
+  Future<void> load() async {
+    if (_loading) {
+      _again = true;
+      return;
+    }
+    _loading = true;
+    try {
+      do {
+        _again = false;
+        await _loadOnce();
+      } while (_again && !_disposed);
+    } finally {
+      _loading = false;
+    }
+  }
+
+  Future<void> _loadOnce() async {
+    try {
+      final all = await _accounts.loadAll();
+      final family = await _family.load();
+      final updated = await _accounts.lastUpdated();
+      if (_disposed) return;
+
+      _shown = [
+        for (final a in all)
+          if (a.selected) a,
+      ];
+      _available = [
+        for (final a in all)
+          if (!a.selected && a.isOfferable && !a.isGone) a,
+      ];
+      _updatedAt = updated;
+      _money = MoneyFormat(family?.locale);
+      _totals = _totalsOf(_shown);
+    } catch (e) {
+      // A storage failure is reported by the connection controller. The lists
+      // stay as they were.
+      if (e is! SecretStoreException && e is! DatabaseOpenException) rethrow;
+    }
+    _loaded = true;
+    if (!_disposed) notifyListeners();
+  }
+
+  static List<Money> _totalsOf(List<Account> accounts) {
+    final byCurrency = <String, int>{};
+    for (final a in accounts) {
+      if (a.isGone) continue;
+      byCurrency[a.currency] = (byCurrency[a.currency] ?? 0) + a.balanceCents;
+    }
+    return [for (final e in byCurrency.entries) Money(e.value, e.key)];
+  }
+
+  Future<void> show(String id) => _accounts.setSelected(id, true);
+
+  Future<void> hide(String id) => _accounts.setSelected(id, false);
+
+  /// For `ReorderableListView.onReorderItem`: [newIndex] is the position the
+  /// account ends up at.
+  Future<void> reorder(int oldIndex, int newIndex) async {
+    if (oldIndex < 0 || oldIndex >= _shown.length) return;
+    newIndex = newIndex.clamp(0, _shown.length - 1);
+    if (newIndex == oldIndex) return;
+    final next = [..._shown];
+    next.insert(newIndex, next.removeAt(oldIndex));
+    // Show the new order at once; the database write follows.
+    _shown = next;
+    notifyListeners();
+    await _accounts.reorderSelected([for (final a in next) a.id]);
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _accounts.removeListener(load);
+    _family.removeListener(load);
+    _holder.removeListener(load);
+    super.dispose();
+  }
+}
