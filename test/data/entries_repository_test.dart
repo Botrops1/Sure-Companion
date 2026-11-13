@@ -232,7 +232,8 @@ void main() {
       final db = await holder.get();
       await db.customStatement(
         "UPDATE entries SET sync_state = 'needs_attention', "
-        "server_id = 'tx-1' WHERE local_id = '${e.localId}'",
+        "server_id = 'tx-1', last_error = 'differs_from_server' "
+        "WHERE local_id = '${e.localId}'",
       );
       expect(await repo.retryProblem(e.localId), isFalse);
       expect(await repo.retryProblem('no-such-entry'), isFalse);

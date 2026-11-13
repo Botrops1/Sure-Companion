@@ -72,8 +72,9 @@ class AppHarness {
       ),
     );
     await controller.load();
-    // Like main(): when the connection check is over, waiting entries are sent.
-    await sync.syncNow();
+    // Like main(): when the connection check is over, waiting entries are sent
+    // and the month is downloaded.
+    await sync.syncNow(download: true);
     await accounts.load();
     await entries.load();
     await tester.pumpAndSettle();

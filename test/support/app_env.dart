@@ -12,9 +12,11 @@ import 'package:sure_companion/state/entries_controller.dart';
 import 'package:sure_companion/state/sync_controller.dart';
 import 'package:sure_companion/sync/accounts_sync.dart';
 import 'package:sure_companion/sync/categories_sync.dart';
+import 'package:sure_companion/sync/entry_changes.dart';
 import 'package:sure_companion/sync/entry_uploader.dart';
 import 'package:sure_companion/sync/queue_sync.dart';
 import 'package:sure_companion/sync/server_data_sync.dart';
+import 'package:sure_companion/sync/transactions_sync.dart';
 import 'package:sure_companion/sync/connection_service.dart';
 
 import 'fake_sure.dart';
@@ -99,12 +101,29 @@ class AppEnv {
 
   SyncController newSync(ConnectionController connection) {
     final uploader = newUploader();
+    final api = sure.client(logger: log);
     final created = SyncController(
       connection,
       entries,
-      QueueSync(entries, accounts, categories, uploader, logger: log),
+      QueueSync(
+        entries,
+        accounts,
+        categories,
+        uploader,
+        EntryChangeUploader(api, entries, uploader, logger: log, clock: clock),
+        logger: log,
+      ),
       uploader,
+      TransactionsSync(
+        api,
+        accounts,
+        family,
+        entries,
+        logger: log,
+        clock: clock,
+      ),
       logger: log,
+      clock: clock,
       retryDelays: retryDelays,
     );
     sync = created;

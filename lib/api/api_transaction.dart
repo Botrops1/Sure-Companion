@@ -41,7 +41,7 @@ class NewTransactionRequest {
   final String? categoryId;
 
   /// The marker that says which app made the entry (plan 5.3).
-  static const String source = 'sure_companion';
+  static const String source = ApiTransaction.sourceName;
 
   String toJsonBody() => jsonEncode({
     'transaction': {
@@ -184,6 +184,9 @@ class ApiTransaction {
   /// HTTP 200: Sure already had this `external_id` and returned that
   /// transaction instead of creating a new one.
   final bool alreadyExisted;
+
+  /// The `source` of every transaction this app creates (plan 5.3).
+  static const String sourceName = 'sure_companion';
 
   /// What the phone sent when it created the transaction (the entry's local id,
   /// or the fresh id after a move). Empty for transactions made in the web app.
