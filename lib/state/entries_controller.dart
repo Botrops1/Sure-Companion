@@ -160,6 +160,12 @@ class EntriesController extends ChangeNotifier {
   Map<String, String> _categoryNames = const {};
   List<Entry> _notSynced = const [];
   List<Entry> _history = const [];
+  List<ListItem> _notSyncedItems = const [];
+  List<ListItem> _historyItems = const [];
+
+  /// Every half the phone has of the transfers in the two lists above, by group
+  /// id: the partner of a half may be on the server already and so in neither.
+  Map<String, List<Entry>> _halvesByGroup = const {};
   DatePeriod? _period;
   Map<String, int> _waitingByAccount = const {};
   String? _lastUsedAccountId;
@@ -182,11 +188,12 @@ class EntriesController extends ChangeNotifier {
   /// How many of them there are. A transfer (two entries) counts once.
   int get notSyncedCount => _unitCount(_notSynced);
 
-  /// [notSynced] with the two halves of a transfer in one line.
-  List<ListItem> get notSyncedItems => groupTransfers(_notSynced);
+  /// [notSynced] with the two halves of a transfer in one line (also when one
+  /// half is already on the server and only the other one waits).
+  List<ListItem> get notSyncedItems => _notSyncedItems;
 
   /// [history] with the two halves of a transfer in one line.
-  List<ListItem> get historyItems => groupTransfers(_history);
+  List<ListItem> get historyItems => _historyItems;
 
   /// What the user counts: an entry, or a whole transfer.
   static int _unitCount(Iterable<Entry> entries) => {
@@ -199,8 +206,12 @@ class EntriesController extends ChangeNotifier {
   Transfer? findTransfer(String? groupId) {
     if (groupId == null) return null;
     final halves = <Entry>[
+      ...?_halvesByGroup[groupId],
       for (final e in [..._history, ..._notSynced])
-        if (e.transferGroupId == groupId) e,
+        if (e.transferGroupId == groupId &&
+            !(_halvesByGroup[groupId]?.any((h) => h.localId == e.localId) ??
+                false))
+          e,
     ];
     return halves.isEmpty ? null : transferOf(groupId, halves);
   }
@@ -318,6 +329,10 @@ class EntriesController extends ChangeNotifier {
       final family = await _family.load();
       final period = currentPeriod(_clock(), family?.monthStartDay ?? 1);
       final history = await _entries.loadHistory(period);
+      final halves = await _entries.loadTransferHalves({
+        for (final e in [...notSynced, ...history])
+          if (e.isTransferHalf) e.transferGroupId!,
+      });
       if (_disposed) return;
       _categoryList = [
         for (final c in all)
@@ -327,6 +342,9 @@ class EntriesController extends ChangeNotifier {
       _categoryNames = {for (final c in all) c.id: c.name};
       _notSynced = notSynced;
       _history = history;
+      _halvesByGroup = halves;
+      _notSyncedItems = groupTransfers(notSynced, halvesOf: halves);
+      _historyItems = groupTransfers(history, halvesOf: halves);
       _period = period;
       _waitingByAccount = byAccount;
       _lastUsedAccountId = last;

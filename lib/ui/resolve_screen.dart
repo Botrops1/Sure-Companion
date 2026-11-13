@@ -380,6 +380,21 @@ class _ResolveScreenState extends State<ResolveScreen> {
     EntriesController entries,
     Entry entry,
   ) {
+    // A transfer with one half left cannot be repaired by choosing an account:
+    // all that is left to do with it is to delete it.
+    if (entry.isTransferHalf &&
+        entries.findTransfer(entry.transferGroupId)?.complete != true) {
+      return [
+        Text(l10n.entryTransferOneHalfBody),
+        const SizedBox(height: 16),
+        _Choice(
+          primary: true,
+          label: l10n.resolveTransferDelete,
+          hint: l10n.resolveTransferDeleteHint,
+          onPressed: _busy ? null : () => _deleteAnyway(l10n, entries, entry),
+        ),
+      ];
+    }
     final candidates = _replacementAccounts(
       context.watch<AccountsController>(),
       entry,
@@ -417,7 +432,7 @@ class _ResolveScreenState extends State<ResolveScreen> {
             : () => _run(() async {
                 final transfer = entries.findTransfer(entry.transferGroupId);
                 if (entry.isTransferHalf) {
-                  if (transfer == null) return false;
+                  if (transfer == null || !transfer.complete) return false;
                   final result = await entries.saveTransferEdit(
                     transfer.groupId,
                     _transferDraftWith(

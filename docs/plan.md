@@ -974,8 +974,8 @@ app between the two uploads (hard to time; optional): no duplicates, both halves
   server.
 - **Names (plan 5.3):** the note goes to both halves. Without a note they are named like Sure names its own halves:
   "Transfer to <account>" (out) and "Transfer from <account>" (in), always in English because Sure shows them in its web app.
-  The form shows an empty note again when it finds these names. A rename of an account on the server makes the old
-  default name look like a typed note in the form (harmless).
+  The form shows an empty note again when the two halves have different names (a typed note is the same text in both), so
+  an account renamed on the server changes nothing, and Save on an untouched transfer sends nothing.
 - **Same currency only.** The "to" account list offers only other accounts with the same currency as the "from" account (one
   amount for both halves). If there is none the form says so.
 - **Edit = replace** (6.5 last row). Changing a transfer writes both halves as waiting changes (only a half that really
@@ -994,6 +994,12 @@ app between the two uploads (hard to time; optional): no duplicates, both halves
   made (`Entry.readOnlyReason` is null when a group id exists; the download keeps `transfer_out` / `transfer_in` instead of
   turning the rows into plain expense / income). The pair stays editable and deletable on the phone. A transfer made in the web
   app is still a read-only plain row.
+- **Found by the code review of M7 and fixed:** the waiting list built a card from one half when the other half was already on
+  the server (the controller now also loads the synced partners); a transfer with one half left could open the form of an
+  ordinary entry from the resolve screen ("Edit…") and turn the half into a plain expense (now it shows the "only half" text);
+  the resolve screen could throw on such a transfer (now it offers only "Delete the transfer"); an untouched transfer looked
+  changed after an account was renamed (now the note is compared, not the generated names); the in-half order is an SQL
+  `ORDER BY`; the grouped lists are computed once per load.
 - **Screens:** the entry form has a third segment "Transfer" (new entries only; an existing transfer opens as "Edit transfer"
   with no type switch). Category, merchant and tags are hidden. History and the waiting list show one line / card per
   transfer ("Transfer: A → B", amount without sign or colour; the card's status is the half that has a problem, else the one
@@ -1005,7 +1011,7 @@ app between the two uploads (hard to time; optional): no duplicates, both halves
   the transfer" (instead of "Discard") and "Delete anyway" (instead of also "Keep it"). "Keep server version", "Discard" and "Keep
   it" are not offered, because taking the server's side for one half only would leave the two halves different. A gone account
   is replaced for the whole transfer.
-- **Note suggestions:** the 90-day read no longer learns "Transfer to …" / "Transfer from …" names or halves Sure has paired.
+- **Note suggestions:** the 90-day read no longer learns "Transfer to <account>" / "Transfer from <account>" names of the family's accounts, nor halves Sure has paired. A real note that merely starts that way is still learned.
 - **Known limits (on purpose or unverified):**
   - **Not verified against a real Sure:** (1) that Sure accepts DELETE of a half it has paired; (2) that pairing changes none
     of amount, date, account, name, category (it would show up as "changed in the web app" on the next edit or delete: the

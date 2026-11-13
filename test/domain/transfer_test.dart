@@ -144,6 +144,51 @@ void main() {
     });
   });
 
+  group('default names', () {
+    test('isDefaultTransferName only matches Sure-style names of known '
+        'accounts', () {
+      const accounts = ['Test Wallet', 'Test Savings'];
+      expect(
+        isDefaultTransferName('Transfer to Test Savings', accounts),
+        isTrue,
+      );
+      expect(
+        isDefaultTransferName('Transfer from Test Wallet', accounts),
+        isTrue,
+      );
+      // A note of the user that only starts the same way is a note.
+      expect(isDefaultTransferName('Transfer to landlord', accounts), isFalse);
+      expect(isDefaultTransferName('Rent', accounts), isFalse);
+    });
+
+    test('with both halves on the phone, the note is found from the halves '
+        'themselves, so a renamed account changes nothing', () {
+      final defaults = transferOf('g1', [
+        half('o', EntryType.transferOut, name: 'Transfer to Old Name'),
+        half(
+          'i',
+          EntryType.transferIn,
+          name: 'Transfer from Other Old Name',
+          account: 'a2',
+        ),
+      ]);
+      expect(defaults.typedNote(fromName: 'New', toName: 'Newer'), isNull);
+      final typed = transferOf('g1', [
+        half('o', EntryType.transferOut, name: 'Transfer to landlord'),
+        half(
+          'i',
+          EntryType.transferIn,
+          name: 'Transfer to landlord',
+          account: 'a2',
+        ),
+      ]);
+      expect(
+        typed.typedNote(fromName: 'A', toName: 'B'),
+        'Transfer to landlord',
+      );
+    });
+  });
+
   group('groupTransfers', () {
     test('puts the halves of a transfer into one line at the first half, '
         'keeping the order', () {
@@ -164,6 +209,21 @@ void main() {
         'half', () {
       final items = groupTransfers([half('i', EntryType.transferIn)]);
       expect(items.single.transfer!.complete, isFalse);
+    });
+
+    test('a half that is already synced next to one that waits is found '
+        'through halvesOf, so the transfer is complete', () {
+      final waiting = half('i', EntryType.transferIn, account: 'a2');
+      final synced = half('o', EntryType.transferOut, state: SyncState.synced);
+      final items = groupTransfers(
+        [waiting],
+        halvesOf: {
+          'g1': [synced, waiting],
+        },
+      );
+      expect(items, hasLength(1));
+      expect(items.single.transfer!.complete, isTrue);
+      expect(items.single.transfer!.out, same(synced));
     });
 
     test('an entry with a group id that is not a transfer half stays an '

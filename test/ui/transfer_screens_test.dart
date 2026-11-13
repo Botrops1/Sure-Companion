@@ -1,7 +1,11 @@
 // M7 test steps, as automated widget tests (with a fake server, not the real
 // one): making, listing, changing and deleting a transfer between two accounts.
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/api/api_transaction.dart';
+import 'package:sure_companion/domain/entry.dart';
 import 'package:sure_companion/domain/transfer.dart';
 
 import '../support/app_harness.dart';
@@ -336,6 +340,82 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(h.sure.transactions, isEmpty);
       await finish(tester);
+    });
+  });
+
+  group('found by the code review', () {
+    uiTest('one half is on the server and the other still waits: the waiting '
+        'list shows the whole transfer, not "?"', (tester) async {
+      final h = await openApp(tester);
+      h.sure.unwritableAccounts.add('a2'); // the in half cannot be sent
+      await h.env.entries.createTransferLocal(_draft());
+      await h.sync.syncNow();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Show list'));
+      await tester.tap(find.text('Show list'));
+      await tester.pumpAndSettle();
+      expect(find.text('Transfer: Test Wallet → Test Savings'), findsOneWidget);
+      expect(find.textContaining('→ ?'), findsNothing);
+      // Complete, so a tap opens the transfer, not the "only half" dialog.
+      await tester.tap(find.text('Transfer: Test Wallet → Test Savings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit transfer'), findsOneWidget);
+    });
+
+    uiTest('an account renamed on the server does not make an untouched '
+        'transfer look changed: Save sends nothing', (tester) async {
+      final h = await openApp(tester);
+      await h.env.entries.createTransferLocal(_draft());
+      await h.sync.syncNow();
+      h.sure.setAccount('a2', 'Test Savings Renamed', cents: 5000);
+      await h.controller.checkConnection(force: true);
+      await h.sync.refresh();
+      await tester.pumpAndSettle();
+      h.sure.requests.clear();
+      await openHistory(tester);
+      expect(
+        find.text('Transfer: Test Wallet → Test Savings Renamed'),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.text('Transfer: Test Wallet → Test Savings Renamed'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Edit transfer'), findsOneWidget);
+      await save(tester);
+      expect(h.sure.deleteCalls, isEmpty);
+      expect(h.sure.createCalls, isEmpty);
+    });
+
+    uiTest('a half that needs a decision while its partner is gone: "Edit…" '
+        'does not open the form of an ordinary entry', (tester) async {
+      final h = await openApp(tester);
+      final t = await h.env.entries.createTransferLocal(_draft());
+      await h.sync.syncNow();
+      final out = (await h.env.entries.byId(t.out!.localId))!;
+      final into = (await h.env.entries.byId(t.into!.localId))!;
+      h.sure.deleteOnWeb(into.serverId!);
+      await h.sync.syncNow(download: true);
+      final server = ApiTransaction.fromJson(
+        jsonDecode(jsonEncode(h.sure.transactionById(out.serverId!))),
+        alreadyExisted: true,
+      )!;
+      await h.env.entries.markChangedOnServer(
+        out.localId,
+        EntryError.conflict,
+        server,
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Show list'));
+      await tester.tap(find.text('Show list'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Transfer: Test Wallet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit…'));
+      await tester.pumpAndSettle();
+      expect(find.text('Only half of a transfer'), findsOneWidget);
+      expect(find.text('Expense'), findsNothing);
+      expect(find.text('Save'), findsNothing);
     });
   });
 

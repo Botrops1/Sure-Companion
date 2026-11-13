@@ -634,12 +634,22 @@ void main() {
         cents: 300,
         name: 'Bakery run',
       );
+      // A note of the user that only starts like a default name is a note.
+      sure.addWebTransaction(
+        accountId: 'a1',
+        date: '2026-11-11',
+        cents: 900,
+        name: 'Transfer to landlord',
+      );
       env.withUsageSeed = true;
       final seeded = env.newConnection();
       await seeded.load();
       await seeded.checkConnection(force: true);
       final notes = await env.lookups.loadNotes();
-      expect(notes.map((n) => n.text), ['Bakery run']);
+      expect(notes.map((n) => n.text).toSet(), {
+        'Bakery run',
+        'Transfer to landlord',
+      });
     },
   );
 

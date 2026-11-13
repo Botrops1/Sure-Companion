@@ -134,21 +134,14 @@ class EntriesRepository extends ChangeNotifier {
               )
               ..orderBy([
                 (t) => OrderingTerm.asc(t.createdAt),
+                // false (0) before true (1): the out half before the in half.
+                (t) => OrderingTerm.asc(
+                  t.type.equals(EntryType.transferIn.dbName),
+                ),
                 (t) => OrderingTerm.asc(t.localId),
               ]))
             .get();
-    final entries = rows.map(_toEntry).toList();
-    // `List.sort` is not stable, so the original position is part of the key.
-    final position = {for (var i = 0; i < entries.length; i++) entries[i]: i};
-    entries.sort((a, b) {
-      final byTime = a.createdAt.compareTo(b.createdAt);
-      if (byTime != 0) return byTime;
-      final rank =
-          (a.type == EntryType.transferIn ? 1 : 0) -
-          (b.type == EntryType.transferIn ? 1 : 0);
-      return rank != 0 ? rank : position[a]!.compareTo(position[b]!);
-    });
-    return entries;
+    return rows.map(_toEntry).toList();
   }
 
   Future<int> countPending() async {
@@ -636,6 +629,22 @@ class EntriesRepository extends ChangeNotifier {
     )..where((t) => t.transferGroupId.equals(groupId))).get();
     if (rows.isEmpty) return null;
     return transferOf(groupId, rows.map(_toEntry));
+  }
+
+  /// Every half the phone has of the transfers in [groupIds], by group id.
+  Future<Map<String, List<Entry>>> loadTransferHalves(
+    Set<String> groupIds,
+  ) async {
+    if (groupIds.isEmpty) return const {};
+    final db = await _holder.get();
+    final rows = await (db.select(
+      db.entriesTable,
+    )..where((t) => t.transferGroupId.isIn(groupIds))).get();
+    final halves = <String, List<Entry>>{};
+    for (final row in rows) {
+      halves.putIfAbsent(row.transferGroupId!, () => []).add(_toEntry(row));
+    }
+    return halves;
   }
 
   /// Changes both halves together, on the phone first (plan 6.5: "edit both

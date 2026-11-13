@@ -84,6 +84,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
   /// With a transfer being edited: both halves ([_original] is its out half).
   Transfer? _transfer;
+
+  /// The entry opened is half of a transfer whose other half is not on the
+  /// phone: such a transfer cannot be changed (only deleted).
+  bool _oneHalf = false;
   bool _prefilled = false;
 
   /// The name the entry had when it was made without a note (the category's
@@ -162,7 +166,12 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final transfer = entries.findTransfer(opened.transferGroupId);
     final out = transfer?.out;
     final into = transfer?.into;
-    if (transfer == null || out == null || into == null) return;
+    if (transfer == null || out == null || into == null) {
+      // Never fall back to the form of an ordinary entry: saving it would turn
+      // the half into an expense or an income.
+      _oneHalf = true;
+      return;
+    }
     final accounts = context.read<AccountsController>();
     final server = widget.fromServerVersion ? opened.serverVersion : null;
     _transfer = transfer;
@@ -473,8 +482,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         transfer.into!.accountId == draft.toAccountId &&
         transfer.amountCents == draft.amountCents &&
         transfer.date == draft.date &&
-        transfer.out!.name == draft.outName &&
-        transfer.into!.name == draft.inName) {
+        // The note, not the names: the default names follow the accounts' names,
+        // which the server may have changed since the transfer was made.
+        (draft.typedNote ?? '') ==
+            (transfer.typedNote(fromName: from.name, toName: to.name) ?? '')) {
       navigator.pop();
       return;
     }
@@ -608,9 +619,14 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l10n.entryGoneTitle, style: textTheme.titleMedium),
+              Text(
+                _oneHalf ? l10n.entryTransferOneHalfTitle : l10n.entryGoneTitle,
+                style: textTheme.titleMedium,
+              ),
               const SizedBox(height: 8),
-              Text(l10n.entryGoneBody),
+              Text(
+                _oneHalf ? l10n.entryTransferOneHalfBody : l10n.entryGoneBody,
+              ),
             ],
           ),
         ),

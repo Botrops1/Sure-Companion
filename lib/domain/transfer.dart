@@ -105,23 +105,38 @@ class Transfer {
       halves.where((h) => h.isWaiting).firstOrNull ??
       first;
 
-  /// The note the user typed, or null when the halves carry Sure's default
-  /// names. [fromName] and [toName] are the accounts' names now.
+  /// The note the user typed, or null when the halves carry the default names
+  /// ([transferHalfNames]). A typed note is the name of BOTH halves; the
+  /// default names differ ("Transfer to B" / "Transfer from A"). So with both
+  /// halves on the phone the answer does not depend on the accounts' names, which
+  /// the server may have changed since.
   ///
   /// [name] is another description to look at instead of the halves' own (the
-  /// one the server holds).
+  /// one the server holds for one half): then it is the default if it matches
+  /// [fromName] / [toName] now.
   String? typedNote({
     required String? fromName,
     required String? toName,
     String? name,
   }) {
-    name ??= (out ?? into)!.name;
-    final defaults = {
-      if (toName != null) 'Transfer to $toName',
-      if (fromName != null) 'Transfer from $fromName',
-    };
-    return defaults.contains(name) ? null : name;
+    if (name == null && out != null && into != null) {
+      return out!.name == into!.name ? out!.name : null;
+    }
+    final text = name ?? first.name;
+    final names = [?fromName, ?toName];
+    return isDefaultTransferName(text, names) ? null : text;
   }
+}
+
+/// [name] is the description the app gives a half of a transfer made without a
+/// note ("Transfer to X" / "Transfer from X"), for one of [accountNames].
+bool isDefaultTransferName(String name, Iterable<String> accountNames) {
+  for (final account in accountNames) {
+    if (name == 'Transfer to $account' || name == 'Transfer from $account') {
+      return true;
+    }
+  }
+  return false;
 }
 
 /// One line of a list: an ordinary entry, or a whole transfer.
@@ -141,13 +156,18 @@ class ListItem {
 
 /// Puts the two halves of each transfer into one line, at the place of the
 /// first half in [entries]. Order is kept. A half whose partner is not in
-/// [entries] is shown as a transfer with one half.
-List<ListItem> groupTransfers(List<Entry> entries) {
+/// [entries] is shown as a transfer with one half, unless [halvesOf] (all the
+/// halves the phone has, by group id) knows the partner: for example a half that
+/// is already synced next to one that still waits.
+List<ListItem> groupTransfers(
+  List<Entry> entries, {
+  Map<String, List<Entry>> halvesOf = const {},
+}) {
   final byGroup = <String, List<Entry>>{};
   for (final e in entries) {
     final group = e.transferGroupId;
     if (group == null || !e.type.isTransfer) continue;
-    final list = byGroup.putIfAbsent(group, () => []);
+    final list = byGroup.putIfAbsent(group, () => [...?halvesOf[group]]);
     if (!list.any((x) => x.localId == e.localId)) list.add(e);
   }
   final done = <String>{};
