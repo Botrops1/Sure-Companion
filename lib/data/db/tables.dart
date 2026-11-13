@@ -137,6 +137,11 @@ class EntriesTable extends Table {
   TextColumn get categoryId => text().nullable()();
   TextColumn get merchantId => text().nullable()();
 
+  /// A merchant the user typed that does not exist on the server yet (plan 6.2
+  /// step 4, decision Q7). The sync creates it first, then writes its id to
+  /// [merchantId] and clears this. Added in schema version 4.
+  TextColumn get newMerchantName => text().nullable()();
+
   /// JSON list of tag ids.
   TextColumn get tagIds => text().withDefault(const Constant('[]'))();
 
@@ -180,4 +185,72 @@ class EntriesTable extends Table {
 
   @override
   Set<Column> get primaryKey => {localId};
+}
+
+/// Tags as the server last reported them (plan 5.1). A tag the server stops
+/// listing stays, flagged, because entries may point at it. Added in schema
+/// version 4.
+@DataClassName('TagRow')
+class TagsTable extends Table {
+  @override
+  String get tableName => 'tags';
+
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  /// Hex such as `#3b82f6`.
+  TextColumn get color => text().nullable()();
+  DateTimeColumn get fetchedAt => dateTime()();
+  DateTimeColumn get goneOnServerAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Merchants as the server last reported them (plan 5.1). They have no colour
+/// in the API. Added in schema version 4.
+@DataClassName('MerchantRow')
+class MerchantsTable extends Table {
+  @override
+  String get tableName => 'merchants';
+
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  /// `FamilyMerchant` or `ProviderMerchant`.
+  TextColumn get type => text().nullable()();
+  DateTimeColumn get fetchedAt => dateTime()();
+  DateTimeColumn get goneOnServerAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// How often each category was used in about the last 90 days (plan 5.4). Fills
+/// the "most used" order of the category list. Added in schema version 4.
+@DataClassName('CategoryUsageRow')
+class CategoryUsageTable extends Table {
+  @override
+  String get tableName => 'category_usage';
+
+  TextColumn get categoryId => text()();
+  IntColumn get useCount90d => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {categoryId};
+}
+
+/// Earlier notes (the description of a transaction) for the suggestions under
+/// the note field (plan 5.4). Added in schema version 4.
+@DataClassName('NoteHistoryRow')
+class NoteHistoryTable extends Table {
+  @override
+  String get tableName => 'note_history';
+
+  TextColumn get noteText => text().named('text')();
+  IntColumn get useCount => integer().withDefault(const Constant(1))();
+  DateTimeColumn get lastUsedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {noteText};
 }

@@ -17,6 +17,10 @@ part 'app_database.g.dart';
     AccountsTable,
     CategoriesTable,
     EntriesTable,
+    TagsTable,
+    MerchantsTable,
+    CategoryUsageTable,
+    NoteHistoryTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -25,8 +29,10 @@ class AppDatabase extends _$AppDatabase {
   /// Version 1 = M2 (settings, family settings, accounts).
   /// Version 2 = M3 (categories, entries).
   /// Version 3 = M5 (`entries.external_id`, for moving a synced entry).
+  /// Version 4 = M6 (tags, merchants, category usage, note history,
+  /// `entries.new_merchant_name`).
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -46,6 +52,17 @@ class AppDatabase extends _$AppDatabase {
       // the version-2 table needs it added.
       if (from >= 2 && from < 3) {
         await m.addColumn(entriesTable, entriesTable.externalId);
+      }
+      if (from < 4) {
+        await m.createTable(tagsTable);
+        await m.createTable(merchantsTable);
+        await m.createTable(categoryUsageTable);
+        await m.createTable(noteHistoryTable);
+        // A phone from version 2 or 3 has the entries table without this column;
+        // one from version 1 has just got the new table (with the column) above.
+        if (from >= 2) {
+          await m.addColumn(entriesTable, entriesTable.newMerchantName);
+        }
       }
     },
     beforeOpen: (details) async {

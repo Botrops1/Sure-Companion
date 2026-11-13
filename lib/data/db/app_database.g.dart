@@ -2172,6 +2172,17 @@ class $EntriesTableTable extends EntriesTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _newMerchantNameMeta = const VerificationMeta(
+    'newMerchantName',
+  );
+  @override
+  late final GeneratedColumn<String> newMerchantName = GeneratedColumn<String>(
+    'new_merchant_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _tagIdsMeta = const VerificationMeta('tagIds');
   @override
   late final GeneratedColumn<String> tagIds = GeneratedColumn<String>(
@@ -2359,6 +2370,7 @@ class $EntriesTableTable extends EntriesTable
     date,
     categoryId,
     merchantId,
+    newMerchantName,
     tagIds,
     name,
     notes,
@@ -2470,6 +2482,15 @@ class $EntriesTableTable extends EntriesTable
       context.handle(
         _merchantIdMeta,
         merchantId.isAcceptableOrUnknown(data['merchant_id']!, _merchantIdMeta),
+      );
+    }
+    if (data.containsKey('new_merchant_name')) {
+      context.handle(
+        _newMerchantNameMeta,
+        newMerchantName.isAcceptableOrUnknown(
+          data['new_merchant_name']!,
+          _newMerchantNameMeta,
+        ),
       );
     }
     if (data.containsKey('tag_ids')) {
@@ -2652,6 +2673,10 @@ class $EntriesTableTable extends EntriesTable
         DriftSqlType.string,
         data['${effectivePrefix}merchant_id'],
       ),
+      newMerchantName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}new_merchant_name'],
+      ),
       tagIds: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}tag_ids'],
@@ -2754,6 +2779,11 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   final String? categoryId;
   final String? merchantId;
 
+  /// A merchant the user typed that does not exist on the server yet (plan 6.2
+  /// step 4, decision Q7). The sync creates it first, then writes its id to
+  /// [merchantId] and clears this. Added in schema version 4.
+  final String? newMerchantName;
+
   /// JSON list of tag ids.
   final String tagIds;
 
@@ -2806,6 +2836,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     required this.date,
     this.categoryId,
     this.merchantId,
+    this.newMerchantName,
     required this.tagIds,
     required this.name,
     this.notes,
@@ -2846,6 +2877,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     }
     if (!nullToAbsent || merchantId != null) {
       map['merchant_id'] = Variable<String>(merchantId);
+    }
+    if (!nullToAbsent || newMerchantName != null) {
+      map['new_merchant_name'] = Variable<String>(newMerchantName);
     }
     map['tag_ids'] = Variable<String>(tagIds);
     map['name'] = Variable<String>(name);
@@ -2905,6 +2939,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       merchantId: merchantId == null && nullToAbsent
           ? const Value.absent()
           : Value(merchantId),
+      newMerchantName: newMerchantName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(newMerchantName),
       tagIds: Value(tagIds),
       name: Value(name),
       notes: notes == null && nullToAbsent
@@ -2957,6 +2994,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       date: serializer.fromJson<String>(json['date']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       merchantId: serializer.fromJson<String?>(json['merchantId']),
+      newMerchantName: serializer.fromJson<String?>(json['newMerchantName']),
       tagIds: serializer.fromJson<String>(json['tagIds']),
       name: serializer.fromJson<String>(json['name']),
       notes: serializer.fromJson<String?>(json['notes']),
@@ -2992,6 +3030,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       'date': serializer.toJson<String>(date),
       'categoryId': serializer.toJson<String?>(categoryId),
       'merchantId': serializer.toJson<String?>(merchantId),
+      'newMerchantName': serializer.toJson<String?>(newMerchantName),
       'tagIds': serializer.toJson<String>(tagIds),
       'name': serializer.toJson<String>(name),
       'notes': serializer.toJson<String?>(notes),
@@ -3023,6 +3062,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     String? date,
     Value<String?> categoryId = const Value.absent(),
     Value<String?> merchantId = const Value.absent(),
+    Value<String?> newMerchantName = const Value.absent(),
     String? tagIds,
     String? name,
     Value<String?> notes = const Value.absent(),
@@ -3053,6 +3093,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     date: date ?? this.date,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     merchantId: merchantId.present ? merchantId.value : this.merchantId,
+    newMerchantName: newMerchantName.present
+        ? newMerchantName.value
+        : this.newMerchantName,
     tagIds: tagIds ?? this.tagIds,
     name: name ?? this.name,
     notes: notes.present ? notes.value : this.notes,
@@ -3103,6 +3146,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       merchantId: data.merchantId.present
           ? data.merchantId.value
           : this.merchantId,
+      newMerchantName: data.newMerchantName.present
+          ? data.newMerchantName.value
+          : this.newMerchantName,
       tagIds: data.tagIds.present ? data.tagIds.value : this.tagIds,
       name: data.name.present ? data.name.value : this.name,
       notes: data.notes.present ? data.notes.value : this.notes,
@@ -3150,6 +3196,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           ..write('date: $date, ')
           ..write('categoryId: $categoryId, ')
           ..write('merchantId: $merchantId, ')
+          ..write('newMerchantName: $newMerchantName, ')
           ..write('tagIds: $tagIds, ')
           ..write('name: $name, ')
           ..write('notes: $notes, ')
@@ -3183,6 +3230,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     date,
     categoryId,
     merchantId,
+    newMerchantName,
     tagIds,
     name,
     notes,
@@ -3215,6 +3263,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           other.date == this.date &&
           other.categoryId == this.categoryId &&
           other.merchantId == this.merchantId &&
+          other.newMerchantName == this.newMerchantName &&
           other.tagIds == this.tagIds &&
           other.name == this.name &&
           other.notes == this.notes &&
@@ -3245,6 +3294,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
   final Value<String> date;
   final Value<String?> categoryId;
   final Value<String?> merchantId;
+  final Value<String?> newMerchantName;
   final Value<String> tagIds;
   final Value<String> name;
   final Value<String?> notes;
@@ -3274,6 +3324,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     this.date = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.merchantId = const Value.absent(),
+    this.newMerchantName = const Value.absent(),
     this.tagIds = const Value.absent(),
     this.name = const Value.absent(),
     this.notes = const Value.absent(),
@@ -3304,6 +3355,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     required String date,
     this.categoryId = const Value.absent(),
     this.merchantId = const Value.absent(),
+    this.newMerchantName = const Value.absent(),
     this.tagIds = const Value.absent(),
     required String name,
     this.notes = const Value.absent(),
@@ -3344,6 +3396,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     Expression<String>? date,
     Expression<String>? categoryId,
     Expression<String>? merchantId,
+    Expression<String>? newMerchantName,
     Expression<String>? tagIds,
     Expression<String>? name,
     Expression<String>? notes,
@@ -3374,6 +3427,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
       if (date != null) 'date': date,
       if (categoryId != null) 'category_id': categoryId,
       if (merchantId != null) 'merchant_id': merchantId,
+      if (newMerchantName != null) 'new_merchant_name': newMerchantName,
       if (tagIds != null) 'tag_ids': tagIds,
       if (name != null) 'name': name,
       if (notes != null) 'notes': notes,
@@ -3407,6 +3461,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     Value<String>? date,
     Value<String?>? categoryId,
     Value<String?>? merchantId,
+    Value<String?>? newMerchantName,
     Value<String>? tagIds,
     Value<String>? name,
     Value<String?>? notes,
@@ -3437,6 +3492,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
       date: date ?? this.date,
       categoryId: categoryId ?? this.categoryId,
       merchantId: merchantId ?? this.merchantId,
+      newMerchantName: newMerchantName ?? this.newMerchantName,
       tagIds: tagIds ?? this.tagIds,
       name: name ?? this.name,
       notes: notes ?? this.notes,
@@ -3492,6 +3548,9 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     }
     if (merchantId.present) {
       map['merchant_id'] = Variable<String>(merchantId.value);
+    }
+    if (newMerchantName.present) {
+      map['new_merchant_name'] = Variable<String>(newMerchantName.value);
     }
     if (tagIds.present) {
       map['tag_ids'] = Variable<String>(tagIds.value);
@@ -3561,6 +3620,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
           ..write('date: $date, ')
           ..write('categoryId: $categoryId, ')
           ..write('merchantId: $merchantId, ')
+          ..write('newMerchantName: $newMerchantName, ')
           ..write('tagIds: $tagIds, ')
           ..write('name: $name, ')
           ..write('notes: $notes, ')
@@ -3583,6 +3643,1240 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
   }
 }
 
+class $TagsTableTable extends TagsTable
+    with TableInfo<$TagsTableTable, TagRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TagsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<String> color = GeneratedColumn<String>(
+    'color',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _goneOnServerAtMeta = const VerificationMeta(
+    'goneOnServerAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> goneOnServerAt =
+      GeneratedColumn<DateTime>(
+        'gone_on_server_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    color,
+    fetchedAt,
+    goneOnServerAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tags';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TagRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    if (data.containsKey('gone_on_server_at')) {
+      context.handle(
+        _goneOnServerAtMeta,
+        goneOnServerAt.isAcceptableOrUnknown(
+          data['gone_on_server_at']!,
+          _goneOnServerAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TagRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TagRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color'],
+      ),
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+      goneOnServerAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}gone_on_server_at'],
+      ),
+    );
+  }
+
+  @override
+  $TagsTableTable createAlias(String alias) {
+    return $TagsTableTable(attachedDatabase, alias);
+  }
+}
+
+class TagRow extends DataClass implements Insertable<TagRow> {
+  final String id;
+  final String name;
+
+  /// Hex such as `#3b82f6`.
+  final String? color;
+  final DateTime fetchedAt;
+  final DateTime? goneOnServerAt;
+  const TagRow({
+    required this.id,
+    required this.name,
+    this.color,
+    required this.fetchedAt,
+    this.goneOnServerAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || color != null) {
+      map['color'] = Variable<String>(color);
+    }
+    map['fetched_at'] = Variable<DateTime>(fetchedAt);
+    if (!nullToAbsent || goneOnServerAt != null) {
+      map['gone_on_server_at'] = Variable<DateTime>(goneOnServerAt);
+    }
+    return map;
+  }
+
+  TagsTableCompanion toCompanion(bool nullToAbsent) {
+    return TagsTableCompanion(
+      id: Value(id),
+      name: Value(name),
+      color: color == null && nullToAbsent
+          ? const Value.absent()
+          : Value(color),
+      fetchedAt: Value(fetchedAt),
+      goneOnServerAt: goneOnServerAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(goneOnServerAt),
+    );
+  }
+
+  factory TagRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TagRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      color: serializer.fromJson<String?>(json['color']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+      goneOnServerAt: serializer.fromJson<DateTime?>(json['goneOnServerAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'color': serializer.toJson<String?>(color),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+      'goneOnServerAt': serializer.toJson<DateTime?>(goneOnServerAt),
+    };
+  }
+
+  TagRow copyWith({
+    String? id,
+    String? name,
+    Value<String?> color = const Value.absent(),
+    DateTime? fetchedAt,
+    Value<DateTime?> goneOnServerAt = const Value.absent(),
+  }) => TagRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    color: color.present ? color.value : this.color,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+    goneOnServerAt: goneOnServerAt.present
+        ? goneOnServerAt.value
+        : this.goneOnServerAt,
+  );
+  TagRow copyWithCompanion(TagsTableCompanion data) {
+    return TagRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      color: data.color.present ? data.color.value : this.color,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+      goneOnServerAt: data.goneOnServerAt.present
+          ? data.goneOnServerAt.value
+          : this.goneOnServerAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TagRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('goneOnServerAt: $goneOnServerAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, color, fetchedAt, goneOnServerAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TagRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.color == this.color &&
+          other.fetchedAt == this.fetchedAt &&
+          other.goneOnServerAt == this.goneOnServerAt);
+}
+
+class TagsTableCompanion extends UpdateCompanion<TagRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> color;
+  final Value<DateTime> fetchedAt;
+  final Value<DateTime?> goneOnServerAt;
+  final Value<int> rowid;
+  const TagsTableCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.color = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.goneOnServerAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TagsTableCompanion.insert({
+    required String id,
+    required String name,
+    this.color = const Value.absent(),
+    required DateTime fetchedAt,
+    this.goneOnServerAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<TagRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? color,
+    Expression<DateTime>? fetchedAt,
+    Expression<DateTime>? goneOnServerAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (color != null) 'color': color,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (goneOnServerAt != null) 'gone_on_server_at': goneOnServerAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TagsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String?>? color,
+    Value<DateTime>? fetchedAt,
+    Value<DateTime?>? goneOnServerAt,
+    Value<int>? rowid,
+  }) {
+    return TagsTableCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      color: color ?? this.color,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      goneOnServerAt: goneOnServerAt ?? this.goneOnServerAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<String>(color.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
+    }
+    if (goneOnServerAt.present) {
+      map['gone_on_server_at'] = Variable<DateTime>(goneOnServerAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TagsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('goneOnServerAt: $goneOnServerAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MerchantsTableTable extends MerchantsTable
+    with TableInfo<$MerchantsTableTable, MerchantRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MerchantsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _goneOnServerAtMeta = const VerificationMeta(
+    'goneOnServerAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> goneOnServerAt =
+      GeneratedColumn<DateTime>(
+        'gone_on_server_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    type,
+    fetchedAt,
+    goneOnServerAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'merchants';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MerchantRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    if (data.containsKey('gone_on_server_at')) {
+      context.handle(
+        _goneOnServerAtMeta,
+        goneOnServerAt.isAcceptableOrUnknown(
+          data['gone_on_server_at']!,
+          _goneOnServerAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MerchantRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MerchantRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      ),
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+      goneOnServerAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}gone_on_server_at'],
+      ),
+    );
+  }
+
+  @override
+  $MerchantsTableTable createAlias(String alias) {
+    return $MerchantsTableTable(attachedDatabase, alias);
+  }
+}
+
+class MerchantRow extends DataClass implements Insertable<MerchantRow> {
+  final String id;
+  final String name;
+
+  /// `FamilyMerchant` or `ProviderMerchant`.
+  final String? type;
+  final DateTime fetchedAt;
+  final DateTime? goneOnServerAt;
+  const MerchantRow({
+    required this.id,
+    required this.name,
+    this.type,
+    required this.fetchedAt,
+    this.goneOnServerAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || type != null) {
+      map['type'] = Variable<String>(type);
+    }
+    map['fetched_at'] = Variable<DateTime>(fetchedAt);
+    if (!nullToAbsent || goneOnServerAt != null) {
+      map['gone_on_server_at'] = Variable<DateTime>(goneOnServerAt);
+    }
+    return map;
+  }
+
+  MerchantsTableCompanion toCompanion(bool nullToAbsent) {
+    return MerchantsTableCompanion(
+      id: Value(id),
+      name: Value(name),
+      type: type == null && nullToAbsent ? const Value.absent() : Value(type),
+      fetchedAt: Value(fetchedAt),
+      goneOnServerAt: goneOnServerAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(goneOnServerAt),
+    );
+  }
+
+  factory MerchantRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MerchantRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      type: serializer.fromJson<String?>(json['type']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+      goneOnServerAt: serializer.fromJson<DateTime?>(json['goneOnServerAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'type': serializer.toJson<String?>(type),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+      'goneOnServerAt': serializer.toJson<DateTime?>(goneOnServerAt),
+    };
+  }
+
+  MerchantRow copyWith({
+    String? id,
+    String? name,
+    Value<String?> type = const Value.absent(),
+    DateTime? fetchedAt,
+    Value<DateTime?> goneOnServerAt = const Value.absent(),
+  }) => MerchantRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    type: type.present ? type.value : this.type,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+    goneOnServerAt: goneOnServerAt.present
+        ? goneOnServerAt.value
+        : this.goneOnServerAt,
+  );
+  MerchantRow copyWithCompanion(MerchantsTableCompanion data) {
+    return MerchantRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      type: data.type.present ? data.type.value : this.type,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+      goneOnServerAt: data.goneOnServerAt.present
+          ? data.goneOnServerAt.value
+          : this.goneOnServerAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MerchantRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('goneOnServerAt: $goneOnServerAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, type, fetchedAt, goneOnServerAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MerchantRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.type == this.type &&
+          other.fetchedAt == this.fetchedAt &&
+          other.goneOnServerAt == this.goneOnServerAt);
+}
+
+class MerchantsTableCompanion extends UpdateCompanion<MerchantRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> type;
+  final Value<DateTime> fetchedAt;
+  final Value<DateTime?> goneOnServerAt;
+  final Value<int> rowid;
+  const MerchantsTableCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.type = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.goneOnServerAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MerchantsTableCompanion.insert({
+    required String id,
+    required String name,
+    this.type = const Value.absent(),
+    required DateTime fetchedAt,
+    this.goneOnServerAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<MerchantRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? type,
+    Expression<DateTime>? fetchedAt,
+    Expression<DateTime>? goneOnServerAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (type != null) 'type': type,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (goneOnServerAt != null) 'gone_on_server_at': goneOnServerAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MerchantsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String?>? type,
+    Value<DateTime>? fetchedAt,
+    Value<DateTime?>? goneOnServerAt,
+    Value<int>? rowid,
+  }) {
+    return MerchantsTableCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      type: type ?? this.type,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      goneOnServerAt: goneOnServerAt ?? this.goneOnServerAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
+    }
+    if (goneOnServerAt.present) {
+      map['gone_on_server_at'] = Variable<DateTime>(goneOnServerAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MerchantsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('goneOnServerAt: $goneOnServerAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CategoryUsageTableTable extends CategoryUsageTable
+    with TableInfo<$CategoryUsageTableTable, CategoryUsageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CategoryUsageTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _useCount90dMeta = const VerificationMeta(
+    'useCount90d',
+  );
+  @override
+  late final GeneratedColumn<int> useCount90d = GeneratedColumn<int>(
+    'use_count90d',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [categoryId, useCount90d];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'category_usage';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CategoryUsageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('use_count90d')) {
+      context.handle(
+        _useCount90dMeta,
+        useCount90d.isAcceptableOrUnknown(
+          data['use_count90d']!,
+          _useCount90dMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {categoryId};
+  @override
+  CategoryUsageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CategoryUsageRow(
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
+      useCount90d: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}use_count90d'],
+      )!,
+    );
+  }
+
+  @override
+  $CategoryUsageTableTable createAlias(String alias) {
+    return $CategoryUsageTableTable(attachedDatabase, alias);
+  }
+}
+
+class CategoryUsageRow extends DataClass
+    implements Insertable<CategoryUsageRow> {
+  final String categoryId;
+  final int useCount90d;
+  const CategoryUsageRow({required this.categoryId, required this.useCount90d});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['category_id'] = Variable<String>(categoryId);
+    map['use_count90d'] = Variable<int>(useCount90d);
+    return map;
+  }
+
+  CategoryUsageTableCompanion toCompanion(bool nullToAbsent) {
+    return CategoryUsageTableCompanion(
+      categoryId: Value(categoryId),
+      useCount90d: Value(useCount90d),
+    );
+  }
+
+  factory CategoryUsageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CategoryUsageRow(
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      useCount90d: serializer.fromJson<int>(json['useCount90d']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'categoryId': serializer.toJson<String>(categoryId),
+      'useCount90d': serializer.toJson<int>(useCount90d),
+    };
+  }
+
+  CategoryUsageRow copyWith({String? categoryId, int? useCount90d}) =>
+      CategoryUsageRow(
+        categoryId: categoryId ?? this.categoryId,
+        useCount90d: useCount90d ?? this.useCount90d,
+      );
+  CategoryUsageRow copyWithCompanion(CategoryUsageTableCompanion data) {
+    return CategoryUsageRow(
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      useCount90d: data.useCount90d.present
+          ? data.useCount90d.value
+          : this.useCount90d,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoryUsageRow(')
+          ..write('categoryId: $categoryId, ')
+          ..write('useCount90d: $useCount90d')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(categoryId, useCount90d);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CategoryUsageRow &&
+          other.categoryId == this.categoryId &&
+          other.useCount90d == this.useCount90d);
+}
+
+class CategoryUsageTableCompanion extends UpdateCompanion<CategoryUsageRow> {
+  final Value<String> categoryId;
+  final Value<int> useCount90d;
+  final Value<int> rowid;
+  const CategoryUsageTableCompanion({
+    this.categoryId = const Value.absent(),
+    this.useCount90d = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CategoryUsageTableCompanion.insert({
+    required String categoryId,
+    this.useCount90d = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : categoryId = Value(categoryId);
+  static Insertable<CategoryUsageRow> custom({
+    Expression<String>? categoryId,
+    Expression<int>? useCount90d,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (categoryId != null) 'category_id': categoryId,
+      if (useCount90d != null) 'use_count90d': useCount90d,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CategoryUsageTableCompanion copyWith({
+    Value<String>? categoryId,
+    Value<int>? useCount90d,
+    Value<int>? rowid,
+  }) {
+    return CategoryUsageTableCompanion(
+      categoryId: categoryId ?? this.categoryId,
+      useCount90d: useCount90d ?? this.useCount90d,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (useCount90d.present) {
+      map['use_count90d'] = Variable<int>(useCount90d.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoryUsageTableCompanion(')
+          ..write('categoryId: $categoryId, ')
+          ..write('useCount90d: $useCount90d, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $NoteHistoryTableTable extends NoteHistoryTable
+    with TableInfo<$NoteHistoryTableTable, NoteHistoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NoteHistoryTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _noteTextMeta = const VerificationMeta(
+    'noteText',
+  );
+  @override
+  late final GeneratedColumn<String> noteText = GeneratedColumn<String>(
+    'text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _useCountMeta = const VerificationMeta(
+    'useCount',
+  );
+  @override
+  late final GeneratedColumn<int> useCount = GeneratedColumn<int>(
+    'use_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _lastUsedAtMeta = const VerificationMeta(
+    'lastUsedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastUsedAt = GeneratedColumn<DateTime>(
+    'last_used_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [noteText, useCount, lastUsedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'note_history';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<NoteHistoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('text')) {
+      context.handle(
+        _noteTextMeta,
+        noteText.isAcceptableOrUnknown(data['text']!, _noteTextMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_noteTextMeta);
+    }
+    if (data.containsKey('use_count')) {
+      context.handle(
+        _useCountMeta,
+        useCount.isAcceptableOrUnknown(data['use_count']!, _useCountMeta),
+      );
+    }
+    if (data.containsKey('last_used_at')) {
+      context.handle(
+        _lastUsedAtMeta,
+        lastUsedAt.isAcceptableOrUnknown(
+          data['last_used_at']!,
+          _lastUsedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastUsedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {noteText};
+  @override
+  NoteHistoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NoteHistoryRow(
+      noteText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text'],
+      )!,
+      useCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}use_count'],
+      )!,
+      lastUsedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_used_at'],
+      )!,
+    );
+  }
+
+  @override
+  $NoteHistoryTableTable createAlias(String alias) {
+    return $NoteHistoryTableTable(attachedDatabase, alias);
+  }
+}
+
+class NoteHistoryRow extends DataClass implements Insertable<NoteHistoryRow> {
+  final String noteText;
+  final int useCount;
+  final DateTime lastUsedAt;
+  const NoteHistoryRow({
+    required this.noteText,
+    required this.useCount,
+    required this.lastUsedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['text'] = Variable<String>(noteText);
+    map['use_count'] = Variable<int>(useCount);
+    map['last_used_at'] = Variable<DateTime>(lastUsedAt);
+    return map;
+  }
+
+  NoteHistoryTableCompanion toCompanion(bool nullToAbsent) {
+    return NoteHistoryTableCompanion(
+      noteText: Value(noteText),
+      useCount: Value(useCount),
+      lastUsedAt: Value(lastUsedAt),
+    );
+  }
+
+  factory NoteHistoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NoteHistoryRow(
+      noteText: serializer.fromJson<String>(json['noteText']),
+      useCount: serializer.fromJson<int>(json['useCount']),
+      lastUsedAt: serializer.fromJson<DateTime>(json['lastUsedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'noteText': serializer.toJson<String>(noteText),
+      'useCount': serializer.toJson<int>(useCount),
+      'lastUsedAt': serializer.toJson<DateTime>(lastUsedAt),
+    };
+  }
+
+  NoteHistoryRow copyWith({
+    String? noteText,
+    int? useCount,
+    DateTime? lastUsedAt,
+  }) => NoteHistoryRow(
+    noteText: noteText ?? this.noteText,
+    useCount: useCount ?? this.useCount,
+    lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+  );
+  NoteHistoryRow copyWithCompanion(NoteHistoryTableCompanion data) {
+    return NoteHistoryRow(
+      noteText: data.noteText.present ? data.noteText.value : this.noteText,
+      useCount: data.useCount.present ? data.useCount.value : this.useCount,
+      lastUsedAt: data.lastUsedAt.present
+          ? data.lastUsedAt.value
+          : this.lastUsedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NoteHistoryRow(')
+          ..write('noteText: $noteText, ')
+          ..write('useCount: $useCount, ')
+          ..write('lastUsedAt: $lastUsedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(noteText, useCount, lastUsedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NoteHistoryRow &&
+          other.noteText == this.noteText &&
+          other.useCount == this.useCount &&
+          other.lastUsedAt == this.lastUsedAt);
+}
+
+class NoteHistoryTableCompanion extends UpdateCompanion<NoteHistoryRow> {
+  final Value<String> noteText;
+  final Value<int> useCount;
+  final Value<DateTime> lastUsedAt;
+  final Value<int> rowid;
+  const NoteHistoryTableCompanion({
+    this.noteText = const Value.absent(),
+    this.useCount = const Value.absent(),
+    this.lastUsedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NoteHistoryTableCompanion.insert({
+    required String noteText,
+    this.useCount = const Value.absent(),
+    required DateTime lastUsedAt,
+    this.rowid = const Value.absent(),
+  }) : noteText = Value(noteText),
+       lastUsedAt = Value(lastUsedAt);
+  static Insertable<NoteHistoryRow> custom({
+    Expression<String>? noteText,
+    Expression<int>? useCount,
+    Expression<DateTime>? lastUsedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (noteText != null) 'text': noteText,
+      if (useCount != null) 'use_count': useCount,
+      if (lastUsedAt != null) 'last_used_at': lastUsedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NoteHistoryTableCompanion copyWith({
+    Value<String>? noteText,
+    Value<int>? useCount,
+    Value<DateTime>? lastUsedAt,
+    Value<int>? rowid,
+  }) {
+    return NoteHistoryTableCompanion(
+      noteText: noteText ?? this.noteText,
+      useCount: useCount ?? this.useCount,
+      lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (noteText.present) {
+      map['text'] = Variable<String>(noteText.value);
+    }
+    if (useCount.present) {
+      map['use_count'] = Variable<int>(useCount.value);
+    }
+    if (lastUsedAt.present) {
+      map['last_used_at'] = Variable<DateTime>(lastUsedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NoteHistoryTableCompanion(')
+          ..write('noteText: $noteText, ')
+          ..write('useCount: $useCount, ')
+          ..write('lastUsedAt: $lastUsedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3594,6 +4888,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $EntriesTableTable entriesTable = $EntriesTableTable(this);
+  late final $TagsTableTable tagsTable = $TagsTableTable(this);
+  late final $MerchantsTableTable merchantsTable = $MerchantsTableTable(this);
+  late final $CategoryUsageTableTable categoryUsageTable =
+      $CategoryUsageTableTable(this);
+  late final $NoteHistoryTableTable noteHistoryTable = $NoteHistoryTableTable(
+    this,
+  );
   late final Index entriesSyncState = Index(
     'entries_sync_state',
     'CREATE INDEX entries_sync_state ON entries (sync_state)',
@@ -3612,6 +4913,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     accountsTable,
     categoriesTable,
     entriesTable,
+    tagsTable,
+    merchantsTable,
+    categoryUsageTable,
+    noteHistoryTable,
     entriesSyncState,
     entriesDate,
   ];
@@ -4708,6 +6013,7 @@ typedef $$EntriesTableTableCreateCompanionBuilder =
       required String date,
       Value<String?> categoryId,
       Value<String?> merchantId,
+      Value<String?> newMerchantName,
       Value<String> tagIds,
       required String name,
       Value<String?> notes,
@@ -4739,6 +6045,7 @@ typedef $$EntriesTableTableUpdateCompanionBuilder =
       Value<String> date,
       Value<String?> categoryId,
       Value<String?> merchantId,
+      Value<String?> newMerchantName,
       Value<String> tagIds,
       Value<String> name,
       Value<String?> notes,
@@ -4819,6 +6126,11 @@ class $$EntriesTableTableFilterComposer
 
   ColumnFilters<String> get merchantId => $composableBuilder(
     column: $table.merchantId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get newMerchantName => $composableBuilder(
+    column: $table.newMerchantName,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4967,6 +6279,11 @@ class $$EntriesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get newMerchantName => $composableBuilder(
+    column: $table.newMerchantName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get tagIds => $composableBuilder(
     column: $table.tagIds,
     builder: (column) => ColumnOrderings(column),
@@ -5100,6 +6417,11 @@ class $$EntriesTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get newMerchantName => $composableBuilder(
+    column: $table.newMerchantName,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get tagIds =>
       $composableBuilder(column: $table.tagIds, builder: (column) => column);
 
@@ -5205,6 +6527,7 @@ class $$EntriesTableTableTableManager
                 Value<String> date = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> merchantId = const Value.absent(),
+                Value<String?> newMerchantName = const Value.absent(),
                 Value<String> tagIds = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
@@ -5234,6 +6557,7 @@ class $$EntriesTableTableTableManager
                 date: date,
                 categoryId: categoryId,
                 merchantId: merchantId,
+                newMerchantName: newMerchantName,
                 tagIds: tagIds,
                 name: name,
                 notes: notes,
@@ -5265,6 +6589,7 @@ class $$EntriesTableTableTableManager
                 required String date,
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> merchantId = const Value.absent(),
+                Value<String?> newMerchantName = const Value.absent(),
                 Value<String> tagIds = const Value.absent(),
                 required String name,
                 Value<String?> notes = const Value.absent(),
@@ -5294,6 +6619,7 @@ class $$EntriesTableTableTableManager
                 date: date,
                 categoryId: categoryId,
                 merchantId: merchantId,
+                newMerchantName: newMerchantName,
                 tagIds: tagIds,
                 name: name,
                 notes: notes,
@@ -5343,6 +6669,772 @@ typedef $$EntriesTableTableProcessedTableManager =
       EntryRow,
       PrefetchHooks Function()
     >;
+typedef $$TagsTableTableCreateCompanionBuilder = TagsTableCompanion Function({
+  required String id,
+  required String name,
+  Value<String?> color,
+  required DateTime fetchedAt,
+  Value<DateTime?> goneOnServerAt,
+  Value<int> rowid,
+});
+typedef $$TagsTableTableUpdateCompanionBuilder = TagsTableCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String?> color,
+  Value<DateTime> fetchedAt,
+  Value<DateTime?> goneOnServerAt,
+  Value<int> rowid,
+});
+
+class $$TagsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $TagsTableTable> {
+  $$TagsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get goneOnServerAt => $composableBuilder(
+    column: $table.goneOnServerAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TagsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $TagsTableTable> {
+  $$TagsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get goneOnServerAt => $composableBuilder(
+    column: $table.goneOnServerAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TagsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TagsTableTable> {
+  $$TagsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get goneOnServerAt => $composableBuilder(
+    column: $table.goneOnServerAt,
+    builder: (column) => column,
+  );
+}
+
+class $$TagsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TagsTableTable,
+          TagRow,
+          $$TagsTableTableFilterComposer,
+          $$TagsTableTableOrderingComposer,
+          $$TagsTableTableAnnotationComposer,
+          $$TagsTableTableCreateCompanionBuilder,
+          $$TagsTableTableUpdateCompanionBuilder,
+          (TagRow, BaseReferences<_$AppDatabase, $TagsTableTable, TagRow>),
+          TagRow,
+          PrefetchHooks Function()
+        > {
+  $$TagsTableTableTableManager(_$AppDatabase db, $TagsTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TagsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TagsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TagsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> color = const Value.absent(),
+                Value<DateTime> fetchedAt = const Value.absent(),
+                Value<DateTime?> goneOnServerAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TagsTableCompanion(
+                id: id,
+                name: name,
+                color: color,
+                fetchedAt: fetchedAt,
+                goneOnServerAt: goneOnServerAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String?> color = const Value.absent(),
+                required DateTime fetchedAt,
+                Value<DateTime?> goneOnServerAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TagsTableCompanion.insert(
+                id: id,
+                name: name,
+                color: color,
+                fetchedAt: fetchedAt,
+                goneOnServerAt: goneOnServerAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TagsTableTable, TagRow>(table),
+                  BaseReferences<_$AppDatabase, $TagsTableTable, TagRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TagsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TagsTableTable,
+      TagRow,
+      $$TagsTableTableFilterComposer,
+      $$TagsTableTableOrderingComposer,
+      $$TagsTableTableAnnotationComposer,
+      $$TagsTableTableCreateCompanionBuilder,
+      $$TagsTableTableUpdateCompanionBuilder,
+      (TagRow, BaseReferences<_$AppDatabase, $TagsTableTable, TagRow>),
+      TagRow,
+      PrefetchHooks Function()
+    >;
+typedef $$MerchantsTableTableCreateCompanionBuilder =
+    MerchantsTableCompanion Function({
+      required String id,
+      required String name,
+      Value<String?> type,
+      required DateTime fetchedAt,
+      Value<DateTime?> goneOnServerAt,
+      Value<int> rowid,
+    });
+typedef $$MerchantsTableTableUpdateCompanionBuilder =
+    MerchantsTableCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String?> type,
+      Value<DateTime> fetchedAt,
+      Value<DateTime?> goneOnServerAt,
+      Value<int> rowid,
+    });
+
+class $$MerchantsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $MerchantsTableTable> {
+  $$MerchantsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get goneOnServerAt => $composableBuilder(
+    column: $table.goneOnServerAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MerchantsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $MerchantsTableTable> {
+  $$MerchantsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get goneOnServerAt => $composableBuilder(
+    column: $table.goneOnServerAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MerchantsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MerchantsTableTable> {
+  $$MerchantsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get goneOnServerAt => $composableBuilder(
+    column: $table.goneOnServerAt,
+    builder: (column) => column,
+  );
+}
+
+class $$MerchantsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MerchantsTableTable,
+          MerchantRow,
+          $$MerchantsTableTableFilterComposer,
+          $$MerchantsTableTableOrderingComposer,
+          $$MerchantsTableTableAnnotationComposer,
+          $$MerchantsTableTableCreateCompanionBuilder,
+          $$MerchantsTableTableUpdateCompanionBuilder,
+          (
+            MerchantRow,
+            BaseReferences<_$AppDatabase, $MerchantsTableTable, MerchantRow>,
+          ),
+          MerchantRow,
+          PrefetchHooks Function()
+        > {
+  $$MerchantsTableTableTableManager(
+    _$AppDatabase db,
+    $MerchantsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MerchantsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MerchantsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MerchantsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> type = const Value.absent(),
+                Value<DateTime> fetchedAt = const Value.absent(),
+                Value<DateTime?> goneOnServerAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MerchantsTableCompanion(
+                id: id,
+                name: name,
+                type: type,
+                fetchedAt: fetchedAt,
+                goneOnServerAt: goneOnServerAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String?> type = const Value.absent(),
+                required DateTime fetchedAt,
+                Value<DateTime?> goneOnServerAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MerchantsTableCompanion.insert(
+                id: id,
+                name: name,
+                type: type,
+                fetchedAt: fetchedAt,
+                goneOnServerAt: goneOnServerAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MerchantsTableTable, MerchantRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MerchantsTableTable,
+                    MerchantRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MerchantsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MerchantsTableTable,
+      MerchantRow,
+      $$MerchantsTableTableFilterComposer,
+      $$MerchantsTableTableOrderingComposer,
+      $$MerchantsTableTableAnnotationComposer,
+      $$MerchantsTableTableCreateCompanionBuilder,
+      $$MerchantsTableTableUpdateCompanionBuilder,
+      (
+        MerchantRow,
+        BaseReferences<_$AppDatabase, $MerchantsTableTable, MerchantRow>,
+      ),
+      MerchantRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CategoryUsageTableTableCreateCompanionBuilder =
+    CategoryUsageTableCompanion Function({
+      required String categoryId,
+      Value<int> useCount90d,
+      Value<int> rowid,
+    });
+typedef $$CategoryUsageTableTableUpdateCompanionBuilder =
+    CategoryUsageTableCompanion Function({
+      Value<String> categoryId,
+      Value<int> useCount90d,
+      Value<int> rowid,
+    });
+
+class $$CategoryUsageTableTableFilterComposer
+    extends Composer<_$AppDatabase, $CategoryUsageTableTable> {
+  $$CategoryUsageTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get useCount90d => $composableBuilder(
+    column: $table.useCount90d,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CategoryUsageTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $CategoryUsageTableTable> {
+  $$CategoryUsageTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get useCount90d => $composableBuilder(
+    column: $table.useCount90d,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CategoryUsageTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CategoryUsageTableTable> {
+  $$CategoryUsageTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get useCount90d => $composableBuilder(
+    column: $table.useCount90d,
+    builder: (column) => column,
+  );
+}
+
+class $$CategoryUsageTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CategoryUsageTableTable,
+          CategoryUsageRow,
+          $$CategoryUsageTableTableFilterComposer,
+          $$CategoryUsageTableTableOrderingComposer,
+          $$CategoryUsageTableTableAnnotationComposer,
+          $$CategoryUsageTableTableCreateCompanionBuilder,
+          $$CategoryUsageTableTableUpdateCompanionBuilder,
+          (
+            CategoryUsageRow,
+            BaseReferences<
+              _$AppDatabase,
+              $CategoryUsageTableTable,
+              CategoryUsageRow
+            >,
+          ),
+          CategoryUsageRow,
+          PrefetchHooks Function()
+        > {
+  $$CategoryUsageTableTableTableManager(
+    _$AppDatabase db,
+    $CategoryUsageTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CategoryUsageTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CategoryUsageTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CategoryUsageTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> categoryId = const Value.absent(),
+                Value<int> useCount90d = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CategoryUsageTableCompanion(
+                categoryId: categoryId,
+                useCount90d: useCount90d,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String categoryId,
+                Value<int> useCount90d = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CategoryUsageTableCompanion.insert(
+                categoryId: categoryId,
+                useCount90d: useCount90d,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CategoryUsageTableTable, CategoryUsageRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CategoryUsageTableTable,
+                    CategoryUsageRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CategoryUsageTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CategoryUsageTableTable,
+      CategoryUsageRow,
+      $$CategoryUsageTableTableFilterComposer,
+      $$CategoryUsageTableTableOrderingComposer,
+      $$CategoryUsageTableTableAnnotationComposer,
+      $$CategoryUsageTableTableCreateCompanionBuilder,
+      $$CategoryUsageTableTableUpdateCompanionBuilder,
+      (
+        CategoryUsageRow,
+        BaseReferences<
+          _$AppDatabase,
+          $CategoryUsageTableTable,
+          CategoryUsageRow
+        >,
+      ),
+      CategoryUsageRow,
+      PrefetchHooks Function()
+    >;
+typedef $$NoteHistoryTableTableCreateCompanionBuilder =
+    NoteHistoryTableCompanion Function({
+      required String noteText,
+      Value<int> useCount,
+      required DateTime lastUsedAt,
+      Value<int> rowid,
+    });
+typedef $$NoteHistoryTableTableUpdateCompanionBuilder =
+    NoteHistoryTableCompanion Function({
+      Value<String> noteText,
+      Value<int> useCount,
+      Value<DateTime> lastUsedAt,
+      Value<int> rowid,
+    });
+
+class $$NoteHistoryTableTableFilterComposer
+    extends Composer<_$AppDatabase, $NoteHistoryTableTable> {
+  $$NoteHistoryTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get noteText => $composableBuilder(
+    column: $table.noteText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get useCount => $composableBuilder(
+    column: $table.useCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$NoteHistoryTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $NoteHistoryTableTable> {
+  $$NoteHistoryTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get noteText => $composableBuilder(
+    column: $table.noteText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get useCount => $composableBuilder(
+    column: $table.useCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$NoteHistoryTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NoteHistoryTableTable> {
+  $$NoteHistoryTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get noteText =>
+      $composableBuilder(column: $table.noteText, builder: (column) => column);
+
+  GeneratedColumn<int> get useCount =>
+      $composableBuilder(column: $table.useCount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$NoteHistoryTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NoteHistoryTableTable,
+          NoteHistoryRow,
+          $$NoteHistoryTableTableFilterComposer,
+          $$NoteHistoryTableTableOrderingComposer,
+          $$NoteHistoryTableTableAnnotationComposer,
+          $$NoteHistoryTableTableCreateCompanionBuilder,
+          $$NoteHistoryTableTableUpdateCompanionBuilder,
+          (
+            NoteHistoryRow,
+            BaseReferences<
+              _$AppDatabase,
+              $NoteHistoryTableTable,
+              NoteHistoryRow
+            >,
+          ),
+          NoteHistoryRow,
+          PrefetchHooks Function()
+        > {
+  $$NoteHistoryTableTableTableManager(
+    _$AppDatabase db,
+    $NoteHistoryTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NoteHistoryTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$NoteHistoryTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$NoteHistoryTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> noteText = const Value.absent(),
+                Value<int> useCount = const Value.absent(),
+                Value<DateTime> lastUsedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => NoteHistoryTableCompanion(
+                noteText: noteText,
+                useCount: useCount,
+                lastUsedAt: lastUsedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String noteText,
+                Value<int> useCount = const Value.absent(),
+                required DateTime lastUsedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => NoteHistoryTableCompanion.insert(
+                noteText: noteText,
+                useCount: useCount,
+                lastUsedAt: lastUsedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$NoteHistoryTableTable, NoteHistoryRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $NoteHistoryTableTable,
+                    NoteHistoryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$NoteHistoryTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NoteHistoryTableTable,
+      NoteHistoryRow,
+      $$NoteHistoryTableTableFilterComposer,
+      $$NoteHistoryTableTableOrderingComposer,
+      $$NoteHistoryTableTableAnnotationComposer,
+      $$NoteHistoryTableTableCreateCompanionBuilder,
+      $$NoteHistoryTableTableUpdateCompanionBuilder,
+      (
+        NoteHistoryRow,
+        BaseReferences<_$AppDatabase, $NoteHistoryTableTable, NoteHistoryRow>,
+      ),
+      NoteHistoryRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5357,4 +7449,12 @@ class $AppDatabaseManager {
       $$CategoriesTableTableTableManager(_db, _db.categoriesTable);
   $$EntriesTableTableTableManager get entriesTable =>
       $$EntriesTableTableTableManager(_db, _db.entriesTable);
+  $$TagsTableTableTableManager get tagsTable =>
+      $$TagsTableTableTableManager(_db, _db.tagsTable);
+  $$MerchantsTableTableTableManager get merchantsTable =>
+      $$MerchantsTableTableTableManager(_db, _db.merchantsTable);
+  $$CategoryUsageTableTableTableManager get categoryUsageTable =>
+      $$CategoryUsageTableTableTableManager(_db, _db.categoryUsageTable);
+  $$NoteHistoryTableTableTableManager get noteHistoryTable =>
+      $$NoteHistoryTableTableTableManager(_db, _db.noteHistoryTable);
 }
