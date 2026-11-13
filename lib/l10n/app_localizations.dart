@@ -855,6 +855,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The app will ask for a key again. Your server addresses stay. Nothing else is deleted.'**
   String get connectionKeyRemoveBody;
+
+  /// No description provided for @homeNewEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'New entry'**
+  String get homeNewEntry;
+
+  /// No description provided for @homeAddToAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'New entry for {name}'**
+  String homeAddToAccount(String name);
+
+  /// No description provided for @homeNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry is saved on this phone but not sent to Sure yet.} other{{count} entries are saved on this phone but not sent to Sure yet.}}'**
+  String homeNotSynced(int count);
+
+  /// No description provided for @homeNotSyncedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is lost. Sending them again later comes in a following version of the app.'**
+  String get homeNotSyncedHint;
+
+  /// No description provided for @entryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New entry'**
+  String get entryTitle;
+
+  /// No description provided for @entryTypeExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get entryTypeExpense;
+
+  /// No description provided for @entryTypeIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get entryTypeIncome;
+
+  /// No description provided for @entryAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get entryAmountLabel;
+
+  /// No description provided for @entryAmountErrorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount.'**
+  String get entryAmountErrorEmpty;
+
+  /// No description provided for @entryAmountErrorFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the amount with digits and at most one comma or dot, for example 12,50. No thousands separators.'**
+  String get entryAmountErrorFormat;
+
+  /// No description provided for @entryAmountErrorDecimals.
+  ///
+  /// In en, this message translates to:
+  /// **'{currency} has {digits, plural, =0{no decimals} =1{1 decimal} other{{digits} decimals}}.'**
+  String entryAmountErrorDecimals(String currency, int digits);
+
+  /// No description provided for @entryAmountErrorZero.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount must be more than zero.'**
+  String get entryAmountErrorZero;
+
+  /// No description provided for @entryAmountErrorBig.
+  ///
+  /// In en, this message translates to:
+  /// **'This amount is too large.'**
+  String get entryAmountErrorBig;
+
+  /// No description provided for @entryAccountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get entryAccountLabel;
+
+  /// No description provided for @entryNoAccountsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your accounts first'**
+  String get entryNoAccountsTitle;
+
+  /// No description provided for @entryNoAccountsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries are added to one of the accounts you chose for the home screen.'**
+  String get entryNoAccountsBody;
+
+  /// No description provided for @entryCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get entryCategoryLabel;
+
+  /// No description provided for @entryCategoryChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category'**
+  String get entryCategoryChoose;
+
+  /// No description provided for @entryCategoryRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category.'**
+  String get entryCategoryRequired;
+
+  /// No description provided for @entryNoCategoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories downloaded yet'**
+  String get entryNoCategoriesTitle;
+
+  /// No description provided for @entryNoCategoriesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories are downloaded when the app is connected to your server. Go back, pull down on the home screen and try again.'**
+  String get entryNoCategoriesBody;
+
+  /// No description provided for @entryDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get entryDateLabel;
+
+  /// No description provided for @entryDateToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get entryDateToday;
+
+  /// No description provided for @entryDateYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get entryDateYesterday;
+
+  /// No description provided for @entryDatePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get entryDatePick;
+
+  /// No description provided for @entryNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get entryNoteLabel;
+
+  /// No description provided for @entryNoteHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'If you leave this empty, the category name is used.'**
+  String get entryNoteHelper;
+
+  /// No description provided for @entrySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get entrySave;
+
+  /// No description provided for @entrySaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get entrySaving;
+
+  /// No description provided for @entrySaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'The entry could not be saved on this phone. Nothing was changed. Try again.'**
+  String get entrySaveError;
+
+  /// No description provided for @categoryPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category'**
+  String get categoryPickerTitle;
+
+  /// No description provided for @categoryPickerSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get categoryPickerSelected;
+
+  /// No description provided for @entrySavedSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. Sending to Sure…'**
+  String get entrySavedSending;
+
+  /// No description provided for @entrySent.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved and sent to Sure ✓'**
+  String get entrySent;
+
+  /// No description provided for @entryResultSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone.'**
+  String get entryResultSaved;
+
+  /// No description provided for @entryResultOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. The server is not reachable, so it was not sent.'**
+  String get entryResultOffline;
+
+  /// No description provided for @entryResultKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. Not sent: the key does not work. See the home screen.'**
+  String get entryResultKey;
+
+  /// No description provided for @entryResultWrongFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. Not sent: this address belongs to a different Sure family.'**
+  String get entryResultWrongFamily;
+
+  /// No description provided for @entryResultBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. Not sent: the server is busy. Try again in a few minutes.'**
+  String get entryResultBusy;
+
+  /// No description provided for @entryResultServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. Not sent: the server did not answer the way Sure does.'**
+  String get entryResultServer;
+
+  /// No description provided for @entryResultServerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. Sure reported an error, so the app does not know if it arrived. Check that this account is shared with your Sure user with full control.'**
+  String get entryResultServerError;
+
+  /// No description provided for @entryResultUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. The server did not answer, so the app does not know if it arrived.'**
+  String get entryResultUncertain;
+
+  /// No description provided for @entryResultRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone, but Sure rejected it ({code}). The entry is kept and needs your attention.'**
+  String entryResultRefused(String code);
+
+  /// No description provided for @entryResultDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. Sure has it, but with different values. The entry is kept and needs your attention.'**
+  String get entryResultDiffers;
 }
 
 class _AppLocalizationsDelegate
