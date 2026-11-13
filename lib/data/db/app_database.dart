@@ -10,19 +10,37 @@ part 'app_database.g.dart';
 /// Changing a table means: raise [schemaVersion], write the step in
 /// [migration] `onUpgrade`, dump the new schema (`tool/dump_schema.sh`) and add
 /// a migration test (CLAUDE.md).
-@DriftDatabase(tables: [SettingsTable, FamilySettingsTable, AccountsTable])
+@DriftDatabase(
+  tables: [
+    SettingsTable,
+    FamilySettingsTable,
+    AccountsTable,
+    CategoriesTable,
+    EntriesTable,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   /// Version 1 = M2 (settings, family settings, accounts).
+  /// Version 2 = M3 (categories, entries).
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
-    // No steps yet. Every later milestone that changes a table adds one here.
-    onUpgrade: (m, from, to) async {},
+    // One step per version. Never edit an old step: phones that are already
+    // past it would not run it again.
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(categoriesTable);
+        await m.createTable(entriesTable);
+        // `createTable` does not create the indexes of the table.
+        await m.createIndex(entriesSyncState);
+        await m.createIndex(entriesDate);
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
