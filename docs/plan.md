@@ -1,6 +1,6 @@
 # Sure Companion: implementation plan
 
-Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances), M3 (add a transaction), M4 (offline queue and sync), M5 (history, edit and delete) and M6 (categories, tags, merchants, note suggestions) are implemented; see section 14.
+Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances), M3 (add a transaction), M4 (offline queue and sync), M5 (history, edit and delete), M6 (categories, tags, merchants, note suggestions) and M7 (transfers) are implemented; see section 14.
 Server target: Sure **v0.7.6** (tag `v0.7.6`, commit `605d002`, 2026-10-30).
 Everything marked "verified" below was checked in that exact version of the code, not in `main`.
 `docs/sure-api-findings.md` was written from a newer `main` commit (`426fefe`). Where they disagree, this file wins.
@@ -288,7 +288,7 @@ One row per transaction, whether it was typed on this phone or downloaded from t
 | `server_id` | Sure's transaction id once known. |
 | `external_id` | Empty for almost every entry (then the create carries `local_id`). Set to a fresh UUID only when a synced entry is **moved to another account** (delete + create, rule 6.4.3): the new transaction needs its own id. *(Added in schema version 3, M5.)* |
 | `type` | `expense` / `income` / `transfer_out` / `transfer_in` |
-| `transfer_group_id` | Links the two halves of a transfer. |
+| `transfer_group_id` | Links the two halves of a transfer made on the phone (M7). Each half is an ordinary row with its own `local_id` / `external_id`; `type` is `transfer_out` on the account the money leaves and `transfer_in` on the one it arrives in. A half has no category, merchant or tags. Transfers made in the web app are NOT given a group id: they stay plain read-only expense / income rows. |
 | `account_id`, `amount_cents` (always positive), `currency`, `date` (calendar date, no time) | |
 | `category_id`, `merchant_id`, `tag_ids` (JSON list), `name`, `notes` | `name` is Sure's visible description (section 5.3). |
 | `new_merchant_name` | A merchant the user typed that the server does not have yet. The sync makes it first (6.2 step 4), then writes the id to `merchant_id` and clears this. *(Added in schema version 4, M6.)* |
@@ -357,7 +357,11 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
      `PATCH` with the full set of fields; if changed, `needs_attention` (conflict).
    - `pending_delete` → `GET /transactions/:id` → 404 means already gone (done) → unchanged means `DELETE` →
      changed means `needs_attention` ("it was edited in the web app, delete anyway?").
-   - Transfers: both halves are uploaded in one step, the out-half first. If one half fails, the group stays
+   - Transfers: both halves are uploaded in one step, the out-half first. *(M7: they are two ordinary entries in the
+     queue. The out-half is first because the queue sorts it before the in-half when both were saved in the same
+     second. The in-half is **held back** while the out-half was not sent in this run or needs the user: so a problem can
+     never leave only the receiving half on the server, which would show money in an account that never left the other.
+     This also holds for changes and deletes.)* If one half fails, the group stays
      pending and the next run retries only the missing half. This is safe because each half has its own
      `external_id`.
 5. **Download**: `GET /accounts` (balances), then `GET /transactions?account_ids[]=…&start_date=<month
@@ -412,7 +416,7 @@ Waiting entries stay safely in the database.
 | Synced, made on phone or web | `pending_update` → conflict check → PATCH; account change = delete + create | `pending_delete` → conflict check → DELETE |
 | Synced, edited again before upload | merged into one pending update | becomes `pending_delete` (the edit is dropped) |
 | Split, web transfer, outside cached month | read-only, with a short reason | read-only |
-| Transfer made on phone | edit both halves together; amount/date/accounts change = delete both + create both | delete both halves |
+| Transfer made on phone | edit both halves together; **every** change of a half = delete that half + create a new one (never a PATCH); a half that did not change is left alone | delete both halves, also after Sure matched the pair |
 
 ---
 
@@ -951,12 +955,73 @@ note: up to 3 earlier notes appear. 5) Pick a merchant: shown in the web app.
   here was tried against a real Sure server.** Two things in particular are only known from reading Sure's source: the CSV
   upload (content type `text/csv`, part name `file`) and that `GET /tags` and `GET /merchants` are plain arrays.
 
-### M7: Transfers (if Q3 = yes)
+### M7: Transfers (Q3 = yes, decided 2026-11-12)
 Transfer type with from/to cash accounts, two halves with their own ids, shown as one entry, edit/delete both,
 note in the app: "confirm the match once in Sure".
 **Test:** 1) Transfer 50,00 € from A to B. Both balances change after sync. 2) In the web app the pair appears as a
 suggested transfer. Confirm it. 3) Delete the transfer on the phone: both halves are gone. 4) Do one offline, kill the
 app between the two uploads (hard to time; optional): no duplicates, both halves arrive.
+
+
+**Done in M7 (implementation notes):**
+- **No database change** (schema version stays 4). `type` and `transfer_group_id` existed since M3. Installing over M6 keeps all data.
+- **A transfer is two ordinary entries** (the halves) in the `entries` table, linked by one `transfer_group_id`
+  (`lib/domain/transfer.dart`, `EntriesRepository.createTransferLocal`: both rows in ONE database transaction, so the screen
+  says "Saved" only when both are stored). Every rule of 6.4 therefore holds for each half by itself: own `external_id`,
+  uncertain send locks the account of that half, delete of an unclear half re-sends its create first. The sync sends them as
+  `nature = expense` (out) and `income` (in) with the account's currency and **no category** (Sure does not need one for a
+  transfer, plan 2 point 5). `Entry.isCredit` replaces `isIncome` wherever the direction goes to Sure or is compared with the
+  server.
+- **Names (plan 5.3):** the note goes to both halves. Without a note they are named like Sure names its own halves:
+  "Transfer to <account>" (out) and "Transfer from <account>" (in), always in English because Sure shows them in its web app.
+  The form shows an empty note again when it finds these names. A rename of an account on the server makes the old
+  default name look like a typed note in the form (harmless).
+- **Same currency only.** The "to" account list offers only other accounts with the same currency as the "from" account (one
+  amount for both halves). If there is none the form says so.
+- **Edit = replace** (6.5 last row). Changing a transfer writes both halves as waiting changes (only a half that really
+  differs; a waiting create stays one create). Upstairs, `EntryChangeUploader` never PATCHes a transfer half: after the usual
+  check against `base_snapshot` (plan 7) it deletes the old transaction and creates a new one with a fresh `external_id`, the
+  same path as moving an entry to another account. Reason: we cannot see from the sandbox how Sure treats a PATCH on a half
+  that it has paired as a transfer; delete + create works whatever Sure did with the pair. The two halves keep their
+  `local_id`s (the history never shows a flicker), the server ids change.
+- **Delete** (`requestDeleteTransfer`): both halves in one transaction, each by the rules of 6.5 (a transfer that never left the
+  phone just disappears; an unclear half is re-sent and then deleted; synced halves become waiting deletes with the check of plan
+  7). The controller's `delete(localId)` deletes the whole transfer whenever the entry is a transfer half, so swiping,
+  the form's bin and "Delete anyway" all behave the same.
+- **Hold-back rule** (6.2 step 4, `QueueSync`): the in-half is skipped while the out-half of its group was not sent in this
+  run, failed, or needs the user. It stays waiting and visible; nothing is dropped.
+- **After Sure has paired them.** Sure marks both halves `transfer` / `funds_movement`. The app ignores that for a transfer it
+  made (`Entry.readOnlyReason` is null when a group id exists; the download keeps `transfer_out` / `transfer_in` instead of
+  turning the rows into plain expense / income). The pair stays editable and deletable on the phone. A transfer made in the web
+  app is still a read-only plain row.
+- **Screens:** the entry form has a third segment "Transfer" (new entries only; an existing transfer opens as "Edit transfer"
+  with no type switch). Category, merchant and tags are hidden. History and the waiting list show one line / card per
+  transfer ("Transfer: A → B", amount without sign or colour; the card's status is the half that has a problem, else the one
+  that waits), the home screen counts a transfer once ("1 entry is waiting"), the filter by account shows it for either
+  account, the delete dialog says "Delete this transfer?". Under each account the "waiting on this phone" line still shows the
+  signed effect of the half on that account (Q18).
+- **Resolve screen for a transfer half:** says it is half of a transfer, has no category line, and offers only choices that keep
+  the halves equal: "Keep phone version", "Edit…" (starts from the server version and changes both halves), "Re-create it", "Delete
+  the transfer" (instead of "Discard") and "Delete anyway" (instead of also "Keep it"). "Keep server version", "Discard" and "Keep
+  it" are not offered, because taking the server's side for one half only would leave the two halves different. A gone account
+  is replaced for the whole transfer.
+- **Note suggestions:** the 90-day read no longer learns "Transfer to …" / "Transfer from …" names or halves Sure has paired.
+- **Known limits (on purpose or unverified):**
+  - **Not verified against a real Sure:** (1) that Sure accepts DELETE of a half it has paired; (2) that pairing changes none
+    of amount, date, account, name, category (it would show up as "changed in the web app" on the next edit or delete: the
+    user then uses "Delete anyway" or "Keep phone version"); (3) that the auto-matcher pairs two halves created one after the
+    other within seconds. The phone steps below check all three.
+  - A transfer with only one half left on the phone (the other was deleted in the web app, or "Re-create" was not chosen)
+    cannot be edited, only deleted (a dialog says so).
+  - Pair matching in Sure can be switched off per family; then the two halves stay unlinked there (plan 1). The balances are
+    right either way.
+  - The transfer of a half that has "Keep phone version" waiting while the other half waits behind it: both are sent in order
+    once the user has decided.
+  - No transfers between accounts of different currencies; no tags, merchant or category on a transfer.
+- **Test coverage:** `test/sync/transfers_sync_test.dart` (last row of 6.5 for create, edit and delete; rules 6.4.1 to 6.4.5 for
+  halves; the order, hold-back and "only the missing half" cases of 6.2 step 4; plan 7 for a changed half; paired halves),
+  `test/data/transfer_repository_test.dart`, `test/domain/transfer_test.dart` and the phone steps below as widget tests in
+  `test/ui/transfer_screens_test.dart`. **Nothing here was tried against a real Sure server.**
 
 ### M8: Shortcuts
 Create/edit/reorder shop buttons that prefill account, merchant, category, note (and tags); the cursor jumps
