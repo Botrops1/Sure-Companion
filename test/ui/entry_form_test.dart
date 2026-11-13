@@ -207,7 +207,7 @@ void main() {
   ) async {
     final harness = await startedApp(tester);
     await tester.pumpAndSettle();
-    expect(find.text('1.234,56${nbsp}€'), findsOneWidget);
+    expect(find.text('1.234,56$nbsp€'), findsOneWidget);
 
     await openForm(tester);
     await typeAmount(tester, '12,50');
@@ -215,14 +215,14 @@ void main() {
     await save(tester);
     expect(find.text('Saved and sent to Sure ✓'), findsOneWidget);
     expect(
-      find.text('1.234,56${nbsp}€'),
+      find.text('1.234,56$nbsp€'),
       findsOneWidget,
       reason: 'still the old balance right after sending',
     );
 
     await tester.pump(const Duration(seconds: 11));
     await tester.pumpAndSettle();
-    expect(find.text('1.222,06${nbsp}€'), findsOneWidget);
+    expect(find.text('1.222,06$nbsp€'), findsOneWidget);
     expect(harness.sure.accountsCalls, hasLength(2));
   });
 
