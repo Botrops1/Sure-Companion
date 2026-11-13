@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../app/app_info.dart';
 import '../l10n/app_localizations.dart';
 import '../domain/account.dart';
+import '../domain/date_period.dart';
+import '../domain/sure_date_format.dart';
 import '../domain/money.dart';
 import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
@@ -16,6 +18,7 @@ import 'accounts_setup_screen.dart';
 import 'api_key_screen.dart';
 import 'connection_settings_screen.dart';
 import 'entry_form_screen.dart';
+import 'history_screen.dart';
 import 'l10n_text.dart';
 import 'time_text.dart';
 import 'waiting_screen.dart';
@@ -69,6 +72,7 @@ class HomeScreen extends StatelessWidget {
                   _open(context, const ConnectionSettingsScreen()),
             ),
             const _QueueCard(),
+            const _HistoryCard(),
             const SizedBox(height: 24),
             _AccountsSection(
               onChoose: () => _open(context, const AccountsSetupScreen()),
@@ -162,6 +166,41 @@ class _AccountsSection extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
       ],
+    );
+  }
+}
+
+/// The way into the history of the current month (plan 13, screen 7).
+class _HistoryCard extends StatelessWidget {
+  const _HistoryCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final entries = context.watch<EntriesController>();
+    if (!entries.loaded) return const SizedBox.shrink();
+    final period = entries.period;
+    String day(String iso) {
+      final date = parseIsoDate(iso);
+      return date == null ? iso : formatSureDate(date, entries.dateFormat);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: const Icon(Icons.receipt_long_outlined),
+          title: Text(l10n.homeHistory),
+          subtitle: Text(
+            l10n.homeHistoryBody(day(period.start), day(period.end)),
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const HistoryScreen()),
+          ),
+        ),
+      ),
     );
   }
 }

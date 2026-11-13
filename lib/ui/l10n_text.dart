@@ -116,6 +116,22 @@ String sendReportText(AppLocalizations l10n, SendReport report) {
       return l10n.entryResultDiffers;
     case SendResult.gone:
       return l10n.entryResultGone;
+    case SendResult.conflict:
+      return l10n.entryResultConflict;
+  }
+}
+
+/// The message after an entry was deleted and the send attempt is over.
+String deleteReportText(AppLocalizations l10n, DeleteReport report) {
+  switch (report) {
+    case DeleteReport.done:
+      return l10n.entryDeleteDone;
+    case DeleteReport.waiting:
+      return l10n.entryDeleteWaiting;
+    case DeleteReport.needsDecision:
+      return l10n.entryDeleteDecision;
+    case DeleteReport.problem:
+      return l10n.entryDeleteProblem;
   }
 }
 
@@ -136,11 +152,19 @@ String entryStatusText(AppLocalizations l10n, Entry entry) {
     switch (code) {
       case EntryError.differsFromServer:
         return l10n.entryStatusDiffers;
+      case EntryError.conflict:
+        return l10n.entryStatusConflict;
+      case EntryError.goneOnServer:
+        return l10n.entryStatusGoneOnServer;
+      case EntryError.deleteConflict:
+        return l10n.entryStatusDeleteConflict;
       case EntryError.accountGone:
         return l10n.entryStatusAccountGone;
       case EntryError.categoryGone:
         return l10n.entryStatusCategoryGone;
       case EntryError.serverError:
+      case EntryError.serverErrorUpdate:
+      case EntryError.serverErrorDelete:
         return l10n.entryStatusServerErrorStopped;
       default:
         return l10n.entryStatusRefused(code ?? 'rejected');
@@ -148,6 +172,12 @@ String entryStatusText(AppLocalizations l10n, Entry entry) {
   }
   switch (code) {
     case null:
+      if (entry.syncState == SyncState.pendingUpdate) {
+        return l10n.entryStatusUpdateWaiting;
+      }
+      if (entry.syncState == SyncState.pendingDelete) {
+        return l10n.entryStatusDeleteWaiting;
+      }
       return entry.attempt == SendAttempt.unknown
           ? l10n.entryStatusUnclear
           : l10n.entryStatusWaiting;

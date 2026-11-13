@@ -985,7 +985,7 @@ abstract class AppLocalizations {
   /// No description provided for @waitingIntro.
   ///
   /// In en, this message translates to:
-  /// **'These entries are saved on this phone but the server does not have them (yet). Nothing here is ever deleted by the app.'**
+  /// **'These entries and changes are saved on this phone but the server does not have them (yet). Nothing here is ever deleted by the app.'**
   String get waitingIntro;
 
   /// No description provided for @waitingTryNow.
@@ -1027,7 +1027,7 @@ abstract class AppLocalizations {
   /// No description provided for @waitingLaterNote.
   ///
   /// In en, this message translates to:
-  /// **'Changing or deleting an entry that is waiting comes in a following version of the app.'**
+  /// **'Tap an entry to change it, delete it, or decide what to do with it.'**
   String get waitingLaterNote;
 
   /// No description provided for @entryStatusWaiting.
@@ -1353,6 +1353,474 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved on this phone. Sure has it, but with different values. The entry is kept and needs your attention.'**
   String get entryResultDiffers;
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get historyTitle;
+
+  /// No description provided for @historyOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String historyOpenBody(String from, String to);
+
+  /// No description provided for @historyAllAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'All accounts'**
+  String get historyAllAccounts;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries in this period'**
+  String get historyEmpty;
+
+  /// No description provided for @historyEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries you add, and entries from the web app, appear here. Pull down to download them.'**
+  String get historyEmptyBody;
+
+  /// No description provided for @historyWaitingTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting · unsynced for {duration}'**
+  String historyWaitingTag(String duration);
+
+  /// No description provided for @historyAttentionTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs your attention'**
+  String get historyAttentionTag;
+
+  /// No description provided for @historyReadOnlySplitTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Split · change it in the web app'**
+  String get historyReadOnlySplitTag;
+
+  /// No description provided for @historyReadOnlyTransferTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer · change it in the web app'**
+  String get historyReadOnlyTransferTag;
+
+  /// No description provided for @historyReadOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only shown here'**
+  String get historyReadOnlyTitle;
+
+  /// No description provided for @historyReadOnlySplit.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry is a split made in the web app. The phone only shows it. Change or delete it in the web app.'**
+  String get historyReadOnlySplit;
+
+  /// No description provided for @historyReadOnlyTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry belongs to a transfer made in the web app. The phone only shows it. Change or delete it in the web app.'**
+  String get historyReadOnlyTransfer;
+
+  /// No description provided for @historyOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get historyOk;
+
+  /// No description provided for @entryEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit entry'**
+  String get entryEditTitle;
+
+  /// No description provided for @entryDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get entryDelete;
+
+  /// No description provided for @entryDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this entry?'**
+  String get entryDeleteConfirmTitle;
+
+  /// No description provided for @entryDeleteConfirmNever.
+  ///
+  /// In en, this message translates to:
+  /// **'It was never sent to Sure, so it is simply removed from this phone.'**
+  String get entryDeleteConfirmNever;
+
+  /// No description provided for @entryDeleteConfirmOnServer.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from this phone now, and from Sure as soon as the server can be reached.'**
+  String get entryDeleteConfirmOnServer;
+
+  /// No description provided for @entryDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted.'**
+  String get entryDeleted;
+
+  /// No description provided for @entryDeleteSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted on this phone. Removing it on Sure…'**
+  String get entryDeleteSending;
+
+  /// No description provided for @entryDeleteDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted on Sure ✓'**
+  String get entryDeleteDone;
+
+  /// No description provided for @entryDeleteWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted on this phone. It is removed on Sure as soon as the server can be reached.'**
+  String get entryDeleteWaiting;
+
+  /// No description provided for @entryDeleteDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Not deleted on Sure yet: the entry was changed in the web app. Open it in “Waiting and problems” to decide.'**
+  String get entryDeleteDecision;
+
+  /// No description provided for @entryDeleteProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Not deleted on Sure yet. “Waiting and problems” shows why.'**
+  String get entryDeleteProblem;
+
+  /// No description provided for @entryNotEditable.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry cannot be changed here.'**
+  String get entryNotEditable;
+
+  /// No description provided for @entryGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry is no longer here'**
+  String get entryGoneTitle;
+
+  /// No description provided for @entryGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It was removed. Go back to see the list.'**
+  String get entryGoneBody;
+
+  /// No description provided for @entryMoveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving an entry to another account deletes it in Sure and creates it again in the new account. That is done when the server can be reached.'**
+  String get entryMoveNote;
+
+  /// No description provided for @entryFromServerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting from the version on the server.'**
+  String get entryFromServerNote;
+
+  /// No description provided for @resolveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decide'**
+  String get resolveTitle;
+
+  /// No description provided for @resolveConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed in two places'**
+  String get resolveConflictTitle;
+
+  /// No description provided for @resolveConflictBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry was changed in the web app after the phone last looked, and you changed it on this phone as well. Nothing was sent. Choose which version to keep.'**
+  String get resolveConflictBody;
+
+  /// No description provided for @resolveDiffersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure has other values'**
+  String get resolveDiffersTitle;
+
+  /// No description provided for @resolveDiffersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure has this entry, but with other values than the phone has. Nothing was changed on the server. Choose which version to keep.'**
+  String get resolveDiffersBody;
+
+  /// No description provided for @resolvePhoneVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get resolvePhoneVersion;
+
+  /// No description provided for @resolveServerVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'On the server'**
+  String get resolveServerVersion;
+
+  /// No description provided for @resolveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get resolveNote;
+
+  /// No description provided for @resolveKeepPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep phone version'**
+  String get resolveKeepPhone;
+
+  /// No description provided for @resolveKeepPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends the values from this phone to Sure and replaces what is there.'**
+  String get resolveKeepPhoneHint;
+
+  /// No description provided for @resolveKeepServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep server version'**
+  String get resolveKeepServer;
+
+  /// No description provided for @resolveKeepServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes over what Sure has. The changes on this phone are dropped.'**
+  String get resolveKeepServerHint;
+
+  /// No description provided for @resolveEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit…'**
+  String get resolveEdit;
+
+  /// No description provided for @resolveEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from the server version and change it.'**
+  String get resolveEditHint;
+
+  /// No description provided for @resolveGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted in the web app'**
+  String get resolveGoneTitle;
+
+  /// No description provided for @resolveGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry no longer exists on the server. It was probably deleted in the web app. You changed it on this phone, so the app asks instead of guessing.'**
+  String get resolveGoneBody;
+
+  /// No description provided for @resolveRecreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-create it'**
+  String get resolveRecreate;
+
+  /// No description provided for @resolveRecreateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Creates it again in Sure as a new entry with the values from this phone.'**
+  String get resolveRecreateHint;
+
+  /// No description provided for @resolveDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get resolveDiscard;
+
+  /// No description provided for @resolveDiscardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the entry from this phone. Nothing is sent.'**
+  String get resolveDiscardHint;
+
+  /// No description provided for @resolveDiscardConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this entry?'**
+  String get resolveDiscardConfirmTitle;
+
+  /// No description provided for @resolveDiscardConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from this phone. It no longer exists on the server either.'**
+  String get resolveDiscardConfirmBody;
+
+  /// No description provided for @resolveDeleteConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed in the web app'**
+  String get resolveDeleteConflictTitle;
+
+  /// No description provided for @resolveDeleteConflictBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You deleted this entry on this phone, but it was changed in the web app after the phone last looked. Nothing was deleted on the server.'**
+  String get resolveDeleteConflictBody;
+
+  /// No description provided for @resolveDeleteAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete anyway'**
+  String get resolveDeleteAnyway;
+
+  /// No description provided for @resolveKeepIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get resolveKeepIt;
+
+  /// No description provided for @resolveKeepItHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the version from the server.'**
+  String get resolveKeepItHint;
+
+  /// No description provided for @resolveAccountGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The account is gone'**
+  String get resolveAccountGoneTitle;
+
+  /// No description provided for @resolveAccountGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The account of this entry no longer exists on the server, so the entry was not sent. Choose another account.'**
+  String get resolveAccountGoneBody;
+
+  /// No description provided for @resolveCategoryGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The category is gone'**
+  String get resolveCategoryGoneTitle;
+
+  /// No description provided for @resolveCategoryGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The category of this entry no longer exists on the server, so the entry was not sent. Choose another category.'**
+  String get resolveCategoryGoneBody;
+
+  /// No description provided for @resolveUseAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this account'**
+  String get resolveUseAccount;
+
+  /// No description provided for @resolveUseCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this category'**
+  String get resolveUseCategory;
+
+  /// No description provided for @resolveNoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no other account with the same currency. Choose accounts on the home screen first.'**
+  String get resolveNoAccounts;
+
+  /// No description provided for @resolveSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. The entry goes up as soon as the server can be reached.'**
+  String get resolveSaved;
+
+  /// No description provided for @resolveSavedDiscarded.
+  ///
+  /// In en, this message translates to:
+  /// **'Discarded.'**
+  String get resolveSavedDiscarded;
+
+  /// No description provided for @resolveSavedServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept the server version.'**
+  String get resolveSavedServer;
+
+  /// No description provided for @resolveGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry is no longer here.'**
+  String get resolveGone;
+
+  /// No description provided for @waitingTapToChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to change or delete.'**
+  String get waitingTapToChange;
+
+  /// No description provided for @waitingTapToDecide.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to decide what to do.'**
+  String get waitingTapToDecide;
+
+  /// No description provided for @entryStatusUpdateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your change is waiting to be sent.'**
+  String get entryStatusUpdateWaiting;
+
+  /// No description provided for @entryStatusDeleteWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'You deleted this entry. The delete is waiting to be sent.'**
+  String get entryStatusDeleteWaiting;
+
+  /// No description provided for @entryStatusConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed in the web app and on this phone. Nothing was sent.'**
+  String get entryStatusConflict;
+
+  /// No description provided for @entryStatusGoneOnServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted in the web app, but you changed it on this phone.'**
+  String get entryStatusGoneOnServer;
+
+  /// No description provided for @entryStatusDeleteConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'You deleted it here, but it was changed in the web app. Nothing was deleted on the server.'**
+  String get entryStatusDeleteConflict;
+
+  /// No description provided for @entryStatusReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only shown here.'**
+  String get entryStatusReadOnly;
+
+  /// No description provided for @homeHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get homeHistory;
+
+  /// No description provided for @homeHistoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries of {from} to {to}'**
+  String homeHistoryBody(String from, String to);
+
+  /// No description provided for @entryResultConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. This entry was also changed or deleted in the web app, so nothing was sent. It needs your attention.'**
+  String get entryResultConflict;
 }
 
 class _AppLocalizationsDelegate

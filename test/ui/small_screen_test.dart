@@ -139,9 +139,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'home');
 
+    // A positive step scrolls towards the end of the list. (The history card
+    // pushes this button below what is built at first on a small screen.)
     await tester.scrollUntilVisible(
       find.text('Choose accounts'),
-      -300,
+      300,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.ensureVisible(find.text('Choose accounts'));

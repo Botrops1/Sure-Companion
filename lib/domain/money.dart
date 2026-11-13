@@ -87,6 +87,14 @@ class MoneyFormat {
   /// code.
   String symbolFor(String currency) => _formatFor(currency).currencySymbol;
 
+  /// An amount the way it is typed into the amount field: digits with the
+  /// locale's decimal separator, no grouping and no symbol (for example
+  /// `12,50`). The amount field accepts it back unchanged.
+  String editable(Money money) {
+    final separator = NumberFormat.decimalPattern(locale).symbols.DECIMAL_SEP;
+    return money.toDecimalString().replaceAll('.', separator);
+  }
+
   String format(Money money) {
     final format = _formatFor(money.currency);
     final digits = format.decimalDigits ?? 2;

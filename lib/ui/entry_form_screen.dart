@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../domain/account.dart';
 import '../domain/amount_input.dart';
+import '../domain/date_period.dart';
+import '../domain/money.dart';
 import '../domain/entry.dart';
 import '../domain/sure_date_format.dart';
 import '../l10n/app_localizations.dart';
@@ -12,21 +16,35 @@ import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
 import 'accounts_setup_screen.dart';
 import 'category_picker_screen.dart';
+import 'entry_actions.dart';
 import 'l10n_text.dart';
 
-/// The new-entry form (plan 13, screen 4), M3 version: expense or income,
-/// amount, account, category (plain list), date and note. Transfers, merchant
-/// and tags come later.
+/// The entry form (plan 13, screen 4): expense or income, amount, account,
+/// category (plain list), date and note. Transfers, merchant and tags come
+/// later. It makes a new entry, or (with [editLocalId]) changes an existing
+/// one, which can also be deleted from here.
 ///
 /// Saving writes the entry to the phone's database first and only then says
 /// "Saved". The form closes at once; the send to Sure continues in the
 /// background and its result appears as a message on the home screen.
 class EntryFormScreen extends StatefulWidget {
-  const EntryFormScreen({super.key, this.initialAccountId});
+  const EntryFormScreen({
+    super.key,
+    this.initialAccountId,
+    this.editLocalId,
+    this.fromServerVersion = false,
+  });
 
   /// Preselects this account (tapped on the home screen). Otherwise the last
   /// used account is preselected.
   final String? initialAccountId;
+
+  /// Changes this entry instead of making a new one.
+  final String? editLocalId;
+
+  /// With [editLocalId]: start from the version the server holds instead of the
+  /// phone's own (plan 7, "Edit").
+  final bool fromServerVersion;
 
   @override
   State<EntryFormScreen> createState() => _EntryFormScreenState();
@@ -45,6 +63,17 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   bool _triedToSave = false;
   bool _saveFailed = false;
 
+  // Editing an existing entry.
+  Entry? _original;
+  bool _prefilled = false;
+
+  /// The name the entry had when it was made without a note (the category's
+  /// name). If the note is still that text when saving, it follows the
+  /// category the user picks now.
+  String? _initialAutoName;
+
+  bool get _editing => widget.editLocalId != null;
+
   @override
   void initState() {
     super.initState();
@@ -53,6 +82,40 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     _amount.addListener(() {
       if (_triedToSave) setState(() {});
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_editing && !_prefilled) {
+      _prefilled = true;
+      final entries = context.read<EntriesController>();
+      final entry = entries.findEntry(widget.editLocalId);
+      if (entry != null) _prefillFrom(entry, entries);
+    }
+  }
+
+  void _prefillFrom(Entry entry, EntriesController entries) {
+    _original = entry;
+    final money = context.read<AccountsController>().money;
+    final server = widget.fromServerVersion ? entry.serverVersion : null;
+    final cents = server?.amountCents ?? entry.amountCents;
+    final currency = server?.currency ?? entry.currency;
+    _type = (server?.income ?? entry.isIncome)
+        ? EntryType.income
+        : EntryType.expense;
+    _accountId = server?.accountId ?? entry.accountId;
+    _categoryId = server?.categoryId ?? entry.categoryId;
+    _date =
+        parseIsoDate(server?.date ?? entry.date) ??
+        (parseIsoDate(entry.date) ?? _today());
+    final name = server?.name ?? entry.name;
+    _amount.text = money.editable(Money(cents, currency));
+    _note.text = name;
+    final categoryName = entries.categoryPlainName(
+      server?.categoryId ?? entry.categoryId,
+    );
+    _initialAutoName = name == categoryName ? name : null;
   }
 
   @override
@@ -69,10 +132,21 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   }
 
   /// The accounts an entry can go to: the chosen ones the server still has.
-  List<Account> _usable(AccountsController accounts) => [
-    for (final a in accounts.shown)
-      if (!a.isGone) a,
-  ];
+  /// An entry that is being changed keeps its own account in the list even when
+  /// the user stopped showing that account on the home screen.
+  List<Account> _usable(AccountsController accounts) {
+    final list = [
+      for (final a in accounts.shown)
+        if (!a.isGone) a,
+    ];
+    final own = _original == null
+        ? null
+        : accounts.accountById(_accountId ?? _original!.accountId);
+    if (own != null && !own.isGone && !list.any((a) => a.id == own.id)) {
+      list.add(own);
+    }
+    return list;
+  }
 
   /// The account in use: what the user picked, else the one that was tapped,
   /// else the last used one, else the first.
@@ -139,23 +213,53 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
 
+    // An entry that was named after its category follows a new category.
+    final original = _original;
+    final note = _editing && _note.text.trim() == _initialAutoName
+        ? ''
+        : _note.text;
+    final draft = EntryDraft(
+      type: _type,
+      accountId: account.id,
+      currency: account.currency,
+      amountCents: parsed.cents!,
+      date: isoDate(_date),
+      categoryId: category.id,
+      name: resolveEntryName(note: note, categoryName: category.name)!,
+    );
+
+    // Nothing changed: nothing to save, nothing to send.
+    if (original != null &&
+        !widget.fromServerVersion &&
+        original.syncState != SyncState.needsAttention &&
+        draft.type == original.type &&
+        draft.accountId == original.accountId &&
+        draft.amountCents == original.amountCents &&
+        draft.date == original.date &&
+        draft.categoryId == original.categoryId &&
+        draft.name == original.name) {
+      navigator.pop();
+      return;
+    }
+
     setState(() => _saving = true);
-    final SavedEntry saved;
+    final Future<SendReport> sending;
     try {
-      saved = await entries.save(
-        EntryDraft(
-          type: _type,
-          accountId: account.id,
-          currency: account.currency,
-          amountCents: parsed.cents!,
-          date: isoDate(_date),
-          categoryId: category.id,
-          name: resolveEntryName(
-            note: _note.text,
-            categoryName: category.name,
-          )!,
-        ),
-      );
+      if (_editing) {
+        final result = await entries.saveEdit(widget.editLocalId!, draft);
+        if (!result.saved) {
+          if (mounted) {
+            setState(() => _saving = false);
+            messenger
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(l10n.entryNotEditable)));
+          }
+          return;
+        }
+        sending = result.sending;
+      } else {
+        sending = (await entries.save(draft)).sending;
+      }
     } catch (e) {
       // Not in the database: do NOT say "Saved". The form stays as it is.
       SafeLogger.instance.log(LogEvent.uiError, error: e);
@@ -178,7 +282,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           duration: const Duration(seconds: 30),
         ),
       );
-    final report = await saved.sending;
+    final report = await sending;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -188,6 +292,18 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           showCloseIcon: !report.isSent,
         ),
       );
+  }
+
+  Future<void> _delete() async {
+    final entry = _original;
+    if (entry == null) return;
+    final confirmed = await confirmDelete(context, entry);
+    if (!confirmed || !mounted) return;
+    final navigator = Navigator.of(context);
+    // `deleteEntryAndTell` takes what it needs from the context before it waits
+    // for anything, so the form can close right away.
+    unawaited(deleteEntryAndTell(context, entry));
+    navigator.pop();
   }
 
   @override
@@ -232,14 +348,46 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       );
     }
 
+    if (_editing && _original == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.entryEditTitle)),
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.entryGoneTitle, style: textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Text(l10n.entryGoneBody),
+            ],
+          ),
+        ),
+      );
+    }
+
     final currency = account!.currency;
     final money = accounts.money;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.entryTitle)),
+      appBar: AppBar(
+        title: Text(_editing ? l10n.entryEditTitle : l10n.entryTitle),
+        actions: [
+          if (_editing && _original != null)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: l10n.entryDelete,
+              onPressed: _saving ? null : _delete,
+            ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (widget.fromServerVersion)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(l10n.entryFromServerNote),
+              ),
             SegmentedButton<EntryType>(
               segments: [
                 ButtonSegment(
@@ -294,6 +442,12 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                   ? null
                   : (value) => setState(() => _accountId = value),
             ),
+            if (_original?.serverId != null &&
+                account.id != _original!.accountId)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(l10n.entryMoveNote, style: textTheme.bodySmall),
+              ),
             const SizedBox(height: 16),
             if (entries.categories.isEmpty)
               _NoCategories(

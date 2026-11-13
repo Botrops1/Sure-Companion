@@ -36,3 +36,17 @@ DatePeriod currentPeriod(DateTime today, int monthStartDay) {
   final end = DateTime(start.year, start.month + 1, startDay - 1);
   return DatePeriod(isoDate(start), isoDate(end));
 }
+
+/// The calendar date in a stored `yyyy-MM-dd` text (no time, no time zone), or
+/// null if the text is not one.
+DateTime? parseIsoDate(String text) {
+  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(text);
+  if (match == null) return null;
+  final year = int.parse(match.group(1)!);
+  final month = int.parse(match.group(2)!);
+  final day = int.parse(match.group(3)!);
+  final date = DateTime(year, month, day);
+  // 2026-02-30 would silently become March 2.
+  if (date.year != year || date.month != month || date.day != day) return null;
+  return date;
+}

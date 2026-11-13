@@ -6,6 +6,7 @@ import '../data/repo/categories_repository.dart';
 import '../data/repo/entries_repository.dart';
 import '../data/repo/family_settings_repository.dart';
 import '../domain/category.dart';
+import '../domain/date_period.dart';
 import '../domain/entry.dart';
 import '../security/safe_logger.dart';
 import '../security/secret_store.dart';
@@ -52,6 +53,10 @@ enum SendResult {
   /// The account or the category of the entry no longer exists on the server,
   /// so the entry is not sent (plan 6.2 step 3).
   gone,
+
+  /// The entry was also changed or deleted in the web app, so nothing was sent
+  /// (plan 7). The user decides.
+  conflict,
 }
 
 class SendReport {
@@ -75,6 +80,45 @@ class SavedEntry {
 
   /// Never throws.
   final Future<SendReport> sending;
+}
+
+/// What [EntriesController.saveEdit] hands back: whether the change is on the
+/// phone, and (when it is) how the send ended.
+class EditResult {
+  const EditResult(this.outcome, this.sending);
+
+  final EditOutcome outcome;
+
+  /// Completes when the send attempt is over. Never throws.
+  final Future<SendReport> sending;
+
+  bool get saved => outcome == EditOutcome.saved;
+}
+
+/// What [EntriesController.delete] hands back.
+class DeleteResult {
+  const DeleteResult(this.outcome, this.sending);
+
+  final DeleteOutcome outcome;
+
+  /// Completes when the send attempt is over. Never throws. The entry is gone
+  /// everywhere when [sentEntryIsGone] says so for the id.
+  final Future<DeleteReport> sending;
+}
+
+/// How a delete ended, in the words of the message after it.
+enum DeleteReport {
+  /// Gone on the server too.
+  done,
+
+  /// Waiting for the server (offline, busy, key problem).
+  waiting,
+
+  /// The server has the entry in another form: the user has to decide.
+  needsDecision,
+
+  /// Something else went wrong; see the waiting screen.
+  problem,
 }
 
 /// What the entry form, the home screen and the waiting screen show about
@@ -112,7 +156,10 @@ class EntriesController extends ChangeNotifier {
 
   List<EntryCategory> _categoryList = const [];
   Map<String, String> _categoryLabels = const {};
+  Map<String, String> _categoryNames = const {};
   List<Entry> _notSynced = const [];
+  List<Entry> _history = const [];
+  DatePeriod? _period;
   Map<String, int> _waitingByAccount = const {};
   String? _lastUsedAccountId;
   String _dateFormat = '%Y-%m-%d';
@@ -133,6 +180,32 @@ class EntriesController extends ChangeNotifier {
 
   /// How many of them there are.
   int get notSyncedCount => _notSynced.length;
+
+  /// The entries of the current period, newest first, and every entry that is
+  /// not on the server in its final form (plan 13, screen 7). Entries that are
+  /// about to be deleted are not in it.
+  List<Entry> get history => _history;
+
+  /// The family's current "month" (plan 6.2 step 5).
+  DatePeriod get period => _period ?? currentPeriod(_clock(), 1);
+
+  /// An entry the screens already know, by its local id: from the history, else
+  /// from the entries that are not synced (an entry about to be deleted is only
+  /// in that list).
+  Entry? findEntry(String? localId) {
+    if (localId == null) return null;
+    for (final e in _history) {
+      if (e.localId == localId) return e;
+    }
+    for (final e in _notSynced) {
+      if (e.localId == localId) return e;
+    }
+    return null;
+  }
+
+  /// Pull down on the history: the same as on the home screen (check, send,
+  /// download the month).
+  Future<void> refresh() => _sync.refresh();
 
   /// Entries that are waiting to be sent (they will go by themselves).
   int get waitingCount => _notSynced.where((e) => e.isWaiting).length;
@@ -171,6 +244,11 @@ class EntriesController extends ChangeNotifier {
   /// phone does not know it.
   String? categoryLabel(String? id) => id == null ? null : _categoryLabels[id];
 
+  /// A category's plain name without its parent (what an entry without a note
+  /// is called, plan 5.3), also one the server stopped listing, or null.
+  String? categoryPlainName(String? id) =>
+      id == null ? null : _categoryNames[id];
+
   /// The account of the last saved entry. The form starts with it.
   String? get lastUsedAccountId => _lastUsedAccountId;
 
@@ -208,13 +286,18 @@ class EntriesController extends ChangeNotifier {
       final byAccount = await _entries.waitingCentsByAccount();
       final last = await _entries.lastUsedAccountId();
       final family = await _family.load();
+      final period = currentPeriod(_clock(), family?.monthStartDay ?? 1);
+      final history = await _entries.loadHistory(period);
       if (_disposed) return;
       _categoryList = [
         for (final c in all)
           if (!c.isGone) c,
       ];
       _categoryLabels = {for (final c in all) c.id: c.label};
+      _categoryNames = {for (final c in all) c.id: c.name};
       _notSynced = notSynced;
+      _history = history;
+      _period = period;
       _waitingByAccount = byAccount;
       _lastUsedAccountId = last;
       _dateFormat = family?.dateFormat ?? '%Y-%m-%d';
@@ -249,6 +332,87 @@ class EntriesController extends ChangeNotifier {
     }
   }
 
+  /// Saves the change of an entry on the phone (plan 6.5), then, without
+  /// waiting, sends what waits. The returned future completes after the
+  /// database write, so the screen may say "Saved" as soon as it returns.
+  Future<EditResult> saveEdit(String localId, EntryDraft draft) async {
+    final outcome = await _entries.updateLocal(localId, draft);
+    if (outcome != EditOutcome.saved) {
+      return EditResult(
+        outcome,
+        Future.value(const SendReport(SendResult.saved)),
+      );
+    }
+    _log.log(LogEvent.entrySaved, count: 1);
+    return EditResult(outcome, _send(localId));
+  }
+
+  /// Deletes an entry (the screen has asked "sure?" before). An entry that
+  /// never reached the server is simply gone; any other is deleted on the
+  /// phone at once and on the server as soon as that can be done (plan 6.5).
+  Future<DeleteResult> delete(String localId) async {
+    final outcome = await _entries.requestDelete(localId);
+    switch (outcome) {
+      case DeleteOutcome.removedLocally:
+        _log.log(LogEvent.entryDeleted, count: 1);
+        return DeleteResult(outcome, Future.value(DeleteReport.done));
+      case DeleteOutcome.notAllowed:
+        return DeleteResult(outcome, Future.value(DeleteReport.problem));
+      case DeleteOutcome.queued:
+        return DeleteResult(outcome, _sendDelete(localId));
+    }
+  }
+
+  Future<DeleteReport> _sendDelete(String localId) async {
+    try {
+      await _sync.syncNow();
+      final entry = await _entries.byId(localId);
+      if (entry == null) return DeleteReport.done;
+      if (entry.needsAttention && EntryError.needsResolving(entry.lastError)) {
+        return DeleteReport.needsDecision;
+      }
+      if (entry.needsAttention) return DeleteReport.problem;
+      return DeleteReport.waiting;
+    } catch (e) {
+      _log.log(LogEvent.uiError, error: e);
+      return DeleteReport.waiting;
+    }
+  }
+
+  /// "Keep server version" on the resolve screen.
+  Future<bool> keepServerVersion(String localId) async {
+    final done = await _entries.keepServerVersion(localId);
+    if (done) _log.log(LogEvent.entryResolved, count: 1);
+    return done;
+  }
+
+  /// "Keep phone version" on the resolve screen: it goes up as a normal change.
+  Future<bool> keepPhoneVersion(String localId) async {
+    final done = await _entries.keepPhoneVersion(localId);
+    if (done) {
+      _log.log(LogEvent.entryResolved, count: 1);
+      await _sync.syncNow();
+    }
+    return done;
+  }
+
+  /// "Re-create it" after the entry was deleted in the web app.
+  Future<bool> recreate(String localId) async {
+    final done = await _entries.recreate(localId);
+    if (done) {
+      _log.log(LogEvent.entryResolved, count: 1);
+      await _sync.syncNow();
+    }
+    return done;
+  }
+
+  /// "Discard" after the entry was deleted in the web app.
+  Future<bool> discard(String localId) async {
+    final done = await _entries.discard(localId);
+    if (done) _log.log(LogEvent.entryResolved, count: 1);
+    return done;
+  }
+
   /// Sends the waiting entries now (the "Try again now" button).
   Future<void> syncNow() => _sync.syncNow();
 
@@ -275,10 +439,16 @@ class EntriesController extends ChangeNotifier {
         switch (code) {
           case EntryError.differsFromServer:
             return const SendReport(SendResult.differs);
+          case EntryError.conflict:
+          case EntryError.goneOnServer:
+          case EntryError.deleteConflict:
+            return const SendReport(SendResult.conflict);
           case EntryError.accountGone:
           case EntryError.categoryGone:
             return const SendReport(SendResult.gone);
           case EntryError.serverError:
+          case EntryError.serverErrorUpdate:
+          case EntryError.serverErrorDelete:
             return const SendReport(SendResult.serverError);
           default:
             return SendReport(SendResult.refused, code: code);
