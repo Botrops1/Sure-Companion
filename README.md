@@ -8,12 +8,14 @@ without a connection and let it sync to your Sure server later.
 
 ## Status
 
-Early development. Milestone **M3 (add a transaction)**: after you connect and choose your accounts (M1, M2), the big
-**+** button (or a tap on an account) opens a form for an expense or an income: amount, account, category, date and note.
-The entry is saved in the encrypted database on the phone first, then sent to Sure at once. Everything is shown in your
-family's formats (for example `1.234,56 €`). If the server cannot be reached, the entry stays on the phone and the home
-screen says so, but it is **not sent again automatically yet**: the waiting list with retries comes in M4. You cannot
-see, edit or delete entries yet (M5). The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions in
+Early development. Milestone **M4 (offline queue and sync)**: after you connect and choose your accounts (M1, M2), the big
+**+** button (or a tap on an account) opens a form for an expense or an income: amount, account, category, date and note
+(M3). The entry is saved in the encrypted database on the phone first, then sent to Sure. Everything is shown in your
+family's formats (for example `1.234,56 €`). If the server cannot be reached, the entry stays on the phone. The home screen
+counts the waiting entries, shows how long the oldest has been waiting and turns red when something went wrong. The app
+sends what is waiting when it opens, when you come back to it, right after you save, when you pull down, and again after
+10 s, 30 s and 2 min while it stays open. A list shows every waiting entry and why it has not arrived. You cannot see,
+edit or delete entries yet (M5). The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions in
 [`docs/open-questions.md`](docs/open-questions.md).
 
 Targets Sure **v0.7.6**.

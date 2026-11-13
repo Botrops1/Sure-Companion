@@ -5,7 +5,8 @@ import 'connection_service.dart';
 
 /// Everything downloaded after a successful connection check: the accounts
 /// (every check) and the categories (when older than 24 h, or on request).
-/// M4 grows this into the full sync engine.
+/// Sending the waiting entries is the queue's job (`QueueSync`, started by
+/// `SyncController`), which runs after this.
 class ServerDataSync {
   ServerDataSync(this._accounts, this._categories);
 
