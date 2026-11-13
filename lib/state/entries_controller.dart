@@ -101,7 +101,7 @@ class EntriesController extends ChangeNotifier {
   final SafeLogger _log;
 
   bool _loaded = false;
-  bool _loading = false;
+  Future<void>? _running;
   bool _again = false;
   bool _disposed = false;
 
@@ -128,19 +128,26 @@ class EntriesController extends ChangeNotifier {
   /// `%d.%m.%Y`.
   String get dateFormat => _dateFormat;
 
-  Future<void> load() async {
-    if (_loading) {
+  /// Reads the database again. A call while a read is running makes that read
+  /// run once more, and the returned future completes when the last one is
+  /// done, so `await load()` always means "up to date".
+  Future<void> load() {
+    final running = _running;
+    if (running != null) {
       _again = true;
-      return;
+      return running;
     }
-    _loading = true;
+    return _running = _loadLoop();
+  }
+
+  Future<void> _loadLoop() async {
     try {
       do {
         _again = false;
         await _loadOnce();
       } while (_again && !_disposed);
     } finally {
-      _loading = false;
+      _running = null;
     }
   }
 

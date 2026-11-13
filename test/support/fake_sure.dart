@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -121,6 +122,10 @@ class FakeSure {
 
   /// If set, the next create answers with this status and creates nothing.
   int? createStatus;
+
+  /// While set, a create waits for it before the server answers. Tests use it
+  /// to look at the phone while a send is still running.
+  Completer<void>? gateCreate;
 
   /// The next create calls throw a network error before reaching the server.
   int failCreateCalls = 0;
@@ -376,6 +381,8 @@ class FakeSure {
         failCreateCalls--;
         throw http.ClientException('connection reset');
       }
+      final gate = gateCreate;
+      if (gate != null) await gate.future;
       return _create(request);
     }
     return http.Response('', 404);

@@ -73,24 +73,27 @@ class AppEnv {
   /// the balance wait for it with a fake clock.
   Duration balanceRefreshDelay = const Duration(seconds: 10);
 
-  EntriesController newEntries(ConnectionController connection) {
+  EntryUploader newUploader() {
     final api = sure.client(logger: log);
-    return EntriesController(
+    return EntryUploader(
+      api,
       entries,
-      categories,
-      family,
-      holder,
-      connection,
-      EntryUploader(
-        api,
-        entries,
-        AccountsSync(api, accounts, family, logger: log, clock: clock),
-        logger: log,
-        balanceRefreshDelay: balanceRefreshDelay,
-      ),
+      AccountsSync(api, accounts, family, logger: log, clock: clock),
       logger: log,
+      balanceRefreshDelay: balanceRefreshDelay,
     );
   }
+
+  EntriesController newEntries(ConnectionController connection) =>
+      EntriesController(
+        entries,
+        categories,
+        family,
+        holder,
+        connection,
+        newUploader(),
+        logger: log,
+      );
 
   AccountsController newAccounts() =>
       AccountsController(accounts, family, holder);
