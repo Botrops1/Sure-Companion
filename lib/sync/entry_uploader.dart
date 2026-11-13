@@ -128,8 +128,7 @@ class EntryUploader {
     if (first == null ||
         first.syncState != expected ||
         (forDelete && first.serverId != null) ||
-        first.attempt == SendAttempt.inFlight ||
-        !(first.type == EntryType.expense || first.type == EntryType.income)) {
+        first.attempt == SendAttempt.inFlight) {
       return const UploadOutcome(UploadStatus.skipped);
     }
 
@@ -169,7 +168,7 @@ class EntryUploader {
         date: entry.date,
         amountText: entry.money.toDecimalString(),
         currency: entry.currency,
-        income: entry.isIncome,
+        income: entry.isCredit,
         name: entry.name,
         categoryId: entry.categoryId,
         merchantId: entry.merchantId,

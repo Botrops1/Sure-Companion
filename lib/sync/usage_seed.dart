@@ -97,6 +97,11 @@ class UsageSeed {
       if (!isRememberableNote(t.name, categoryName: known[categoryId]?.name)) {
         continue;
       }
+      // Neither is the name Sure or this app gives the halves of a transfer
+      // ("Transfer to …", M7), nor a half of a transfer Sure has matched.
+      if (t.readOnlyReason == 'web_transfer' || _isTransferName(t.name)) {
+        continue;
+      }
       final text = t.name.trim();
       final date = parseIsoDate(t.date) ?? now;
       final before = notes[text];
@@ -120,5 +125,10 @@ class UsageSeed {
       seededAt: now,
     );
     _log.log(LogEvent.usageSeeded, count: items.length);
+  }
+
+  static bool _isTransferName(String name) {
+    final text = name.trim();
+    return text.startsWith('Transfer to ') || text.startsWith('Transfer from ');
   }
 }

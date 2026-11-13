@@ -93,12 +93,33 @@ class QueueSync {
     // A server error for one account does not stop entries of other accounts
     // (the account may just not be shared with full control, plan 1 Q4).
     final failedAccounts = <String>{};
+    // Transfers (M7): the receiving half is held back while the half the money
+    // leaves has not been sent in this run, or is in trouble. Otherwise a
+    // problem could leave only the receiving half on the server, and that
+    // account would show money that never left the other one.
+    final heldTransfers = <String>{};
 
     final pending = await _entries.loadPending();
     for (var i = 0; i < pending.length && stop == QueueStop.none; i++) {
       final entry = pending[i];
-      if (failedAccounts.contains(entry.accountId)) continue;
+      final group = entry.isTransferHalf ? entry.transferGroupId : null;
+      if (entry.type == EntryType.transferIn &&
+          group != null &&
+          (heldTransfers.contains(group) || await _partnerInTrouble(entry))) {
+        continue;
+      }
+      if (failedAccounts.contains(entry.accountId)) {
+        if (entry.type == EntryType.transferOut && group != null) {
+          heldTransfers.add(group);
+        }
+        continue;
+      }
       final outcome = await _push(entry.localId, session);
+      if (entry.type == EntryType.transferOut &&
+          group != null &&
+          outcome.status != UploadStatus.sent) {
+        heldTransfers.add(group);
+      }
       switch (outcome.status) {
         case UploadStatus.sent:
           sent++;
@@ -194,6 +215,12 @@ class QueueSync {
       return _changes.push(localId, session);
     }
     return outcome;
+  }
+
+  /// The other half of this transfer needs the user (plan 6.4 rule 6).
+  Future<bool> _partnerInTrouble(Entry entry) async {
+    final partner = await _entries.partnerOf(entry);
+    return partner != null && partner.needsAttention;
   }
 
   /// Plan 6.2 step 3: a waiting entry whose account, category, tag or merchant
