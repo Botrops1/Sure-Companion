@@ -160,3 +160,14 @@ The plan is verified against 0.7.6. Newer Sure versions may add `/api/v1/version
   upgrade Sure, before relying on new features.
 - Blocks: nothing.
 - **Decision (2026-11-12):** recommendation accepted.
+
+### Q20. App language (UI text): only English so far
+The M9 plan line said "number-format and language override". M9 built the **number format** (amounts) as a setting. A **language**
+setting would currently list one language, because every text of the app is English (`lib/l10n/app_en.arb`).
+- Options: (a) stay English; (b) a German translation (`app_de.arb`) plus a language setting (system / English / Deutsch); (c) more
+  languages later, with the community.
+- **Recommendation:** (a) for v1, and (b) as its own small step only if you want it: the translation is about 425 short texts, and it needs
+  *you* to proofread, because a wrong word in a money app is worse than an English one.
+- Blocks: nothing.
+- **Decision (2026-11-13):** open. M9 leaves the app English-only and says so in the Number format setting.
+
