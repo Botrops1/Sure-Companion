@@ -241,6 +241,8 @@ class EntryUploader {
       case ApiFailureKind.serverError:
         return _serverError(entry, EntryError.serverError);
       case ApiFailureKind.unexpected:
+      case ApiFailureKind.notFound:
+        // Not an answer Sure gives to a create: treated like an unreadable one.
         return _serverError(entry, EntryError.unexpected);
       case ApiFailureKind.network:
       case ApiFailureKind.timeout:

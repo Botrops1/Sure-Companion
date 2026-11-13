@@ -176,11 +176,119 @@ class SureApiClient {
     );
   }
 
+  /// `GET /api/v1/transactions` for some accounts and one period, all pages
+  /// (100 per page, plan 6.2 step 5). The whole list or a failure, never a part
+  /// of it: the caller treats a transaction that is missing from the list as
+  /// deleted on the server.
+  Future<ApiResult<TransactionsDownload>> fetchTransactions(
+    ServerAddress address,
+    String apiKey, {
+    required List<String> accountIds,
+    required String startDate,
+    required String endDate,
+  }) async {
+    final all = <ApiTransaction>[];
+    var unreadable = 0;
+    var page = 1;
+    var totalPages = 1;
+    while (page <= totalPages) {
+      final result = await _send<TransactionsPage>(
+        address,
+        method: LogHttpMethod.get,
+        path: '/api/v1/transactions',
+        query: {
+          'account_ids[]': accountIds,
+          'start_date': startDate,
+          'end_date': endDate,
+          'page': '$page',
+          'per_page': '100',
+        },
+        pathTemplate: '/transactions',
+        timeout: requestTimeout,
+        apiKey: apiKey,
+        parse: (body, _) => TransactionsPage.fromJson(jsonDecode(body)),
+      );
+      switch (result) {
+        case ApiErr(:final failure):
+          return ApiErr(failure);
+        case ApiOk(:final value):
+          all.addAll(value.items);
+          unreadable += value.unreadable;
+          totalPages = value.totalPages > maxTransactionPages
+              ? maxTransactionPages
+              : value.totalPages;
+      }
+      page++;
+    }
+    return ApiOk(TransactionsDownload(all, unreadable: unreadable));
+  }
+
+  /// 20 pages of 100 transactions: far more than a month holds.
+  static const int maxTransactionPages = 20;
+
+  /// `GET /api/v1/transactions/:id`: the version on the server, read before
+  /// every change or delete of a synced entry (plan 7). HTTP 404 is
+  /// [ApiFailureKind.notFound].
+  Future<ApiResult<ApiTransaction>> fetchTransaction(
+    ServerAddress address,
+    String apiKey,
+    String id,
+  ) {
+    return _send<ApiTransaction>(
+      address,
+      method: LogHttpMethod.get,
+      path: '/api/v1/transactions/${Uri.encodeComponent(id)}',
+      pathTemplate: '/transactions/:id',
+      timeout: requestTimeout,
+      apiKey: apiKey,
+      parse: (body, _) =>
+          ApiTransaction.fromJson(jsonDecode(body), alreadyExisted: true),
+    );
+  }
+
+  /// `PATCH /api/v1/transactions/:id`. One request, never retried here.
+  Future<ApiResult<ApiTransaction>> updateTransaction(
+    ServerAddress address,
+    String apiKey,
+    String id,
+    UpdateTransactionRequest request,
+  ) {
+    return _send<ApiTransaction>(
+      address,
+      method: LogHttpMethod.patch,
+      path: '/api/v1/transactions/${Uri.encodeComponent(id)}',
+      pathTemplate: '/transactions/:id',
+      timeout: requestTimeout,
+      apiKey: apiKey,
+      body: request.toJsonBody(),
+      parse: (body, _) =>
+          ApiTransaction.fromJson(jsonDecode(body), alreadyExisted: true),
+    );
+  }
+
+  /// `DELETE /api/v1/transactions/:id`. Any 2xx answer counts as deleted (the
+  /// body is not read). HTTP 404 is [ApiFailureKind.notFound]: already gone.
+  Future<ApiResult<bool>> deleteTransaction(
+    ServerAddress address,
+    String apiKey,
+    String id,
+  ) {
+    return _send<bool>(
+      address,
+      method: LogHttpMethod.delete,
+      path: '/api/v1/transactions/${Uri.encodeComponent(id)}',
+      pathTemplate: '/transactions/:id',
+      timeout: requestTimeout,
+      apiKey: apiKey,
+      parse: (_, _) => true,
+    );
+  }
+
   Future<ApiResult<T>> _send<T>(
     ServerAddress address, {
     required LogHttpMethod method,
     required String path,
-    Map<String, String>? query,
+    Map<String, Object>? query,
     required String pathTemplate,
     required Duration timeout,
     required String? apiKey,
@@ -264,6 +372,8 @@ class SureApiClient {
     }
     final code = _errorCode(response.body);
     switch (status) {
+      case 404:
+        return ApiFailure(ApiFailureKind.notFound, statusCode: status);
       case 401:
         return ApiFailure(
           ApiFailureKind.unauthorized,

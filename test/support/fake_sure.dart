@@ -261,6 +261,335 @@ class FakeSure {
     return _json(tx, 201);
   }
 
+  // ---- GET / PATCH / DELETE /api/v1/transactions ---------------------------
+
+  /// If set, `GET /api/v1/transactions` (the list) answers with this status.
+  int? listStatus;
+
+  /// The next list calls throw a network error.
+  int failListCalls = 0;
+
+  /// The list answers 500 for this page number only.
+  int? failListPage;
+
+  /// Page size used when the app asks for more than this (tests of paging).
+  int? forcedListPerPage;
+
+  /// Adds one element to the list answer that the app cannot read.
+  bool addUnreadableToList = false;
+
+  /// The next `GET /transactions/:id` calls throw a network error.
+  int failGetCalls = 0;
+
+  /// If set, the next single GET answers with this status.
+  int? getStatus;
+
+  /// If set, the next PATCH answers with this status and changes nothing.
+  int? patchStatus;
+
+  /// The next PATCH calls throw a network error before reaching the server.
+  int failPatchCalls = 0;
+
+  /// The next PATCH calls change the transaction, but the answer is lost.
+  int losePatchResponses = 0;
+
+  /// If set, the next DELETE answers with this status and deletes nothing.
+  int? deleteStatus;
+
+  /// The next DELETE calls throw a network error before reaching the server.
+  int failDeleteCalls = 0;
+
+  /// The next DELETE calls delete the transaction, but the answer is lost.
+  int loseDeleteResponses = 0;
+
+  /// Adds a transaction as if it had been made in the web app (no
+  /// `external_id`). Returns its id. Invented data only.
+  String addWebTransaction({
+    required String accountId,
+    required String date,
+    required int cents,
+    String name = 'Web entry',
+    bool income = false,
+    String? categoryId,
+    String currency = 'EUR',
+    String? merchantId,
+    List<String> tagIds = const [],
+    bool splitParent = false,
+    bool transfer = false,
+    String? externalId,
+    String? source,
+  }) {
+    final account = accounts.firstWhere((a) => a['id'] == accountId);
+    final category = categories.where((c) => c['id'] == categoryId).firstOrNull;
+    final id = 'tx-${_nextTransaction++}';
+    transactions.add({
+      'id': id,
+      'entry_id': 'entry-$id',
+      'date': date,
+      'amount': income ? '-€0.00' : '€0.00',
+      'amount_cents': cents,
+      'signed_amount_cents': income ? cents : -cents,
+      'currency': currency,
+      'name': name,
+      'notes': null,
+      'external_id': externalId,
+      'source': source,
+      'user_modified': false,
+      'classification': income ? 'income' : 'expense',
+      'kind': transfer ? 'funds_movement' : 'standard',
+      'excluded': false,
+      'split_parent': splitParent,
+      'account': {
+        'id': accountId,
+        'name': account['name'],
+        'account_type': 'depository',
+      },
+      'category': category == null
+          ? null
+          : {'id': category['id'], 'name': category['name']},
+      'merchant': merchantId == null
+          ? null
+          : {'id': merchantId, 'name': 'Test Shop'},
+      'tags': [
+        for (final t in tagIds) {'id': t, 'name': 'Tag $t', 'color': '#000000'},
+      ],
+      'transfer': transfer ? {'id': 'transfer-1'} : null,
+      'created_at': '2026-11-13T10:00:00Z',
+      'updated_at': '2026-11-13T10:00:00Z',
+    });
+    account['balance_cents'] =
+        (account['balance_cents'] as int) + (income ? cents : -cents);
+    return id;
+  }
+
+  Map<String, dynamic>? transactionById(String id) =>
+      transactions.where((t) => t['id'] == id).firstOrNull;
+
+  /// Changes a transaction like a person in the web app would. Only the given
+  /// fields change.
+  void editOnWeb(
+    String id, {
+    String? date,
+    int? cents,
+    String? name,
+    bool? income,
+    String? categoryId,
+    List<String>? tagIds,
+    String? merchantId,
+  }) {
+    final tx = transactionById(id)!;
+    final account = accounts.firstWhere((a) => a['id'] == tx['account']['id']);
+    final oldSigned = tx['signed_amount_cents'] as int;
+    if (date != null) tx['date'] = date;
+    if (name != null) tx['name'] = name;
+    if (cents != null) tx['amount_cents'] = cents;
+    if (income != null) {
+      tx['classification'] = income ? 'income' : 'expense';
+    }
+    final nowIncome = tx['classification'] == 'income';
+    final nowCents = tx['amount_cents'] as int;
+    tx['signed_amount_cents'] = nowIncome ? nowCents : -nowCents;
+    account['balance_cents'] =
+        (account['balance_cents'] as int) -
+        oldSigned +
+        (tx['signed_amount_cents'] as int);
+    if (categoryId != null) {
+      final category = categories.firstWhere((c) => c['id'] == categoryId);
+      tx['category'] = {'id': category['id'], 'name': category['name']};
+    }
+    if (merchantId != null) {
+      tx['merchant'] = {'id': merchantId, 'name': 'Test Shop'};
+    }
+    if (tagIds != null) {
+      tx['tags'] = [
+        for (final t in tagIds) {'id': t, 'name': 'Tag $t', 'color': '#000000'},
+      ];
+    }
+  }
+
+  /// Deletes a transaction like a person in the web app would.
+  void deleteOnWeb(String id) {
+    final tx = transactionById(id);
+    if (tx == null) return;
+    final account = accounts.firstWhere((a) => a['id'] == tx['account']['id']);
+    account['balance_cents'] =
+        (account['balance_cents'] as int) - (tx['signed_amount_cents'] as int);
+    transactions.remove(tx);
+  }
+
+  http.Response _list(http.Request request) {
+    if (listStatus != null) return _json({'error': 'x'}, listStatus!);
+    if (!validKeys.contains(request.headers['X-Api-Key'])) {
+      return _json({'error': 'unauthorized'}, 401);
+    }
+    final query = request.url.queryParametersAll;
+    final wanted = query['account_ids[]'] ?? const <String>[];
+    final start = request.url.queryParameters['start_date'];
+    final end = request.url.queryParameters['end_date'];
+    final asked = int.parse(request.url.queryParameters['per_page'] ?? '25');
+    final perPage = forcedListPerPage ?? asked;
+    final page = int.parse(request.url.queryParameters['page'] ?? '1');
+    if (page == failListPage) return _json({'error': 'x'}, 500);
+    final matching = [
+      for (final t in transactions)
+        if ((wanted.isEmpty || wanted.contains(t['account']['id'])) &&
+            (start == null || (t['date'] as String).compareTo(start) >= 0) &&
+            (end == null || (t['date'] as String).compareTo(end) <= 0))
+          t,
+    ]..sort((a, b) => (b['date'] as String).compareTo(a['date'] as String));
+    final totalPages = matching.isEmpty
+        ? 1
+        : (matching.length / perPage).ceil();
+    final slice = matching.skip((page - 1) * perPage).take(perPage).toList();
+    return _json({
+      'transactions': [
+        ...slice,
+        if (addUnreadableToList && page == 1) {'id': 'broken'},
+      ],
+      'pagination': {
+        'page': page,
+        'per_page': perPage,
+        'total_count': matching.length,
+        'total_pages': totalPages,
+      },
+    }, 200);
+  }
+
+  http.Response _single(http.Request request, String id) {
+    if (!validKeys.contains(request.headers['X-Api-Key'])) {
+      return _json({'error': 'unauthorized'}, 401);
+    }
+    if (getStatus != null) {
+      final status = getStatus!;
+      getStatus = null;
+      return _json({'error': 'x'}, status);
+    }
+    final tx = transactionById(id);
+    if (tx == null) return _json({'error': 'not_found'}, 404);
+    return _json(tx, 200);
+  }
+
+  http.Response _patch(http.Request request, String id) {
+    if (!validKeys.contains(request.headers['X-Api-Key'])) {
+      return _json({'error': 'unauthorized'}, 401);
+    }
+    if (readOnlyKeys.contains(request.headers['X-Api-Key'])) {
+      return _json({'error': 'insufficient_scope'}, 403);
+    }
+    if (patchStatus != null) {
+      final status = patchStatus!;
+      patchStatus = null;
+      return _json({'error': 'x'}, status);
+    }
+    final tx = transactionById(id);
+    if (tx == null) return _json({'error': 'not_found'}, 404);
+    final accountId = tx['account']['id'] as String;
+    if (unwritableAccounts.contains(accountId)) {
+      return _json({'error': 'internal_server_error'}, 500);
+    }
+    final params =
+        (jsonDecode(request.body) as Map<String, dynamic>)['transaction']
+            as Map<String, dynamic>;
+    final name = params['name'] as String?;
+    if (params.containsKey('name') && (name == null || name.trim().isEmpty)) {
+      return _json({
+        'error': 'validation_failed',
+        'errors': ["Name can't be blank"],
+      }, 422);
+    }
+    final categoryId = params['category_id'] as String?;
+    if (categoryId != null &&
+        categories.where((c) => c['id'] == categoryId).isEmpty) {
+      return _json({
+        'error': 'validation_failed',
+        'errors': ['Category must exist'],
+      }, 422);
+    }
+    final account = accounts.firstWhere((a) => a['id'] == accountId);
+    final oldSigned = tx['signed_amount_cents'] as int;
+    if (params.containsKey('date')) tx['date'] = params['date'];
+    if (name != null) tx['name'] = name;
+    final currency = (params['currency'] as String?) ?? tx['currency'];
+    tx['currency'] = currency;
+    if (params.containsKey('amount')) {
+      final typed = double.parse('${params['amount']}');
+      final digits = currency == 'JPY' ? 0 : 2;
+      var factor = 1;
+      for (var i = 0; i < digits; i++) {
+        factor *= 10;
+      }
+      tx['amount_cents'] = (typed.abs() * factor).round();
+    }
+    final nature = params['nature'] as String?;
+    if (nature != null) {
+      tx['classification'] = nature == 'income' ? 'income' : 'expense';
+    }
+    final income = tx['classification'] == 'income';
+    final cents = tx['amount_cents'] as int;
+    tx['signed_amount_cents'] = income ? cents : -cents;
+    if (categoryId != null) {
+      final category = categories.firstWhere((c) => c['id'] == categoryId);
+      tx['category'] = {'id': category['id'], 'name': category['name']};
+    }
+    account['balance_cents'] =
+        (account['balance_cents'] as int) -
+        oldSigned +
+        (tx['signed_amount_cents'] as int);
+    if (losePatchResponses > 0) {
+      losePatchResponses--;
+      throw http.ClientException('connection reset after the request arrived');
+    }
+    return _json(tx, 200);
+  }
+
+  http.Response _delete(http.Request request, String id) {
+    if (!validKeys.contains(request.headers['X-Api-Key'])) {
+      return _json({'error': 'unauthorized'}, 401);
+    }
+    if (readOnlyKeys.contains(request.headers['X-Api-Key'])) {
+      return _json({'error': 'insufficient_scope'}, 403);
+    }
+    if (deleteStatus != null) {
+      final status = deleteStatus!;
+      deleteStatus = null;
+      return _json({'error': 'x'}, status);
+    }
+    final tx = transactionById(id);
+    if (tx == null) return _json({'error': 'not_found'}, 404);
+    if (unwritableAccounts.contains(tx['account']['id'])) {
+      return _json({'error': 'internal_server_error'}, 500);
+    }
+    deleteOnWeb(id);
+    if (loseDeleteResponses > 0) {
+      loseDeleteResponses--;
+      throw http.ClientException('connection reset after the request arrived');
+    }
+    return _json({'message': 'Transaction deleted successfully'}, 200);
+  }
+
+  List<http.Request> get listCalls => requests
+      .where(
+        (r) => r.method == 'GET' && r.url.path.endsWith('/api/v1/transactions'),
+      )
+      .toList();
+  List<http.Request> _callsOf(String method) => requests
+      .where(
+        (r) =>
+            r.method == method &&
+            RegExp(r'/api/v1/transactions/[^/]+$').hasMatch(r.url.path),
+      )
+      .toList();
+  List<http.Request> get getOneCalls => _callsOf('GET');
+  List<http.Request> get patchCalls => _callsOf('PATCH');
+  List<http.Request> get deleteCalls => _callsOf('DELETE');
+
+  /// The JSON bodies of the PATCH calls, in order.
+  List<Map<String, dynamic>> get patchedBodies => [
+    for (final r in patchCalls)
+      (jsonDecode(r.body) as Map<String, dynamic>)['transaction']
+          as Map<String, dynamic>,
+  ];
+
   http.Response _json(Object body, int status) => http.Response(
     jsonEncode(body),
     status,
@@ -375,6 +704,37 @@ class FakeSure {
           'total_pages': totalPages,
         },
       }, 200);
+    }
+    if (path.endsWith('/api/v1/transactions') && request.method == 'GET') {
+      if (failListCalls > 0) {
+        failListCalls--;
+        throw http.ClientException('connection reset');
+      }
+      return _list(request);
+    }
+    final one = RegExp(r'/api/v1/transactions/([^/]+)$').firstMatch(path);
+    if (one != null) {
+      final id = Uri.decodeComponent(one.group(1)!);
+      switch (request.method) {
+        case 'GET':
+          if (failGetCalls > 0) {
+            failGetCalls--;
+            throw http.ClientException('connection reset');
+          }
+          return _single(request, id);
+        case 'PATCH':
+          if (failPatchCalls > 0) {
+            failPatchCalls--;
+            throw http.ClientException('connection reset');
+          }
+          return _patch(request, id);
+        case 'DELETE':
+          if (failDeleteCalls > 0) {
+            failDeleteCalls--;
+            throw http.ClientException('connection reset');
+          }
+          return _delete(request, id);
+      }
     }
     if (path.endsWith('/api/v1/transactions') && request.method == 'POST') {
       if (failCreateCalls > 0) {

@@ -122,7 +122,9 @@ class ServerAddress {
 
   /// The full URL for a path below the server root, for example `/up` or
   /// `/api/v1/family_settings`.
-  Uri resolve(String path, {Map<String, String>? query}) {
+  /// [query] values are texts, or lists of texts for a repeated key such as
+  /// `account_ids[]`.
+  Uri resolve(String path, {Map<String, Object>? query}) {
     assert(path.startsWith('/'));
     return _uri.replace(
       path: '${_uri.path}$path',

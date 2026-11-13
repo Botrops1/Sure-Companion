@@ -1,5 +1,5 @@
-/// Creating a transaction and reading the answer (Sure v0.7.6:
-/// `Api::V1::TransactionsController#create`, view
+/// Creating, reading, changing and deleting transactions (Sure v0.7.6:
+/// `Api::V1::TransactionsController`, view
 /// `transactions/_transaction.json.jbuilder`).
 library;
 
@@ -58,6 +58,97 @@ class NewTransactionRequest {
   });
 }
 
+/// Everything the app sends to change one synced transaction
+/// (`PATCH /transactions/:id`, plan 2 point 1 and the table in plan 1).
+///
+/// What is NOT sent, on purpose: `account_id` (Sure cannot change it, moving is
+/// delete + create), `tag_ids` and `merchant_id` (the phone does not edit them
+/// before M6; leaving them out keeps what the web app set), `notes` (plan 5.3).
+class UpdateTransactionRequest {
+  const UpdateTransactionRequest({
+    required this.date,
+    required this.amountText,
+    required this.currency,
+    required this.income,
+    required this.name,
+    this.categoryId,
+  });
+
+  /// `yyyy-MM-dd`.
+  final String date;
+
+  /// Positive decimal text such as `12.50`, see [NewTransactionRequest].
+  final String amountText;
+
+  /// The account's own currency (always sent, plan 1).
+  final String currency;
+
+  /// Sent as `nature` (always, plan 1): this is how expense <-> income works.
+  final bool income;
+  final String name;
+
+  /// Sure ignores a blank category, so a transaction cannot lose its category
+  /// through the API; the app always has one for expenses and income.
+  final String? categoryId;
+
+  String toJsonBody() => jsonEncode({
+    'transaction': {
+      'date': date,
+      'amount': amountText,
+      'currency': currency,
+      'nature': income ? 'income' : 'expense',
+      'name': name,
+      'category_id': ?categoryId,
+    },
+  });
+}
+
+/// What `GET /transactions` returned for the whole requested period.
+class TransactionsDownload {
+  const TransactionsDownload(this.items, {this.unreadable = 0});
+
+  final List<ApiTransaction> items;
+
+  /// How many entries of the answer were not in a shape the app understands
+  /// and were left out. While this is not zero the list is not complete, so
+  /// nothing may be concluded from a transaction being *missing* from it.
+  final int unreadable;
+}
+
+/// One page of `GET /transactions`.
+class TransactionsPage {
+  const TransactionsPage(this.items, this.unreadable, this.totalPages);
+
+  final List<ApiTransaction> items;
+  final int unreadable;
+  final int totalPages;
+
+  static TransactionsPage? fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final list = json['transactions'];
+    if (list is! List) return null;
+    final items = <ApiTransaction>[];
+    var unreadable = 0;
+    for (final element in list) {
+      final parsed = ApiTransaction.fromJson(element, alreadyExisted: false);
+      if (parsed == null) {
+        unreadable++;
+      } else {
+        items.add(parsed);
+      }
+    }
+    final pagination = json['pagination'];
+    final totalPages = pagination is Map<String, dynamic>
+        ? pagination['total_pages']
+        : null;
+    return TransactionsPage(
+      items,
+      unreadable,
+      totalPages is int && totalPages >= 1 ? totalPages : 1,
+    );
+  }
+}
+
 /// A transaction as Sure returned it. Only what the app compares or keeps.
 class ApiTransaction {
   const ApiTransaction({
@@ -72,6 +163,9 @@ class ApiTransaction {
     this.merchantId,
     this.tagIds = const [],
     required this.alreadyExisted,
+    this.externalId,
+    this.source,
+    this.readOnlyReason,
   });
 
   final String id;
@@ -91,8 +185,18 @@ class ApiTransaction {
   /// transaction instead of creating a new one.
   final bool alreadyExisted;
 
+  /// What the phone sent when it created the transaction (the entry's local id,
+  /// or the fresh id after a move). Empty for transactions made in the web app.
+  final String? externalId;
+  final String? source;
+
+  /// Why the phone must not change this transaction (`split`, `web_transfer`),
+  /// or null. See [readOnlyReasonOf].
+  final String? readOnlyReason;
+
   /// The version of the transaction the app last saw on the server. Stored as
-  /// `base_snapshot` (plan 5.2); M5 compares it before every edit or delete.
+  /// `base_snapshot` (plan 5.2); it is compared before every edit or delete
+  /// (plan 7, `lib/domain/server_version.dart`).
   Map<String, Object?> toSnapshot() => {
     'date': date,
     'amount_cents': amountCents,
@@ -135,6 +239,8 @@ class ApiTransaction {
     }
 
     final tags = json['tags'];
+    final externalId = json['external_id'];
+    final source = json['source'];
     return ApiTransaction(
       id: id,
       date: date.substring(0, 10),
@@ -151,6 +257,29 @@ class ApiTransaction {
             if (idOf(t) != null) idOf(t)!,
       ],
       alreadyExisted: alreadyExisted,
+      externalId: externalId is String && externalId.isNotEmpty
+          ? externalId
+          : null,
+      source: source is String && source.isNotEmpty ? source : null,
+      readOnlyReason: readOnlyReasonOf(json),
     );
+  }
+
+  /// Splits and transfers made in the web app are shown but never changed
+  /// (plan 2 point 1, decision Q15). Sure marks a split parent with
+  /// `split_parent`; a transfer has a `transfer` object, and its kind is one of
+  /// the transfer kinds. Anything that is not clearly one of these stays
+  /// editable.
+  static String? readOnlyReasonOf(Map<String, dynamic> json) {
+    if (json['split_parent'] == true ||
+        json['parent_entry_id'] is String ||
+        json['split_parent_id'] is String) {
+      return 'split';
+    }
+    const transferKinds = {'funds_movement', 'cc_payment', 'loan_payment'};
+    if (json['transfer'] != null || transferKinds.contains(json['kind'])) {
+      return 'web_transfer';
+    }
+    return null;
   }
 }

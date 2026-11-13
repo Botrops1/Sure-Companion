@@ -19,6 +19,10 @@ enum ApiFailureKind {
   /// HTTP 422: Sure refused the data (see [ApiFailure.errorCode]).
   rejected,
 
+  /// HTTP 404: the thing is not there (for example a transaction that was
+  /// deleted in the web app).
+  notFound,
+
   /// HTTP 5xx.
   serverError,
 
