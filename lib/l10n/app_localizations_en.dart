@@ -53,6 +53,107 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutLoading => 'Loading…';
 
   @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsSectionConnection => 'Connection';
+
+  @override
+  String get settingsServerTitle => 'Server and key';
+
+  @override
+  String get settingsServerSubtitle =>
+      'Server addresses, replace or remove the API key';
+
+  @override
+  String get settingsSectionSecurity => 'Security';
+
+  @override
+  String get settingsLockTitle => 'App lock';
+
+  @override
+  String get settingsLockSubtitle =>
+      'Ask for your fingerprint or screen lock every time the app opens. While it is on, the recent-apps view shows a blank card and screenshots are blocked.';
+
+  @override
+  String get settingsLockNoScreenLock =>
+      'This phone has no screen lock, so the app lock has nothing to ask for. Set a PIN, pattern or fingerprint in Android\'s settings first.';
+
+  @override
+  String get settingsLockEnableFailed =>
+      'The lock stayed off, because unlocking did not work. Try again.';
+
+  @override
+  String get settingsLockNoScreenLockOpened =>
+      'The app lock is on, but this phone has no screen lock, so the app opened without asking. Set a screen lock in Android\'s settings.';
+
+  @override
+  String get settingsSectionDisplay => 'Display';
+
+  @override
+  String get settingsCategoryOrder => 'Category order';
+
+  @override
+  String get settingsNumberFormat => 'Number format';
+
+  @override
+  String get settingsNumberFormatSame => 'Same as your Sure server';
+
+  @override
+  String get settingsNumberFormatNote =>
+      'How amounts are written. Dates keep the date format of your Sure server. The app\'s text is English only for now.';
+
+  @override
+  String settingsNumberFormatExample(String name, String example) {
+    return '$name: $example';
+  }
+
+  @override
+  String get settingsSectionHelp => 'Help';
+
+  @override
+  String get settingsDiagnosticsTitle => 'Copy diagnostics';
+
+  @override
+  String get settingsDiagnosticsSubtitle =>
+      'For bug reports: the last events as codes and counts. No amounts, names, notes, keys or addresses.';
+
+  @override
+  String get diagnosticsDialogTitle => 'Diagnostics';
+
+  @override
+  String get diagnosticsDialogBody =>
+      'This is everything that will be copied. Check it before you paste it anywhere.';
+
+  @override
+  String get diagnosticsCopy => 'Copy';
+
+  @override
+  String get diagnosticsCopied => 'Diagnostics copied.';
+
+  @override
+  String get commonClose => 'Close';
+
+  @override
+  String get settingsAboutSubtitle => 'Version, licence and source code';
+
+  @override
+  String get lockReason => 'Unlock Sure Companion';
+
+  @override
+  String get lockTitle => 'Sure Companion is locked';
+
+  @override
+  String get lockUnlock => 'Unlock';
+
+  @override
+  String get lockFailed => 'That did not work. Try again.';
+
+  @override
+  String get lockSettingUnreadable =>
+      'The app could not read its lock setting. Nothing was deleted.';
+
+  @override
   String get commonCancel => 'Cancel';
 
   @override
@@ -228,7 +329,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get differentFamilyContinue => 'Continue anyway';
 
   @override
-  String get homeSettingsTooltip => 'Connection settings';
+  String get homeSettingsTooltip => 'Settings';
 
   @override
   String get homeChecking => 'Checking the connection…';

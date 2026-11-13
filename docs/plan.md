@@ -1,6 +1,6 @@
 # Sure Companion: implementation plan
 
-Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances), M3 (add a transaction), M4 (offline queue and sync), M5 (history, edit and delete), M6 (categories, tags, merchants, note suggestions), M7 (transfers) and M8 (shortcuts) are implemented; see section 14.
+Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances), M3 (add a transaction), M4 (offline queue and sync), M5 (history, edit and delete), M6 (categories, tags, merchants, note suggestions), M7 (transfers), M8 (shortcuts) and M9 (settings, app lock, polish) are implemented; see section 14.
 Server target: Sure **v0.7.6** (tag `v0.7.6`, commit `605d002`, 2026-10-30).
 Everything marked "verified" below was checked in that exact version of the code, not in `main`.
 `docs/sure-api-findings.md` was written from a newer `main` commit (`426fefe`). Where they disagree, this file wins.
@@ -321,11 +321,11 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
 
 | Table | Purpose |
 |---|---|
-| `settings` | Key/value: server addresses, category sort mode, number-format override, lock on/off, last sync time, last error. **M1** kept the server addresses, the "allow unencrypted" switch, the last working address and the family id/name in the Keystore-backed secure storage. **Since M2** they are in this table (keys `server_addresses`, `allow_unencrypted`, `last_working_address`, `family_id`, `family_name`). The first start after the update imports the old secure-storage entries once and deletes them. Only the API key and the database key stay in secure storage. |
+| `settings` | Key/value: server addresses, category sort mode, number-format override (`number_format`, an `intl` locale, no row = same as Sure), lock on/off (`app_lock` = `on`, no row = off; **since M9**), last sync time, last error. **M1** kept the server addresses, the "allow unencrypted" switch, the last working address and the family id/name in the Keystore-backed secure storage. **Since M2** they are in this table (keys `server_addresses`, `allow_unencrypted`, `last_working_address`, `family_id`, `family_name`). The first start after the update imports the old secure-storage entries once and deletes them. Only the API key and the database key stay in secure storage. |
 | `shortcuts` | **Since M8 (schema versions 5 and 6):** `id` (UUID), `label`, `position`, `type` (`expense`, `income` or `transfer_out` for a transfer), `account_id` (for a transfer: the account the money leaves), `to_account_id` (transfer only), `category_id`, `merchant_id`, `new_merchant_name`, `note`, `amount_cents` + `currency` (an optional amount in the currency of the account it was typed for; integer minor units, never a double), `tag_ids` (JSON list), `created_at`, `updated_at`. Only `label` and `type` are always set; the rest is optional (what is empty is not prefilled). A transfer shortcut has no category, merchant or tags. Local to the phone, never sent to Sure. The ids are not checked by the database: a shortcut whose account, category, merchant or tag is gone on the server is flagged on screen and keeps its id until the user replaces or removes it. |
 | `note_history` | text, use_count, last_used_at. Fed by the notes you type (not a name that is only the category's or merchant's name) and by the 90-day read. |
 | `category_usage` | category_id, use_count_90d. **Since M6:** not recomputed from `entries` (the phone only keeps the current month). It is replaced by the 90-day read (6.2 step 6) and raised by one for every entry saved on the phone (in the same database transaction as the entry). |
-| `diagnostics` | Last 200 **sanitised** events (section 10). |
+| `diagnostics` | *(Not built in M9; see the M9 notes.)* The last 200 **sanitised** events (section 10) are kept **in memory** by the safe logger and are lost when the app is closed. A table would need a schema change; it can follow if bug reports show that restarts lose too much. |
 
 ---
 
@@ -504,6 +504,9 @@ Recommendation (Q9):
   It locks on cold start and whenever the app returns from the background. While locked, the app switcher shows a
   blank screen (`FLAG_SECURE` only while the lock is on). In plain words: the lock is a door in front of the app.
   The data underneath is encrypted with a key Android protects, but the lock itself is not that key.
+  Three safety rules (M9): the lock **fails closed** (an error never opens the app), it can only be **switched on after one
+  successful unlock** (so a broken prompt cannot lock the owner out), and on a phone **without any screen lock** the app opens
+  and says so (nobody can be asked, and whoever holds such a phone can open everything anyway).
 - **Lost phone:** revoke that phone's API key in Sure (Settings → API keys). The app then gets 401 and stops.
   Data on the phone stays encrypted behind the phone's own screen lock.
 - **Logging rules** (also in `CLAUDE.md`): never log amounts, balances, tokens, API keys, account, category,
@@ -544,7 +547,7 @@ Recommendation (Q9):
 | `drift` 2.35.4 + `drift_dev` 2.35.3 + `build_runner` 2.17.1 (dev) | Typed SQLite with migrations. The generated code (`lib/data/db/app_database.g.dart`) is committed, so CI does not run `build_runner`. |
 | `sqlite3` 3.9.1 with `hooks: user_defines: sqlite3: source: sqlcipher` in `pubspec.yaml` | Database encryption (decided in M2). `sqlcipher_flutter_libs` is end-of-life; the `sqlite3` 3.x build hook now ships the SQLCipher build. The hook downloads a prebuilt, hash-checked binary from the package's GitHub releases at build time. |
 | `path_provider` 2.1.6, `path` 1.9.1 | Where to put the database file (the app's private folder). |
-| `local_auth` | Biometric / PIN lock (MainActivity must become `FlutterFragmentActivity`). |
+| `local_auth` 3.0.2 | Biometric / PIN lock (added in M9; MainActivity became `FlutterFragmentActivity`, the launch themes AppCompat, and the manifest declares `USE_BIOMETRIC`). |
 | `intl` + `flutter_localizations` | Number, date and currency formatting; translations via ARB files. |
 | `uuid` | Local ids = `external_id`. |
 | `lucide_icons_flutter` 4.0.1 | The same icon set Sure uses for categories (added in M6). |
@@ -1101,6 +1104,61 @@ copy diagnostics, empty and error states, accessibility (font scaling, contrast)
 **Test:** 1) Turn the lock on, switch apps and come back: fingerprint/PIN asked. 2) Cold start: asked.
 3) The recent-apps view shows a blank card. 4) Switch the number format to English: `€12.50`. 5) Copy diagnostics, paste in
 a note: no amounts, names or addresses in it.
+(The test steps for the owner's phone are in the M9 pull request.)
+
+**Done in M9 (implementation notes):**
+- **No database change.** The new choices are two keys in `settings` (`app_lock`, `number_format`, see 5.4), read and written by
+  `PreferencesRepository`.
+- **Settings screen** (`lib/ui/settings_screen.dart`, plan screen 12) replaces the two icons of the home screen's top bar (connection
+  settings and About) by one gear. It lists: **Server and key** (the M1 screen with addresses and key, unchanged), **App lock**,
+  **Category order** (the same choice as the order menu in the category list), **Number format**, **Copy diagnostics** and **About**
+  (moved here from the home screen's top bar).
+- **App lock** (`lib/state/lock_controller.dart`, `lib/ui/lock_gate.dart`, `lib/security/`): off, or on every open (Q14: no grace
+  period). The app locks on a cold start and whenever it goes to the background (Flutter's `paused` state, not `inactive`, because the
+  system's own prompt also takes the focus), and asks again when it is back in front. `LockGate` sits **above the Navigator**, so while
+  locked no screen, dialog or text is visible, tappable or read by a screen reader; the app below is kept (`Offstage`), so a half-typed
+  entry is still there after unlocking. Before the setting has been read the screen is blank (never the content). The prompt is
+  `local_auth`'s: fingerprint or face, with the screen-lock PIN, pattern or password as the fallback. Safety rules (also in section 10):
+  *fail closed* (an unreadable setting, or an error while asking, keeps the app locked; the lock screen then offers "Try again", which
+  reopens the protected storage for the lock and the app in one tap), *prove it before switching on* (the lock is stored only after one
+  successful unlock), and *no screen lock, no lock* (a phone without any screen lock cannot show the prompt, so the app opens and
+  Settings says so in red).
+- **Blank recent-apps card:** while the lock is **on**, the window is marked `FLAG_SECURE` (`MainActivity.kt`, a method channel
+  `…/screen_privacy`, set when the setting is read and when it changes). Android then shows a blank card and also **blocks
+  screenshots**; the setting's text says so. `MainActivity` is now a `FlutterFragmentActivity` (required by `local_auth`), the two
+  launch themes now have AppCompat parents (the plugin's README: the prompt crashes on Android 8 and older otherwise), and the manifest
+  declares `USE_BIOMETRIC`, so the guard test that allowed only `INTERNET` now allows exactly those two permissions.
+- **Number format (deviation from the plan's "number-format and language override"):** the setting is a list of eight formats
+  (`lib/domain/number_format_choice.dart`) plus "Same as your Sure server", each shown with an example (`€1,234.56`, `1.234,56 €`). It changes
+  how **amounts** are written and typed (the decimal separator of the amount field follows) through `MoneyFormat`, everywhere at once.
+  Dates keep the family's date format. A **language** override was **not** built, because the app has only one translation (English),
+  so a language list would have one entry. Adding a language is `lib/l10n/app_<code>.arb` plus a proofread translation; see Q20 in
+  `docs/open-questions.md`.
+- **Copy diagnostics:** shows the report first (so the owner can read what would leave the phone), and copies it on "Copy". The report
+  (`lib/domain/diagnostics_report.dart`, `lib/state/diagnostics_builder.dart`) has **no free-text input**: the app version, build and build
+  time; `key=value` facts whose values are enum names or counts (connection state, kind of address *but not the address*, number of
+  accounts, entries by state and error code, lock on/off, number-format locale); and the safe logger's last 200 lines (event codes,
+  method, path template, status, counts, durations, exception type names). Fact values are cleaned again to letters, digits and `_-.+:,`
+  as a backstop. **Known limit:** the events are kept in memory only (5.4), so a report made after the app was killed starts with a
+  fresh log. Nothing is sent anywhere; the clipboard is the only way out.
+- **Accessibility:** Flutter's own checks (tap target at least 48 dp, a label on everything tappable, text contrast) run in
+  `test/ui/accessibility_test.dart` on home, settings, lock screen, entry form, history, waiting list, shortcuts (list and editor),
+  account chooser, category picker, About and "Server and key". They found two real problems, now fixed: an account row on the home screen
+  and a history row were tappable but had **no spoken label** (a screen reader read "button" with nothing else); each is now one element
+  that reads its text, the balance and what a tap does. The same screens are also opened on a 360 x 640 dp phone at **2x text size**
+  (no overflow).
+- **Empty and error states:** an audit found every list already had an empty text (accounts, shortcuts, history, waiting list, categories,
+  tags, merchants); the merchant picker's had no test. `test/ui/empty_states_test.dart` covers the first-run-offline home, merchants, tags
+  and history at the largest text size. New error state: the lock screen when the lock setting cannot be read.
+- **README for the community** rewritten: what it is, what Sure needs (member role, full control, API key), installing and updating,
+  privacy and the lock's limits, known limits, reporting problems with diagnostics.
+- **Tested only with fakes:** the fingerprint / PIN prompt (a fake authenticator answers), the blank recent-apps card and the screenshot
+  block (the Kotlin side is not compiled in the sandbox; the Dart side is tested against a fake and a test checks the channel name and
+  method match on both sides), the Android 8 theme fix, and the install-over-previous check.
+- **Test coverage:** `test/state/lock_controller_test.dart` (every rule), `test/ui/lock_screens_test.dart` (phone steps 1 to 3),
+  `test/ui/settings_screens_test.dart` (steps 4 and 5, category order), `test/domain/diagnostics_report_test.dart`,
+  `test/domain/number_format_choice_test.dart`, `test/data/preferences_repository_test.dart`, `test/ui/accessibility_test.dart`,
+  `test/ui/empty_states_test.dart`, and the Android guards in `test/repo_rules_test.dart`.
 
 ### M10 (optional, later)
 LAN HTTPS with certificate pinning (Q9); email/password login (Q2); background check + "sync failed"

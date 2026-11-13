@@ -5,12 +5,14 @@ import 'package:sure_companion/data/repo/connection_repository.dart';
 import 'package:sure_companion/data/repo/entries_repository.dart';
 import 'package:sure_companion/data/repo/family_settings_repository.dart';
 import 'package:sure_companion/data/repo/lookups_repository.dart';
+import 'package:sure_companion/data/repo/preferences_repository.dart';
 import 'package:sure_companion/data/repo/settings_repository.dart';
 import 'package:sure_companion/data/repo/shortcuts_repository.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/accounts_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
 import 'package:sure_companion/state/entries_controller.dart';
+import 'package:sure_companion/state/lock_controller.dart';
 import 'package:sure_companion/state/lookups_controller.dart';
 import 'package:sure_companion/state/shortcuts_controller.dart';
 import 'package:sure_companion/state/sync_controller.dart';
@@ -26,6 +28,7 @@ import 'package:sure_companion/sync/server_data_sync.dart';
 import 'package:sure_companion/sync/transactions_sync.dart';
 import 'package:sure_companion/sync/connection_service.dart';
 
+import 'fake_lock.dart';
 import 'fake_sure.dart';
 import 'memory_secret_store.dart';
 import 'test_database.dart';
@@ -45,6 +48,7 @@ class AppEnv {
        clock = clock ?? DateTime.now,
        holder = holder ?? memoryHolder() {
     settings = SettingsRepository(this.holder);
+    preferences = PreferencesRepository(settings);
     accounts = AccountsRepository(this.holder);
     family = FamilySettingsRepository(this.holder);
     categories = CategoriesRepository(this.holder);
@@ -63,7 +67,12 @@ class AppEnv {
   final SafeLogger log = SafeLogger();
   final DatabaseHolder holder;
 
+  /// The phone's unlock prompt and the window flag (the app lock, M9).
+  final FakeAuthenticator authenticator = FakeAuthenticator();
+  final FakeScreenPrivacy screenPrivacy = FakeScreenPrivacy();
+
   late final SettingsRepository settings;
+  late final PreferencesRepository preferences;
   late final AccountsRepository accounts;
   late final FamilySettingsRepository family;
   late final CategoriesRepository categories;
@@ -192,7 +201,10 @@ class AppEnv {
   ShortcutsController newShortcuts() => ShortcutsController(shortcuts, holder);
 
   AccountsController newAccounts() =>
-      AccountsController(accounts, family, holder);
+      AccountsController(accounts, family, holder, preferences: preferences);
+
+  LockController newLock() =>
+      LockController(preferences, authenticator, screenPrivacy, logger: log);
 
   Future<void> dispose() async {
     sync?.dispose();

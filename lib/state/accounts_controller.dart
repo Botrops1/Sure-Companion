@@ -4,6 +4,7 @@ import '../data/db/database_holder.dart';
 import '../data/db/database_opener.dart';
 import '../data/repo/accounts_repository.dart';
 import '../data/repo/family_settings_repository.dart';
+import '../data/repo/preferences_repository.dart';
 import '../domain/account.dart';
 import '../domain/money.dart';
 import '../security/secret_store.dart';
@@ -11,15 +12,23 @@ import '../security/secret_store.dart';
 /// What the home screen and the accounts setup screen show. Reads only the
 /// local database (plan 3.1), and reloads whenever it changes.
 class AccountsController extends ChangeNotifier {
-  AccountsController(this._accounts, this._family, this._holder) {
+  AccountsController(
+    this._accounts,
+    this._family,
+    this._holder, {
+    this._preferences,
+  }) {
     _accounts.addListener(load);
     _family.addListener(load);
     _holder.addListener(load);
+    // A changed number format must show at once, everywhere.
+    _preferences?.addListener(load);
   }
 
   final AccountsRepository _accounts;
   final FamilySettingsRepository _family;
   final DatabaseHolder _holder;
+  final PreferencesRepository? _preferences;
 
   bool _loaded = false;
   bool _loading = false;
@@ -33,6 +42,9 @@ class AccountsController extends ChangeNotifier {
   Map<String, Account> _byId = const {};
   DateTime? _updatedAt;
   MoneyFormat _money = MoneyFormat(null);
+  String? _familyLocale;
+  String? _numberFormatOverride;
+  String _familyCurrency = 'EUR';
 
   /// False until the first read of the database has finished.
   bool get loaded => _loaded;
@@ -59,8 +71,24 @@ class AccountsController extends ChangeNotifier {
   /// server stopped listing), or null.
   Account? accountById(String id) => _byId[id];
 
-  /// Writes amounts the way the family's locale does.
+  /// Writes amounts the way the user chose in the settings, or else the way
+  /// the family's locale does.
   MoneyFormat get money => _money;
+
+  /// The family's locale and currency from Sure (for the number format
+  /// settings, which show an example of "same as Sure").
+  String? get familyLocale => _familyLocale;
+  String get familyCurrency => _familyCurrency;
+
+  /// The number format the user chose in the settings (an `intl` locale), or
+  /// null for "same as Sure".
+  String? get numberFormatOverride => _numberFormatOverride;
+
+  /// Changes the number format ([locale] null = same as Sure). Every screen
+  /// that shows an amount follows at once.
+  Future<void> setNumberFormat(String? locale) async {
+    await _preferences?.setNumberFormat(locale);
+  }
 
   /// Has the app ever downloaded the account list? (Not the same as "is
   /// there anything to choose": a server may only have investment accounts.)
@@ -100,7 +128,11 @@ class AccountsController extends ChangeNotifier {
       _names = {for (final a in all) a.id: a.name};
       _byId = {for (final a in all) a.id: a};
       _updatedAt = updated;
-      _money = MoneyFormat(family?.locale);
+      final override = await _preferences?.numberFormat();
+      _numberFormatOverride = override;
+      _familyLocale = family?.locale;
+      _familyCurrency = family?.currency ?? 'EUR';
+      _money = MoneyFormat(override ?? family?.locale);
       _totals = _totalsOf(_shown);
     } catch (e) {
       // A storage failure is reported by the connection controller. The lists
@@ -144,6 +176,7 @@ class AccountsController extends ChangeNotifier {
     _accounts.removeListener(load);
     _family.removeListener(load);
     _holder.removeListener(load);
+    _preferences?.removeListener(load);
     super.dispose();
   }
 }

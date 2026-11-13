@@ -314,22 +314,28 @@ class _EntryTile extends StatelessWidget {
 
     // Entries that are only shown cannot be deleted, so they cannot be swiped.
     if (!entry.canEdit) return tile;
-    return Semantics(
-      // The swipe cannot be used with a screen reader: offer it as an action.
-      customSemanticsActions: {
-        CustomSemanticsAction(label: l10n.entryDelete): () => _confirm(context),
-      },
-      child: Dismissible(
-        key: ValueKey('history-${entry.localId}'),
-        direction: DismissDirection.endToStart,
-        confirmDismiss: (_) => _confirm(context),
-        background: Container(
-          color: scheme.errorContainer,
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 24),
-          child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+    // MergeSemantics: one element for a screen reader, read as the entry's
+    // text, with "open" and the delete action on it (without the merge the
+    // swipe wrapper hid the text from the tappable element).
+    return MergeSemantics(
+      child: Semantics(
+        // The swipe cannot be used with a screen reader: offer it as an action.
+        customSemanticsActions: {
+          CustomSemanticsAction(label: l10n.entryDelete): () =>
+              _confirm(context),
+        },
+        child: Dismissible(
+          key: ValueKey('history-${entry.localId}'),
+          direction: DismissDirection.endToStart,
+          confirmDismiss: (_) => _confirm(context),
+          background: Container(
+            color: scheme.errorContainer,
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.only(right: 24),
+            child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+          ),
+          child: tile,
         ),
-        child: tile,
       ),
     );
   }
@@ -451,21 +457,24 @@ class _TransferTile extends StatelessWidget {
     // A split or web transfer is never part of a transfer made here, but a
     // half may be held read-only for another reason: then it is only shown.
     if (transfer.halves.any((h) => h.isReadOnly)) return tile;
-    return Semantics(
-      customSemanticsActions: {
-        CustomSemanticsAction(label: l10n.entryDelete): () => _confirm(context),
-      },
-      child: Dismissible(
-        key: ValueKey('history-transfer-${transfer.groupId}'),
-        direction: DismissDirection.endToStart,
-        confirmDismiss: (_) => _confirm(context),
-        background: Container(
-          color: scheme.errorContainer,
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 24),
-          child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+    return MergeSemantics(
+      child: Semantics(
+        customSemanticsActions: {
+          CustomSemanticsAction(label: l10n.entryDelete): () =>
+              _confirm(context),
+        },
+        child: Dismissible(
+          key: ValueKey('history-transfer-${transfer.groupId}'),
+          direction: DismissDirection.endToStart,
+          confirmDismiss: (_) => _confirm(context),
+          background: Container(
+            color: scheme.errorContainer,
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.only(right: 24),
+            child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+          ),
+          child: tile,
         ),
-        child: tile,
       ),
     );
   }

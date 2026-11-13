@@ -172,6 +172,186 @@ abstract class AppLocalizations {
   /// **'Loading…'**
   String get aboutLoading;
 
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsSectionConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get settingsSectionConnection;
+
+  /// No description provided for @settingsServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server and key'**
+  String get settingsServerTitle;
+
+  /// No description provided for @settingsServerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server addresses, replace or remove the API key'**
+  String get settingsServerSubtitle;
+
+  /// No description provided for @settingsSectionSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get settingsSectionSecurity;
+
+  /// No description provided for @settingsLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get settingsLockTitle;
+
+  /// No description provided for @settingsLockSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for your fingerprint or screen lock every time the app opens. While it is on, the recent-apps view shows a blank card and screenshots are blocked.'**
+  String get settingsLockSubtitle;
+
+  /// No description provided for @settingsLockNoScreenLock.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no screen lock, so the app lock has nothing to ask for. Set a PIN, pattern or fingerprint in Android\'s settings first.'**
+  String get settingsLockNoScreenLock;
+
+  /// No description provided for @settingsLockEnableFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The lock stayed off, because unlocking did not work. Try again.'**
+  String get settingsLockEnableFailed;
+
+  /// No description provided for @settingsLockNoScreenLockOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'The app lock is on, but this phone has no screen lock, so the app opened without asking. Set a screen lock in Android\'s settings.'**
+  String get settingsLockNoScreenLockOpened;
+
+  /// No description provided for @settingsSectionDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get settingsSectionDisplay;
+
+  /// No description provided for @settingsCategoryOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Category order'**
+  String get settingsCategoryOrder;
+
+  /// No description provided for @settingsNumberFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Number format'**
+  String get settingsNumberFormat;
+
+  /// No description provided for @settingsNumberFormatSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as your Sure server'**
+  String get settingsNumberFormatSame;
+
+  /// No description provided for @settingsNumberFormatNote.
+  ///
+  /// In en, this message translates to:
+  /// **'How amounts are written. Dates keep the date format of your Sure server. The app\'s text is English only for now.'**
+  String get settingsNumberFormatNote;
+
+  /// No description provided for @settingsNumberFormatExample.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {example}'**
+  String settingsNumberFormatExample(String name, String example);
+
+  /// No description provided for @settingsSectionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get settingsSectionHelp;
+
+  /// No description provided for @settingsDiagnosticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy diagnostics'**
+  String get settingsDiagnosticsTitle;
+
+  /// No description provided for @settingsDiagnosticsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'For bug reports: the last events as codes and counts. No amounts, names, notes, keys or addresses.'**
+  String get settingsDiagnosticsSubtitle;
+
+  /// No description provided for @diagnosticsDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get diagnosticsDialogTitle;
+
+  /// No description provided for @diagnosticsDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is everything that will be copied. Check it before you paste it anywhere.'**
+  String get diagnosticsDialogBody;
+
+  /// No description provided for @diagnosticsCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get diagnosticsCopy;
+
+  /// No description provided for @diagnosticsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics copied.'**
+  String get diagnosticsCopied;
+
+  /// No description provided for @commonClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get commonClose;
+
+  /// No description provided for @settingsAboutSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version, licence and source code'**
+  String get settingsAboutSubtitle;
+
+  /// No description provided for @lockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Sure Companion'**
+  String get lockReason;
+
+  /// No description provided for @lockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure Companion is locked'**
+  String get lockTitle;
+
+  /// No description provided for @lockUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get lockUnlock;
+
+  /// No description provided for @lockFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Try again.'**
+  String get lockFailed;
+
+  /// No description provided for @lockSettingUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The app could not read its lock setting. Nothing was deleted.'**
+  String get lockSettingUnreadable;
+
   /// No description provided for @commonCancel.
   ///
   /// In en, this message translates to:
@@ -481,7 +661,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeSettingsTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Connection settings'**
+  /// **'Settings'**
   String get homeSettingsTooltip;
 
   /// No description provided for @homeChecking.

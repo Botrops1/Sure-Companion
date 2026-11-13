@@ -14,13 +14,17 @@ import 'data/repo/connection_repository.dart';
 import 'data/repo/entries_repository.dart';
 import 'data/repo/family_settings_repository.dart';
 import 'data/repo/lookups_repository.dart';
+import 'data/repo/preferences_repository.dart';
 import 'data/repo/settings_repository.dart';
 import 'data/repo/shortcuts_repository.dart';
+import 'security/app_authenticator.dart';
 import 'security/safe_logger.dart';
+import 'security/screen_privacy.dart';
 import 'security/secret_store.dart';
 import 'state/accounts_controller.dart';
 import 'state/connection_controller.dart';
 import 'state/entries_controller.dart';
+import 'state/lock_controller.dart';
 import 'state/lookups_controller.dart';
 import 'state/shortcuts_controller.dart';
 import 'state/sync_controller.dart';
@@ -65,7 +69,13 @@ void main() {
       UsageSeed(api, accountsRepo, categoriesRepo, lookupsRepo, entriesRepo),
     ),
   );
-  final accounts = AccountsController(accountsRepo, familyRepo, database);
+  final preferencesRepo = PreferencesRepository(SettingsRepository(database));
+  final accounts = AccountsController(
+    accountsRepo,
+    familyRepo,
+    database,
+    preferences: preferencesRepo,
+  );
   final merchants = MerchantCreator(api, entriesRepo, lookupsRepo);
   final uploader = EntryUploader(api, entriesRepo, accountsSync, merchants);
   final sync = SyncController(
@@ -95,6 +105,12 @@ void main() {
     database,
   );
 
+  final lock = LockController(
+    preferencesRepo,
+    LocalAuthAuthenticator(),
+    const PlatformScreenPrivacy(),
+  );
+
   // Starts reading the stored settings. The app shows a spinner until done.
   // When the connection check is over, waiting entries are sent and the month
   // is downloaded (plan 6.1: sync on app start).
@@ -103,6 +119,8 @@ void main() {
   unawaited(entries.load());
   unawaited(lookups.load());
   unawaited(shortcuts.load());
+  // Until the lock setting is read, the app shows a blank screen, never content.
+  unawaited(lock.load());
   runApp(
     SureCompanionApp(
       appInfo: loadAppInfo(),
@@ -112,6 +130,7 @@ void main() {
       lookups: lookups,
       shortcuts: shortcuts,
       sync: sync,
+      lock: lock,
     ),
   );
 }

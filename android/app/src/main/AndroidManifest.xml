@@ -2,6 +2,9 @@
     <!-- Needed to reach the Sure server. (Flutter's template only adds it for
          debug builds, so a release APK would have no network at all.) -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Fingerprint / face prompt of the app lock (M9). The screen-lock PIN is
+         the fallback and needs no permission. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <application
         android:label="Sure Companion"
         android:allowBackup="false"

@@ -89,9 +89,12 @@ void main() {
       await harness.start(tester, size: phone, textScale: bigText);
       expect(tester.takeException(), isNull, reason: 'home $status');
 
-      await tester.tap(find.byTooltip('Connection settings'));
+      await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'settings $status');
+      await tester.tap(find.text('Server and key'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'connection $status');
     }
 
     // Offline, and a different family.

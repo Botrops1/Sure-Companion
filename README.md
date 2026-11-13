@@ -8,7 +8,7 @@ without a connection and let it sync to your Sure server later.
 
 ## Status
 
-Early development. Milestone **M8 (shortcuts)**: after you connect and choose your accounts (M1, M2), the
+Early development. Milestone **M9 (settings, app lock, polish)**: after you connect and choose your accounts (M1, M2), the
 big **+** button (or a tap on an account) opens a form for an expense or an income: amount, account, category, date and
 note (M3). The entry is saved in the encrypted database on the phone first, then sent to Sure. Everything is shown in your
 family's formats (for example `1.234,56 €`). If the server cannot be reached, the entry stays on the phone. The home screen
@@ -38,6 +38,50 @@ like a fixed amount) or for a transfer you make often (two arrows on the button)
 (or just save, if the shortcut has one) and save. A button is outlined in the colour of its category and shows the category's
 icon. Buttons are made and put in order under **Manage**. If something a shortcut uses was deleted on the server, the button
 shows a warning and asks you to choose a replacement (or to use it without the missing part).
+
+**Settings, app lock, polish (M9):** the gear icon on the home screen opens the settings: the server addresses and key, the
+**app lock**, the category order, the **number format**, **Copy diagnostics** and About. With the app lock on, the app asks for your
+fingerprint, face or screen lock every time it opens or comes back from the background, and its card in Android's recent-apps view is
+blank. The number format writes amounts the way you like (`€1,234.56` or `1.234,56 €`), whatever your Sure server uses. The app
+is in English only for now.
+
+## What you need on the Sure side
+
+- A self-hosted **Sure v0.7.6** server you can reach from your phone (for example over Tailscale with HTTPS). Other versions are not
+  checked.
+- An **API key with the `read_write` scope** (Sure: Settings, API keys, New). One key per phone, so you can revoke a lost phone's key
+  alone.
+- If several people use one family: each person is a user with the **member** role (not guest), and each cash account is shared with
+  them with **full control**. Otherwise Sure refuses new entries and the app says so.
+- Plain `http://` is accepted only for home-network addresses (`192.168.x.x`, `10.x.x.x`, ...), only after you switch it on, and
+  never for a public address.
+
+## Privacy and security
+
+- Everything the app keeps lives in an **encrypted database** (SQLCipher) in the app's private folder. The key for it is in Android's
+  keystore. The API key is stored in the keystore too. Google backups of the app are switched off.
+- The **app lock** is a door in front of the app, not the encryption itself. Turn it on in Settings; it can only be switched on after
+  you unlocked once, so you cannot lock yourself out. While it is on, Android also blocks screenshots of the app. If your phone has no
+  screen lock at all, the lock has nothing to ask and the app opens (it says so in Settings).
+- **No analytics, no crash reporting, no ads.** The only server the app talks to is yours. The app's log can only hold event codes,
+  HTTP methods, path templates, status codes, counts and durations: never an amount, a name, a note, a key or an address.
+- **Lost phone:** revoke its API key in Sure. The data on the phone stays encrypted behind the phone's own screen lock.
+
+## Known limits
+
+- It only syncs while the app is open (no background work, no notifications).
+- Not built: budgets, investment and credit-card accounts, loans, other languages than English, email and password login.
+- Sure's API cannot create real transfers. A transfer made in the app arrives as two entries that Sure suggests as a transfer; you
+  confirm it once in the web app.
+- Shortcuts and settings live on one phone only; they are not synced between phones.
+- Early software, built around one family's setup. Expect rough edges, and read the plan before you rely on it.
+
+## Reporting a problem
+
+Say which step failed and what you expected and saw, for example: "M9 step 3: expected a blank card, saw the app". Then open
+**Settings, Copy diagnostics**, read the text (it is shown before it is copied), copy it and paste it into the report. It holds the
+app version, counts, and the last events as codes. It never holds amounts, names, notes, keys or addresses; please check anyway
+before you paste it anywhere public.
 
 The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions in
 [`docs/open-questions.md`](docs/open-questions.md).

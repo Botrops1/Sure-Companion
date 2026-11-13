@@ -8,6 +8,7 @@ import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/accounts_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
 import 'package:sure_companion/state/entries_controller.dart';
+import 'package:sure_companion/state/lock_controller.dart';
 import 'package:sure_companion/state/lookups_controller.dart';
 import 'package:sure_companion/state/shortcuts_controller.dart';
 import 'package:sure_companion/state/sync_controller.dart';
@@ -45,6 +46,7 @@ class AppHarness {
   late LookupsController lookups;
   late ShortcutsController shortcuts;
   late SyncController sync;
+  late LockController lock;
 
   /// Starts the app like a new process would: reads the stored settings.
   Future<void> start(
@@ -66,6 +68,7 @@ class AppHarness {
     lookups = env.newLookups();
     shortcuts = env.newShortcuts();
     sync = env.sync!;
+    lock = env.newLock();
     // A fresh app, not an update of an earlier one (it would keep its routes).
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(
@@ -77,8 +80,11 @@ class AppHarness {
         lookups: lookups,
         shortcuts: shortcuts,
         sync: sync,
+        lock: lock,
+        logger: env.log,
       ),
     );
+    await lock.load();
     await controller.load();
     // Like main(): when the connection check is over, waiting entries are sent
     // and the month is downloaded.
