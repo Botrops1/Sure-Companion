@@ -477,6 +477,16 @@ class FakeSure {
     return id;
   }
 
+  /// Pretends Sure's automatic transfer matcher paired two transactions (plan 1
+  /// question 1): both now carry a `transfer` object and the kind
+  /// `funds_movement`, like in the web app after the match.
+  void matchAsTransfer(String idA, String idB, {String id = 'transfer-9'}) {
+    for (final tx in [transactionById(idA)!, transactionById(idB)!]) {
+      tx['kind'] = 'funds_movement';
+      tx['transfer'] = {'id': id};
+    }
+  }
+
   Map<String, dynamic>? transactionById(String id) =>
       transactions.where((t) => t['id'] == id).firstOrNull;
 
