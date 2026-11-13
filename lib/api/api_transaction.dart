@@ -105,14 +105,27 @@ class UpdateTransactionRequest {
 
 /// What `GET /transactions` returned for the whole requested period.
 class TransactionsDownload {
-  const TransactionsDownload(this.items, {this.unreadable = 0});
+  const TransactionsDownload(
+    this.items, {
+    this.unreadable = 0,
+    this.truncated = false,
+  });
 
   final List<ApiTransaction> items;
+
+  /// The server has more pages than the app is willing to read. The list is
+  /// only the first part, so nothing may be concluded from a transaction being
+  /// *missing* from it.
+  final bool truncated;
 
   /// How many entries of the answer were not in a shape the app understands
   /// and were left out. While this is not zero the list is not complete, so
   /// nothing may be concluded from a transaction being *missing* from it.
   final int unreadable;
+
+  /// Everything was read and understood: a transaction that is not in the list
+  /// is not on the server (in the asked period and accounts).
+  bool get complete => unreadable == 0 && !truncated;
 }
 
 /// One page of `GET /transactions`.

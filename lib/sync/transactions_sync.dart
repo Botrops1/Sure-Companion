@@ -74,8 +74,9 @@ class TransactionsSync {
           value.items,
           accountIds: accounts.toSet(),
           period: period,
-          // A list that left something out must not delete anything.
-          complete: value.unreadable == 0,
+          // A list that was cut short or left something out must not delete
+          // anything.
+          complete: value.complete,
         );
         _log.log(LogEvent.transactionsStored, count: value.items.length);
         return DownloadReport(merged: merged);

@@ -148,6 +148,8 @@ class SyncController extends ChangeNotifier {
       ], code);
       _lastStop = QueueStop.none;
       if (opening.phase == ConnectionPhase.offline && pending > 0) {
+        // The retry also downloads, if this run was asked to.
+        if (download) _wantDownload = true;
         _scheduleRetry();
       }
       return;
@@ -168,6 +170,8 @@ class SyncController extends ChangeNotifier {
           // what is true now, so the home screen does not say "connected" while
           // the entries cannot be sent. Then try again soon.
           await _connection.checkConnection(force: true);
+          // The retry also downloads, if this run was asked to.
+          if (download) _wantDownload = true;
           _scheduleRetry();
         case QueueStop.none:
         case QueueStop.rateLimited:

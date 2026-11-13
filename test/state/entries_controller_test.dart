@@ -10,6 +10,7 @@ import 'package:sure_companion/state/entries_controller.dart';
 
 import '../support/app_env.dart';
 import '../support/fake_sure.dart';
+import '../support/log_text.dart';
 
 void main() {
   late AppEnv env;
@@ -427,7 +428,7 @@ void main() {
     sure.failCreateCalls = 1;
     await (await entries.save(draft(name: 'Secret bakery note'))).sending;
     await (await entries.save(draft(name: 'Other secret'))).sending;
-    final text = env.log.entries.map((e) => e.format()).join('\n');
+    final text = logTextWithoutTimes(env.log);
     for (final secret in [
       'Secret bakery',
       'Other secret',

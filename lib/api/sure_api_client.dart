@@ -177,9 +177,10 @@ class SureApiClient {
   }
 
   /// `GET /api/v1/transactions` for some accounts and one period, all pages
-  /// (100 per page, plan 6.2 step 5). The whole list or a failure, never a part
-  /// of it: the caller treats a transaction that is missing from the list as
-  /// deleted on the server.
+  /// (100 per page, plan 6.2 step 5). The whole list or a failure; a list that
+  /// had to be cut short or left something out says so
+  /// ([TransactionsDownload.complete]), because the caller treats a transaction
+  /// that is missing from a complete list as deleted on the server.
   Future<ApiResult<TransactionsDownload>> fetchTransactions(
     ServerAddress address,
     String apiKey, {
@@ -189,6 +190,7 @@ class SureApiClient {
   }) async {
     final all = <ApiTransaction>[];
     var unreadable = 0;
+    var truncated = false;
     var page = 1;
     var totalPages = 1;
     while (page <= totalPages) {
@@ -214,13 +216,18 @@ class SureApiClient {
         case ApiOk(:final value):
           all.addAll(value.items);
           unreadable += value.unreadable;
+          // A safety stop. The list is then marked as not complete, so nothing
+          // is concluded from what is missing in it.
+          if (value.totalPages > maxTransactionPages) truncated = true;
           totalPages = value.totalPages > maxTransactionPages
               ? maxTransactionPages
               : value.totalPages;
       }
       page++;
     }
-    return ApiOk(TransactionsDownload(all, unreadable: unreadable));
+    return ApiOk(
+      TransactionsDownload(all, unreadable: unreadable, truncated: truncated),
+    );
   }
 
   /// 20 pages of 100 transactions: far more than a month holds.

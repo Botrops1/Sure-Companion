@@ -334,5 +334,6 @@
   "homeHistory": "History",
   "homeHistoryBody": "Entries of {from} to {to}",
   "@homeHistoryBody": { "placeholders": { "from": { "type": "String" }, "to": { "type": "String" } } },
-  "entryResultConflict": "Saved on this phone. This entry was also changed or deleted in the web app, so nothing was sent. It needs your attention."
+  "entryResultConflict": "Saved on this phone. This entry was also changed or deleted in the web app, so nothing was sent. It needs your attention.",
+  "entryStatusDeleteRejected": "Sure refused to delete this entry. It is kept here until you try again."
 }

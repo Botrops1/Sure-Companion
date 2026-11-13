@@ -149,7 +149,10 @@ class Entry {
 
   /// The user may change this entry. Not a split or a transfer from the web
   /// app, and not an entry whose delete is already on its way.
-  bool get canEdit => !isReadOnly && syncState != SyncState.pendingDelete;
+  bool get canEdit =>
+      !isReadOnly &&
+      syncState != SyncState.pendingDelete &&
+      !(needsAttention && EntryError.isDeleteStop(lastError));
 
   /// The version of this entry the server had when the phone last looked.
   ServerVersion? get serverVersion => ServerVersion.fromJsonText(baseSnapshot);
@@ -215,6 +218,16 @@ abstract final class EntryError {
   /// "try again" has to do (plan 6.3).
   static const String serverErrorUpdate = 'server_error_update';
   static const String serverErrorDelete = 'server_error_delete';
+
+  /// Sure refused a delete (HTTP 422), or the re-send of the create that comes
+  /// before a delete of an unclear entry. The entry stays, and "try again"
+  /// resumes the DELETE.
+  static const String deleteRejected = 'delete_rejected';
+
+  /// The entry is in trouble while the user wanted it deleted. It is not
+  /// shown in the history and cannot be edited: "try again" is all there is.
+  static bool isDeleteStop(String? code) =>
+      code == serverErrorDelete || code == deleteRejected;
 
   /// Any of the "stopped after three server errors" codes.
   static bool isServerErrorStop(String? code) =>

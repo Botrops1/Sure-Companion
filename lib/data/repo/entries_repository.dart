@@ -146,8 +146,8 @@ class EntriesRepository extends ChangeNotifier {
   /// What the history screen shows (plan 13, screen 7): the entries of
   /// [period], newest first, and every entry the server does not have in its
   /// final form, whatever its date (so nothing that waits is ever hidden).
-  /// Entries that are about to be deleted are left out: they are gone for the
-  /// user.
+  /// Entries that are about to be deleted, or whose delete ran into trouble, are
+  /// left out: they are gone for the user.
   Future<List<Entry>> loadHistory(DatePeriod period) async {
     final db = await _holder.get();
     final rows =
@@ -155,6 +155,14 @@ class EntriesRepository extends ChangeNotifier {
               ..where(
                 (t) =>
                     t.syncState.equals(SyncState.pendingDelete.dbName).not() &
+                    // Deleted by the user, but the delete ran into trouble: the
+                    // entry is gone for the user (the waiting screen has it).
+                    (t.syncState.equals(SyncState.needsAttention.dbName).not() |
+                        t.lastError.isNull() |
+                        t.lastError.isIn([
+                          EntryError.serverErrorDelete,
+                          EntryError.deleteRejected,
+                        ]).not()) &
                     ((t.date.isBiggerOrEqualValue(period.start) &
                             t.date.isSmallerOrEqualValue(period.end)) |
                         t.syncState.equals(SyncState.synced.dbName).not()),
@@ -375,10 +383,12 @@ class EntriesRepository extends ChangeNotifier {
         return;
       }
       final SyncState next;
-      if (row.serverId == null) {
-        next = SyncState.pendingCreate;
-      } else if (row.lastError == EntryError.serverErrorDelete) {
+      if (EntryError.isDeleteStop(row.lastError)) {
+        // The user wanted it gone: try the delete again, never a create or a
+        // change.
         next = SyncState.pendingDelete;
+      } else if (row.serverId == null) {
+        next = SyncState.pendingCreate;
       } else {
         next = SyncState.pendingUpdate;
       }
@@ -685,6 +695,9 @@ class EntriesRepository extends ChangeNotifier {
 
       final holdsServerId = EntriesTableCompanion(
         serverId: Value(server.id),
+        // The server id is known now; the id of the create is no longer needed
+        // (and an id next to a server id would look like a move in progress).
+        externalId: const Value(null),
         baseSnapshot: Value(base),
         attempt: Value(SendAttempt.none.dbName),
         attemptedAccountId: const Value(null),
@@ -875,6 +888,19 @@ class EntriesRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The move of a synced entry to another account is about to start: the fresh
+  /// `external_id` is written BEFORE the old transaction is deleted. A row that
+  /// has both a server id and an `external_id` is therefore "a move that may
+  /// have deleted the old transaction": if the app stops right after the DELETE,
+  /// the next check finds the transaction gone and finishes the move instead of
+  /// asking "re-create or discard?" (see `EntryChangeUploader`).
+  Future<void> beginMove(String localId) => _update(
+    localId,
+    (row) => row.serverId == null
+        ? const EntriesTableCompanion()
+        : EntriesTableCompanion(externalId: Value(_uuid.v4())),
+  );
+
   /// The old transaction is deleted on the server because the entry moves to
   /// another account (Sure cannot change the account, plan 1). The row becomes
   /// a new create with a fresh `external_id` in one step (plan 6.4 rule 3).
@@ -1041,7 +1067,10 @@ class EntriesRepository extends ChangeNotifier {
       r.name == t.name;
 
   /// The phone made [row], sent it, and never saw the answer; the download
-  /// shows that the server has it. Same decision as for a create answer.
+  /// shows that the server has it. Like [settleCreated], but the phone does not
+  /// know what it sent: the server holding exactly what the row holds is
+  /// `synced` (and a delete asked meanwhile stays a delete); anything else needs
+  /// the user, who sees both versions on the resolve screen.
   Future<void> _linkToServer(
     AppDatabase db,
     EntryRow row,
@@ -1052,6 +1081,7 @@ class EntriesRepository extends ChangeNotifier {
     final version = ServerVersion.fromMap(t.toSnapshot())!;
     final linked = EntriesTableCompanion(
       serverId: Value(t.id),
+      externalId: const Value(null),
       baseSnapshot: Value(base),
       attempt: Value(SendAttempt.none.dbName),
       attemptedAccountId: const Value(null),

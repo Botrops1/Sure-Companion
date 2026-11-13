@@ -861,6 +861,19 @@ and resolve screen, missing-reference prompts, read-only reasons.
     a 422, which the app keeps as an entry that needs attention.
   - Editing while an unclear create had a different first version on the server needs the resolve screen once
     (`differs_from_server`), because the phone cannot know what the first version was.
+  - **A 404 is believed to mean "deleted".** The answer to `GET /transactions/:id` is not checked for being Sure's own
+    "not found". A proxy that answered 404 for a transaction that still exists would make a waiting delete look done (the
+    entry then comes back with the next download) or a waiting change ask "re-create or discard?" (re-creating would make
+    a duplicate, which is visible). Test step 5 tries the real 404 once.
+  - The list of transactions is read up to 20 pages of 100. A longer month is marked as not complete, so nothing is removed
+    from the phone because of it (the accounts and categories lists from M2/M3 have the same page limit but do not yet say
+    so; no family has 2000 accounts).
+- **Found by the code review of M5 and fixed:** a delete of an entry that was clearly never created is removed instead of
+  being sent to the server first; a delete that runs into trouble keeps its purpose (`delete_rejected`,
+  `server_error_delete`: "try again" deletes, such an entry is not in the history and cannot be edited); a move writes its
+  fresh `external_id` before the DELETE, so a stop right after the DELETE is finished at the next check instead of asking
+  "re-create or discard?" (the id is cleared once the server id is known); a pull while offline also downloads when the
+  retry goes through; a list cut short never removes entries.
 - **Test coverage:** `test/sync/changes_sync_test.dart` (every row of 6.5 except the transfer row, which belongs to M7; rules
   6.4.1 to 6.4.6 for edit and delete; plan 7; references; errors; the download), `test/data/entries_changes_test.dart`,
   `test/domain/*`, `test/api/transactions_read_write_client_test.dart`, and the phone steps below as widget tests in

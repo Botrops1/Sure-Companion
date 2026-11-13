@@ -11,6 +11,7 @@ import 'package:sure_companion/sync/queue_sync.dart';
 
 import '../support/app_env.dart';
 import '../support/fake_sure.dart';
+import '../support/log_text.dart';
 
 void main() {
   late AppEnv env;
@@ -283,7 +284,11 @@ void main() {
       final entry = await byId(e.localId);
       expect(entry.syncState, SyncState.synced);
       expect(entry.accountId, 'a2');
-      expect(entry.externalId, sure.createdBodies[2]['external_id']);
+      expect(entry.externalId, isNull, reason: 'known on the server now');
+      expect(
+        sure.transactions.single['external_id'],
+        sure.createdBodies[2]['external_id'],
+      );
       expect(entry.serverId, sure.transactions.single['id']);
     });
 
@@ -823,7 +828,7 @@ void main() {
     await saveOnly(cents: 7777);
     await sync.syncNow();
     await sync.syncNow();
-    final text = env.log.entries.map((e) => e.format()).join('\n');
+    final text = logTextWithoutTimes(env.log);
     for (final secret in [
       'Secret bakery',
       '77.77',

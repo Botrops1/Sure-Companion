@@ -98,8 +98,9 @@ class _EntryCard extends StatelessWidget {
     final needsDecision =
         entry.needsAttention && EntryError.needsResolving(entry.lastError);
     final canTryAgain = entry.needsAttention && !needsDecision;
-    // An entry that is being deleted has nothing left to change.
-    final tappable = entry.syncState != SyncState.pendingDelete;
+    // An entry that is being deleted (or whose delete ran into trouble) has
+    // nothing left to change.
+    final tappable = entry.canEdit || needsDecision;
 
     return Card(
       margin: const EdgeInsets.only(top: 12),

@@ -1821,6 +1821,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved on this phone. This entry was also changed or deleted in the web app, so nothing was sent. It needs your attention.'**
   String get entryResultConflict;
+
+  /// No description provided for @entryStatusDeleteRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure refused to delete this entry. It is kept here until you try again.'**
+  String get entryStatusDeleteRejected;
 }
 
 class _AppLocalizationsDelegate

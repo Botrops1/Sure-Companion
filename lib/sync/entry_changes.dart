@@ -80,6 +80,11 @@ class EntryChangeUploader {
     switch (current) {
       case ApiErr(:final failure):
         if (failure.kind == ApiFailureKind.notFound) {
+          // A move that stopped right after its DELETE: the old transaction is
+          // gone because the phone deleted it. Finish the move.
+          if (!deleting && entry.externalId != null) {
+            return _finishMove(entry, session);
+          }
           return _goneOnServer(entry, deleting);
         }
         return _failed(entry, failure, deleting: deleting);
@@ -192,13 +197,16 @@ class EntryChangeUploader {
 
   /// Plan 6.5, "account change = delete + create": the old transaction is
   /// deleted, then the entry is created again in the new account with a fresh
-  /// `external_id`. The row changes in one step after the delete, so an app
-  /// stop in between leaves a plain waiting create.
+  /// `external_id`. The fresh id is written to the row before the DELETE
+  /// (`beginMove`) and the row becomes a plain waiting create in one step after
+  /// it; an app stop in between is recognised at the next check (`push`, the
+  /// 404 branch) and the move is finished.
   Future<UploadOutcome> _move(
     Entry entry,
     String serverId,
     ServerSession session,
   ) async {
+    await _entries.beginMove(entry.localId);
     final result = await _client.deleteTransaction(
       session.choice.address,
       session.apiKey,
@@ -214,6 +222,12 @@ class EntryChangeUploader {
       case ApiOk():
         break;
     }
+    return _finishMove(entry, session);
+  }
+
+  /// The old transaction is gone: the row becomes a waiting create in the new
+  /// account, and it is sent.
+  Future<UploadOutcome> _finishMove(Entry entry, ServerSession session) async {
     _creator.scheduleBalanceRefresh(session);
     await _entries.startMove(entry.localId);
     _log.log(LogEvent.entryEdited, count: 1);
@@ -285,7 +299,10 @@ class EntryChangeUploader {
           code: EntryError.redirected,
         );
       case ApiFailureKind.rejected:
-        final code = failure.errorCode ?? 'rejected';
+        // A refused delete keeps the user's wish: "try again" deletes again.
+        final code = deleting
+            ? EntryError.deleteRejected
+            : (failure.errorCode ?? 'rejected');
         await _entries.markNeedsAttention(id, code, keepAttempt: true);
         _log.log(LogEvent.entryNeedsAttention, count: 1);
         return UploadOutcome(UploadStatus.rejected, code: code);

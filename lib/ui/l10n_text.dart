@@ -166,6 +166,8 @@ String entryStatusText(AppLocalizations l10n, Entry entry) {
       case EntryError.serverErrorUpdate:
       case EntryError.serverErrorDelete:
         return l10n.entryStatusServerErrorStopped;
+      case EntryError.deleteRejected:
+        return l10n.entryStatusDeleteRejected;
       default:
         return l10n.entryStatusRefused(code ?? 'rejected');
     }

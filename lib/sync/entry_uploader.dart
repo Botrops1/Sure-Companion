@@ -159,7 +159,7 @@ class EntryUploader {
       case ApiOk(:final value):
         return _stored(entry, accountId, value, session);
       case ApiErr(:final failure):
-        return _failed(entry, before, failure);
+        return _failed(entry, before, failure, forDelete);
     }
   }
 
@@ -176,11 +176,9 @@ class EntryUploader {
     final settled = await _entries.settleCreated(entry, accountId, server);
     switch (settled) {
       case Settled.synced:
-        _log.log(LogEvent.entrySent, count: 1);
-        return const UploadOutcome(UploadStatus.sent);
       case Settled.changeFollows:
       case Settled.deleting:
-        // The server has it. A change or a delete goes up next.
+        // The server has it (a change or a delete may go up next).
         _log.log(LogEvent.entrySent, count: 1);
         return const UploadOutcome(UploadStatus.sent);
       case Settled.differs:
@@ -201,6 +199,7 @@ class EntryUploader {
     Entry entry,
     SendAttempt before,
     ApiFailure failure,
+    bool forDelete,
   ) async {
     final localId = entry.localId;
     switch (failure.kind) {
@@ -247,18 +246,21 @@ class EntryUploader {
           code: EntryError.redirected,
         );
       case ApiFailureKind.rejected:
-        final code = failure.errorCode ?? 'rejected';
+        // The user's wish to delete is kept: "try again" resumes the delete.
+        final code = forDelete
+            ? EntryError.deleteRejected
+            : (failure.errorCode ?? 'rejected');
         // Sure refused this request, so nothing was created by it. An earlier
         // unclear send stays unclear (plan 6.4 rule 3).
         await _entries.markNeedsAttention(localId, code, attempt: before);
         _log.log(LogEvent.entryNeedsAttention, count: 1);
         return UploadOutcome(UploadStatus.rejected, code: code);
       case ApiFailureKind.serverError:
-        return _serverError(entry, EntryError.serverError);
+        return _serverError(entry, EntryError.serverError, forDelete);
       case ApiFailureKind.unexpected:
       case ApiFailureKind.notFound:
         // Not an answer Sure gives to a create: treated like an unreadable one.
-        return _serverError(entry, EntryError.unexpected);
+        return _serverError(entry, EntryError.unexpected, forDelete);
       case ApiFailureKind.network:
       case ApiFailureKind.timeout:
         // Being offline is no reason to give up: not counted (plan 6.3).
@@ -275,7 +277,11 @@ class EntryUploader {
   /// the third one in a row (each within a day of the one before) stops the
   /// automatic sending and asks the user (plan 6.3). Any other result in
   /// between starts the count again.
-  Future<UploadOutcome> _serverError(Entry entry, String code) async {
+  Future<UploadOutcome> _serverError(
+    Entry entry,
+    String code,
+    bool forDelete,
+  ) async {
     final last = entry.lastAttemptAt;
     final inARow =
         last != null &&
@@ -286,16 +292,16 @@ class EntryUploader {
     await _entries.markUnknown(entry.localId, code, serverErrors: count);
     if (count >= maxServerErrors) {
       // Keep the unclear state: it may exist on the server.
+      final stopCode = forDelete
+          ? EntryError.serverErrorDelete
+          : EntryError.serverError;
       await _entries.markNeedsAttention(
         entry.localId,
-        EntryError.serverError,
+        stopCode,
         keepAttempt: true,
       );
       _log.log(LogEvent.entryNeedsAttention, count: 1);
-      return const UploadOutcome(
-        UploadStatus.gaveUp,
-        code: EntryError.serverError,
-      );
+      return UploadOutcome(UploadStatus.gaveUp, code: stopCode);
     }
     _log.log(LogEvent.entryUnknown, count: 1);
     return UploadOutcome(UploadStatus.uncertain, code: code);

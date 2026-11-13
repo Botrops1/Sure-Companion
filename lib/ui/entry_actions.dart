@@ -14,10 +14,13 @@ import 'resolve_screen.dart';
 /// form, and one that is only shown (a split or a transfer from the web app)
 /// says why it cannot be changed here.
 Future<void> openEntry(BuildContext context, Entry entry) async {
-  // An entry whose delete is on its way has nothing left to change.
-  if (entry.syncState == SyncState.pendingDelete) return;
   final navigator = Navigator.of(context);
-  if (entry.needsAttention && EntryError.needsResolving(entry.lastError)) {
+  final needsDecision =
+      entry.needsAttention && EntryError.needsResolving(entry.lastError);
+  // An entry whose delete is on its way (or ran into trouble) has nothing left
+  // to change.
+  if (!entry.canEdit && !needsDecision && !entry.isReadOnly) return;
+  if (needsDecision) {
     await navigator.push(
       MaterialPageRoute<void>(
         builder: (_) => ResolveScreen(localId: entry.localId),

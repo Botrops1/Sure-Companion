@@ -5,6 +5,7 @@ import 'package:sure_companion/domain/server_address.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 
 import '../support/fake_sure.dart';
+import '../support/log_text.dart';
 
 ServerAddress get address => ServerAddress.parse(
   'https://sure.example.ts.net',
@@ -352,7 +353,7 @@ void main() {
     final client = sure.client(logger: log);
     await client.fetchTransaction(address, testKey, id);
     await client.deleteTransaction(address, testKey, id);
-    final text = log.entries.map((e) => e.format()).join('\n');
+    final text = logTextWithoutTimes(log);
     expect(text, contains('/transactions/:id'));
     expect(text, isNot(contains(id)));
     expect(text, isNot(contains('Secret')));

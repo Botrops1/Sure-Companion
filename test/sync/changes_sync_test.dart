@@ -16,6 +16,7 @@ import 'package:sure_companion/sync/queue_sync.dart';
 
 import '../support/app_env.dart';
 import '../support/fake_sure.dart';
+import '../support/log_text.dart';
 
 void main() {
   late AppEnv env;
@@ -251,6 +252,179 @@ void main() {
     });
   });
 
+  group('found by the code review', () {
+    test(
+      'delete asked while the create is on its way, then the create is '
+      'clearly refused: the entry is removed, nothing is created later',
+      () async {
+        final gate = Completer<void>();
+        sure.gateCreate = gate;
+        final e = await saveOnly();
+        final running = sync.syncNow();
+        while ((await byId(e.localId)).attempt != SendAttempt.inFlight) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        expect(
+          await env.entries.requestDelete(e.localId),
+          DeleteOutcome.queued,
+        );
+        sure.gateCreate = null;
+        sure.readOnlyKeys.add(testKey); // the in-flight create is refused (403)
+        gate.complete();
+        await running;
+        expect(sure.transactions, isEmpty);
+        final posts = sure.createCalls.length;
+
+        sure.readOnlyKeys.clear();
+        await sync.syncNow();
+        // Nothing was created, so there is nothing to find: no new create.
+        expect(sure.createCalls, hasLength(posts));
+        expect(sure.transactions, isEmpty);
+        expect(await env.entries.byId(e.localId), isNull);
+      },
+    );
+
+    test('a refused delete keeps the wish to delete: "try again" deletes, '
+        'never changes', () async {
+      final e = await syncedEntry();
+      await env.entries.requestDelete(e.localId);
+      sure.deleteStatus = 422;
+      await sync.syncNow();
+      var entry = await byId(e.localId);
+      expect(entry.syncState, SyncState.needsAttention);
+      expect(entry.lastError, EntryError.deleteRejected);
+      // It is gone for the user: not in the history, cannot be edited.
+      expect(await all(), isEmpty);
+      expect(entry.canEdit, isFalse);
+      expect(
+        await env.entries.updateLocal(e.localId, draft(cents: 5)),
+        EditOutcome.notEditable,
+      );
+
+      expect(await env.entries.retryProblem(e.localId), isTrue);
+      expect((await byId(e.localId)).syncState, SyncState.pendingDelete);
+      await sync.syncNow();
+      expect(sure.patchCalls, isEmpty);
+      expect(sure.transactions, isEmpty);
+      expect(await env.entries.byId(e.localId), isNull);
+    });
+
+    test('a delete of an unclear entry whose create re-send is refused is '
+        'not turned into a create by "try again"', () async {
+      sure.loseCreateResponses = 1; // arrived, answer lost
+      final e = await saveOnly();
+      await sync.syncNow();
+      expect(sure.transactions, hasLength(1));
+      await env.entries.requestDelete(e.localId);
+      sure.createStatus = 422;
+      await sync.syncNow();
+      var entry = await byId(e.localId);
+      expect(entry.syncState, SyncState.needsAttention);
+      expect(entry.lastError, EntryError.deleteRejected);
+      expect(entry.attempt, SendAttempt.unknown, reason: 'still unclear');
+
+      sure.createStatus = null;
+      await env.entries.retryProblem(e.localId);
+      expect((await byId(e.localId)).syncState, SyncState.pendingDelete);
+      await sync.syncNow();
+      // The create came again (200, it was there), then the delete.
+      expect(sure.transactions, isEmpty);
+      expect(await env.entries.byId(e.localId), isNull);
+    });
+
+    test('three server errors on the re-send before a delete: "try again" '
+        'resumes the delete', () async {
+      sure.loseCreateResponses = 1;
+      final e = await saveOnly();
+      await sync.syncNow();
+      await env.entries.requestDelete(e.localId);
+      for (var i = 0; i < 3; i++) {
+        now = now.add(const Duration(minutes: 1));
+        sure.createStatus = 500;
+        await sync.syncNow();
+      }
+      final entry = await byId(e.localId);
+      expect(entry.lastError, EntryError.serverErrorDelete);
+      sure.createStatus = null;
+      await env.entries.retryProblem(e.localId);
+      await sync.syncNow();
+      expect(sure.transactions, isEmpty);
+      expect(await env.entries.byId(e.localId), isNull);
+    });
+
+    test('a move that stopped right after the DELETE is finished, not '
+        'reported as "deleted in the web app"', () async {
+      final e = await syncedEntry();
+      await edit(e.localId, draft(accountId: 'a2'));
+      // What the app did before it was stopped: wrote the fresh id, sent the
+      // DELETE (which arrived), and never wrote the new state.
+      await env.entries.beginMove(e.localId);
+      sure.deleteOnWeb(e.serverId!);
+
+      await sync.syncNow();
+      expect(sure.transactions, hasLength(1));
+      expect(sure.transactions.single['account']['id'], 'a2');
+      final entry = await byId(e.localId);
+      expect(entry.syncState, SyncState.synced);
+      expect(entry.accountId, 'a2');
+    });
+
+    test('a synced entry that was once moved is asked about, like any other, '
+        'when the web app deletes it', () async {
+      final e = await syncedEntry();
+      await edit(e.localId, draft(accountId: 'a2'));
+      await sync.syncNow(); // the move
+      var moved = await byId(e.localId);
+      expect(moved.syncState, SyncState.synced);
+
+      sure.deleteOnWeb(moved.serverId!);
+      await edit(e.localId, draft(accountId: 'a2', cents: 2000));
+      await sync.syncNow();
+      moved = await byId(e.localId);
+      expect(moved.syncState, SyncState.needsAttention);
+      expect(moved.lastError, EntryError.goneOnServer);
+    });
+
+    test('a pull while offline with something waiting also downloads when '
+        'the retry goes through', () async {
+      env.retryDelays = const [Duration(milliseconds: 30)];
+      sync = env.newSync(connection);
+      await goOffline();
+      await saveOnly();
+      sure.addWebTransaction(
+        accountId: 'a1',
+        date: '2026-11-05',
+        cents: 100,
+        name: 'From the web',
+      );
+      await sync.syncNow(download: true);
+      expect(sure.listCalls, isEmpty);
+
+      goOnline();
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(sure.listCalls, hasLength(1));
+      expect((await all()).map((e) => e.name), contains('From the web'));
+    });
+
+    test('a month with more pages than the app reads is not treated as '
+        'complete: nothing is removed', () async {
+      final e = await syncedEntry();
+      sure.deleteOnWeb(e.serverId!);
+      for (var i = 0; i < 22; i++) {
+        sure.addWebTransaction(
+          accountId: 'a2',
+          date: '2026-11-0${1 + i % 9}',
+          cents: 100 + i,
+          name: 'Many $i',
+        );
+      }
+      sure.forcedListPerPage = 1; // 22 pages, the app reads at most 20
+      await sync.syncNow(download: true);
+      expect(sure.listCalls, hasLength(20));
+      expect(await env.entries.byId(e.localId), isNotNull);
+    });
+  });
+
   group('plan 6.5 row 3: synced entries', () {
     test('M5 step 2: edit the amount: one GET to check, one PATCH, synced; '
         'the PATCH holds the full set of fields but no account, tags or '
@@ -329,7 +503,10 @@ void main() {
       expect(entry.syncState, SyncState.synced);
       expect(entry.accountId, 'a2');
       expect(entry.serverId, isNot(oldServerId));
-      expect(entry.externalId, created['external_id']);
+      // Once the server id is known the id of the create is not needed any more
+      // (and would look like a move in progress), but the server has it.
+      expect(entry.externalId, isNull);
+      expect(sure.transactions.single['external_id'], created['external_id']);
     });
 
     test('M5 step 4: delete = check, DELETE, gone from the phone', () async {
@@ -813,7 +990,7 @@ void main() {
     await sync.syncNow();
     await env.entries.requestDelete(e.localId);
     await sync.syncNow();
-    final text = env.log.entries.map((e) => e.format()).join('\n');
+    final text = logTextWithoutTimes(env.log);
     for (final secret in [
       'Secret bakery',
       'Another secret',

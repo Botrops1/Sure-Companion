@@ -170,7 +170,11 @@ class QueueSync {
     switch (entry.syncState) {
       case SyncState.pendingCreate:
         outcome = await _uploader.upload(localId, session);
-      case SyncState.pendingDelete when entry.serverId == null:
+      // Only when the earlier send is unclear is there anything on the server to
+      // find first. A delete of an entry that was clearly never created is just
+      // removed (EntryChangeUploader).
+      case SyncState.pendingDelete
+          when entry.serverId == null && entry.attempt != SendAttempt.none:
         outcome = await _uploader.upload(localId, session, forDelete: true);
       case SyncState.pendingUpdate:
       case SyncState.pendingDelete:

@@ -1035,4 +1035,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get entryResultConflict =>
       'Saved on this phone. This entry was also changed or deleted in the web app, so nothing was sent. It needs your attention.';
+
+  @override
+  String get entryStatusDeleteRejected =>
+      'Sure refused to delete this entry. It is kept here until you try again.';
 }
