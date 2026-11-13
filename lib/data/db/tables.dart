@@ -278,10 +278,15 @@ class ShortcutsTable extends Table {
   /// Place in the user's order, 0 first.
   IntColumn get position => integer().withDefault(const Constant(0))();
 
-  /// `expense` or `income` (names of `EntryType`; a shortcut never makes a
-  /// transfer).
+  /// `expense`, `income` or `transfer_out` (a transfer; names of `EntryType`).
   TextColumn get type => text().withDefault(const Constant('expense'))();
+
+  /// The account of an expense or income, or the one a transfer leaves.
   TextColumn get accountId => text().nullable()();
+
+  /// The account a transfer goes to (transfer shortcuts only). Added in schema
+  /// version 6.
+  TextColumn get toAccountId => text().nullable()();
   TextColumn get categoryId => text().nullable()();
   TextColumn get merchantId => text().nullable()();
 
@@ -291,6 +296,14 @@ class ShortcutsTable extends Table {
 
   /// The note the form starts with.
   TextColumn get note => text().nullable()();
+
+  /// An amount the form starts with, in minor units of [currency]. Never a
+  /// double. Set only together with an account (its currency is [currency]).
+  /// Added in schema version 6.
+  IntColumn get amountCents => integer().nullable()();
+
+  /// The currency [amountCents] is in. Added in schema version 6.
+  TextColumn get currency => text().nullable()();
 
   /// JSON list of tag ids.
   TextColumn get tagIds => text().withDefault(const Constant('[]'))();

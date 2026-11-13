@@ -4934,6 +4934,17 @@ class $ShortcutsTableTable extends ShortcutsTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _toAccountIdMeta = const VerificationMeta(
+    'toAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> toAccountId = GeneratedColumn<String>(
+    'to_account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _categoryIdMeta = const VerificationMeta(
     'categoryId',
   );
@@ -4971,6 +4982,28 @@ class $ShortcutsTableTable extends ShortcutsTable
   @override
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
     'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountCentsMeta = const VerificationMeta(
+    'amountCents',
+  );
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+    'amount_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -5015,10 +5048,13 @@ class $ShortcutsTableTable extends ShortcutsTable
     position,
     type,
     accountId,
+    toAccountId,
     categoryId,
     merchantId,
     newMerchantName,
     note,
+    amountCents,
+    currency,
     tagIds,
     createdAt,
     updatedAt,
@@ -5066,6 +5102,15 @@ class $ShortcutsTableTable extends ShortcutsTable
         accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
       );
     }
+    if (data.containsKey('to_account_id')) {
+      context.handle(
+        _toAccountIdMeta,
+        toAccountId.isAcceptableOrUnknown(
+          data['to_account_id']!,
+          _toAccountIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('category_id')) {
       context.handle(
         _categoryIdMeta,
@@ -5091,6 +5136,21 @@ class $ShortcutsTableTable extends ShortcutsTable
       context.handle(
         _noteMeta,
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+        _amountCentsMeta,
+        amountCents.isAcceptableOrUnknown(
+          data['amount_cents']!,
+          _amountCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
       );
     }
     if (data.containsKey('tag_ids')) {
@@ -5144,6 +5204,10 @@ class $ShortcutsTableTable extends ShortcutsTable
         DriftSqlType.string,
         data['${effectivePrefix}account_id'],
       ),
+      toAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_account_id'],
+      ),
       categoryId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}category_id'],
@@ -5159,6 +5223,14 @@ class $ShortcutsTableTable extends ShortcutsTable
       note: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}note'],
+      ),
+      amountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_cents'],
+      ),
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
       ),
       tagIds: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -5191,10 +5263,15 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
   /// Place in the user's order, 0 first.
   final int position;
 
-  /// `expense` or `income` (names of `EntryType`; a shortcut never makes a
-  /// transfer).
+  /// `expense`, `income` or `transfer_out` (a transfer; names of `EntryType`).
   final String type;
+
+  /// The account of an expense or income, or the one a transfer leaves.
   final String? accountId;
+
+  /// The account a transfer goes to (transfer shortcuts only). Added in schema
+  /// version 6.
+  final String? toAccountId;
   final String? categoryId;
   final String? merchantId;
 
@@ -5204,6 +5281,14 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
 
   /// The note the form starts with.
   final String? note;
+
+  /// An amount the form starts with, in minor units of [currency]. Never a
+  /// double. Set only together with an account (its currency is [currency]).
+  /// Added in schema version 6.
+  final int? amountCents;
+
+  /// The currency [amountCents] is in. Added in schema version 6.
+  final String? currency;
 
   /// JSON list of tag ids.
   final String tagIds;
@@ -5215,10 +5300,13 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
     required this.position,
     required this.type,
     this.accountId,
+    this.toAccountId,
     this.categoryId,
     this.merchantId,
     this.newMerchantName,
     this.note,
+    this.amountCents,
+    this.currency,
     required this.tagIds,
     required this.createdAt,
     required this.updatedAt,
@@ -5233,6 +5321,9 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
     if (!nullToAbsent || accountId != null) {
       map['account_id'] = Variable<String>(accountId);
     }
+    if (!nullToAbsent || toAccountId != null) {
+      map['to_account_id'] = Variable<String>(toAccountId);
+    }
     if (!nullToAbsent || categoryId != null) {
       map['category_id'] = Variable<String>(categoryId);
     }
@@ -5244,6 +5335,12 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
     }
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || amountCents != null) {
+      map['amount_cents'] = Variable<int>(amountCents);
+    }
+    if (!nullToAbsent || currency != null) {
+      map['currency'] = Variable<String>(currency);
     }
     map['tag_ids'] = Variable<String>(tagIds);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -5260,6 +5357,9 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
       accountId: accountId == null && nullToAbsent
           ? const Value.absent()
           : Value(accountId),
+      toAccountId: toAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toAccountId),
       categoryId: categoryId == null && nullToAbsent
           ? const Value.absent()
           : Value(categoryId),
@@ -5270,6 +5370,12 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
           ? const Value.absent()
           : Value(newMerchantName),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      amountCents: amountCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountCents),
+      currency: currency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currency),
       tagIds: Value(tagIds),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -5287,10 +5393,13 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
       position: serializer.fromJson<int>(json['position']),
       type: serializer.fromJson<String>(json['type']),
       accountId: serializer.fromJson<String?>(json['accountId']),
+      toAccountId: serializer.fromJson<String?>(json['toAccountId']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       merchantId: serializer.fromJson<String?>(json['merchantId']),
       newMerchantName: serializer.fromJson<String?>(json['newMerchantName']),
       note: serializer.fromJson<String?>(json['note']),
+      amountCents: serializer.fromJson<int?>(json['amountCents']),
+      currency: serializer.fromJson<String?>(json['currency']),
       tagIds: serializer.fromJson<String>(json['tagIds']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -5305,10 +5414,13 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
       'position': serializer.toJson<int>(position),
       'type': serializer.toJson<String>(type),
       'accountId': serializer.toJson<String?>(accountId),
+      'toAccountId': serializer.toJson<String?>(toAccountId),
       'categoryId': serializer.toJson<String?>(categoryId),
       'merchantId': serializer.toJson<String?>(merchantId),
       'newMerchantName': serializer.toJson<String?>(newMerchantName),
       'note': serializer.toJson<String?>(note),
+      'amountCents': serializer.toJson<int?>(amountCents),
+      'currency': serializer.toJson<String?>(currency),
       'tagIds': serializer.toJson<String>(tagIds),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -5321,10 +5433,13 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
     int? position,
     String? type,
     Value<String?> accountId = const Value.absent(),
+    Value<String?> toAccountId = const Value.absent(),
     Value<String?> categoryId = const Value.absent(),
     Value<String?> merchantId = const Value.absent(),
     Value<String?> newMerchantName = const Value.absent(),
     Value<String?> note = const Value.absent(),
+    Value<int?> amountCents = const Value.absent(),
+    Value<String?> currency = const Value.absent(),
     String? tagIds,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -5334,12 +5449,15 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
     position: position ?? this.position,
     type: type ?? this.type,
     accountId: accountId.present ? accountId.value : this.accountId,
+    toAccountId: toAccountId.present ? toAccountId.value : this.toAccountId,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     merchantId: merchantId.present ? merchantId.value : this.merchantId,
     newMerchantName: newMerchantName.present
         ? newMerchantName.value
         : this.newMerchantName,
     note: note.present ? note.value : this.note,
+    amountCents: amountCents.present ? amountCents.value : this.amountCents,
+    currency: currency.present ? currency.value : this.currency,
     tagIds: tagIds ?? this.tagIds,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -5351,6 +5469,9 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
       position: data.position.present ? data.position.value : this.position,
       type: data.type.present ? data.type.value : this.type,
       accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      toAccountId: data.toAccountId.present
+          ? data.toAccountId.value
+          : this.toAccountId,
       categoryId: data.categoryId.present
           ? data.categoryId.value
           : this.categoryId,
@@ -5361,6 +5482,10 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
           ? data.newMerchantName.value
           : this.newMerchantName,
       note: data.note.present ? data.note.value : this.note,
+      amountCents: data.amountCents.present
+          ? data.amountCents.value
+          : this.amountCents,
+      currency: data.currency.present ? data.currency.value : this.currency,
       tagIds: data.tagIds.present ? data.tagIds.value : this.tagIds,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -5375,10 +5500,13 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
           ..write('position: $position, ')
           ..write('type: $type, ')
           ..write('accountId: $accountId, ')
+          ..write('toAccountId: $toAccountId, ')
           ..write('categoryId: $categoryId, ')
           ..write('merchantId: $merchantId, ')
           ..write('newMerchantName: $newMerchantName, ')
           ..write('note: $note, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('currency: $currency, ')
           ..write('tagIds: $tagIds, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -5393,10 +5521,13 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
     position,
     type,
     accountId,
+    toAccountId,
     categoryId,
     merchantId,
     newMerchantName,
     note,
+    amountCents,
+    currency,
     tagIds,
     createdAt,
     updatedAt,
@@ -5410,10 +5541,13 @@ class ShortcutRow extends DataClass implements Insertable<ShortcutRow> {
           other.position == this.position &&
           other.type == this.type &&
           other.accountId == this.accountId &&
+          other.toAccountId == this.toAccountId &&
           other.categoryId == this.categoryId &&
           other.merchantId == this.merchantId &&
           other.newMerchantName == this.newMerchantName &&
           other.note == this.note &&
+          other.amountCents == this.amountCents &&
+          other.currency == this.currency &&
           other.tagIds == this.tagIds &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -5425,10 +5559,13 @@ class ShortcutsTableCompanion extends UpdateCompanion<ShortcutRow> {
   final Value<int> position;
   final Value<String> type;
   final Value<String?> accountId;
+  final Value<String?> toAccountId;
   final Value<String?> categoryId;
   final Value<String?> merchantId;
   final Value<String?> newMerchantName;
   final Value<String?> note;
+  final Value<int?> amountCents;
+  final Value<String?> currency;
   final Value<String> tagIds;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -5439,10 +5576,13 @@ class ShortcutsTableCompanion extends UpdateCompanion<ShortcutRow> {
     this.position = const Value.absent(),
     this.type = const Value.absent(),
     this.accountId = const Value.absent(),
+    this.toAccountId = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.merchantId = const Value.absent(),
     this.newMerchantName = const Value.absent(),
     this.note = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.currency = const Value.absent(),
     this.tagIds = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -5454,10 +5594,13 @@ class ShortcutsTableCompanion extends UpdateCompanion<ShortcutRow> {
     this.position = const Value.absent(),
     this.type = const Value.absent(),
     this.accountId = const Value.absent(),
+    this.toAccountId = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.merchantId = const Value.absent(),
     this.newMerchantName = const Value.absent(),
     this.note = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.currency = const Value.absent(),
     this.tagIds = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -5472,10 +5615,13 @@ class ShortcutsTableCompanion extends UpdateCompanion<ShortcutRow> {
     Expression<int>? position,
     Expression<String>? type,
     Expression<String>? accountId,
+    Expression<String>? toAccountId,
     Expression<String>? categoryId,
     Expression<String>? merchantId,
     Expression<String>? newMerchantName,
     Expression<String>? note,
+    Expression<int>? amountCents,
+    Expression<String>? currency,
     Expression<String>? tagIds,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -5487,10 +5633,13 @@ class ShortcutsTableCompanion extends UpdateCompanion<ShortcutRow> {
       if (position != null) 'position': position,
       if (type != null) 'type': type,
       if (accountId != null) 'account_id': accountId,
+      if (toAccountId != null) 'to_account_id': toAccountId,
       if (categoryId != null) 'category_id': categoryId,
       if (merchantId != null) 'merchant_id': merchantId,
       if (newMerchantName != null) 'new_merchant_name': newMerchantName,
       if (note != null) 'note': note,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (currency != null) 'currency': currency,
       if (tagIds != null) 'tag_ids': tagIds,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -5504,10 +5653,13 @@ class ShortcutsTableCompanion extends UpdateCompanion<ShortcutRow> {
     Value<int>? position,
     Value<String>? type,
     Value<String?>? accountId,
+    Value<String?>? toAccountId,
     Value<String?>? categoryId,
     Value<String?>? merchantId,
     Value<String?>? newMerchantName,
     Value<String?>? note,
+    Value<int?>? amountCents,
+    Value<String?>? currency,
     Value<String>? tagIds,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -5519,10 +5671,13 @@ class ShortcutsTableCompanion extends UpdateCompanion<ShortcutRow> {
       position: position ?? this.position,
       type: type ?? this.type,
       accountId: accountId ?? this.accountId,
+      toAccountId: toAccountId ?? this.toAccountId,
       categoryId: categoryId ?? this.categoryId,
       merchantId: merchantId ?? this.merchantId,
       newMerchantName: newMerchantName ?? this.newMerchantName,
       note: note ?? this.note,
+      amountCents: amountCents ?? this.amountCents,
+      currency: currency ?? this.currency,
       tagIds: tagIds ?? this.tagIds,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -5548,6 +5703,9 @@ class ShortcutsTableCompanion extends UpdateCompanion<ShortcutRow> {
     if (accountId.present) {
       map['account_id'] = Variable<String>(accountId.value);
     }
+    if (toAccountId.present) {
+      map['to_account_id'] = Variable<String>(toAccountId.value);
+    }
     if (categoryId.present) {
       map['category_id'] = Variable<String>(categoryId.value);
     }
@@ -5559,6 +5717,12 @@ class ShortcutsTableCompanion extends UpdateCompanion<ShortcutRow> {
     }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
     }
     if (tagIds.present) {
       map['tag_ids'] = Variable<String>(tagIds.value);
@@ -5583,10 +5747,13 @@ class ShortcutsTableCompanion extends UpdateCompanion<ShortcutRow> {
           ..write('position: $position, ')
           ..write('type: $type, ')
           ..write('accountId: $accountId, ')
+          ..write('toAccountId: $toAccountId, ')
           ..write('categoryId: $categoryId, ')
           ..write('merchantId: $merchantId, ')
           ..write('newMerchantName: $newMerchantName, ')
           ..write('note: $note, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('currency: $currency, ')
           ..write('tagIds: $tagIds, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -8163,10 +8330,13 @@ typedef $$ShortcutsTableTableCreateCompanionBuilder =
       Value<int> position,
       Value<String> type,
       Value<String?> accountId,
+      Value<String?> toAccountId,
       Value<String?> categoryId,
       Value<String?> merchantId,
       Value<String?> newMerchantName,
       Value<String?> note,
+      Value<int?> amountCents,
+      Value<String?> currency,
       Value<String> tagIds,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -8179,10 +8349,13 @@ typedef $$ShortcutsTableTableUpdateCompanionBuilder =
       Value<int> position,
       Value<String> type,
       Value<String?> accountId,
+      Value<String?> toAccountId,
       Value<String?> categoryId,
       Value<String?> merchantId,
       Value<String?> newMerchantName,
       Value<String?> note,
+      Value<int?> amountCents,
+      Value<String?> currency,
       Value<String> tagIds,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -8223,6 +8396,11 @@ class $$ShortcutsTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get toAccountId => $composableBuilder(
+    column: $table.toAccountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get categoryId => $composableBuilder(
     column: $table.categoryId,
     builder: (column) => ColumnFilters(column),
@@ -8240,6 +8418,16 @@ class $$ShortcutsTableTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8293,6 +8481,11 @@ class $$ShortcutsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get toAccountId => $composableBuilder(
+    column: $table.toAccountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get categoryId => $composableBuilder(
     column: $table.categoryId,
     builder: (column) => ColumnOrderings(column),
@@ -8310,6 +8503,16 @@ class $$ShortcutsTableTableOrderingComposer
 
   ColumnOrderings<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -8353,6 +8556,11 @@ class $$ShortcutsTableTableAnnotationComposer
   GeneratedColumn<String> get accountId =>
       $composableBuilder(column: $table.accountId, builder: (column) => column);
 
+  GeneratedColumn<String> get toAccountId => $composableBuilder(
+    column: $table.toAccountId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get categoryId => $composableBuilder(
     column: $table.categoryId,
     builder: (column) => column,
@@ -8370,6 +8578,14 @@ class $$ShortcutsTableTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
 
   GeneratedColumn<String> get tagIds =>
       $composableBuilder(column: $table.tagIds, builder: (column) => column);
@@ -8419,10 +8635,13 @@ class $$ShortcutsTableTableTableManager
                 Value<int> position = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<String?> accountId = const Value.absent(),
+                Value<String?> toAccountId = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> merchantId = const Value.absent(),
                 Value<String?> newMerchantName = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<int?> amountCents = const Value.absent(),
+                Value<String?> currency = const Value.absent(),
                 Value<String> tagIds = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -8433,10 +8652,13 @@ class $$ShortcutsTableTableTableManager
                 position: position,
                 type: type,
                 accountId: accountId,
+                toAccountId: toAccountId,
                 categoryId: categoryId,
                 merchantId: merchantId,
                 newMerchantName: newMerchantName,
                 note: note,
+                amountCents: amountCents,
+                currency: currency,
                 tagIds: tagIds,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -8449,10 +8671,13 @@ class $$ShortcutsTableTableTableManager
                 Value<int> position = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<String?> accountId = const Value.absent(),
+                Value<String?> toAccountId = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> merchantId = const Value.absent(),
                 Value<String?> newMerchantName = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<int?> amountCents = const Value.absent(),
+                Value<String?> currency = const Value.absent(),
                 Value<String> tagIds = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -8463,10 +8688,13 @@ class $$ShortcutsTableTableTableManager
                 position: position,
                 type: type,
                 accountId: accountId,
+                toAccountId: toAccountId,
                 categoryId: categoryId,
                 merchantId: merchantId,
                 newMerchantName: newMerchantName,
                 note: note,
+                amountCents: amountCents,
+                currency: currency,
                 tagIds: tagIds,
                 createdAt: createdAt,
                 updatedAt: updatedAt,

@@ -33,8 +33,9 @@ class AppDatabase extends _$AppDatabase {
   /// Version 4 = M6 (tags, merchants, category usage, note history,
   /// `entries.new_merchant_name`).
   /// Version 5 = M8 (shortcuts).
+  /// Version 6 = M8 (shortcuts: amount, currency, transfer account).
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -68,6 +69,13 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 5) {
         await m.createTable(shortcutsTable);
+      }
+      // `createTable` above builds the table the way it looks *now*, so only a
+      // phone that had the version-5 table needs the new columns.
+      if (from >= 5 && from < 6) {
+        await m.addColumn(shortcutsTable, shortcutsTable.toAccountId);
+        await m.addColumn(shortcutsTable, shortcutsTable.amountCents);
+        await m.addColumn(shortcutsTable, shortcutsTable.currency);
       }
     },
     beforeOpen: (details) async {
