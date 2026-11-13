@@ -6,83 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/domain/entry.dart';
 
-import '../support/app_harness.dart';
-import '../support/fake_sure.dart';
-import '../support/memory_secret_store.dart';
-
-const nbsp = '\u00A0';
-
-FakeSure serverWithAccountsAndCategories() => FakeSure()
-  ..upHosts.add('sure.example.ts.net')
-  ..setAccount('a1', 'Test Wallet', cents: 123456)
-  ..setAccount('a2', 'Test Savings', cents: 5000)
-  ..setCategory('c-food', 'Food')
-  ..setCategory('c-bread', 'Bread', parentId: 'c-food', parentName: 'Food')
-  ..setCategory('c-pay', 'Salary');
-
-Future<AppHarness> startedApp(
-  WidgetTester tester, {
-  FakeSure? sure,
-  Size size = const Size(400, 1200),
-  double textScale = 1,
-  bool chooseAccounts = true,
-  bool offlineAtStart = false,
-}) async {
-  final harness = AppHarness(
-    sure: sure ?? serverWithAccountsAndCategories(),
-    store: MemorySecretStore(setUpStorage()),
-  );
-  harness.env.balanceRefreshDelay = const Duration(seconds: 10);
-  // Accounts and categories are downloaded by a first start; the choice of
-  // accounts is the user's (M2).
-  await harness.start(tester, size: size, textScale: textScale);
-  if (chooseAccounts) {
-    await harness.env.accounts.setSelected('a1', true);
-    await harness.env.accounts.setSelected('a2', true);
-    await tester.pumpAndSettle();
-  }
-  if (offlineAtStart) {
-    harness.sure.upHosts.clear();
-    await harness.controller.checkConnection(force: true);
-    await tester.pumpAndSettle();
-  }
-  return harness;
-}
-
-Future<void> openForm(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('New entry'));
-  await tester.pumpAndSettle();
-}
-
-Future<void> typeAmount(WidgetTester tester, String text) async {
-  await tester.enterText(find.widgetWithText(TextField, 'Amount'), text);
-  await tester.pump();
-}
-
-Future<void> pickCategory(WidgetTester tester, String label) async {
-  await tester.ensureVisible(find.text('Choose a category'));
-  await tester.tap(find.text('Choose a category'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(label));
-  await tester.pumpAndSettle();
-}
-
-/// Taps Save and lets the send finish, but keeps the snack bar on screen
-/// (`pumpAndSettle` would wait until it has gone away again).
-Future<void> save(WidgetTester tester) async {
-  await tester.ensureVisible(find.text('Save'));
-  await tester.tap(find.text('Save'));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 400));
-  await tester.pump(const Duration(milliseconds: 400)); // the form closes
-}
-
-/// Ends a test: the snack bar goes away and the delayed balance refresh (10 s
-/// after a send) has run, so no timer is left over.
-Future<void> finish(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 15));
-  await tester.pumpAndSettle();
-}
+import '../support/entry_steps.dart';
 
 void main() {
   group('M3 step 1: add an expense of 12,50 € to account A', () {
@@ -123,10 +47,7 @@ void main() {
       );
 
       // Nothing is waiting any more.
-      expect(
-        find.textContaining('saved on this phone but not sent'),
-        findsNothing,
-      );
+      expect(find.textContaining('waiting to be sent to Sure'), findsNothing);
       await finish(tester);
     });
 
@@ -376,7 +297,7 @@ void main() {
       expect(waiting.single.amountCents, 1250);
       expect(waiting.single.syncState, SyncState.pendingCreate);
       expect(
-        find.textContaining('1 entry is saved on this phone but not sent'),
+        find.textContaining('1 entry is waiting to be sent to Sure'),
         findsOneWidget,
       );
 
@@ -385,10 +306,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('Saved and sent to Sure ✓'), findsOneWidget);
-      expect(
-        find.textContaining('saved on this phone but not sent'),
-        findsNothing,
-      );
+      expect(find.textContaining('waiting to be sent to Sure'), findsNothing);
       await finish(tester);
     });
 
@@ -409,11 +327,13 @@ void main() {
       );
       expect(harness.sure.createCalls, isEmpty);
       expect(
-        find.textContaining('1 entry is saved on this phone but not sent'),
+        find.textContaining('1 entry is waiting to be sent to Sure'),
         findsOneWidget,
       );
       await tester.pumpAndSettle();
       expect(await harness.env.entries.countNotSynced(), 1);
+      // The app goes to the background: no retry timer is left (plan 6.3).
+      harness.sync.appPaused();
     });
 
     testWidgets('Sure rejects the entry: kept, with its code', (tester) async {

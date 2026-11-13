@@ -453,19 +453,171 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String homeNotSynced(int count) {
+  String queueWaiting(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count entries are saved on this phone but not sent to Sure yet.',
-      one: '1 entry is saved on this phone but not sent to Sure yet.',
+      other: '$count entries are waiting to be sent to Sure',
+      one: '1 entry is waiting to be sent to Sure',
     );
     return '$_temp0';
   }
 
   @override
-  String get homeNotSyncedHint =>
-      'Nothing is lost. Sending them again later comes in a following version of the app.';
+  String queueNeedsAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries need your attention',
+      one: '1 entry needs your attention',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String queueUnsyncedFor(String duration) {
+    return 'Oldest entry: unsynced for $duration';
+  }
+
+  @override
+  String get queueSending => 'Sending…';
+
+  @override
+  String get queueSafe =>
+      'Nothing is lost. The entries are kept on this phone and sent as soon as the server can be reached.';
+
+  @override
+  String get queueProblemOffline => 'The server cannot be reached right now.';
+
+  @override
+  String get queueProblemKey =>
+      'Your key does not work, so nothing can be sent.';
+
+  @override
+  String get queueProblemServer =>
+      'The server is not answering the way Sure does.';
+
+  @override
+  String get queueProblemLastTry =>
+      'The last try did not work. Open the list to see why.';
+
+  @override
+  String get queueShowList => 'Show list';
+
+  @override
+  String get queueTryNow => 'Try now';
+
+  @override
+  String get durationLessThanMinute => 'less than 1 min';
+
+  @override
+  String durationMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String durationDaysHours(int days, int hours) {
+    return '$days d $hours h';
+  }
+
+  @override
+  String homeAccountWaiting(String amount) {
+    return '$amount waiting on this phone';
+  }
+
+  @override
+  String get waitingTitle => 'Waiting and problems';
+
+  @override
+  String get waitingEmpty => 'Nothing is waiting';
+
+  @override
+  String get waitingEmptyBody => 'Every entry you saved is on the server.';
+
+  @override
+  String get waitingIntro =>
+      'These entries are saved on this phone but the server does not have them (yet). Nothing here is ever deleted by the app.';
+
+  @override
+  String get waitingTryNow => 'Try sending now';
+
+  @override
+  String get waitingSending => 'Sending…';
+
+  @override
+  String get waitingTryAgain => 'Try this entry again';
+
+  @override
+  String waitingUnsyncedFor(String duration) {
+    return 'Unsynced for $duration';
+  }
+
+  @override
+  String get waitingUnknownAccount => 'Unknown account';
+
+  @override
+  String get waitingUnknownCategory => 'Unknown category';
+
+  @override
+  String get waitingLaterNote =>
+      'Changing or deleting an entry that is waiting comes in a following version of the app.';
+
+  @override
+  String get entryStatusWaiting => 'Waiting to be sent.';
+
+  @override
+  String get entryStatusOffline =>
+      'Not sent: the server could not be reached. It is sent when it can be.';
+
+  @override
+  String get entryStatusUnclear =>
+      'A request went out, but no answer came back, so the app does not know if it arrived. Sending it again is safe: Sure recognises it and does not create it twice.';
+
+  @override
+  String entryStatusServerError(int count) {
+    return 'Sure reported an error, so the app does not know if it arrived. It will try again (tried $count of 3).';
+  }
+
+  @override
+  String get entryStatusServerErrorStopped =>
+      'Sure kept reporting an error, so the app stopped trying. Check that this account is shared with your Sure user with full control, then try this entry again.';
+
+  @override
+  String get entryStatusKey =>
+      'Not sent: your key does not work. Enter a new key on the home screen. The entry stays here.';
+
+  @override
+  String get entryStatusBusy => 'Not sent: the server is busy.';
+
+  @override
+  String get entryStatusWrongFamily =>
+      'Not sent: this address belongs to a different Sure family.';
+
+  @override
+  String get entryStatusServerProblem =>
+      'Not sent: the server did not answer the way Sure does.';
+
+  @override
+  String get entryStatusDiffers =>
+      'Sure has this entry, but with different values than you typed. It is kept as it is until you can decide what to do.';
+
+  @override
+  String get entryStatusAccountGone =>
+      'The account of this entry no longer exists on the server, so it is not sent.';
+
+  @override
+  String get entryStatusCategoryGone =>
+      'The category of this entry no longer exists on the server, so it is not sent.';
+
+  @override
+  String entryStatusRefused(String code) {
+    return 'Sure rejected this entry ($code). It is kept here.';
+  }
 
   @override
   String get entryTitle => 'New entry';
@@ -606,6 +758,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String entryResultRefused(String code) {
     return 'Saved on this phone, but Sure rejected it ($code). The entry is kept and needs your attention.';
   }
+
+  @override
+  String get entryResultGone =>
+      'Saved on this phone. It cannot be sent: its account or category no longer exists on the server. It needs your attention.';
 
   @override
   String get entryResultDiffers =>

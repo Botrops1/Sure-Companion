@@ -9,9 +9,11 @@ import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/accounts_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
 import 'package:sure_companion/state/entries_controller.dart';
+import 'package:sure_companion/state/sync_controller.dart';
 import 'package:sure_companion/sync/accounts_sync.dart';
 import 'package:sure_companion/sync/categories_sync.dart';
 import 'package:sure_companion/sync/entry_uploader.dart';
+import 'package:sure_companion/sync/queue_sync.dart';
 import 'package:sure_companion/sync/server_data_sync.dart';
 import 'package:sure_companion/sync/connection_service.dart';
 
@@ -80,8 +82,33 @@ class AppEnv {
       entries,
       AccountsSync(api, accounts, family, logger: log, clock: clock),
       logger: log,
+      clock: clock,
       balanceRefreshDelay: balanceRefreshDelay,
     );
+  }
+
+  /// The delays of the in-session retries (plan 6.3). Short in tests.
+  List<Duration> retryDelays = const [
+    Duration(seconds: 10),
+    Duration(seconds: 30),
+    Duration(minutes: 2),
+  ];
+
+  /// The sync controller made by the last [newEntries] call.
+  SyncController? sync;
+
+  SyncController newSync(ConnectionController connection) {
+    final uploader = newUploader();
+    final created = SyncController(
+      connection,
+      entries,
+      QueueSync(entries, accounts, categories, uploader, logger: log),
+      uploader,
+      logger: log,
+      retryDelays: retryDelays,
+    );
+    sync = created;
+    return created;
   }
 
   EntriesController newEntries(ConnectionController connection) =>
@@ -90,13 +117,16 @@ class AppEnv {
         categories,
         family,
         holder,
-        connection,
-        newUploader(),
+        newSync(connection),
         logger: log,
+        clock: clock,
       );
 
   AccountsController newAccounts() =>
       AccountsController(accounts, family, holder);
 
-  Future<void> dispose() => holder.close();
+  Future<void> dispose() async {
+    sync?.dispose();
+    await holder.close();
+  }
 }

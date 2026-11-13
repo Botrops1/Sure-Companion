@@ -1,4 +1,5 @@
 import '../domain/amount_input.dart';
+import '../domain/entry.dart';
 import '../domain/money.dart';
 import '../domain/server_address.dart';
 import '../l10n/app_localizations.dart';
@@ -113,6 +114,84 @@ String sendReportText(AppLocalizations l10n, SendReport report) {
       return l10n.entryResultRefused(report.code ?? 'rejected');
     case SendResult.differs:
       return l10n.entryResultDiffers;
+    case SendResult.gone:
+      return l10n.entryResultGone;
+  }
+}
+
+/// "less than 1 min", "14 min", "2 h 14 min", "3 d 4 h".
+String durationText(AppLocalizations l10n, Duration duration) {
+  final minutes = duration.inMinutes;
+  if (minutes < 1) return l10n.durationLessThanMinute;
+  if (minutes < 60) return l10n.durationMinutes(minutes);
+  final hours = duration.inHours;
+  if (hours < 24) return l10n.durationHoursMinutes(hours, minutes % 60);
+  return l10n.durationDaysHours(duration.inDays, hours % 24);
+}
+
+/// What the waiting-and-problems screen says about one entry, in plain words.
+String entryStatusText(AppLocalizations l10n, Entry entry) {
+  final code = entry.lastError;
+  if (entry.needsAttention) {
+    switch (code) {
+      case EntryError.differsFromServer:
+        return l10n.entryStatusDiffers;
+      case EntryError.accountGone:
+        return l10n.entryStatusAccountGone;
+      case EntryError.categoryGone:
+        return l10n.entryStatusCategoryGone;
+      case EntryError.serverError:
+        return l10n.entryStatusServerErrorStopped;
+      default:
+        return l10n.entryStatusRefused(code ?? 'rejected');
+    }
+  }
+  switch (code) {
+    case null:
+      return entry.attempt == SendAttempt.unknown
+          ? l10n.entryStatusUnclear
+          : l10n.entryStatusWaiting;
+    case EntryError.offline:
+      return l10n.entryStatusOffline;
+    case EntryError.network:
+    case EntryError.timeout:
+      return l10n.entryStatusUnclear;
+    case EntryError.serverError:
+    case EntryError.unexpected:
+      return l10n.entryStatusServerError(entry.attemptCount);
+    case EntryError.serverProblem:
+    case EntryError.redirected:
+      return l10n.entryStatusServerProblem;
+    case EntryError.rateLimited:
+      return l10n.entryStatusBusy;
+    case EntryError.wrongFamily:
+      return l10n.entryStatusWrongFamily;
+    default:
+      return EntryError.isKeyProblem(code)
+          ? l10n.entryStatusKey
+          : l10n.entryStatusWaiting;
+  }
+}
+
+/// The one-line reason on the home screen's red banner, or null when the
+/// waiting entries have no problem.
+String? queueProblemText(
+  AppLocalizations l10n,
+  ConnectionPhase phase,
+  EntriesController entries,
+) {
+  switch (phase) {
+    case ConnectionPhase.offline:
+      return l10n.queueProblemOffline;
+    case ConnectionPhase.keyRejected:
+    case ConnectionPhase.forbidden:
+    case ConnectionPhase.noKey:
+      return l10n.queueProblemKey;
+    case ConnectionPhase.serverProblem:
+    case ConnectionPhase.wrongFamily:
+      return l10n.queueProblemServer;
+    default:
+      return entries.hasSendProblem ? l10n.queueProblemLastTry : null;
   }
 }
 

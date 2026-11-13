@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import '../state/entries_controller.dart';
+import '../state/sync_controller.dart';
 import '../ui/app_gate.dart';
 import 'app_info.dart';
 import 'theme.dart';
@@ -17,6 +18,7 @@ class SureCompanionApp extends StatelessWidget {
     required this.connection,
     required this.accounts,
     required this.entries,
+    required this.sync,
   });
 
   /// Loaded once at start; the About screen reads it.
@@ -31,6 +33,9 @@ class SureCompanionApp extends StatelessWidget {
   /// Created in `main()`. Entries, categories and sending.
   final EntriesController entries;
 
+  /// Created in `main()`. Decides when waiting entries are sent.
+  final SyncController sync;
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -38,6 +43,7 @@ class SureCompanionApp extends StatelessWidget {
         ChangeNotifierProvider<ConnectionController>.value(value: connection),
         ChangeNotifierProvider<AccountsController>.value(value: accounts),
         ChangeNotifierProvider<EntriesController>.value(value: entries),
+        ChangeNotifierProvider<SyncController>.value(value: sync),
       ],
       child: MaterialApp(
         onGenerateTitle: (context) => AppLocalizations.of(context).appName,

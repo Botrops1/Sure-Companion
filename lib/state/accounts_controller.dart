@@ -29,6 +29,7 @@ class AccountsController extends ChangeNotifier {
   List<Account> _shown = const [];
   List<Account> _available = const [];
   List<Money> _totals = const [];
+  Map<String, String> _names = const {};
   DateTime? _updatedAt;
   MoneyFormat _money = MoneyFormat(null);
 
@@ -48,6 +49,10 @@ class AccountsController extends ChangeNotifier {
 
   /// When the server last answered with the account list.
   DateTime? get updatedAt => _updatedAt;
+
+  /// The name of any account the phone knows (also one that is not shown or
+  /// that the server stopped listing), or null. For the waiting screen.
+  String? accountName(String id) => _names[id];
 
   /// Writes amounts the way the family's locale does.
   MoneyFormat get money => _money;
@@ -87,6 +92,7 @@ class AccountsController extends ChangeNotifier {
         for (final a in all)
           if (!a.selected && a.isOfferable && !a.isGone) a,
       ];
+      _names = {for (final a in all) a.id: a.name};
       _updatedAt = updated;
       _money = MoneyFormat(family?.locale);
       _totals = _totalsOf(_shown);

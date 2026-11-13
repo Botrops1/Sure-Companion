@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +10,7 @@ import '../domain/money.dart';
 import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import '../state/entries_controller.dart';
+import '../state/sync_controller.dart';
 import 'about_screen.dart';
 import 'accounts_setup_screen.dart';
 import 'api_key_screen.dart';
@@ -15,6 +18,7 @@ import 'connection_settings_screen.dart';
 import 'entry_form_screen.dart';
 import 'l10n_text.dart';
 import 'time_text.dart';
+import 'waiting_screen.dart';
 
 /// Home: the connection status, then the chosen accounts with their balances.
 class HomeScreen extends StatelessWidget {
@@ -51,10 +55,9 @@ class HomeScreen extends StatelessWidget {
         onPressed: () => _open(context, const EntryFormScreen()),
         child: const Icon(Icons.add),
       ),
-      // Pull down = check again (plan 6.1: manual trigger).
+      // Pull down = check again and send what waits (plan 6.1: manual trigger).
       body: RefreshIndicator(
-        onRefresh: () =>
-            controller.checkConnection(force: true, refreshLookups: true),
+        onRefresh: () => context.read<SyncController>().refresh(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
@@ -65,7 +68,7 @@ class HomeScreen extends StatelessWidget {
               onAddresses: () =>
                   _open(context, const ConnectionSettingsScreen()),
             ),
-            const _NotSyncedCard(),
+            const _QueueCard(),
             const SizedBox(height: 24),
             _AccountsSection(
               onChoose: () => _open(context, const AccountsSetupScreen()),
@@ -163,44 +166,171 @@ class _AccountsSection extends StatelessWidget {
   }
 }
 
-/// Entries that are on the phone but not (yet) on the server. Basic status
-/// only; the waiting screen, timers and automatic resending are M4.
-class _NotSyncedCard extends StatelessWidget {
-  const _NotSyncedCard();
+/// Entries that are on the phone but not (yet) on the server (plan 13, screen
+/// 3): how many, how long the oldest has been waiting, and a red banner when
+/// something went wrong (decision Q5). It stays until the entries are sent.
+class _QueueCard extends StatelessWidget {
+  const _QueueCard();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final count = context.watch<EntriesController>().notSyncedCount;
-    if (count == 0) return const SizedBox.shrink();
+    final entries = context.watch<EntriesController>();
+    final sync = context.watch<SyncController>();
+    final phase = context.watch<ConnectionController>().phase;
+    final waiting = entries.waitingCount;
+    final attention = entries.needsAttentionCount;
+    if (waiting + attention == 0) return const SizedBox.shrink();
+
+    final problem = queueProblemText(l10n, phase, entries);
+    final isRed = problem != null || attention > 0;
+    final foreground = isRed ? scheme.onErrorContainer : null;
+    final since = entries.oldestUnsyncedSince;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Card(
+        color: isRed ? scheme.errorContainer : null,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.schedule),
+                  Icon(
+                    isRed ? Icons.error_outline : Icons.schedule,
+                    color: foreground,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      l10n.homeNotSynced(count),
-                      style: textTheme.titleSmall,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (waiting > 0)
+                          Text(
+                            l10n.queueWaiting(waiting),
+                            style: textTheme.titleSmall?.copyWith(
+                              color: foreground,
+                            ),
+                          ),
+                        if (attention > 0)
+                          Text(
+                            l10n.queueNeedsAttention(attention),
+                            style: textTheme.titleSmall?.copyWith(
+                              color: foreground,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text(l10n.homeNotSyncedHint, style: textTheme.bodyMedium),
+              if (since != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: ElapsedText(
+                    since: since,
+                    now: entries.now,
+                    builder: (duration) =>
+                        l10n.queueUnsyncedFor(durationText(l10n, duration)),
+                    style: textTheme.bodyMedium?.copyWith(color: foreground),
+                  ),
+                ),
+              if (problem != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    problem,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: foreground,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  l10n.queueSafe,
+                  style: textTheme.bodySmall?.copyWith(color: foreground),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const WaitingScreen(),
+                        ),
+                      ),
+                      child: Text(l10n.queueShowList),
+                    ),
+                    TextButton(
+                      onPressed: sync.isSyncing ? null : sync.syncNow,
+                      child: Text(
+                        sync.isSyncing ? l10n.queueSending : l10n.queueTryNow,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
       ),
     );
+  }
+}
+
+/// A line of text that depends on how long ago [since] was, and counts up by
+/// itself (every 30 seconds) while it is on screen.
+class ElapsedText extends StatefulWidget {
+  const ElapsedText({
+    super.key,
+    required this.since,
+    required this.now,
+    required this.builder,
+    this.style,
+  });
+
+  final DateTime since;
+
+  /// The phone's clock (replaced in tests).
+  final DateTime Function() now;
+  final String Function(Duration elapsed) builder;
+  final TextStyle? style;
+
+  @override
+  State<ElapsedText> createState() => _ElapsedTextState();
+}
+
+class _ElapsedTextState extends State<ElapsedText> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var elapsed = widget.now().difference(widget.since);
+    if (elapsed.isNegative) elapsed = Duration.zero;
+    return Text(widget.builder(elapsed), style: widget.style);
   }
 }
 
@@ -240,6 +370,11 @@ class _AccountTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    // Entries that are only on this phone: shown next to the server balance,
+    // never added to it (decision Q18).
+    final entries = context.watch<EntriesController>();
+    final waitingCents = entries.waitingCentsFor(account.id);
+    final hasWaiting = entries.waitingCountFor(account.id) > 0;
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
@@ -250,6 +385,14 @@ class _AccountTile extends StatelessWidget {
             amount: money.format(account.balance),
             dimmed: account.isGone,
           ),
+          if (hasWaiting)
+            Text(
+              l10n.homeAccountWaiting(
+                '${waitingCents > 0 ? '+' : ''}'
+                '${money.format(Money(waitingCents, account.currency))}',
+              ),
+              style: textTheme.bodySmall,
+            ),
           if (account.isGone)
             Text(
               l10n.homeAccountGone,
@@ -476,10 +619,7 @@ class _StatusCard extends StatelessWidget {
               child: TextButton(
                 onPressed: controller.isChecking
                     ? null
-                    : () => controller.checkConnection(
-                        force: true,
-                        refreshLookups: true,
-                      ),
+                    : () => context.read<SyncController>().refresh(),
                 child: Text(l10n.homeCheckAgain),
               ),
             ),

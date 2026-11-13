@@ -35,6 +35,7 @@ enum LogEvent {
   entryNotSent,
   entryUnknown,
   entryNeedsAttention,
+  entryRetried,
 }
 
 enum LogHttpMethod { get, post, patch, put, delete }
