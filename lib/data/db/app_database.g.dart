@@ -2077,6 +2077,17 @@ class $EntriesTableTable extends EntriesTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _externalIdMeta = const VerificationMeta(
+    'externalId',
+  );
+  @override
+  late final GeneratedColumn<String> externalId = GeneratedColumn<String>(
+    'external_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _typeMeta = const VerificationMeta('type');
   @override
   late final GeneratedColumn<String> type = GeneratedColumn<String>(
@@ -2339,6 +2350,7 @@ class $EntriesTableTable extends EntriesTable
   List<GeneratedColumn> get $columns => [
     localId,
     serverId,
+    externalId,
     type,
     transferGroupId,
     accountId,
@@ -2388,6 +2400,12 @@ class $EntriesTableTable extends EntriesTable
       context.handle(
         _serverIdMeta,
         serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    }
+    if (data.containsKey('external_id')) {
+      context.handle(
+        _externalIdMeta,
+        externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta),
       );
     }
     if (data.containsKey('type')) {
@@ -2598,6 +2616,10 @@ class $EntriesTableTable extends EntriesTable
         DriftSqlType.string,
         data['${effectivePrefix}server_id'],
       ),
+      externalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}external_id'],
+      ),
       type: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}type'],
@@ -2711,6 +2733,12 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   /// Sure's transaction id, once known.
   final String? serverId;
 
+  /// The `external_id` that creates of this entry carry, when it is not
+  /// [localId]. Empty for almost every entry. Set only when a synced entry is
+  /// moved to another account: that is "delete + create" and the new create
+  /// needs a fresh id (plan 6.4 rule 3). Added in schema version 3.
+  final String? externalId;
+
   /// `expense`, `income`, `transfer_out`, `transfer_in`.
   final String type;
   final String? transferGroupId;
@@ -2769,6 +2797,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   const EntryRow({
     required this.localId,
     this.serverId,
+    this.externalId,
     required this.type,
     this.transferGroupId,
     required this.accountId,
@@ -2800,6 +2829,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     map['local_id'] = Variable<String>(localId);
     if (!nullToAbsent || serverId != null) {
       map['server_id'] = Variable<String>(serverId);
+    }
+    if (!nullToAbsent || externalId != null) {
+      map['external_id'] = Variable<String>(externalId);
     }
     map['type'] = Variable<String>(type);
     if (!nullToAbsent || transferGroupId != null) {
@@ -2856,6 +2888,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       serverId: serverId == null && nullToAbsent
           ? const Value.absent()
           : Value(serverId),
+      externalId: externalId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(externalId),
       type: Value(type),
       transferGroupId: transferGroupId == null && nullToAbsent
           ? const Value.absent()
@@ -2913,6 +2948,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     return EntryRow(
       localId: serializer.fromJson<String>(json['localId']),
       serverId: serializer.fromJson<String?>(json['serverId']),
+      externalId: serializer.fromJson<String?>(json['externalId']),
       type: serializer.fromJson<String>(json['type']),
       transferGroupId: serializer.fromJson<String?>(json['transferGroupId']),
       accountId: serializer.fromJson<String>(json['accountId']),
@@ -2947,6 +2983,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     return <String, dynamic>{
       'localId': serializer.toJson<String>(localId),
       'serverId': serializer.toJson<String?>(serverId),
+      'externalId': serializer.toJson<String?>(externalId),
       'type': serializer.toJson<String>(type),
       'transferGroupId': serializer.toJson<String?>(transferGroupId),
       'accountId': serializer.toJson<String>(accountId),
@@ -2977,6 +3014,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   EntryRow copyWith({
     String? localId,
     Value<String?> serverId = const Value.absent(),
+    Value<String?> externalId = const Value.absent(),
     String? type,
     Value<String?> transferGroupId = const Value.absent(),
     String? accountId,
@@ -3004,6 +3042,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   }) => EntryRow(
     localId: localId ?? this.localId,
     serverId: serverId.present ? serverId.value : this.serverId,
+    externalId: externalId.present ? externalId.value : this.externalId,
     type: type ?? this.type,
     transferGroupId: transferGroupId.present
         ? transferGroupId.value
@@ -3045,6 +3084,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     return EntryRow(
       localId: data.localId.present ? data.localId.value : this.localId,
       serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      externalId: data.externalId.present
+          ? data.externalId.value
+          : this.externalId,
       type: data.type.present ? data.type.value : this.type,
       transferGroupId: data.transferGroupId.present
           ? data.transferGroupId.value
@@ -3099,6 +3141,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     return (StringBuffer('EntryRow(')
           ..write('localId: $localId, ')
           ..write('serverId: $serverId, ')
+          ..write('externalId: $externalId, ')
           ..write('type: $type, ')
           ..write('transferGroupId: $transferGroupId, ')
           ..write('accountId: $accountId, ')
@@ -3131,6 +3174,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   int get hashCode => Object.hashAll([
     localId,
     serverId,
+    externalId,
     type,
     transferGroupId,
     accountId,
@@ -3162,6 +3206,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       (other is EntryRow &&
           other.localId == this.localId &&
           other.serverId == this.serverId &&
+          other.externalId == this.externalId &&
           other.type == this.type &&
           other.transferGroupId == this.transferGroupId &&
           other.accountId == this.accountId &&
@@ -3191,6 +3236,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
 class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
   final Value<String> localId;
   final Value<String?> serverId;
+  final Value<String?> externalId;
   final Value<String> type;
   final Value<String?> transferGroupId;
   final Value<String> accountId;
@@ -3219,6 +3265,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
   const EntriesTableCompanion({
     this.localId = const Value.absent(),
     this.serverId = const Value.absent(),
+    this.externalId = const Value.absent(),
     this.type = const Value.absent(),
     this.transferGroupId = const Value.absent(),
     this.accountId = const Value.absent(),
@@ -3248,6 +3295,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
   EntriesTableCompanion.insert({
     required String localId,
     this.serverId = const Value.absent(),
+    this.externalId = const Value.absent(),
     required String type,
     this.transferGroupId = const Value.absent(),
     required String accountId,
@@ -3287,6 +3335,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
   static Insertable<EntryRow> custom({
     Expression<String>? localId,
     Expression<String>? serverId,
+    Expression<String>? externalId,
     Expression<String>? type,
     Expression<String>? transferGroupId,
     Expression<String>? accountId,
@@ -3316,6 +3365,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     return RawValuesInsertable({
       if (localId != null) 'local_id': localId,
       if (serverId != null) 'server_id': serverId,
+      if (externalId != null) 'external_id': externalId,
       if (type != null) 'type': type,
       if (transferGroupId != null) 'transfer_group_id': transferGroupId,
       if (accountId != null) 'account_id': accountId,
@@ -3348,6 +3398,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
   EntriesTableCompanion copyWith({
     Value<String>? localId,
     Value<String?>? serverId,
+    Value<String?>? externalId,
     Value<String>? type,
     Value<String?>? transferGroupId,
     Value<String>? accountId,
@@ -3377,6 +3428,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     return EntriesTableCompanion(
       localId: localId ?? this.localId,
       serverId: serverId ?? this.serverId,
+      externalId: externalId ?? this.externalId,
       type: type ?? this.type,
       transferGroupId: transferGroupId ?? this.transferGroupId,
       accountId: accountId ?? this.accountId,
@@ -3413,6 +3465,9 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     }
     if (serverId.present) {
       map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (externalId.present) {
+      map['external_id'] = Variable<String>(externalId.value);
     }
     if (type.present) {
       map['type'] = Variable<String>(type.value);
@@ -3497,6 +3552,7 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     return (StringBuffer('EntriesTableCompanion(')
           ..write('localId: $localId, ')
           ..write('serverId: $serverId, ')
+          ..write('externalId: $externalId, ')
           ..write('type: $type, ')
           ..write('transferGroupId: $transferGroupId, ')
           ..write('accountId: $accountId, ')
@@ -4643,6 +4699,7 @@ typedef $$EntriesTableTableCreateCompanionBuilder =
     EntriesTableCompanion Function({
       required String localId,
       Value<String?> serverId,
+      Value<String?> externalId,
       required String type,
       Value<String?> transferGroupId,
       required String accountId,
@@ -4673,6 +4730,7 @@ typedef $$EntriesTableTableUpdateCompanionBuilder =
     EntriesTableCompanion Function({
       Value<String> localId,
       Value<String?> serverId,
+      Value<String?> externalId,
       Value<String> type,
       Value<String?> transferGroupId,
       Value<String> accountId,
@@ -4716,6 +4774,11 @@ class $$EntriesTableTableFilterComposer
 
   ColumnFilters<String> get serverId => $composableBuilder(
     column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get externalId => $composableBuilder(
+    column: $table.externalId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4859,6 +4922,11 @@ class $$EntriesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get type => $composableBuilder(
     column: $table.type,
     builder: (column) => ColumnOrderings(column),
@@ -4995,6 +5063,11 @@ class $$EntriesTableTableAnnotationComposer
   GeneratedColumn<String> get serverId =>
       $composableBuilder(column: $table.serverId, builder: (column) => column);
 
+  GeneratedColumn<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
 
@@ -5123,6 +5196,7 @@ class $$EntriesTableTableTableManager
               ({
                 Value<String> localId = const Value.absent(),
                 Value<String?> serverId = const Value.absent(),
+                Value<String?> externalId = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<String?> transferGroupId = const Value.absent(),
                 Value<String> accountId = const Value.absent(),
@@ -5151,6 +5225,7 @@ class $$EntriesTableTableTableManager
               }) => EntriesTableCompanion(
                 localId: localId,
                 serverId: serverId,
+                externalId: externalId,
                 type: type,
                 transferGroupId: transferGroupId,
                 accountId: accountId,
@@ -5181,6 +5256,7 @@ class $$EntriesTableTableTableManager
               ({
                 required String localId,
                 Value<String?> serverId = const Value.absent(),
+                Value<String?> externalId = const Value.absent(),
                 required String type,
                 Value<String?> transferGroupId = const Value.absent(),
                 required String accountId,
@@ -5209,6 +5285,7 @@ class $$EntriesTableTableTableManager
               }) => EntriesTableCompanion.insert(
                 localId: localId,
                 serverId: serverId,
+                externalId: externalId,
                 type: type,
                 transferGroupId: transferGroupId,
                 accountId: accountId,

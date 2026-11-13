@@ -116,6 +116,12 @@ class EntriesTable extends Table {
   /// Sure's transaction id, once known.
   TextColumn get serverId => text().nullable()();
 
+  /// The `external_id` that creates of this entry carry, when it is not
+  /// [localId]. Empty for almost every entry. Set only when a synced entry is
+  /// moved to another account: that is "delete + create" and the new create
+  /// needs a fresh id (plan 6.4 rule 3). Added in schema version 3.
+  TextColumn get externalId => text().nullable()();
+
   /// `expense`, `income`, `transfer_out`, `transfer_in`.
   TextColumn get type => text()();
   TextColumn get transferGroupId => text().nullable()();

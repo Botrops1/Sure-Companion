@@ -24,8 +24,9 @@ class AppDatabase extends _$AppDatabase {
 
   /// Version 1 = M2 (settings, family settings, accounts).
   /// Version 2 = M3 (categories, entries).
+  /// Version 3 = M5 (`entries.external_id`, for moving a synced entry).
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -39,6 +40,12 @@ class AppDatabase extends _$AppDatabase {
         // `createTable` does not create the indexes of the table.
         await m.createIndex(entriesSyncState);
         await m.createIndex(entriesDate);
+      }
+      // `createTable` above builds the table the way it looks *now*, so a phone
+      // coming from version 1 already has this column. Only a phone that had
+      // the version-2 table needs it added.
+      if (from >= 2 && from < 3) {
+        await m.addColumn(entriesTable, entriesTable.externalId);
       }
     },
     beforeOpen: (details) async {
