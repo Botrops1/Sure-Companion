@@ -234,27 +234,39 @@ class _AmountRow extends StatelessWidget {
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: (bold ? textTheme.titleMedium : textTheme.bodyLarge)
-                    ?.copyWith(color: color),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: (bold ? textTheme.titleMedium : textTheme.bodyLarge)
+                      ?.copyWith(color: color),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              amount,
-              style: textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: color,
-                fontFeatures: const [FontFeature.tabularFigures()],
+              const SizedBox(width: 12),
+              // The amount keeps its size as long as it fits in 65% of the
+              // row. Only an extreme amount at the largest text size shrinks,
+              // so a number never overflows or pushes the name out.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.65,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    amount,
+                    style: textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

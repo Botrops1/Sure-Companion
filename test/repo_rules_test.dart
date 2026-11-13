@@ -87,6 +87,79 @@ void main() {
     expect(offenders, isEmpty);
   });
 
+  test('screens and state objects never import the API layer', () {
+    // Only lib/sync/ talks to the server (CLAUDE.md "Offline-first rules").
+    final offenders = <String>[];
+    for (final dir in ['lib/ui', 'lib/state']) {
+      for (final file
+          in Directory(dir)
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.dart'))) {
+        if (RegExp(r"import '[^']*\bapi/").hasMatch(file.readAsStringSync())) {
+          offenders.add(file.path);
+        }
+      }
+    }
+    expect(offenders, isEmpty);
+  });
+
+  test('only lib/data/ talks to the database packages', () {
+    final offenders = <String>[];
+    for (final file
+        in Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))) {
+      final path = file.path.replaceAll('\\', '/');
+      if (path.startsWith('lib/data/')) continue;
+      final text = file.readAsStringSync();
+      if (text.contains("package:drift/") ||
+          text.contains("package:sqlite3/")) {
+        offenders.add(path);
+      }
+    }
+    expect(offenders, isEmpty);
+  });
+
+  test('the database is built with SQLCipher, and SQL is never logged', () {
+    // Without the SQLCipher build the database file would be plain SQLite.
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(
+      pubspec,
+      contains(
+        RegExp(
+          r'hooks:\s+user_defines:\s+sqlite3:\s+source: sqlcipher',
+          multiLine: true,
+        ),
+      ),
+    );
+    // Statement logging would print queries with amounts and names.
+    for (final file
+        in Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))) {
+      expect(
+        file.readAsStringSync().contains(RegExp(r'logStatements:\s*true')),
+        isFalse,
+        reason: file.path,
+      );
+    }
+  });
+
+  test('the schema of the current database version is dumped', () {
+    // tool/dump_schema.sh. Without the dump, no migration test can be written.
+    final source = File('lib/data/db/app_database.dart').readAsStringSync();
+    final version = RegExp(r'int get schemaVersion => (\d+);')
+        .firstMatch(source)!
+        .group(1);
+    expect(
+      File('drift_schemas/drift_schema_v$version.json').existsSync(),
+      isTrue,
+    );
+  });
+
   androidManifestTests();
 }
 

@@ -1,6 +1,6 @@
 # Sure Companion: implementation plan
 
-Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations) and M1 (server setup and connect) are implemented; see section 14.
+Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect) and M2 (accounts with balances) are implemented; see section 14.
 Server target: Sure **v0.7.6** (tag `v0.7.6`, commit `605d002`, 2026-10-30).
 Everything marked "verified" below was checked in that exact version of the code, not in `main`.
 `docs/sure-api-findings.md` was written from a newer `main` commit (`426fefe`). Where they disagree, this file wins.
@@ -319,7 +319,7 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
 
 | Table | Purpose |
 |---|---|
-| `settings` | Key/value: server addresses, category sort mode, number-format override, lock on/off, last sync time, last error. **In M1** (before the database exists) the server addresses, the "allow unencrypted" switch, the last working address and the family id/name are kept in the Keystore-backed secure storage instead. M2 moves the non-secret ones into this table. |
+| `settings` | Key/value: server addresses, category sort mode, number-format override, lock on/off, last sync time, last error. **M1** kept the server addresses, the "allow unencrypted" switch, the last working address and the family id/name in the Keystore-backed secure storage. **Since M2** they are in this table (keys `server_addresses`, `allow_unencrypted`, `last_working_address`, `family_id`, `family_name`). The first start after the update imports the old secure-storage entries once and deletes them. Only the API key and the database key stay in secure storage. |
 | `shortcuts` | label, position, type, account_id, merchant_id, category_id, note, tag_ids. |
 | `note_history` | text, use_count, last_used_at. Fed by your saved entries and downloaded transaction names. |
 | `category_usage` | category_id, use_count_90d (recomputed from `entries`). |
@@ -490,7 +490,7 @@ Recommendation (Q9):
   Never in the database, settings or logs. The plugin's default `resetOnError: true` would **wipe** the stored secrets
   when the Keystore reports an error (which would make the encrypted database unreadable from M2 on), so the app sets
   `resetOnError: false`: an error is shown ("secure storage cannot be read, try again") and nothing is deleted.
-- **Encrypted database:** SQLCipher (section 5). `android:allowBackup="false"`, so Google backups do not copy the data.
+- **Encrypted database:** SQLCipher (section 5). The app applies the key with `PRAGMA key` and then checks that SQLCipher is really loaded (`PRAGMA cipher_version`). If it is not, it refuses to open the database instead of writing a plain file. A test proves the file on disk has no readable header or text. `android:allowBackup="false"`, so Google backups do not copy the data.
 - **App lock:** setting `Off` / `On every open`. Uses `local_auth` with the device PIN as fallback (like the official app).
   It locks on cold start and whenever the app returns from the background. While locked, the app switcher shows a
   blank screen (`FLAG_SECURE` only while the lock is on). In plain words: the lock is a door in front of the app.
@@ -532,9 +532,9 @@ Recommendation (Q9):
 | `http` 1.6.0 | Simple HTTP client, same as the copied Sure code. `package:http/testing.dart` gives a fake server for tests. |
 | `provider` 6.1.5+1 | Small, standard state management, same as Sure. |
 | `flutter_secure_storage` 11.2.0 | Keystore-backed storage for the API key and database key. |
-| `drift` + `drift_dev` + `build_runner` (dev) | Typed SQLite with migrations and "watch" queries that refresh screens automatically. |
-| SQLCipher build for drift (`sqlcipher_flutter_libs` or the current drift-recommended equivalent) | Database encryption. Exact package chosen and pinned in M2. |
-| `path_provider` | Where to put the database file. |
+| `drift` 2.35.4 + `drift_dev` 2.35.3 + `build_runner` 2.17.1 (dev) | Typed SQLite with migrations. The generated code (`lib/data/db/app_database.g.dart`) is committed, so CI does not run `build_runner`. |
+| `sqlite3` 3.9.1 with `hooks: user_defines: sqlite3: source: sqlcipher` in `pubspec.yaml` | Database encryption (decided in M2). `sqlcipher_flutter_libs` is end-of-life; the `sqlite3` 3.x build hook now ships the SQLCipher build. The hook downloads a prebuilt, hash-checked binary from the package's GitHub releases at build time. |
+| `path_provider` 2.1.6, `path` 1.9.1 | Where to put the database file (the app's private folder). |
 | `local_auth` | Biometric / PIN lock (MainActivity must become `FlutterFragmentActivity`). |
 | `intl` + `flutter_localizations` | Number, date and currency formatting; translations via ARB files. |
 | `uuid` | Local ids = `external_id`. |
@@ -669,7 +669,31 @@ the key no longer works. 5) Enter a new key: works again. 6) Try `http://` with 
 ### M2: Accounts with balances
 Encrypted database, family settings, accounts download, pick and order, home list with balances in
 German format, "last updated", per-currency total.
-**Test:** 1) Pick 3 cash accounts and reorder them. 2) Balances match the web app, shown like `1.234,56 €`.
+**Done in M2 (implementation notes):**
+- **Database:** `lib/data/db/`. Schema version 1 has three tables: `settings`, `family_settings`, `accounts` (the other tables of section 5
+  arrive with the milestones that need them, each with a migration). The 32-byte key is created on first start, stored in the
+  Keystore **before** the file exists, and never leaves secure storage. If the key is missing but a file exists, the file is
+  unreadable by definition and is replaced by a fresh one (section 5). A storage *error* never deletes anything: the app shows
+  "Try again". The generated drift code is committed; `tool/dump_schema.sh` writes `drift_schemas/drift_schema_v<N>.json` for the
+  future migration tests.
+- **Download** (`lib/sync/accounts_sync.dart`): runs right after the connection check succeeded: it stores the family settings that check
+  just downloaded, then `GET /accounts?per_page=100`, all pages, stored in one transaction. A half-read list is never stored (that would
+  make accounts look deleted). *Deviation from 6.2 step 2:* the family settings are stored at **every** check, not only every 24 h,
+  because the connection check already is that request. Requests per check: `/up`, `/family_settings`, `/accounts` (3).
+- **Accounts the server stops listing** (deleted or disabled; Sure hides everything but `draft` and `active`) are kept with
+  `gone_on_server_at` and, if chosen, shown with a red note and their last balance. They are left out of the total. The user decides.
+  Accounts from a different family (wrong address) are never stored.
+- **Which accounts are offered** (decision Q17): every kind except `investment`, `crypto`, `loan`, `other_liability` and `credit_card`.
+  That includes `depository`, `other_asset`, `property` and `vehicle`, and kinds Sure may add later. Nothing is preselected.
+- **Home:** the chosen accounts in the chosen order, the balance of each, "Balances updated <time>" (with the date if not today), and one
+  total line per currency (gone accounts excluded). It reads only the database, so it is the same offline. A balance is always
+  shown in the account's own currency, formatted by `MoneyFormat` from the family's locale (override in M9).
+  "Entries waiting on this phone" (Q18) comes with the queue in M4.
+- **Choose accounts:** one screen (plan screen 10): "shown" list with drag handles and a hide button, "other accounts" list (tap to show).
+- **Test coverage:** all test steps below are covered by widget tests with a fake server (`test/ui/accounts_screens_test.dart`);
+  the encryption by `test/data/database_opener_test.dart` (real SQLCipher in the sandbox).
+
+**Test (phone):** 1) Pick 3 cash accounts and reorder them. 2) Balances match the web app, shown like `1.234,56 €`.
 3) Change a balance in the web app, pull to refresh, see the new value and time. 4) Airplane mode, reopen:
 same list, old time shown. 5) Investment accounts are not offered.
 

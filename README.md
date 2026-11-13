@@ -8,10 +8,12 @@ without a connection and let it sync to your Sure server later.
 
 ## Status
 
-Early development. Milestone **M1 (server setup and connect)**: you enter your server addresses (Tailscale and/or home
-network), paste an API key, and the home screen shows whether the app is connected. The app opens offline without asking
-for the key again. There are no finance features yet (accounts come in M2). The plan is in [`docs/plan.md`](docs/plan.md) and the open decisions
-in [`docs/open-questions.md`](docs/open-questions.md).
+Early development. Milestone **M2 (accounts with balances)**: after you connect (M1: server addresses, API key), the app
+downloads your accounts into an encrypted database on the phone. You choose which cash accounts the home screen shows,
+drag them into your order, and see their balances (formatted for your family's language, for example `1.234,56 €`),
+the time of the last update, and a total per currency. The home screen also works without a connection, with the last
+known balances. You cannot add transactions yet (that is M3). The plan is in [`docs/plan.md`](docs/plan.md) and the open
+decisions in [`docs/open-questions.md`](docs/open-questions.md).
 
 Targets Sure **v0.7.6**.
 

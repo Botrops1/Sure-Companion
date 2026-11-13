@@ -243,4 +243,36 @@ void main() {
     expect(c.phase, ConnectionPhase.connected);
     expect(await env.accounts.loadAll(), hasLength(3));
   });
+
+  test(
+    'a confirmed key of another family clears the old family\'s accounts',
+    () async {
+      final c = await connectedApp();
+      await env.accounts.setSelected('a1', true);
+
+      sure
+        ..family = 'ffffffff-0000-0000-0000-000000000000'
+        ..familyName = 'Other Family'
+        ..validKeys.add(otherKey)
+        ..accounts.clear()
+        ..setAccount('n1', 'New Wallet', cents: 700);
+
+      // Without confirmation nothing changes.
+      expect(
+        await c.submitKey(otherKey),
+        KeySubmitResult.needsFamilyConfirmation,
+      );
+      expect((await env.accounts.loadAll()).map((a) => a.id), contains('a1'));
+
+      expect(
+        await c.submitKey(otherKey, allowFamilyChange: true),
+        KeySubmitResult.success,
+      );
+      final all = await env.accounts.loadAll();
+      expect(all.map((a) => a.id), ['n1'], reason: 'old accounts are not kept');
+      expect(all.single.selected, isFalse);
+      expect((await env.family.load())!.id, sure.family);
+      expect(c.phase, ConnectionPhase.connected);
+    },
+  );
 }

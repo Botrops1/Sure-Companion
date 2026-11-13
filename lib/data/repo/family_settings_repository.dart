@@ -28,6 +28,12 @@ class FamilySettingsRepository extends ChangeNotifier {
     );
   }
 
+  Future<void> deleteAll() async {
+    final db = await _holder.get();
+    await db.delete(db.familySettingsTable).go();
+    notifyListeners();
+  }
+
   /// Keeps exactly one row: the family this phone is bound to.
   Future<void> save(FamilySettings family, DateTime fetchedAt) async {
     final db = await _holder.get();

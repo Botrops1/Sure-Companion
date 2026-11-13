@@ -28,6 +28,13 @@ class AccountsSync {
   final SafeLogger _log;
   final DateTime Function() _clock;
 
+  /// Forgets the downloaded accounts and family settings. For a confirmed
+  /// switch to another family: they belong to the old one.
+  Future<void> forgetCachedData() async {
+    await _accounts.deleteAll();
+    await _family.deleteAll();
+  }
+
   /// [family] must belong to the family this phone is bound to (the caller
   /// checks), because it replaces the stored copy.
   ///

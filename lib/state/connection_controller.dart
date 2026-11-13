@@ -321,6 +321,11 @@ class ConnectionController extends ChangeNotifier {
         familyId: family.id,
         familyName: family.name,
       );
+      // The user confirmed a different family: what was downloaded for the
+      // old one must not stay (it would show up as "not found on the server").
+      if (stored != null && stored != family.id) {
+        await _sync.forgetCachedData();
+      }
     } catch (e) {
       if (!_isStorageFailure(e)) rethrow;
       _set(_storageFailurePhase(e));

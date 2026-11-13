@@ -86,6 +86,15 @@ class AccountsRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Removes every account, including the user's choice and order. Used when
+  /// the phone is connected to a different family: these accounts belong to
+  /// the old one.
+  Future<void> deleteAll() async {
+    final db = await _holder.get();
+    await db.delete(db.accountsTable).go();
+    notifyListeners();
+  }
+
   /// Shows or hides an account on the home screen. A newly shown account goes
   /// to the end of the list.
   Future<void> setSelected(String id, bool selected) async {
