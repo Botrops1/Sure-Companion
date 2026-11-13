@@ -14,6 +14,10 @@ enum EntryType {
 
   static EntryType fromDb(String text) =>
       values.firstWhere((t) => t.dbName == text);
+
+  /// Money comes in (income, the receiving half of a transfer). The ONE place
+  /// that says which direction an entry has.
+  bool get isCredit => this == income || this == transferIn;
 }
 
 /// Where an entry stands against the server (plan 5.2).
@@ -98,8 +102,10 @@ class Entry {
   final DateTime? unsyncedSince;
 
   /// How many times in a row the server answered a send of this entry with an
-  /// error (HTTP 5xx). Three in a row stop the automatic sending (plan 6.3).
-  /// Network failures are not counted: being offline is no reason to give up.
+  /// error (HTTP 5xx), each within a day of the one before. Three in a row stop
+  /// the automatic sending (plan 6.3). Any other result in between (for example
+  /// no connection) starts the count again, and network failures are never
+  /// counted: being offline is no reason to give up.
   final int attemptCount;
 
   /// When the last send of this entry started.
@@ -117,7 +123,7 @@ class Entry {
   bool get needsAttention => syncState == SyncState.needsAttention;
 
   /// The amount with its sign: expenses count against the balance.
-  int get signedCents => isIncome ? amountCents : -amountCents;
+  int get signedCents => type.isCredit ? amountCents : -amountCents;
 }
 
 /// The short codes kept in an entry's `last_error`. Never a message, never
@@ -154,21 +160,20 @@ abstract final class EntryError {
   static const String accountGone = 'account_gone';
   static const String categoryGone = 'category_gone';
 
-  /// Codes that mean "the key is the problem" for an entry that still waits.
+  /// HTTP 403 whose Sure code is not `insufficient_scope`.
+  static const String forbidden = 'forbidden';
+
+  /// HTTP 403: the key may only read.
+  static const String insufficientScope = 'insufficient_scope';
+
+  /// Codes that mean "the key is the problem" for an entry that still waits. A
+  /// list of what counts, so a code added later is never blamed on the key by
+  /// accident.
   static bool isKeyProblem(String code) =>
       code == unauthorized ||
       code == keyProblem ||
-      !const {
-        offline,
-        network,
-        timeout,
-        serverError,
-        unexpected,
-        serverProblem,
-        redirected,
-        rateLimited,
-        wrongFamily,
-      }.contains(code);
+      code == forbidden ||
+      code == insufficientScope;
 }
 
 /// What the entry form hands over to be saved. Already checked by the caller

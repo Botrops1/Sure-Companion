@@ -392,6 +392,22 @@ void main() {
       expect(entry.attemptCount, 0);
     });
 
+    test('a different result in between starts the server-error count '
+        'again ("in a row")', () async {
+      sure.unwritableAccounts.add('a1');
+      final e = await saveOnly();
+      await sync.syncNow();
+      await sync.syncNow();
+      expect((await byId(e.localId)).attemptCount, 2);
+      await goOffline();
+      await sync.syncNow(); // "not sent: offline" in between
+      goOnline();
+      await sync.syncNow();
+      final after = await byId(e.localId);
+      expect(after.attemptCount, 1);
+      expect(after.syncState, SyncState.pendingCreate);
+    });
+
     test('HTTP 401: the run stops, every entry stays, the key problem is '
         'shown, and an unclear send stays unclear', () async {
       sure.failCreateCalls = 1;
@@ -437,6 +453,30 @@ void main() {
       expect((await byId(good.localId)).syncState, SyncState.synced);
       expect((await byId(alsoGood.localId)).syncState, SyncState.synced);
       expect(e.amountCents, 1250, reason: 'nothing is dropped');
+    });
+
+    test('HTTP 422 on a retry keeps an earlier unclear send unclear', () async {
+      sure.failCreateCalls = 1;
+      final e = await saveOnly();
+      await sync.syncNow();
+      expect((await byId(e.localId)).attempt, SendAttempt.unknown);
+      sure.removeCategory('c-food'); // now Sure refuses it
+      await sync.syncNow();
+      final entry = await byId(e.localId);
+      expect(entry.syncState, SyncState.needsAttention);
+      expect(entry.lastError, 'validation_failed');
+      expect(entry.attempt, SendAttempt.unknown, reason: 'still locked');
+      expect(entry.attemptedAccountId, 'a1');
+    });
+
+    test('a read-only key is "insufficient_scope", any other 403 is '
+        '"forbidden"; both blame the key', () async {
+      sure.readOnlyKeys.add(testKey);
+      final e = await saveOnly();
+      await sync.syncNow();
+      expect((await byId(e.localId)).lastError, 'insufficient_scope');
+      expect(EntryError.isKeyProblem('insufficient_scope'), isTrue);
+      expect(EntryError.isKeyProblem('forbidden'), isTrue);
     });
 
     test('HTTP 429: the run stops, the entries wait', () async {

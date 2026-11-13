@@ -201,7 +201,10 @@ class EntryUploader {
           code: EntryError.unauthorized,
         );
       case ApiFailureKind.forbidden:
-        final code = failure.errorCode ?? 'forbidden';
+        // Sure's own code for a read-only key; anything else is just "forbidden".
+        final code = failure.errorCode == EntryError.insufficientScope
+            ? EntryError.insufficientScope
+            : EntryError.forbidden;
         await _entries.markNotSent(localId, code, attempt: before);
         _log.log(LogEvent.entryNotSent, count: 1);
         return UploadOutcome(UploadStatus.forbidden, code: code);
@@ -230,7 +233,9 @@ class EntryUploader {
         );
       case ApiFailureKind.rejected:
         final code = failure.errorCode ?? 'rejected';
-        await _entries.markNeedsAttention(localId, code);
+        // Sure refused this request, so nothing was created by it. An earlier
+        // unclear send stays unclear (plan 6.4 rule 3).
+        await _entries.markNeedsAttention(localId, code, attempt: before);
         _log.log(LogEvent.entryNeedsAttention, count: 1);
         return UploadOutcome(UploadStatus.rejected, code: code);
       case ApiFailureKind.serverError:
@@ -250,13 +255,17 @@ class EntryUploader {
   }
 
   /// HTTP 5xx or an unreadable answer: the request may have arrived. Counted;
-  /// the third one in a row (within a day of each other) stops the automatic
-  /// sending and asks the user (plan 6.3).
+  /// the third one in a row (each within a day of the one before) stops the
+  /// automatic sending and asks the user (plan 6.3). Any other result in
+  /// between starts the count again.
   Future<UploadOutcome> _serverError(Entry entry, String code) async {
     final last = entry.lastAttemptAt;
-    final sameDay =
-        last != null && _clock().difference(last) < serverErrorWindow;
-    final count = (sameDay ? entry.attemptCount : 0) + 1;
+    final inARow =
+        last != null &&
+        _clock().difference(last) < serverErrorWindow &&
+        (entry.lastError == EntryError.serverError ||
+            entry.lastError == EntryError.unexpected);
+    final count = (inARow ? entry.attemptCount : 0) + 1;
     await _entries.markUnknown(entry.localId, code, serverErrors: count);
     if (count >= maxServerErrors) {
       // Keep the unclear state: it may exist on the server.

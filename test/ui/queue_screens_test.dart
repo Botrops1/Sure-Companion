@@ -371,6 +371,11 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(
+        find.text('Try this entry again'),
+        findsNothing,
+        reason: 'trying again cannot bring the category back',
+      );
       expect(harness.sure.createCalls, isEmpty);
       expect(await harness.env.entries.countNotSynced(), 1);
       await finish(tester);

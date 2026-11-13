@@ -91,10 +91,15 @@ class _EntryCard extends StatelessWidget {
     );
     final since = entry.unsyncedSince ?? entry.createdAt;
     final red = entry.needsAttention;
-    // Only an entry that stopped with a problem and that the server does not
-    // have at all can be tried again (an entry the server holds in another form
-    // needs a decision, M5).
-    final canTryAgain = entry.needsAttention && entry.serverId == null;
+    // Only an entry that stopped with a problem that may go away by itself and
+    // that the server does not have at all can be tried again. An entry the
+    // server holds in another form, or whose account or category is gone, needs
+    // a decision (M5).
+    final canTryAgain =
+        entry.needsAttention &&
+        entry.serverId == null &&
+        entry.lastError != EntryError.accountGone &&
+        entry.lastError != EntryError.categoryGone;
 
     return Card(
       margin: const EdgeInsets.only(top: 12),

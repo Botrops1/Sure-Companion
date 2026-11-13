@@ -103,9 +103,9 @@ class SyncController extends ChangeNotifier {
     final session = opening.session;
     if (session == null) {
       final code = notConnectedCode(opening.phase);
-      for (final entry in await _entries.loadPendingCreate()) {
-        await _entries.recordNotSent(entry.localId, code);
-      }
+      await _entries.recordNotSent([
+        for (final entry in await _entries.loadPendingCreate()) entry.localId,
+      ], code);
       _lastStop = QueueStop.none;
       if (opening.phase == ConnectionPhase.offline) _scheduleRetry();
       return;
@@ -134,14 +134,23 @@ class SyncController extends ChangeNotifier {
   /// The pull-down and "Check again": ask the server about the connection
   /// (and refresh the categories), then send what is waiting.
   Future<void> refresh() async {
-    await _connection.checkConnection(force: true, refreshLookups: true);
+    try {
+      await _connection.checkConnection(force: true, refreshLookups: true);
+    } catch (e) {
+      _log.log(LogEvent.uiError, error: e);
+    }
     await syncNow();
   }
 
   /// The app came back to the foreground: check the connection (at most once
   /// per 60 s, plan 6.1), then send what is waiting.
   Future<void> appResumed() async {
-    await _connection.checkConnection();
+    try {
+      await _connection.checkConnection();
+    } catch (e) {
+      // Called without anyone waiting for it: nothing may escape.
+      _log.log(LogEvent.uiError, error: e);
+    }
     await syncNow();
   }
 

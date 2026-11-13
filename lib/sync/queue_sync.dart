@@ -132,9 +132,9 @@ class QueueSync {
           _ => null,
         };
         if (reason != null) {
-          for (final rest in pending.skip(i + 1)) {
-            await _entries.recordNotSent(rest.localId, reason);
-          }
+          await _entries.recordNotSent([
+            for (final rest in pending.skip(i + 1)) rest.localId,
+          ], reason);
         }
       }
     }

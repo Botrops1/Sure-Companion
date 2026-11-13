@@ -133,8 +133,7 @@ class EntriesRepository extends ChangeNotifier {
             .get();
     final sums = <String, int>{};
     for (final r in rows) {
-      final type = EntryType.fromDb(r.type);
-      final signed = (type == EntryType.income || type == EntryType.transferIn)
+      final signed = EntryType.fromDb(r.type).isCredit
           ? r.amountCents
           : -r.amountCents;
       sums[r.accountId] = (sums[r.accountId] ?? 0) + signed;
@@ -212,9 +211,28 @@ class EntriesRepository extends ChangeNotifier {
   );
 
   /// No request was made at all (for example offline). Only the reason is
-  /// written; the unclear state of an earlier send is left alone.
-  Future<void> recordNotSent(String localId, String code) =>
-      _update(localId, (_) => EntriesTableCompanion(lastError: Value(code)));
+  /// written; the unclear state of an earlier send is left alone. One database
+  /// write for all [localIds]; entries that already show this reason are not
+  /// touched, and nobody is told when nothing changed (this runs at every
+  /// retry).
+  Future<void> recordNotSent(Iterable<String> localIds, String code) async {
+    final ids = localIds.toList();
+    if (ids.isEmpty) return;
+    final db = await _holder.get();
+    final changed =
+        await (db.update(db.entriesTable)..where(
+              (t) =>
+                  t.localId.isIn(ids) &
+                  (t.lastError.isNull() | t.lastError.equals(code).not()),
+            ))
+            .write(
+              EntriesTableCompanion(
+                lastError: Value(code),
+                updatedAt: Value(_clock()),
+              ),
+            );
+    if (changed > 0) notifyListeners();
+  }
 
   /// A request was sent but the result is unknown (timeout, lost connection,
   /// server error). The entry stays `pending_create` and its account is locked
@@ -253,20 +271,20 @@ class EntriesRepository extends ChangeNotifier {
   /// the entry, but in a different form.
   ///
   /// By default the entry counts as "nothing unclear" afterwards (the server
-  /// answered). With [keepAttempt] an earlier unclear send stays unclear, so
-  /// its account stays locked.
+  /// answered). An earlier unclear send must stay unclear, so its account stays
+  /// locked (plan 6.4 rule 3): pass [attempt] (what the entry was before the
+  /// request that was just refused), or [keepAttempt] to leave it as it is.
   Future<void> markNeedsAttention(
     String localId,
     String code, {
     ApiTransaction? server,
+    SendAttempt attempt = SendAttempt.none,
     bool keepAttempt = false,
   }) => _update(
     localId,
     (_) => EntriesTableCompanion(
       syncState: Value(SyncState.needsAttention.dbName),
-      attempt: keepAttempt
-          ? const Value.absent()
-          : Value(SendAttempt.none.dbName),
+      attempt: keepAttempt ? const Value.absent() : Value(attempt.dbName),
       lastError: Value(code),
       serverId: server == null ? const Value.absent() : Value(server.id),
       baseSnapshot: server == null

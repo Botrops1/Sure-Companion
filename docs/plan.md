@@ -296,7 +296,7 @@ One row per transaction, whether it was typed on this phone or downloaded from t
 | `attempted_account_id` | Account used in the last create attempt. Locked while `attempt = unknown` (section 6.4). |
 | `base_snapshot` (JSON) | The server version we last saw. Used to detect web edits (section 7). |
 | `unsynced_since` | When this row first differed from the server. Drives "unsynced for 2 h 14 min". |
-| `attempt_count`, `last_attempt_at`, `next_attempt_at`, `last_error` (code only) | Retry bookkeeping. Since M4: `attempt_count` = server errors (HTTP 5xx) in a row, `last_attempt_at` = when the last send started, `next_attempt_at` stays empty (the in-session retries are timers in memory). |
+| `attempt_count`, `last_attempt_at`, `next_attempt_at`, `last_error` (code only) | Retry bookkeeping. Since M4: `attempt_count` = server errors (HTTP 5xx) in a row (see 6.3), `last_attempt_at` = when the last send started, `next_attempt_at` stays empty (the in-session retries are timers in memory). |
 | `read_only_reason` | `split`, `web_transfer`, … or null. |
 | `created_at`, `updated_at` (phone clock) | |
 
@@ -371,7 +371,7 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
 | What happened | Meaning | What the app does |
 |---|---|---|
 | No connection, DNS failure, timeout | network | Entry stays pending. `attempt=unknown` if the request may have been sent. Retry later in the same session (10 s, 30 s, 2 min), then wait for the next trigger. |
-| HTTP 5xx | server problem (or missing "full control" share, Q4) | Entry stays pending, `attempt=unknown`. At most 3 tries per entry per day: after the 3rd server error in a row (each within 24 h of the previous try), `needs_attention` with the hint "check the account is shared with full control", and the account stays locked. The user can tap "try this entry again". **Since M4:** server errors are retried only at the next trigger (open, resume, save, pull, "try now"), not by the 10 s / 30 s / 2 min timer, so a short server restart cannot use up all three tries. A server error for one account does not stop entries of other accounts. |
+| HTTP 5xx | server problem (or missing "full control" share, Q4) | Entry stays pending, `attempt=unknown`. At most 3 tries per entry per day: after the 3rd server error in a row (each within 24 h of the previous try; any other result in between, such as no connection, starts the count again), `needs_attention` with the hint "check the account is shared with full control", and the account stays locked. The user can tap "try this entry again". **Since M4:** server errors are retried only at the next trigger (open, resume, save, pull, "try now"), not by the 10 s / 30 s / 2 min timer, so a short server restart cannot use up all three tries. A server error for one account does not stop entries of other accounts. |
 | HTTP 401 | key revoked or wrong | Stop sync, show "Your key no longer works. Enter a new one." **Keep every queued entry.** |
 | HTTP 403 `insufficient_scope` | key is read-only | Same, with "the key needs read_write". |
 | HTTP 404 on update/delete | deleted in web | Update: ask ("re-create as new, or discard?"). Delete: done. |
@@ -761,7 +761,7 @@ handling, error banner, waiting & problems screen, 401/403 handling.
   redirect. It does **not** stop on a 422 (only that entry needs attention) or on a server error (only the entries of that
   account are skipped for this run).
 - **The unclear lock (6.4 rule 3) survives everything:** the state "a request went out, result unknown" is kept through later
-  clear refusals (401, 403, 429), through "needs attention" for a gone account, and through three server errors. An entry left
+  clear refusals (401, 403, 429, 422), through "needs attention" for a gone account, and through three server errors. An entry left
   "in flight" by a stopped app is treated as unclear at the start of the next run. Retrying always uses the same `external_id`
   and goes to the account of the unclear attempt. If the entry's account was changed on the phone meanwhile, the server
   has it in the old account, so the result is `needs_attention` (`differs_from_server`), never "synced" (the delete +

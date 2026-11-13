@@ -138,11 +138,43 @@ void main() {
       final e = await repo.createLocal(draft);
       await repo.markInFlight(e.localId, 'a1');
       await repo.markUnknown(e.localId, 'network');
-      await repo.recordNotSent(e.localId, 'offline');
+      await repo.recordNotSent([e.localId], 'offline');
       final after = (await repo.byId(e.localId))!;
       expect(after.attempt, SendAttempt.unknown);
       expect(after.attemptedAccountId, 'a1');
       expect(after.lastError, 'offline');
+    });
+
+    test('recordNotSent writes many at once and says nothing when nothing '
+        'changes (it runs at every retry)', () async {
+      final a = await repo.createLocal(draft);
+      final b = await repo.createLocal(draft);
+      var told = 0;
+      repo.addListener(() => told++);
+
+      await repo.recordNotSent([a.localId, b.localId], 'offline');
+      expect(told, 1, reason: 'one change, one notification');
+      expect((await repo.byId(a.localId))!.lastError, 'offline');
+      expect((await repo.byId(b.localId))!.lastError, 'offline');
+
+      final db = await holder.get();
+      final before = await (db.select(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(a.localId))).getSingle();
+      now = now.add(const Duration(minutes: 1));
+      await repo.recordNotSent([a.localId, b.localId], 'offline');
+      expect(told, 1, reason: 'already shows this reason');
+      final after = await (db.select(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(a.localId))).getSingle();
+      expect(after.updatedAt, before.updatedAt, reason: 'untouched');
+
+      await repo.recordNotSent([a.localId], 'rate_limited');
+      expect(told, 2);
+      expect((await repo.byId(a.localId))!.lastError, 'rate_limited');
+      expect((await repo.byId(b.localId))!.lastError, 'offline');
+      await repo.recordNotSent(const [], 'offline'); // nothing to do
+      expect(told, 2);
     });
 
     test(
