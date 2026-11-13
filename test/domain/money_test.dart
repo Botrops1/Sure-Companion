@@ -2,16 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/domain/money.dart';
 
 // Non-breaking space, as intl puts it between the number and the euro sign.
-const nbsp = ' ';
+const nbsp = '\u00A0';
 
 void main() {
   group('MoneyFormat', () {
     test('German format: 1.234,56 €', () {
       final f = MoneyFormat('de');
-      expect(f.format(const Money(123456, 'EUR')), '1.234,56${nbsp}€');
-      expect(f.format(const Money(1250, 'EUR')), '12,50${nbsp}€');
-      expect(f.format(const Money(0, 'EUR')), '0,00${nbsp}€');
-      expect(f.format(const Money(7, 'EUR')), '0,07${nbsp}€');
+      expect(f.format(const Money(123456, 'EUR')), '1.234,56$nbsp€');
+      expect(f.format(const Money(1250, 'EUR')), '12,50$nbsp€');
+      expect(f.format(const Money(0, 'EUR')), '0,00$nbsp€');
+      expect(f.format(const Money(7, 'EUR')), '0,07$nbsp€');
     });
 
     test('English format: €12.50', () {
@@ -23,12 +23,15 @@ void main() {
     test('negative balances keep their sign', () {
       expect(
         MoneyFormat('de').format(const Money(-2350, 'EUR')),
-        '-23,50${nbsp}€',
+        '-23,50$nbsp€',
       );
     });
 
     test('uses the currency of the amount, not of the family', () {
-      expect(MoneyFormat('de').format(const Money(1000, 'USD')), '10,00${nbsp}\$');
+      expect(
+        MoneyFormat('de').format(const Money(1000, 'USD')),
+        '10,00$nbsp\$',
+      );
     });
 
     test('currencies with 0 or 3 decimals use their own minor unit', () {
@@ -38,7 +41,9 @@ void main() {
         '1,234',
       );
       expect(
-        MoneyFormat('en').format(const Money(1234, 'KWD')).replaceAll(RegExp('[^0-9.,]'), ''),
+        MoneyFormat('en')
+            .format(const Money(1234, 'KWD'))
+            .replaceAll(RegExp('[^0-9.,]'), ''),
         '1.234',
       );
     });

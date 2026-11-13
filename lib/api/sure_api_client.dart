@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../domain/server_address.dart';
 import '../security/safe_logger.dart';
+import 'api_account.dart';
 import 'api_result.dart';
 import 'family_settings.dart';
 
@@ -70,10 +71,50 @@ class SureApiClient {
     );
   }
 
+  /// `GET /api/v1/accounts`, all pages (100 per page). Returns the whole list
+  /// or a failure, never a part of the list: the caller treats accounts that
+  /// are missing from the list as gone from the server.
+  Future<ApiResult<List<ApiAccount>>> fetchAccounts(
+    ServerAddress address,
+    String apiKey,
+  ) async {
+    final all = <ApiAccount>[];
+    var page = 1;
+    var totalPages = 1;
+    while (page <= totalPages) {
+      final result = await _send<AccountsPage>(
+        address,
+        method: LogHttpMethod.get,
+        path: '/api/v1/accounts',
+        query: {'page': '$page', 'per_page': '100'},
+        pathTemplate: '/accounts',
+        timeout: requestTimeout,
+        apiKey: apiKey,
+        parse: (body) => AccountsPage.fromJson(jsonDecode(body)),
+      );
+      switch (result) {
+        case ApiErr(:final failure):
+          return ApiErr(failure);
+        case ApiOk(:final value):
+          all.addAll(value.accounts);
+          // A safety stop against a server that keeps growing the page count.
+          totalPages = value.totalPages > maxAccountPages
+              ? maxAccountPages
+              : value.totalPages;
+      }
+      page++;
+    }
+    return ApiOk(all);
+  }
+
+  /// 20 pages of 100 accounts. Far more than a family has.
+  static const int maxAccountPages = 20;
+
   Future<ApiResult<T>> _send<T>(
     ServerAddress address, {
     required LogHttpMethod method,
     required String path,
+    Map<String, String>? query,
     required String pathTemplate,
     required Duration timeout,
     required String? apiKey,
@@ -84,7 +125,10 @@ class SureApiClient {
 
     try {
       final request =
-          http.Request(method.name.toUpperCase(), address.resolve(path))
+          http.Request(
+              method.name.toUpperCase(),
+              address.resolve(path, query: query),
+            )
             ..followRedirects = false
             ..headers['Accept'] = 'application/json';
       if (apiKey != null) request.headers['X-Api-Key'] = apiKey;

@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:sure_companion/api/api_account.dart';
 import 'package:sure_companion/api/api_result.dart';
+import 'package:sure_companion/api/family_settings.dart';
 import 'package:sure_companion/api/sure_api_client.dart';
 import 'package:sure_companion/domain/server_address.dart';
 import 'package:sure_companion/security/safe_logger.dart';
@@ -25,6 +27,46 @@ const familyJson = {
   'enabled_currencies': ['EUR'],
   'created_at': '2026-01-01T00:00:00Z',
   'updated_at': '2026-01-01T00:00:00Z',
+};
+
+/// Shaped like Sure v0.7.6 `accounts/_account.json.jbuilder`. Invented data.
+Map<String, dynamic> accountJson(
+  String id,
+  String name, {
+  String type = 'depository',
+  int cents = 1250,
+  String currency = 'EUR',
+  String status = 'active',
+}) => {
+  'id': id,
+  'name': name,
+  'balance': '€12.50',
+  'balance_cents': cents,
+  'cash_balance': '€12.50',
+  'cash_balance_cents': cents,
+  'currency': currency,
+  'classification': 'asset',
+  'account_type': type,
+  'subtype': null,
+  'status': status,
+  'institution_name': null,
+  'institution_domain': null,
+  'created_at': '2026-01-01T00:00:00Z',
+  'updated_at': '2026-01-01T00:00:00Z',
+};
+
+Map<String, dynamic> accountsPage(
+  List<Map<String, dynamic>> accounts, {
+  int page = 1,
+  int totalPages = 1,
+}) => {
+  'accounts': accounts,
+  'pagination': {
+    'page': page,
+    'per_page': 100,
+    'total_count': accounts.length,
+    'total_pages': totalPages,
+  },
 };
 
 const secretKey = 'test-key-0123456789abcdef0123456789abcdef';
@@ -116,6 +158,11 @@ void main() {
       final family = (result as ApiOk).value;
       expect(family.id, familyJson['id']);
       expect(family.name, 'Test Family');
+      expect(family.currency, 'EUR');
+      expect(family.locale, 'de');
+      expect(family.dateFormat, '%d.%m.%Y');
+      expect(family.timezone, 'Europe/Berlin');
+      expect(family.monthStartDay, 1);
       expect(
         seen.url.toString(),
         'https://sure.example.org/api/v1/family_settings',
@@ -160,6 +207,14 @@ void main() {
       }
     });
 
+    test('a month start day outside 1 to 28 falls back to 1', () async {
+      final client = clientFor(
+        (_) async => json({...familyJson, 'month_start_day': 31}),
+      );
+      final result = await client.fetchFamilySettings(address(), secretKey);
+      expect((result as ApiOk<FamilySettings>).value.monthStartDay, 1);
+    });
+
     test('429 reads Retry-After', () async {
       final client = clientFor(
         (_) async => http.Response('', 429, headers: {'retry-after': '120'}),
@@ -180,6 +235,8 @@ void main() {
       for (final body in [
         <String, dynamic>{},
         {'name': 'x'},
+        {'id': 'abc', 'name': 'x'}, // no currency
+        {...familyJson, 'id': ''},
         [1, 2],
         'text',
       ]) {
@@ -200,6 +257,108 @@ void main() {
       );
       result = await client.fetchFamilySettings(address(), secretKey);
       expect((result as ApiErr).failure.kind, ApiFailureKind.timeout);
+    });
+  });
+
+  group('fetchAccounts', () {
+    test('sends the key, asks for 100 per page, parses the fields', () async {
+      late http.Request seen;
+      final client = clientFor((r) async {
+        seen = r;
+        return json(
+          accountsPage([
+            accountJson('a1', 'Test Wallet', cents: 123456),
+            accountJson('a2', 'Test Card', type: 'credit_card', cents: -500),
+          ]),
+        );
+      });
+      final result = await client.fetchAccounts(address(), secretKey);
+      final accounts = (result as ApiOk<List<ApiAccount>>).value;
+      expect(accounts.map((a) => a.id), ['a1', 'a2']);
+      expect(accounts[0].name, 'Test Wallet');
+      expect(accounts[0].balanceCents, 123456);
+      expect(accounts[0].cashBalanceCents, 123456);
+      expect(accounts[0].currency, 'EUR');
+      expect(accounts[0].accountType, 'depository');
+      expect(accounts[0].classification, 'asset');
+      expect(accounts[0].subtype, isNull);
+      expect(accounts[0].status, 'active');
+      expect(accounts[1].accountType, 'credit_card');
+      expect(accounts[1].balanceCents, -500);
+
+      expect(seen.method, 'GET');
+      expect(seen.url.path, '/api/v1/accounts');
+      expect(seen.url.queryParameters, {'page': '1', 'per_page': '100'});
+      expect(seen.headers['X-Api-Key'], secretKey);
+      expect(seen.url.toString(), isNot(contains(secretKey)));
+    });
+
+    test('reads every page and joins them in order', () async {
+      final pagesAsked = <String>[];
+      final client = clientFor((r) async {
+        final page = int.parse(r.url.queryParameters['page']!);
+        pagesAsked.add('$page');
+        return json(
+          accountsPage(
+            [accountJson('p$page', 'Account $page')],
+            page: page,
+            totalPages: 3,
+          ),
+        );
+      });
+      final result = await client.fetchAccounts(address(), secretKey);
+      expect((result as ApiOk<List<ApiAccount>>).value.map((a) => a.id), [
+        'p1',
+        'p2',
+        'p3',
+      ]);
+      expect(pagesAsked, ['1', '2', '3']);
+    });
+
+    test('a failure on a later page returns the failure, not a part', () async {
+      final client = clientFor((r) async {
+        final page = int.parse(r.url.queryParameters['page']!);
+        if (page == 2) return json({'error': 'x'}, 500);
+        return json(accountsPage([accountJson('p$page', 'A')], totalPages: 2));
+      });
+      final result = await client.fetchAccounts(address(), secretKey);
+      expect((result as ApiErr).failure.kind, ApiFailureKind.serverError);
+    });
+
+    test('stops after a fixed number of pages', () async {
+      var calls = 0;
+      final client = clientFor((r) async {
+        calls++;
+        return json(
+          accountsPage([accountJson('p$calls', 'A')], totalPages: 9999),
+        );
+      });
+      await client.fetchAccounts(address(), secretKey);
+      expect(calls, SureApiClient.maxAccountPages);
+    });
+
+    test('an empty list is a valid answer', () async {
+      final client = clientFor((_) async => json(accountsPage([])));
+      final result = await client.fetchAccounts(address(), secretKey);
+      expect((result as ApiOk<List<ApiAccount>>).value, isEmpty);
+    });
+
+    test('one malformed account makes the whole answer "unexpected"', () async {
+      final broken = accountJson('a2', 'B')..remove('balance_cents');
+      final client = clientFor(
+        (_) async => json(accountsPage([accountJson('a1', 'A'), broken])),
+      );
+      final result = await client.fetchAccounts(address(), secretKey);
+      expect((result as ApiErr).failure.kind, ApiFailureKind.unexpected);
+    });
+
+    test('401 is "unauthorized" and the log holds only the template', () async {
+      final client = clientFor((_) async => json({'error': 'x'}, 401));
+      final result = await client.fetchAccounts(address(), secretKey);
+      expect((result as ApiErr).failure.kind, ApiFailureKind.unauthorized);
+      final all = log.entries.map((e) => e.format()).join('\n');
+      expect(all, contains('httpResponse GET /accounts status=401'));
+      expect(all, isNot(contains('per_page')));
     });
   });
 
