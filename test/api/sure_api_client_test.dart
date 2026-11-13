@@ -195,7 +195,9 @@ void main() {
         429: ApiFailureKind.rateLimited,
         500: ApiFailureKind.serverError,
         503: ApiFailureKind.serverError,
-        404: ApiFailureKind.unexpected,
+        // A missing thing is its own kind since M5 (deleted in the web app).
+        404: ApiFailureKind.notFound,
+        418: ApiFailureKind.unexpected,
         // Sure refusing data (422) is its own kind since M3.
         422: ApiFailureKind.rejected,
       };

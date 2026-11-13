@@ -46,6 +46,11 @@ enum UploadStatus {
   /// The server answered, but with something that is not Sure's answer (for
   /// example a redirect). Nothing was created.
   failed,
+
+  /// A change or a delete was NOT sent because the user has to decide first:
+  /// the entry was changed or deleted in the web app (plan 7), or the server
+  /// refused the change. The entry is `needs_attention`.
+  needsDecision,
 }
 
 class UploadOutcome {
@@ -60,9 +65,10 @@ class UploadOutcome {
   final String? code;
 }
 
-/// Sends one saved entry to Sure (plan 6.2 step 4, `pending_create`): one
-/// entry, one request. The queue (`QueueSync`) decides which entries are sent,
-/// in which order and when to stop.
+/// Creates one saved entry on Sure (plan 6.2 step 4, `pending_create`): one
+/// entry, one request. Changes and deletes of entries the server already has
+/// are `EntryChangeUploader`'s job. The queue (`QueueSync`) decides which
+/// entries are sent, in which order and when to stop.
 ///
 /// Rules it keeps (plan 6.4):
 /// - the request carries `external_id` = the entry's local id, so repeating it
@@ -99,10 +105,24 @@ class EntryUploader {
 
   Timer? _refreshTimer;
 
-  Future<UploadOutcome> upload(String localId, ServerSession session) async {
+  /// Sends the create of [localId].
+  ///
+  /// [forDelete] is the first half of deleting an entry whose send was unclear
+  /// (plan 6.4 rule 4): the create is sent again, so that the server's answer
+  /// tells its id, and the delete follows with that id. The entry stays
+  /// `pending_delete` throughout.
+  Future<UploadOutcome> upload(
+    String localId,
+    ServerSession session, {
+    bool forDelete = false,
+  }) async {
     final entry = await _entries.byId(localId);
+    final expected = forDelete
+        ? SyncState.pendingDelete
+        : SyncState.pendingCreate;
     if (entry == null ||
-        entry.syncState != SyncState.pendingCreate ||
+        entry.syncState != expected ||
+        (forDelete && entry.serverId != null) ||
         entry.attempt == SendAttempt.inFlight ||
         !(entry.type == EntryType.expense || entry.type == EntryType.income)) {
       return const UploadOutcome(UploadStatus.skipped);
@@ -125,7 +145,7 @@ class EntryUploader {
       session.apiKey,
       NewTransactionRequest(
         accountId: accountId,
-        externalId: entry.localId,
+        externalId: entry.sendId,
         date: entry.date,
         amountText: entry.money.toDecimalString(),
         currency: entry.currency,
@@ -139,53 +159,47 @@ class EntryUploader {
       case ApiOk(:final value):
         return _stored(entry, accountId, value, session);
       case ApiErr(:final failure):
-        return _failed(entry, before, failure);
+        return _failed(entry, before, failure, forDelete);
     }
   }
 
+  /// The server has the entry. [EntriesRepository.settleCreated] decides what
+  /// the row becomes, looking at the row as it is now (an edit or a delete made
+  /// while the request was on its way is kept).
   Future<UploadOutcome> _stored(
     Entry entry,
     String accountId,
     ApiTransaction server,
     ServerSession session,
   ) async {
-    // The server has it. Does it look the way the phone saved it? A 200 means
-    // Sure already had this external_id. If the numbers differ (for example the
-    // currency has another number of decimals on the server), the user decides:
-    // the phone never claims "sent" for something that is not what was typed.
-    final same =
-        server.amountCents == entry.amountCents &&
-        server.income == entry.isIncome &&
-        server.date == entry.date &&
-        // The entry's own account: if it was changed on the phone while the
-        // first send was unclear, the server has it in the old account and the
-        // user has to decide (M5 resolves this; plan 6.4 rule 3).
-        server.accountId == entry.accountId &&
-        server.currency == entry.currency &&
-        server.categoryId == entry.categoryId &&
-        server.name == entry.name;
     _scheduleBalanceRefresh(session);
-    if (same) {
-      await _entries.markSynced(entry.localId, server);
-      _log.log(LogEvent.entrySent, count: 1);
-      return const UploadOutcome(UploadStatus.sent);
+    final settled = await _entries.settleCreated(entry, accountId, server);
+    switch (settled) {
+      case Settled.synced:
+      case Settled.changeFollows:
+      case Settled.deleting:
+        // The server has it (a change or a delete may go up next).
+        _log.log(LogEvent.entrySent, count: 1);
+        return const UploadOutcome(UploadStatus.sent);
+      case Settled.differs:
+        // The server has the entry, but not the way the phone has it (for
+        // example another number of decimals, or an edit in the web app after
+        // an unclear first send): the user decides.
+        _log.log(LogEvent.entryNeedsAttention, count: 1);
+        return const UploadOutcome(
+          UploadStatus.differs,
+          code: EntryError.differsFromServer,
+        );
+      case Settled.gone:
+        return const UploadOutcome(UploadStatus.skipped);
     }
-    await _entries.markNeedsAttention(
-      entry.localId,
-      'differs_from_server',
-      server: server,
-    );
-    _log.log(LogEvent.entryNeedsAttention, count: 1);
-    return const UploadOutcome(
-      UploadStatus.differs,
-      code: 'differs_from_server',
-    );
   }
 
   Future<UploadOutcome> _failed(
     Entry entry,
     SendAttempt before,
     ApiFailure failure,
+    bool forDelete,
   ) async {
     final localId = entry.localId;
     switch (failure.kind) {
@@ -232,16 +246,21 @@ class EntryUploader {
           code: EntryError.redirected,
         );
       case ApiFailureKind.rejected:
-        final code = failure.errorCode ?? 'rejected';
+        // The user's wish to delete is kept: "try again" resumes the delete.
+        final code = forDelete
+            ? EntryError.deleteRejected
+            : (failure.errorCode ?? 'rejected');
         // Sure refused this request, so nothing was created by it. An earlier
         // unclear send stays unclear (plan 6.4 rule 3).
         await _entries.markNeedsAttention(localId, code, attempt: before);
         _log.log(LogEvent.entryNeedsAttention, count: 1);
         return UploadOutcome(UploadStatus.rejected, code: code);
       case ApiFailureKind.serverError:
-        return _serverError(entry, EntryError.serverError);
+        return _serverError(entry, EntryError.serverError, forDelete);
       case ApiFailureKind.unexpected:
-        return _serverError(entry, EntryError.unexpected);
+      case ApiFailureKind.notFound:
+        // Not an answer Sure gives to a create: treated like an unreadable one.
+        return _serverError(entry, EntryError.unexpected, forDelete);
       case ApiFailureKind.network:
       case ApiFailureKind.timeout:
         // Being offline is no reason to give up: not counted (plan 6.3).
@@ -258,7 +277,11 @@ class EntryUploader {
   /// the third one in a row (each within a day of the one before) stops the
   /// automatic sending and asks the user (plan 6.3). Any other result in
   /// between starts the count again.
-  Future<UploadOutcome> _serverError(Entry entry, String code) async {
+  Future<UploadOutcome> _serverError(
+    Entry entry,
+    String code,
+    bool forDelete,
+  ) async {
     final last = entry.lastAttemptAt;
     final inARow =
         last != null &&
@@ -269,16 +292,16 @@ class EntryUploader {
     await _entries.markUnknown(entry.localId, code, serverErrors: count);
     if (count >= maxServerErrors) {
       // Keep the unclear state: it may exist on the server.
+      final stopCode = forDelete
+          ? EntryError.serverErrorDelete
+          : EntryError.serverError;
       await _entries.markNeedsAttention(
         entry.localId,
-        EntryError.serverError,
+        stopCode,
         keepAttempt: true,
       );
       _log.log(LogEvent.entryNeedsAttention, count: 1);
-      return const UploadOutcome(
-        UploadStatus.gaveUp,
-        code: EntryError.serverError,
-      );
+      return UploadOutcome(UploadStatus.gaveUp, code: stopCode);
     }
     _log.log(LogEvent.entryUnknown, count: 1);
     return UploadOutcome(UploadStatus.uncertain, code: code);
@@ -287,6 +310,9 @@ class EntryUploader {
   /// One extra read of the accounts a few seconds after an upload, so the
   /// balance on the phone catches up. Several uploads within the delay share
   /// one read.
+  void scheduleBalanceRefresh(ServerSession session) =>
+      _scheduleBalanceRefresh(session);
+
   void _scheduleBalanceRefresh(ServerSession session) {
     if (_refreshTimer?.isActive ?? false) return;
     _refreshTimer = Timer(balanceRefreshDelay, () async {

@@ -11,6 +11,7 @@ import 'package:sure_companion/sync/queue_sync.dart';
 
 import '../support/app_env.dart';
 import '../support/fake_sure.dart';
+import '../support/log_text.dart';
 
 void main() {
   late AppEnv env;
@@ -250,29 +251,45 @@ void main() {
   });
 
   group('plan 6.4 rule 3: an unclear send locks its account', () {
-    test('a retry goes to the account of the unclear attempt', () async {
+    test('a retry goes to the account of the unclear attempt; once the server '
+        'confirms, the account change is applied as delete + create with a '
+        'fresh external_id', () async {
       sure.failCreateCalls = 1;
       final e = await saveOnly();
       await sync.syncNow();
       expect((await byId(e.localId)).attempt, SendAttempt.unknown);
-      // The account was changed on the phone meanwhile (M5 will allow this).
+      // The account was changed on the phone meanwhile.
       final db = await env.holder.get();
       await db.customStatement(
         "UPDATE entries SET account_id = 'a2' WHERE local_id = '${e.localId}'",
       );
       goOnline();
       await sync.syncNow();
-      expect(sure.createdBodies.map((b) => b['account_id']), ['a1', 'a1']);
+      // 1) the lost first try, 2) the retry: still to a1 with the same id,
+      // 3) after the confirmation the new create in a2 with a fresh id.
+      expect(sure.createdBodies.map((b) => b['account_id']), [
+        'a1',
+        'a1',
+        'a2',
+      ]);
+      expect(sure.createdBodies[1]['external_id'], e.localId);
+      expect(sure.createdBodies[2]['external_id'], isNot(e.localId));
+      // The old one on a1 is deleted, so nothing is left there.
+      expect(sure.deleteCalls, hasLength(1));
       expect(
-        sure.transactions.where((t) => t['account']['id'] == 'a2'),
+        sure.transactions.where((t) => t['account']['id'] == 'a1'),
         isEmpty,
       );
-      // The server has it on a1, the phone says a2: that is not "synced". It
-      // is shown to the user, who decides (M5).
+      expect(sure.transactions.single['account']['id'], 'a2');
       final entry = await byId(e.localId);
-      expect(entry.syncState, SyncState.needsAttention);
-      expect(entry.lastError, EntryError.differsFromServer);
-      expect(entry.serverId, isNotNull);
+      expect(entry.syncState, SyncState.synced);
+      expect(entry.accountId, 'a2');
+      expect(entry.externalId, isNull, reason: 'known on the server now');
+      expect(
+        sure.transactions.single['external_id'],
+        sure.createdBodies[2]['external_id'],
+      );
+      expect(entry.serverId, sure.transactions.single['id']);
     });
 
     test('a clear refusal of the retry does not clear the lock', () async {
@@ -811,7 +828,7 @@ void main() {
     await saveOnly(cents: 7777);
     await sync.syncNow();
     await sync.syncNow();
-    final text = env.log.entries.map((e) => e.format()).join('\n');
+    final text = logTextWithoutTimes(env.log);
     for (final secret in [
       'Secret bakery',
       '77.77',

@@ -23,8 +23,10 @@ import 'state/sync_controller.dart';
 import 'sync/accounts_sync.dart';
 import 'sync/categories_sync.dart';
 import 'sync/server_data_sync.dart';
+import 'sync/entry_changes.dart';
 import 'sync/entry_uploader.dart';
 import 'sync/queue_sync.dart';
+import 'sync/transactions_sync.dart';
 import 'sync/connection_service.dart';
 
 void main() {
@@ -55,8 +57,15 @@ void main() {
   final sync = SyncController(
     connection,
     entriesRepo,
-    QueueSync(entriesRepo, accountsRepo, categoriesRepo, uploader),
+    QueueSync(
+      entriesRepo,
+      accountsRepo,
+      categoriesRepo,
+      uploader,
+      EntryChangeUploader(api, entriesRepo, uploader),
+    ),
     uploader,
+    TransactionsSync(api, accountsRepo, familyRepo, entriesRepo),
   );
   final entries = EntriesController(
     entriesRepo,
@@ -67,9 +76,9 @@ void main() {
   );
 
   // Starts reading the stored settings. The app shows a spinner until done.
-  // When the connection check is over, waiting entries are sent (plan 6.1:
-  // sync on app start).
-  unawaited(connection.load().then((_) => sync.syncNow()));
+  // When the connection check is over, waiting entries are sent and the month
+  // is downloaded (plan 6.1: sync on app start).
+  unawaited(connection.load().then((_) => sync.syncNow(download: true)));
   unawaited(accounts.load());
   unawaited(entries.load());
   runApp(

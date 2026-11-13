@@ -8,7 +8,9 @@ import 'package:sure_companion/state/sync_controller.dart';
 import 'package:sure_companion/sync/accounts_sync.dart';
 import 'package:sure_companion/sync/categories_sync.dart';
 import 'package:sure_companion/sync/connection_service.dart';
+import 'package:sure_companion/sync/entry_changes.dart';
 import 'package:sure_companion/sync/queue_sync.dart';
+import 'package:sure_companion/sync/transactions_sync.dart';
 import 'package:sure_companion/sync/server_data_sync.dart';
 
 import '../support/app_env.dart';
@@ -50,8 +52,22 @@ void main() {
     sync = SyncController(
       connection,
       env.entries,
-      QueueSync(env.entries, env.accounts, env.categories, uploader),
+      QueueSync(
+        env.entries,
+        env.accounts,
+        env.categories,
+        uploader,
+        EntryChangeUploader(api, env.entries, uploader, logger: env.log),
+        logger: env.log,
+      ),
       uploader,
+      TransactionsSync(
+        api,
+        env.accounts,
+        env.family,
+        env.entries,
+        logger: env.log,
+      ),
       logger: env.log,
     );
   });

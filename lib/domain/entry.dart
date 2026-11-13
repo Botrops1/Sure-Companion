@@ -1,4 +1,5 @@
 import 'money.dart';
+import 'server_version.dart';
 
 /// What kind of entry (plan 5.2). Transfers arrive in M7.
 enum EntryType {
@@ -78,6 +79,9 @@ class Entry {
     this.attemptCount = 0,
     this.lastAttemptAt,
     this.lastError,
+    this.externalId,
+    this.origin = 'phone',
+    this.readOnlyReason,
   });
 
   final String localId;
@@ -115,12 +119,55 @@ class Entry {
   final String? lastError;
   final DateTime createdAt;
 
+  /// The `external_id` the next create carries, when it is not [localId]
+  /// (after a move to another account, plan 6.4 rule 3).
+  final String? externalId;
+
+  /// `phone` or `server` (downloaded).
+  final String origin;
+
+  /// `split`, `web_transfer` or null (plan 6.5): why the phone only shows this
+  /// entry.
+  final String? readOnlyReason;
+
   Money get money => Money(amountCents, currency);
   bool get isIncome => type == EntryType.income;
 
-  /// Waiting to be created on the server (the only kind the queue sends in M4).
-  bool get isWaiting => syncState == SyncState.pendingCreate;
+  /// What creates of this entry carry as `external_id`.
+  String get sendId => externalId ?? localId;
+
+  /// Something about this entry still has to go to the server: a create, a
+  /// change or a delete.
+  bool get isWaiting =>
+      syncState == SyncState.pendingCreate ||
+      syncState == SyncState.pendingUpdate ||
+      syncState == SyncState.pendingDelete;
   bool get needsAttention => syncState == SyncState.needsAttention;
+
+  /// The phone only shows this entry (plan 6.5, decision Q15).
+  bool get isReadOnly => readOnlyReason != null;
+
+  /// The user may change this entry. Not a split or a transfer from the web
+  /// app, and not an entry whose delete is already on its way.
+  bool get canEdit =>
+      !isReadOnly &&
+      syncState != SyncState.pendingDelete &&
+      !(needsAttention && EntryError.isDeleteStop(lastError));
+
+  /// The version of this entry the server had when the phone last looked.
+  ServerVersion? get serverVersion => ServerVersion.fromJsonText(baseSnapshot);
+
+  /// Does the server's [version] hold exactly what this entry holds? Only the
+  /// fields the phone itself edits count (merchant and tags are the web app's
+  /// until M6).
+  bool matches(ServerVersion version) =>
+      version.amountCents == amountCents &&
+      version.income == isIncome &&
+      version.date == date &&
+      version.accountId == accountId &&
+      version.currency == currency &&
+      version.categoryId == categoryId &&
+      version.name == name;
 
   /// The amount with its sign: expenses count against the balance.
   int get signedCents => type.isCredit ? amountCents : -amountCents;
@@ -166,6 +213,50 @@ abstract final class EntryError {
   /// HTTP 403: the key may only read.
   static const String insufficientScope = 'insufficient_scope';
 
+  /// The third server error in a row while changing or deleting an entry that
+  /// the server has. Like [serverError] for a create, but it remembers what
+  /// "try again" has to do (plan 6.3).
+  static const String serverErrorUpdate = 'server_error_update';
+  static const String serverErrorDelete = 'server_error_delete';
+
+  /// Sure refused a delete (HTTP 422), or the re-send of the create that comes
+  /// before a delete of an unclear entry. The entry stays, and "try again"
+  /// resumes the DELETE.
+  static const String deleteRejected = 'delete_rejected';
+
+  /// The entry is in trouble while the user wanted it deleted. It is not
+  /// shown in the history and cannot be edited: "try again" is all there is.
+  static bool isDeleteStop(String? code) =>
+      code == serverErrorDelete || code == deleteRejected;
+
+  /// Any of the "stopped after three server errors" codes.
+  static bool isServerErrorStop(String? code) =>
+      code == serverError ||
+      code == serverErrorUpdate ||
+      code == serverErrorDelete;
+
+  /// Reasons that need a decision on a screen of their own (plan 13, screen 9)
+  /// instead of "try again".
+  static bool needsResolving(String? code) =>
+      code == conflict ||
+      code == goneOnServer ||
+      code == deleteConflict ||
+      code == differsFromServer ||
+      code == accountGone ||
+      code == categoryGone;
+
+  /// The entry was changed in the web app after the phone last saw it, and the
+  /// phone has a change of its own too (plan 7). Nothing was sent.
+  static const String conflict = 'conflict';
+
+  /// The entry is gone on the server (deleted in the web app) and the phone
+  /// has a change for it (plan 6.3, HTTP 404 on update).
+  static const String goneOnServer = 'gone_on_server';
+
+  /// The phone wants to delete the entry, but it was changed in the web app
+  /// after the phone last saw it (plan 6.2 step 4).
+  static const String deleteConflict = 'delete_conflict';
+
   /// Codes that mean "the key is the problem" for an entry that still waits. A
   /// list of what counts, so a code added later is never blamed on the key by
   /// accident.
@@ -176,8 +267,15 @@ abstract final class EntryError {
       code == insufficientScope;
 }
 
-/// What the entry form hands over to be saved. Already checked by the caller
-/// (amount above zero, an account and a category chosen).
+/// The reasons an entry is shown but not changed (`read_only_reason`).
+abstract final class EntryReadOnly {
+  static const String split = 'split';
+  static const String webTransfer = 'web_transfer';
+}
+
+/// What the entry form hands over to be saved, as a new entry or as the new
+/// content of an existing one. Already checked by the caller (amount above
+/// zero, an account and a category chosen).
 class EntryDraft {
   const EntryDraft({
     required this.type,

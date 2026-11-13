@@ -1,11 +1,12 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/data/db/app_database.dart';
 
 import '../generated_migrations/schema.dart';
 
-/// Proves that a phone that has the M2 database (version 1) gets the M3 tables
-/// without losing anything, and that the result is exactly the schema in
+/// Proves that a phone that has an older database gets the newer tables and
+/// columns without losing anything, and that the result is exactly the schema in
 /// `drift_schemas/` (CLAUDE.md: every schema change has a migration test).
 void main() {
   late SchemaVerifier verifier;
@@ -26,7 +27,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 2);
+    await verifier.migrateAndValidate(db, 3);
 
     // Old data is still there.
     expect((await db.select(db.settingsTable).get()).single.value, 'x');
@@ -67,13 +68,55 @@ void main() {
     expect(entry.attemptCount, 0);
     expect(entry.tagIds, '[]');
     expect(entry.serverId, isNull);
+    expect(entry.externalId, isNull);
     expect((await db.select(db.categoriesTable).get()).single.name, 'Food');
     await db.close();
   });
 
+  test('v2 to v3 keeps the entries and adds an empty external_id', () async {
+    final schema = await verifier.schemaAt(2);
+
+    // What an M3 or M4 phone holds: a waiting entry and a synced one.
+    schema.rawDatabase.execute(
+      'INSERT INTO entries (local_id, server_id, type, account_id, '
+      'amount_cents, currency, date, name, origin, sync_state, attempt, '
+      'attempted_account_id, attempt_count, tag_ids, created_at, updated_at) '
+      "VALUES ('e-1', NULL, 'expense', 'acc-1', 1250, 'EUR', '2026-11-13', "
+      "'Bread', 'phone', 'pending_create', 'unknown', 'acc-1', 0, '[]', "
+      '1700000000, 1700000000), '
+      "('e-2', 'tx-9', 'income', 'acc-1', 5000, 'EUR', '2026-11-12', "
+      "'Pay', 'phone', 'synced', 'none', NULL, 0, '[]', 1700000000, "
+      '1700000000)',
+    );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 3);
+
+    final rows = await db.select(db.entriesTable).get();
+    expect(rows, hasLength(2));
+    final waiting = rows.firstWhere((r) => r.localId == 'e-1');
+    expect(waiting.syncState, 'pending_create');
+    expect(waiting.attempt, 'unknown');
+    expect(waiting.attemptedAccountId, 'acc-1');
+    expect(waiting.amountCents, 1250);
+    expect(waiting.externalId, isNull);
+    final synced = rows.firstWhere((r) => r.localId == 'e-2');
+    expect(synced.serverId, 'tx-9');
+    expect(synced.externalId, isNull);
+
+    // The new column can be written.
+    await (db.update(db.entriesTable)..where((t) => t.localId.equals('e-1')))
+        .write(const EntriesTableCompanion(externalId: Value('fresh-id')));
+    final changed = await (db.select(
+      db.entriesTable,
+    )..where((t) => t.localId.equals('e-1'))).getSingle();
+    expect(changed.externalId, 'fresh-id');
+    await db.close();
+  });
+
   test('a fresh install gets the same schema as an upgraded phone', () async {
-    final db = AppDatabase(await verifier.startAt(2));
-    await verifier.migrateAndValidate(db, 2);
+    final db = AppDatabase(await verifier.startAt(3));
+    await verifier.migrateAndValidate(db, 3);
     await db.close();
   });
 }

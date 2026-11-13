@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../api/api_transaction.dart';
+import '../../domain/date_period.dart';
 import '../../domain/entry.dart';
+import '../../domain/server_version.dart';
 import '../db/app_database.dart';
 import '../db/database_holder.dart';
 
@@ -97,6 +99,77 @@ class EntriesRepository extends ChangeNotifier {
               ..where((t) => t.syncState.equals(SyncState.pendingCreate.dbName))
               ..orderBy([
                 (t) => OrderingTerm.asc(t.createdAt),
+                (t) => OrderingTerm.asc(t.localId),
+              ]))
+            .get();
+    return rows.map(_toEntry).toList();
+  }
+
+  /// Everything that still has to go to the server (a create, a change or a
+  /// delete), oldest first: the order they are sent in (plan 6.2 step 4).
+  Future<List<Entry>> loadPending() async {
+    final db = await _holder.get();
+    final rows =
+        await (db.select(db.entriesTable)
+              ..where(
+                (t) => t.syncState.isIn([
+                  SyncState.pendingCreate.dbName,
+                  SyncState.pendingUpdate.dbName,
+                  SyncState.pendingDelete.dbName,
+                ]),
+              )
+              ..orderBy([
+                (t) => OrderingTerm.asc(t.createdAt),
+                (t) => OrderingTerm.asc(t.localId),
+              ]))
+            .get();
+    return rows.map(_toEntry).toList();
+  }
+
+  Future<int> countPending() async {
+    final db = await _holder.get();
+    final count = db.entriesTable.localId.count();
+    final row =
+        await (db.selectOnly(db.entriesTable)
+              ..addColumns([count])
+              ..where(
+                db.entriesTable.syncState.isIn([
+                  SyncState.pendingCreate.dbName,
+                  SyncState.pendingUpdate.dbName,
+                  SyncState.pendingDelete.dbName,
+                ]),
+              ))
+            .getSingle();
+    return row.read(count) ?? 0;
+  }
+
+  /// What the history screen shows (plan 13, screen 7): the entries of
+  /// [period], newest first, and every entry the server does not have in its
+  /// final form, whatever its date (so nothing that waits is ever hidden).
+  /// Entries that are about to be deleted, or whose delete ran into trouble, are
+  /// left out: they are gone for the user.
+  Future<List<Entry>> loadHistory(DatePeriod period) async {
+    final db = await _holder.get();
+    final rows =
+        await (db.select(db.entriesTable)
+              ..where(
+                (t) =>
+                    t.syncState.equals(SyncState.pendingDelete.dbName).not() &
+                    // Deleted by the user, but the delete ran into trouble: the
+                    // entry is gone for the user (the waiting screen has it).
+                    (t.syncState.equals(SyncState.needsAttention.dbName).not() |
+                        t.lastError.isNull() |
+                        t.lastError.isIn([
+                          EntryError.serverErrorDelete,
+                          EntryError.deleteRejected,
+                        ]).not()) &
+                    ((t.date.isBiggerOrEqualValue(period.start) &
+                            t.date.isSmallerOrEqualValue(period.end)) |
+                        t.syncState.equals(SyncState.synced.dbName).not()),
+              )
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.date),
+                (t) => OrderingTerm.desc(t.createdAt),
                 (t) => OrderingTerm.asc(t.localId),
               ]))
             .get();
@@ -294,26 +367,36 @@ class EntriesRepository extends ChangeNotifier {
   );
 
   /// The user asks to try an entry again that stopped with a problem. It goes
-  /// back to `pending_create`; an unclear earlier send stays unclear (the
-  /// locked account and the external id are kept), so trying again can never
-  /// create a duplicate. Returns false when the entry is not such an entry.
+  /// back to waiting for what it was waiting for (a create if the server does
+  /// not have it; else a change, or a delete after "stopped while deleting");
+  /// an unclear earlier send stays unclear (the locked account and the external
+  /// id are kept), so trying again can never create a duplicate. Returns false
+  /// when the entry is not such an entry.
   Future<bool> retryProblem(String localId) async {
     final db = await _holder.get();
     var changed = false;
     await db.transaction(() async {
-      final row = await (db.select(
-        db.entriesTable,
-      )..where((t) => t.localId.equals(localId))).getSingleOrNull();
+      final row = await _row(db, localId);
       if (row == null ||
           row.syncState != SyncState.needsAttention.dbName ||
-          row.serverId != null) {
+          EntryError.needsResolving(row.lastError)) {
         return;
+      }
+      final SyncState next;
+      if (EntryError.isDeleteStop(row.lastError)) {
+        // The user wanted it gone: try the delete again, never a create or a
+        // change.
+        next = SyncState.pendingDelete;
+      } else if (row.serverId == null) {
+        next = SyncState.pendingCreate;
+      } else {
+        next = SyncState.pendingUpdate;
       }
       await (db.update(
         db.entriesTable,
       )..where((t) => t.localId.equals(localId))).write(
         EntriesTableCompanion(
-          syncState: Value(SyncState.pendingCreate.dbName),
+          syncState: Value(next.dbName),
           attemptCount: const Value(0),
           lastError: const Value(null),
           updatedAt: Value(_clock()),
@@ -324,6 +407,711 @@ class EntriesRepository extends ChangeNotifier {
     if (changed) notifyListeners();
     return changed;
   }
+
+  // ---- Edit and delete (plan 6.5) ------------------------------------------
+
+  /// Saves what the user changed in an entry, on the phone first (plan 6.4 rule
+  /// 1). The row decides what happens next (plan 6.5):
+  ///
+  /// - waiting to be created: stays `pending_create` (the account stays locked
+  ///   while a send is unclear, which `EntryUploader` takes care of),
+  /// - on the server: becomes `pending_update`; an entry that is edited again
+  ///   before it went up stays ONE pending update,
+  /// - a problem: goes back to waiting (create if the server does not have it,
+  ///   else update), because the user just fixed it.
+  ///
+  /// Splits, web transfers and entries about to be deleted cannot be edited.
+  Future<EditOutcome> updateLocal(String localId, EntryDraft draft) async {
+    final db = await _holder.get();
+    var outcome = EditOutcome.saved;
+    var changed = false;
+    await db.transaction(() async {
+      final row = await _row(db, localId);
+      if (row == null) {
+        outcome = EditOutcome.notFound;
+        return;
+      }
+      final entry = _toEntry(row);
+      if (!entry.canEdit) {
+        outcome = EditOutcome.notEditable;
+        return;
+      }
+      final same =
+          row.type == draft.type.dbName &&
+          row.accountId == draft.accountId &&
+          row.amountCents == draft.amountCents &&
+          row.currency == draft.currency &&
+          row.date == draft.date &&
+          row.categoryId == draft.categoryId &&
+          row.name == draft.name;
+      if (same && entry.syncState != SyncState.needsAttention) return;
+
+      final now = _clock();
+      final next = switch (entry.syncState) {
+        SyncState.synced || SyncState.pendingUpdate => SyncState.pendingUpdate,
+        SyncState.pendingCreate => SyncState.pendingCreate,
+        SyncState.pendingDelete => SyncState.pendingDelete, // unreachable
+        SyncState.needsAttention =>
+          row.serverId == null
+              ? SyncState.pendingCreate
+              : SyncState.pendingUpdate,
+      };
+      await (db.update(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).write(
+        EntriesTableCompanion(
+          type: Value(draft.type.dbName),
+          accountId: Value(draft.accountId),
+          amountCents: Value(draft.amountCents),
+          currency: Value(draft.currency),
+          date: Value(draft.date),
+          categoryId: Value(draft.categoryId),
+          name: Value(draft.name),
+          syncState: Value(next.dbName),
+          lastError: const Value(null),
+          attemptCount: const Value(0),
+          // "Unsynced for ..." counts from the first change that the server
+          // does not have.
+          unsyncedSince: Value(row.unsyncedSince ?? now),
+          updatedAt: Value(now),
+        ),
+      );
+      changed = true;
+    });
+    if (changed) notifyListeners();
+    return outcome;
+  }
+
+  /// The user deletes an entry (the screen has already asked "sure?").
+  ///
+  /// - never reached the server (`attempt = none`): removed from the phone,
+  ///   nothing is sent (plan 6.4 rule 5),
+  /// - a send is unclear: becomes `pending_delete` WITHOUT a server id; the
+  ///   sync first sends the create again, which returns the entry if it
+  ///   arrived, and then deletes it by its id (rule 4),
+  /// - on the server: becomes `pending_delete` (edits that were waiting are
+  ///   dropped, plan 6.5).
+  Future<DeleteOutcome> requestDelete(String localId) async {
+    final db = await _holder.get();
+    var outcome = DeleteOutcome.notAllowed;
+    await db.transaction(() async {
+      final row = await _row(db, localId);
+      if (row == null) return;
+      final entry = _toEntry(row);
+      if (entry.isReadOnly) return;
+      if (entry.syncState == SyncState.pendingDelete) {
+        outcome = DeleteOutcome.queued;
+        return;
+      }
+      if (row.serverId == null && row.attempt == SendAttempt.none.dbName) {
+        await (db.delete(
+          db.entriesTable,
+        )..where((t) => t.localId.equals(localId))).go();
+        outcome = DeleteOutcome.removedLocally;
+        return;
+      }
+      final now = _clock();
+      await (db.update(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).write(
+        EntriesTableCompanion(
+          syncState: Value(SyncState.pendingDelete.dbName),
+          lastError: const Value(null),
+          attemptCount: const Value(0),
+          unsyncedSince: Value(row.unsyncedSince ?? now),
+          updatedAt: Value(now),
+        ),
+      );
+      outcome = DeleteOutcome.queued;
+    });
+    if (outcome != DeleteOutcome.notAllowed) notifyListeners();
+    return outcome;
+  }
+
+  // ---- The user's answer on the resolve screen (plan 7, 13 screen 9) -------
+
+  /// "Keep server version": the phone takes over what the server has (the
+  /// version saved when the problem was found) and the entry is `synced` again.
+  /// Returns false if the entry has no server version to take.
+  Future<bool> keepServerVersion(String localId) async {
+    final db = await _holder.get();
+    var done = false;
+    await db.transaction(() async {
+      final row = await _row(db, localId);
+      final version = ServerVersion.fromJsonText(row?.baseSnapshot);
+      if (row == null ||
+          version == null ||
+          row.serverId == null ||
+          row.syncState == SyncState.synced.dbName) {
+        return;
+      }
+      await (db.update(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).write(
+        EntriesTableCompanion(
+          type: Value(version.income ? 'income' : 'expense'),
+          accountId: Value(version.accountId),
+          amountCents: Value(version.amountCents),
+          currency: Value(version.currency),
+          date: Value(version.date),
+          categoryId: Value(version.categoryId),
+          name: Value(version.name),
+          syncState: Value(SyncState.synced.dbName),
+          attempt: Value(SendAttempt.none.dbName),
+          attemptedAccountId: const Value(null),
+          attemptCount: const Value(0),
+          lastError: const Value(null),
+          unsyncedSince: const Value(null),
+          updatedAt: Value(_clock()),
+        ),
+      );
+      done = true;
+    });
+    if (done) notifyListeners();
+    return done;
+  }
+
+  /// "Keep phone version": the phone's version goes up as a normal change. The
+  /// stored server version is the one the problem was found with, so the next
+  /// check compares with that.
+  Future<bool> keepPhoneVersion(String localId) async {
+    final db = await _holder.get();
+    var done = false;
+    await db.transaction(() async {
+      final row = await _row(db, localId);
+      if (row == null ||
+          row.serverId == null ||
+          row.syncState != SyncState.needsAttention.dbName) {
+        return;
+      }
+      await (db.update(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).write(
+        EntriesTableCompanion(
+          syncState: Value(SyncState.pendingUpdate.dbName),
+          attempt: Value(SendAttempt.none.dbName),
+          attemptedAccountId: const Value(null),
+          attemptCount: const Value(0),
+          lastError: const Value(null),
+          updatedAt: Value(_clock()),
+        ),
+      );
+      done = true;
+    });
+    if (done) notifyListeners();
+    return done;
+  }
+
+  /// "Re-create it": the server no longer has the entry (it was deleted in the
+  /// web app), so it is created again as a new transaction with a fresh
+  /// `external_id` (the old one belonged to the deleted transaction).
+  Future<bool> recreate(String localId) async {
+    final db = await _holder.get();
+    var done = false;
+    await db.transaction(() async {
+      final row = await _row(db, localId);
+      if (row == null ||
+          row.serverId == null ||
+          row.syncState != SyncState.needsAttention.dbName) {
+        return;
+      }
+      await (db.update(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).write(
+        EntriesTableCompanion(
+          syncState: Value(SyncState.pendingCreate.dbName),
+          serverId: const Value(null),
+          externalId: Value(_uuid.v4()),
+          baseSnapshot: const Value(null),
+          attempt: Value(SendAttempt.none.dbName),
+          attemptedAccountId: const Value(null),
+          attemptCount: const Value(0),
+          lastError: const Value(null),
+          updatedAt: Value(_clock()),
+        ),
+      );
+      done = true;
+    });
+    if (done) notifyListeners();
+    return done;
+  }
+
+  /// "Discard": the user gives up the phone's change of an entry that the
+  /// server no longer has. The entry leaves the phone; nothing is sent. Only
+  /// for an entry in trouble that the server had.
+  Future<bool> discard(String localId) async {
+    final db = await _holder.get();
+    var done = false;
+    await db.transaction(() async {
+      final row = await _row(db, localId);
+      if (row == null ||
+          row.serverId == null ||
+          row.syncState != SyncState.needsAttention.dbName) {
+        return;
+      }
+      await (db.delete(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).go();
+      done = true;
+    });
+    if (done) notifyListeners();
+    return done;
+  }
+
+  // ---- What the sync writes ------------------------------------------------
+
+  /// The server answered a create (or the re-send before a delete) with this
+  /// transaction. Decides what the row becomes, looking at the row AS IT IS NOW
+  /// in one transaction, so an edit or a delete that the user made while the
+  /// request was on its way is never lost:
+  ///
+  /// - delete was asked meanwhile: stays `pending_delete`, now with the id,
+  /// - the server holds what the row holds now: `synced`,
+  /// - the server holds what was sent, but the user changed the entry since (or
+  ///   changed the account while the send was unclear, plan 6.4 rule 3):
+  ///   `pending_update`, a normal change goes up next,
+  /// - anything else (edited in the web app, another number of decimals):
+  ///   `needs_attention`, never "synced".
+  ///
+  /// [sent] is the entry as it was when the request left, [sentAccountId] the
+  /// account that request went to.
+  Future<Settled> settleCreated(
+    Entry sent,
+    String sentAccountId,
+    ApiTransaction server,
+  ) async {
+    final db = await _holder.get();
+    var result = Settled.gone;
+    await db.transaction(() async {
+      final row = await _row(db, sent.localId);
+      if (row == null) return;
+      final base = jsonEncode(server.toSnapshot());
+      final version = ServerVersion.fromMap(server.toSnapshot())!;
+      final now = _clock();
+      Future<void> write(EntriesTableCompanion c) =>
+          (db.update(db.entriesTable)
+                ..where((t) => t.localId.equals(sent.localId)))
+              .write(c.copyWith(updatedAt: Value(now)));
+
+      final holdsServerId = EntriesTableCompanion(
+        serverId: Value(server.id),
+        // The server id is known now; the id of the create is no longer needed
+        // (and an id next to a server id would look like a move in progress).
+        externalId: const Value(null),
+        baseSnapshot: Value(base),
+        attempt: Value(SendAttempt.none.dbName),
+        attemptedAccountId: const Value(null),
+        attemptCount: const Value(0),
+        lastError: const Value(null),
+      );
+      if (row.syncState == SyncState.pendingDelete.dbName) {
+        await write(holdsServerId);
+        result = Settled.deleting;
+        return;
+      }
+      final current = _toEntry(row);
+      if (current.matches(version)) {
+        await write(
+          holdsServerId.copyWith(
+            syncState: Value(SyncState.synced.dbName),
+            unsyncedSince: const Value(null),
+            readOnlyReason: Value(server.readOnlyReason),
+          ),
+        );
+        result = Settled.synced;
+        return;
+      }
+      final serverHoldsWhatWasSent =
+          version.amountCents == sent.amountCents &&
+          version.income == sent.isIncome &&
+          version.date == sent.date &&
+          version.currency == sent.currency &&
+          version.categoryId == sent.categoryId &&
+          version.name == sent.name &&
+          version.accountId == sentAccountId;
+      if (serverHoldsWhatWasSent) {
+        await write(
+          holdsServerId.copyWith(
+            syncState: Value(SyncState.pendingUpdate.dbName),
+            unsyncedSince: Value(row.unsyncedSince ?? now),
+          ),
+        );
+        result = Settled.changeFollows;
+        return;
+      }
+      await write(
+        holdsServerId.copyWith(
+          syncState: Value(SyncState.needsAttention.dbName),
+          lastError: const Value(EntryError.differsFromServer),
+        ),
+      );
+      result = Settled.differs;
+    });
+    notifyListeners();
+    return result;
+  }
+
+  /// The server answered a PATCH with this transaction. Same idea as
+  /// [settleCreated]: the row as it is now decides.
+  Future<Settled> settleUpdated(Entry sent, ApiTransaction server) async {
+    final db = await _holder.get();
+    var result = Settled.gone;
+    await db.transaction(() async {
+      final row = await _row(db, sent.localId);
+      if (row == null) return;
+      final base = jsonEncode(server.toSnapshot());
+      final version = ServerVersion.fromMap(server.toSnapshot())!;
+      final now = _clock();
+      Future<void> write(EntriesTableCompanion c) =>
+          (db.update(db.entriesTable)
+                ..where((t) => t.localId.equals(sent.localId)))
+              .write(c.copyWith(updatedAt: Value(now)));
+
+      final stored = EntriesTableCompanion(
+        serverId: Value(server.id),
+        baseSnapshot: Value(base),
+        attemptCount: const Value(0),
+        lastError: const Value(null),
+      );
+      if (row.syncState == SyncState.pendingDelete.dbName) {
+        await write(stored);
+        result = Settled.deleting;
+        return;
+      }
+      if (_toEntry(row).matches(version)) {
+        await write(
+          stored.copyWith(
+            syncState: Value(SyncState.synced.dbName),
+            unsyncedSince: const Value(null),
+            readOnlyReason: Value(server.readOnlyReason),
+          ),
+        );
+        result = Settled.synced;
+        return;
+      }
+      if (sent.matches(version)) {
+        // The user changed it again while this change was on its way.
+        await write(
+          stored.copyWith(
+            syncState: Value(SyncState.pendingUpdate.dbName),
+            unsyncedSince: Value(row.unsyncedSince ?? now),
+          ),
+        );
+        result = Settled.changeFollows;
+        return;
+      }
+      await write(
+        stored.copyWith(
+          syncState: Value(SyncState.needsAttention.dbName),
+          lastError: const Value(EntryError.differsFromServer),
+        ),
+      );
+      result = Settled.differs;
+    });
+    notifyListeners();
+    return result;
+  }
+
+  /// The server already holds what the phone holds (a change whose answer was
+  /// lost, or an edit that undid itself): nothing to send. The entry is
+  /// `synced` with this version as the one last seen.
+  Future<void> markSyncedWith(String localId, ApiTransaction server) => _update(
+    localId,
+    (_) => EntriesTableCompanion(
+      syncState: Value(SyncState.synced.dbName),
+      attempt: Value(SendAttempt.none.dbName),
+      serverId: Value(server.id),
+      baseSnapshot: Value(jsonEncode(server.toSnapshot())),
+      readOnlyReason: Value(server.readOnlyReason),
+      unsyncedSince: const Value(null),
+      attemptCount: const Value(0),
+      lastError: const Value(null),
+    ),
+  );
+
+  /// A change or a delete found that the server version is not the one the
+  /// phone saw (plan 7). [code] is [EntryError.conflict] or
+  /// [EntryError.deleteConflict]. The newly read version is stored, so "keep
+  /// phone version" compares with it next time and "keep server version" can
+  /// show it. Nothing was sent.
+  Future<void> markChangedOnServer(
+    String localId,
+    String code,
+    ApiTransaction server,
+  ) => _update(
+    localId,
+    (_) => EntriesTableCompanion(
+      syncState: Value(SyncState.needsAttention.dbName),
+      baseSnapshot: Value(jsonEncode(server.toSnapshot())),
+      attemptCount: const Value(0),
+      lastError: Value(code),
+    ),
+  );
+
+  /// The server answered 404 for an entry the phone wants to change: it was
+  /// deleted in the web app (plan 6.3).
+  Future<void> markGoneOnServer(String localId) => _update(
+    localId,
+    (_) => EntriesTableCompanion(
+      syncState: Value(SyncState.needsAttention.dbName),
+      attemptCount: const Value(0),
+      lastError: const Value(EntryError.goneOnServer),
+    ),
+  );
+
+  /// Writes the time of an attempt that has no unclear state (a change or a
+  /// delete: repeating those is safe).
+  Future<void> markAttemptStarted(String localId) => _update(
+    localId,
+    (_) => EntriesTableCompanion(lastAttemptAt: Value(_clock())),
+  );
+
+  /// A server error (HTTP 5xx) while changing or deleting. Counted like the
+  /// ones of a create (plan 6.3); the entry keeps its state until the count
+  /// reaches the limit.
+  Future<void> markServerErrorCount(String localId, String code, int count) =>
+      _update(
+        localId,
+        (_) => EntriesTableCompanion(
+          attemptCount: Value(count),
+          lastError: Value(code),
+        ),
+      );
+
+  /// The entry is gone from the server, and the user's delete (or the
+  /// server's 404) finished it: the row leaves the phone.
+  Future<void> removeLocal(String localId) async {
+    final db = await _holder.get();
+    await (db.delete(
+      db.entriesTable,
+    )..where((t) => t.localId.equals(localId))).go();
+    notifyListeners();
+  }
+
+  /// The move of a synced entry to another account is about to start: the fresh
+  /// `external_id` is written BEFORE the old transaction is deleted. A row that
+  /// has both a server id and an `external_id` is therefore "a move that may
+  /// have deleted the old transaction": if the app stops right after the DELETE,
+  /// the next check finds the transaction gone and finishes the move instead of
+  /// asking "re-create or discard?" (see `EntryChangeUploader`).
+  Future<void> beginMove(String localId) => _update(
+    localId,
+    (row) => row.serverId == null
+        ? const EntriesTableCompanion()
+        : EntriesTableCompanion(externalId: Value(_uuid.v4())),
+  );
+
+  /// The old transaction is deleted on the server because the entry moves to
+  /// another account (Sure cannot change the account, plan 1). The row becomes
+  /// a new create with a fresh `external_id` in one step (plan 6.4 rule 3).
+  Future<void> startMove(String localId) async {
+    final db = await _holder.get();
+    await db.transaction(() async {
+      await (db.update(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).write(
+        EntriesTableCompanion(
+          syncState: Value(SyncState.pendingCreate.dbName),
+          serverId: const Value(null),
+          externalId: Value(_uuid.v4()),
+          baseSnapshot: const Value(null),
+          attempt: Value(SendAttempt.none.dbName),
+          attemptedAccountId: const Value(null),
+          attemptCount: const Value(0),
+          lastError: const Value(null),
+          updatedAt: Value(_clock()),
+        ),
+      );
+    });
+    notifyListeners();
+  }
+
+  // ---- Download (plan 6.2 step 5) ------------------------------------------
+
+  /// Merges the transactions of the current period into the phone's copy.
+  ///
+  /// - A transaction the phone does not know is added (`origin = server`).
+  /// - One the phone knows and has not changed is overwritten by the server's
+  ///   version. One with changes of its own keeps the phone's version; the
+  ///   check before the upload finds out who is right (plan 7).
+  /// - One that the phone made but never saw confirmed (matched by its
+  ///   `external_id`) is linked to its server id, like a create answer.
+  /// - Entries of [accountIds] with a date in [period] that the server did not
+  ///   list, that the phone has not changed, are removed, but only when
+  ///   [complete] (the whole list was read and understood).
+  Future<MergeReport> mergeServerTransactions(
+    List<ApiTransaction> transactions, {
+    required Set<String> accountIds,
+    required DatePeriod period,
+    required bool complete,
+  }) async {
+    final db = await _holder.get();
+    var added = 0;
+    var updated = 0;
+    var linked = 0;
+    var removed = 0;
+    await db.transaction(() async {
+      final rows = await db.select(db.entriesTable).get();
+      final byServerId = {
+        for (final r in rows)
+          if (r.serverId != null) r.serverId!: r,
+      };
+      // Entries the phone made whose answer it never saw: found by the id it
+      // sent. (An id belongs to this phone only with source sure_companion.)
+      final unlinked = {
+        for (final r in rows)
+          if (r.serverId == null) r.externalId ?? r.localId: r,
+      };
+      final now = _clock();
+      final seen = <String>{};
+      for (final t in transactions) {
+        seen.add(t.id);
+        var row = byServerId[t.id];
+        if (row == null &&
+            t.externalId != null &&
+            t.source == ApiTransaction.sourceName) {
+          row = unlinked[t.externalId];
+          if (row != null) {
+            await _linkToServer(db, row, t, now);
+            linked++;
+            continue;
+          }
+        }
+        if (row == null) {
+          await db
+              .into(db.entriesTable)
+              .insert(
+                EntriesTableCompanion.insert(
+                  localId: _uuid.v4(),
+                  serverId: Value(t.id),
+                  type: t.income ? 'income' : 'expense',
+                  accountId: t.accountId,
+                  amountCents: t.amountCents,
+                  currency: t.currency,
+                  date: t.date,
+                  categoryId: Value(t.categoryId),
+                  merchantId: Value(t.merchantId),
+                  tagIds: Value(jsonEncode(t.tagIds)),
+                  name: t.name,
+                  origin: 'server',
+                  syncState: SyncState.synced.dbName,
+                  baseSnapshot: Value(jsonEncode(t.toSnapshot())),
+                  readOnlyReason: Value(t.readOnlyReason),
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+              );
+          added++;
+          continue;
+        }
+        if (row.syncState != SyncState.synced.dbName) continue;
+        final snapshot = jsonEncode(t.toSnapshot());
+        if (_sameAsRow(row, t) &&
+            row.baseSnapshot == snapshot &&
+            row.readOnlyReason == t.readOnlyReason) {
+          continue;
+        }
+        await (db.update(
+          db.entriesTable,
+        )..where((r) => r.localId.equals(row!.localId))).write(
+          EntriesTableCompanion(
+            type: Value(t.income ? 'income' : 'expense'),
+            accountId: Value(t.accountId),
+            amountCents: Value(t.amountCents),
+            currency: Value(t.currency),
+            date: Value(t.date),
+            categoryId: Value(t.categoryId),
+            merchantId: Value(t.merchantId),
+            tagIds: Value(jsonEncode(t.tagIds)),
+            name: Value(t.name),
+            baseSnapshot: Value(snapshot),
+            readOnlyReason: Value(t.readOnlyReason),
+            updatedAt: Value(now),
+          ),
+        );
+        updated++;
+      }
+      if (complete) {
+        for (final row in rows) {
+          if (row.syncState == SyncState.synced.dbName &&
+              row.serverId != null &&
+              !seen.contains(row.serverId) &&
+              accountIds.contains(row.accountId) &&
+              period.contains(row.date)) {
+            await (db.delete(
+              db.entriesTable,
+            )..where((r) => r.localId.equals(row.localId))).go();
+            removed++;
+          }
+        }
+      }
+    });
+    if (added + updated + linked + removed > 0) notifyListeners();
+    return MergeReport(
+      added: added,
+      updated: updated,
+      linked: linked,
+      removed: removed,
+    );
+  }
+
+  bool _sameAsRow(EntryRow r, ApiTransaction t) =>
+      r.type == (t.income ? 'income' : 'expense') &&
+      r.accountId == t.accountId &&
+      r.amountCents == t.amountCents &&
+      r.currency == t.currency &&
+      r.date == t.date &&
+      r.categoryId == t.categoryId &&
+      r.merchantId == t.merchantId &&
+      r.tagIds == jsonEncode(t.tagIds) &&
+      r.name == t.name;
+
+  /// The phone made [row], sent it, and never saw the answer; the download
+  /// shows that the server has it. Like [settleCreated], but the phone does not
+  /// know what it sent: the server holding exactly what the row holds is
+  /// `synced` (and a delete asked meanwhile stays a delete); anything else needs
+  /// the user, who sees both versions on the resolve screen.
+  Future<void> _linkToServer(
+    AppDatabase db,
+    EntryRow row,
+    ApiTransaction t,
+    DateTime now,
+  ) async {
+    final base = jsonEncode(t.toSnapshot());
+    final version = ServerVersion.fromMap(t.toSnapshot())!;
+    final linked = EntriesTableCompanion(
+      serverId: Value(t.id),
+      externalId: const Value(null),
+      baseSnapshot: Value(base),
+      attempt: Value(SendAttempt.none.dbName),
+      attemptedAccountId: const Value(null),
+      attemptCount: const Value(0),
+      lastError: const Value(null),
+      updatedAt: Value(now),
+    );
+    final EntriesTableCompanion write;
+    if (row.syncState == SyncState.pendingDelete.dbName) {
+      write = linked;
+    } else if (_toEntry(row).matches(version)) {
+      write = linked.copyWith(
+        syncState: Value(SyncState.synced.dbName),
+        unsyncedSince: const Value(null),
+        readOnlyReason: Value(t.readOnlyReason),
+      );
+    } else {
+      write = linked.copyWith(
+        syncState: Value(SyncState.needsAttention.dbName),
+        lastError: const Value(EntryError.differsFromServer),
+      );
+    }
+    await (db.update(
+      db.entriesTable,
+    )..where((r) => r.localId.equals(row.localId))).write(write);
+  }
+
+  Future<EntryRow?> _row(AppDatabase db, String localId) => (db.select(
+    db.entriesTable,
+  )..where((t) => t.localId.equals(localId))).getSingleOrNull();
 
   Future<void> _update(
     String localId,
@@ -361,5 +1149,69 @@ class EntriesRepository extends ChangeNotifier {
     lastAttemptAt: r.lastAttemptAt,
     lastError: r.lastError,
     createdAt: r.createdAt,
+    externalId: r.externalId,
+    origin: r.origin,
+    readOnlyReason: r.readOnlyReason,
   );
+}
+
+/// What [EntriesRepository.updateLocal] did.
+enum EditOutcome {
+  /// Written (or nothing had changed).
+  saved,
+
+  /// A split, a transfer from the web app, or an entry that is being deleted.
+  notEditable,
+
+  /// There is no such entry any more.
+  notFound,
+}
+
+/// What [EntriesRepository.requestDelete] did.
+enum DeleteOutcome {
+  /// The entry never reached the server and is gone from the phone.
+  removedLocally,
+
+  /// The delete is waiting to go to the server.
+  queued,
+
+  /// Not allowed (read-only) or no such entry.
+  notAllowed,
+}
+
+/// What the row became after the server answered a create or a change.
+enum Settled {
+  /// The row no longer exists.
+  gone,
+
+  /// The server holds what the phone holds.
+  synced,
+
+  /// The user changed the entry while the request was on its way; the change
+  /// goes up next.
+  changeFollows,
+
+  /// The user deleted the entry while the request was on its way; the delete
+  /// goes up next.
+  deleting,
+
+  /// The server holds something else than what was sent: the user decides.
+  differs,
+}
+
+/// What a download changed on the phone.
+class MergeReport {
+  const MergeReport({
+    this.added = 0,
+    this.updated = 0,
+    this.linked = 0,
+    this.removed = 0,
+  });
+
+  final int added;
+  final int updated;
+  final int linked;
+  final int removed;
+
+  int get total => added + updated + linked + removed;
 }

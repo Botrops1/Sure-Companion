@@ -1,6 +1,6 @@
 # Sure Companion: implementation plan
 
-Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances), M3 (add a transaction) and M4 (offline queue and sync) are implemented; see section 14.
+Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances), M3 (add a transaction), M4 (offline queue and sync) and M5 (history, edit and delete) are implemented; see section 14.
 Server target: Sure **v0.7.6** (tag `v0.7.6`, commit `605d002`, 2026-10-30).
 Everything marked "verified" below was checked in that exact version of the code, not in `main`.
 `docs/sure-api-findings.md` was written from a newer `main` commit (`426fefe`). Where they disagree, this file wins.
@@ -286,6 +286,7 @@ One row per transaction, whether it was typed on this phone or downloaded from t
 |---|---|
 | `local_id` (UUID, key) | Created on the phone. For phone-made entries it is also the `external_id` sent to Sure. |
 | `server_id` | Sure's transaction id once known. |
+| `external_id` | Empty for almost every entry (then the create carries `local_id`). Set to a fresh UUID only when a synced entry is **moved to another account** (delete + create, rule 6.4.3): the new transaction needs its own id. *(Added in schema version 3, M5.)* |
 | `type` | `expense` / `income` / `transfer_out` / `transfer_in` |
 | `transfer_group_id` | Links the two halves of a transfer. |
 | `account_id`, `amount_cents` (always positive), `currency`, `date` (calendar date, no time) | |
@@ -792,6 +793,92 @@ mode immediately after tapping save. Later sync. Exactly one copy is in the web 
 ### M5: History, edit and delete
 Current-month history (family month start), edit and delete for waiting and synced entries, conflict check
 and resolve screen, missing-reference prompts, read-only reasons.
+
+**Done in M5 (implementation notes):**
+- **Database version 3** adds one column, `entries.external_id` (see 5.2), with a migration step and a migration test
+  (`test/data/migration_test.dart`). The test found that a phone coming from version 1 must not add the column twice
+  (the version-2 step already creates the table the way it looks now); the step only runs for phones that had the version-2 table.
+- **Who does what.** `lib/sync/entry_changes.dart` (`EntryChangeUploader`) sends changes and deletes of entries the server
+  has; `EntryUploader` still only creates. `QueueSync` now walks *all* waiting entries oldest first and picks by state. When a
+  create answer shows that a change or delete is waiting too (the user edited while the request was on its way, or moved the
+  entry), that goes up right away. `lib/sync/transactions_sync.dart` downloads the month. `SyncController` has a new flag:
+  triggers that ask for a download are app start, a resume (at most once per 60 s), and pull down (home and history). Save, edit
+  and delete only send (plan 8: no extra request per save). A download-only run does not probe the server again and sets no
+  retry timer when the phone is offline: nothing is lost, the next trigger tries again.
+- **Edit** (`EntriesRepository.updateLocal`): a waiting entry stays one `pending_create`; a synced entry becomes one
+  `pending_update` (edited again before it went up = still one change, 6.5 row 4); a problem goes back to waiting (create if the
+  server does not have it, else change). `attempt` and the locked account are never touched by an edit (rule 3). Splits, web
+  transfers and entries about to be deleted refuse edits. An entry that was named after its category ("note empty") follows a
+  new category.
+- **Delete** (`requestDelete`): never sent and clear (`attempt = none`) → removed on the phone, nothing is sent (rule 5);
+  unclear send → `pending_delete` without a server id: the queue first sends the create again (same `external_id`, same locked
+  account), then deletes by the returned id (rule 4); on the server → `pending_delete` (a waiting edit is dropped). After a
+  successful DELETE, or a 404, the row is removed from the phone. Entries about to be deleted are not in the history.
+- **Check before every change or delete (plan 7)** compares the fresh `GET /transactions/:id` with `base_snapshot` on amount,
+  date, account, name, category, merchant, tags and direction/currency (`ServerVersion.sameAs`). Same: the change goes up
+  (`PATCH` with date, amount as text, currency, `nature`, name, category; **never** account, tags, merchant or notes, so what
+  the web app set there survives). Different: nothing is sent, the entry becomes `needs_attention` (`conflict`, or
+  `delete_conflict` for a delete) and the freshly read version replaces `base_snapshot`, so "keep phone version" is compared
+  against it next time. If the server already holds exactly what the phone wants (a PATCH whose answer was lost), the entry
+  is simply `synced`; repeating a PATCH or DELETE is safe, so these sends have no "unclear" state.
+  *A tag or merchant changed in the web app counts as a change too, because plan 7 lists them, even if the phone's edit does
+  not touch them.*
+- **Move to another account** = check, DELETE the old transaction, then in one database step the row becomes a
+  `pending_create` with a fresh `external_id` and the create is sent. If the app stops in between, a plain waiting create is
+  left. Rule 6.4.3 is now complete: after an unclear create the retry goes to the locked account; once the server confirms,
+  a different account on the phone makes a "change follows" (the move).
+- **Answers of the server are applied to the row as it is *now*** (`settleCreated`, `settleUpdated`, in one transaction): an edit
+  made while the request was on its way is kept as a change; a delete asked meanwhile stays a delete; values that are not what
+  was sent need the user (`differs_from_server`, as in M4, now resolvable).
+- **Resolve screen** (plan screen 9, `lib/ui/resolve_screen.dart`): both versions side by side (differing lines are bold and
+  marked, not only coloured) with "Keep phone version", "Keep server version" and "Edit…" (the form starts from the server
+  version); "deleted in the web app" → "Re-create it" (a new transaction with a fresh `external_id`) or "Discard"; a delete
+  that finds a web edit → "Delete anyway" or "Keep it"; a gone account or category → pick another (accounts of the same
+  currency only). Nothing is sent or deleted before the user chooses.
+- **Three server errors** in a row on a change or delete stop it like on a create (6.3), with codes that remember what "try
+  again" has to do (`server_error_update`, `server_error_delete`). A 422 on a change keeps the entry (`needs_attention`, the
+  server's code), and "try again" sends it as a change.
+- **History** (plan screen 7): the family's current month (`month_start_day`), newest day first, account filter (chips), pull
+  down downloads again, entries not on the server are marked with how long they have waited, entries that need a decision say
+  so. It also shows every entry that is not on the server in its final form whatever its date, so nothing waiting is ever hidden.
+  Tap = edit (or the resolve screen); swipe = delete, always after "sure?"; the swipe is also offered as a screen-reader action.
+  Splits and web transfers say why they cannot be changed. "Outside the cached month" is reached by the screen only showing
+  the current month (no separate reason is stored).
+- **Download merge** (6.2 step 5, `mergeServerTransactions`): new transactions are added (`origin = server`); an entry the
+  phone has not changed is overwritten by the server's version; one with a change of the phone keeps the phone's version (the
+  check before the upload finds out who is right); an entry the phone made but never saw confirmed is found by its
+  `external_id` (source `sure_companion`) and linked instead of added twice; entries of the downloaded accounts and period that
+  the server no longer lists are removed, **but only when the whole list was read and understood**. The list is all-or-nothing
+  like the accounts list.
+- **Known limits (on purpose):**
+  - Tags and merchants cannot be edited before M6; they are kept as the web app has them.
+  - A transaction dated in another month than the current one disappears from the history once it is on the server.
+  - The "waiting on this phone" line under an account (Q18) only counts entries the server does not have; a waiting edit or
+    delete of a synced entry is not added to it (the server balance changes when it is sent).
+  - Read-only detection uses `split_parent`, `parent_entry_id` / `split_parent_id`, a non-empty `transfer` and the kinds
+    `funds_movement`, `cc_payment`, `loan_payment`. The names for split *children* are not verified (the Sure source is not
+    reachable from the sandbox): a child not recognised would be editable, and the server would then refuse the change with
+    a 422, which the app keeps as an entry that needs attention.
+  - Editing while an unclear create had a different first version on the server needs the resolve screen once
+    (`differs_from_server`), because the phone cannot know what the first version was.
+  - **A 404 is believed to mean "deleted".** The answer to `GET /transactions/:id` is not checked for being Sure's own
+    "not found". A proxy that answered 404 for a transaction that still exists would make a waiting delete look done (the
+    entry then comes back with the next download) or a waiting change ask "re-create or discard?" (re-creating would make
+    a duplicate, which is visible). Test step 5 tries the real 404 once.
+  - The list of transactions is read up to 20 pages of 100. A longer month is marked as not complete, so nothing is removed
+    from the phone because of it (the accounts and categories lists from M2/M3 have the same page limit but do not yet say
+    so; no family has 2000 accounts).
+- **Found by the code review of M5 and fixed:** a delete of an entry that was clearly never created is removed instead of
+  being sent to the server first; a delete that runs into trouble keeps its purpose (`delete_rejected`,
+  `server_error_delete`: "try again" deletes, such an entry is not in the history and cannot be edited); a move writes its
+  fresh `external_id` before the DELETE, so a stop right after the DELETE is finished at the next check instead of asking
+  "re-create or discard?" (the id is cleared once the server id is known); a pull while offline also downloads when the
+  retry goes through; a list cut short never removes entries.
+- **Test coverage:** `test/sync/changes_sync_test.dart` (every row of 6.5 except the transfer row, which belongs to M7; rules
+  6.4.1 to 6.4.6 for edit and delete; plan 7; references; errors; the download), `test/data/entries_changes_test.dart`,
+  `test/domain/*`, `test/api/transactions_read_write_client_test.dart`, and the phone steps below as widget tests in
+  `test/ui/history_screens_test.dart`. **Nothing here was tried against a real Sure server.**
+
 **Test:** 1) Edit a waiting entry offline, go online: only the final version arrives. 2) Edit a synced entry's
 amount: changed in the web app. 3) Change the same transaction in the web app, then edit it on the phone: the
 conflict screen appears. Try each choice. 4) Delete on phone → gone in the web. 5) Delete it in the web, then edit

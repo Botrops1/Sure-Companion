@@ -541,7 +541,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waitingIntro =>
-      'These entries are saved on this phone but the server does not have them (yet). Nothing here is ever deleted by the app.';
+      'These entries and changes are saved on this phone but the server does not have them (yet). Nothing here is ever deleted by the app.';
 
   @override
   String get waitingTryNow => 'Try sending now';
@@ -565,7 +565,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waitingLaterNote =>
-      'Changing or deleting an entry that is waiting comes in a following version of the app.';
+      'Tap an entry to change it, delete it, or decide what to do with it.';
 
   @override
   String get entryStatusWaiting => 'Waiting to be sent.';
@@ -766,4 +766,277 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get entryResultDiffers =>
       'Saved on this phone. Sure has it, but with different values. The entry is kept and needs your attention.';
+
+  @override
+  String get historyTitle => 'History';
+
+  @override
+  String historyOpenBody(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get historyAllAccounts => 'All accounts';
+
+  @override
+  String get historyEmpty => 'No entries in this period';
+
+  @override
+  String get historyEmptyBody =>
+      'Entries you add, and entries from the web app, appear here. Pull down to download them.';
+
+  @override
+  String historyWaitingTag(String duration) {
+    return 'Waiting · unsynced for $duration';
+  }
+
+  @override
+  String get historyAttentionTag => 'Needs your attention';
+
+  @override
+  String get historyReadOnlySplitTag => 'Split · change it in the web app';
+
+  @override
+  String get historyReadOnlyTransferTag =>
+      'Transfer · change it in the web app';
+
+  @override
+  String get historyReadOnlyTitle => 'Only shown here';
+
+  @override
+  String get historyReadOnlySplit =>
+      'This entry is a split made in the web app. The phone only shows it. Change or delete it in the web app.';
+
+  @override
+  String get historyReadOnlyTransfer =>
+      'This entry belongs to a transfer made in the web app. The phone only shows it. Change or delete it in the web app.';
+
+  @override
+  String get historyOk => 'OK';
+
+  @override
+  String get entryEditTitle => 'Edit entry';
+
+  @override
+  String get entryDelete => 'Delete';
+
+  @override
+  String get entryDeleteConfirmTitle => 'Delete this entry?';
+
+  @override
+  String get entryDeleteConfirmNever =>
+      'It was never sent to Sure, so it is simply removed from this phone.';
+
+  @override
+  String get entryDeleteConfirmOnServer =>
+      'It is removed from this phone now, and from Sure as soon as the server can be reached.';
+
+  @override
+  String get entryDeleted => 'Deleted.';
+
+  @override
+  String get entryDeleteSending =>
+      'Deleted on this phone. Removing it on Sure…';
+
+  @override
+  String get entryDeleteDone => 'Deleted on Sure ✓';
+
+  @override
+  String get entryDeleteWaiting =>
+      'Deleted on this phone. It is removed on Sure as soon as the server can be reached.';
+
+  @override
+  String get entryDeleteDecision =>
+      'Not deleted on Sure yet: the entry was changed in the web app. Open it in “Waiting and problems” to decide.';
+
+  @override
+  String get entryDeleteProblem =>
+      'Not deleted on Sure yet. “Waiting and problems” shows why.';
+
+  @override
+  String get entryNotEditable => 'This entry cannot be changed here.';
+
+  @override
+  String get entryGoneTitle => 'This entry is no longer here';
+
+  @override
+  String get entryGoneBody => 'It was removed. Go back to see the list.';
+
+  @override
+  String get entryMoveNote =>
+      'Moving an entry to another account deletes it in Sure and creates it again in the new account. That is done when the server can be reached.';
+
+  @override
+  String get entryFromServerNote => 'Starting from the version on the server.';
+
+  @override
+  String get resolveTitle => 'Decide';
+
+  @override
+  String get resolveConflictTitle => 'Changed in two places';
+
+  @override
+  String get resolveConflictBody =>
+      'This entry was changed in the web app after the phone last looked, and you changed it on this phone as well. Nothing was sent. Choose which version to keep.';
+
+  @override
+  String get resolveDiffersTitle => 'Sure has other values';
+
+  @override
+  String get resolveDiffersBody =>
+      'Sure has this entry, but with other values than the phone has. Nothing was changed on the server. Choose which version to keep.';
+
+  @override
+  String get resolvePhoneVersion => 'On this phone';
+
+  @override
+  String get resolveServerVersion => 'On the server';
+
+  @override
+  String get resolveNote => 'Note';
+
+  @override
+  String get resolveKeepPhone => 'Keep phone version';
+
+  @override
+  String get resolveKeepPhoneHint =>
+      'Sends the values from this phone to Sure and replaces what is there.';
+
+  @override
+  String get resolveKeepServer => 'Keep server version';
+
+  @override
+  String get resolveKeepServerHint =>
+      'Takes over what Sure has. The changes on this phone are dropped.';
+
+  @override
+  String get resolveEdit => 'Edit…';
+
+  @override
+  String get resolveEditHint => 'Start from the server version and change it.';
+
+  @override
+  String get resolveGoneTitle => 'Deleted in the web app';
+
+  @override
+  String get resolveGoneBody =>
+      'This entry no longer exists on the server. It was probably deleted in the web app. You changed it on this phone, so the app asks instead of guessing.';
+
+  @override
+  String get resolveRecreate => 'Re-create it';
+
+  @override
+  String get resolveRecreateHint =>
+      'Creates it again in Sure as a new entry with the values from this phone.';
+
+  @override
+  String get resolveDiscard => 'Discard';
+
+  @override
+  String get resolveDiscardHint =>
+      'Removes the entry from this phone. Nothing is sent.';
+
+  @override
+  String get resolveDiscardConfirmTitle => 'Discard this entry?';
+
+  @override
+  String get resolveDiscardConfirmBody =>
+      'It is removed from this phone. It no longer exists on the server either.';
+
+  @override
+  String get resolveDeleteConflictTitle => 'Changed in the web app';
+
+  @override
+  String get resolveDeleteConflictBody =>
+      'You deleted this entry on this phone, but it was changed in the web app after the phone last looked. Nothing was deleted on the server.';
+
+  @override
+  String get resolveDeleteAnyway => 'Delete anyway';
+
+  @override
+  String get resolveKeepIt => 'Keep it';
+
+  @override
+  String get resolveKeepItHint => 'Keeps the version from the server.';
+
+  @override
+  String get resolveAccountGoneTitle => 'The account is gone';
+
+  @override
+  String get resolveAccountGoneBody =>
+      'The account of this entry no longer exists on the server, so the entry was not sent. Choose another account.';
+
+  @override
+  String get resolveCategoryGoneTitle => 'The category is gone';
+
+  @override
+  String get resolveCategoryGoneBody =>
+      'The category of this entry no longer exists on the server, so the entry was not sent. Choose another category.';
+
+  @override
+  String get resolveUseAccount => 'Use this account';
+
+  @override
+  String get resolveUseCategory => 'Use this category';
+
+  @override
+  String get resolveNoAccounts =>
+      'There is no other account with the same currency. Choose accounts on the home screen first.';
+
+  @override
+  String get resolveSaved =>
+      'Done. The entry goes up as soon as the server can be reached.';
+
+  @override
+  String get resolveSavedDiscarded => 'Discarded.';
+
+  @override
+  String get resolveSavedServer => 'Kept the server version.';
+
+  @override
+  String get resolveGone => 'This entry is no longer here.';
+
+  @override
+  String get waitingTapToChange => 'Tap to change or delete.';
+
+  @override
+  String get waitingTapToDecide => 'Tap to decide what to do.';
+
+  @override
+  String get entryStatusUpdateWaiting => 'Your change is waiting to be sent.';
+
+  @override
+  String get entryStatusDeleteWaiting =>
+      'You deleted this entry. The delete is waiting to be sent.';
+
+  @override
+  String get entryStatusConflict =>
+      'Changed in the web app and on this phone. Nothing was sent.';
+
+  @override
+  String get entryStatusGoneOnServer =>
+      'Deleted in the web app, but you changed it on this phone.';
+
+  @override
+  String get entryStatusDeleteConflict =>
+      'You deleted it here, but it was changed in the web app. Nothing was deleted on the server.';
+
+  @override
+  String get entryStatusReadOnly => 'Only shown here.';
+
+  @override
+  String get homeHistory => 'History';
+
+  @override
+  String homeHistoryBody(String from, String to) {
+    return 'Entries of $from to $to';
+  }
+
+  @override
+  String get entryResultConflict =>
+      'Saved on this phone. This entry was also changed or deleted in the web app, so nothing was sent. It needs your attention.';
+
+  @override
+  String get entryStatusDeleteRejected =>
+      'Sure refused to delete this entry. It is kept here until you try again.';
 }

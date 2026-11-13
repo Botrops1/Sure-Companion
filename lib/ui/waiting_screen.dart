@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/sync_controller.dart';
+import 'entry_actions.dart';
 import 'home_screen.dart' show ElapsedText;
 import 'l10n_text.dart';
 
@@ -91,80 +92,96 @@ class _EntryCard extends StatelessWidget {
     );
     final since = entry.unsyncedSince ?? entry.createdAt;
     final red = entry.needsAttention;
-    // Only an entry that stopped with a problem that may go away by itself and
-    // that the server does not have at all can be tried again. An entry the
-    // server holds in another form, or whose account or category is gone, needs
-    // a decision (M5).
-    final canTryAgain =
-        entry.needsAttention &&
-        entry.serverId == null &&
-        entry.lastError != EntryError.accountGone &&
-        entry.lastError != EntryError.categoryGone;
+    // Only an entry that stopped with a problem that may go away by itself can
+    // be tried again. One that needs a decision (changed in the web app, gone
+    // account or category, ...) is opened with a tap.
+    final needsDecision =
+        entry.needsAttention && EntryError.needsResolving(entry.lastError);
+    final canTryAgain = entry.needsAttention && !needsDecision;
+    // An entry that is being deleted (or whose delete ran into trouble) has
+    // nothing left to change.
+    final tappable = entry.canEdit || needsDecision;
 
     return Card(
       margin: const EdgeInsets.only(top: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: Text(entry.name, style: textTheme.titleMedium)),
-                const SizedBox(width: 12),
-                Text(
-                  amount,
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: entry.isIncome ? scheme.primary : null,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: tappable ? () => openEntry(context, entry) : null,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(entry.name, style: textTheme.titleMedium),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              [
-                accountName,
-                categoryName ?? l10n.waitingUnknownCategory,
-                entry.date,
-              ].join(' · '),
-              style: textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            ElapsedText(
-              since: since,
-              now: entries.now,
-              builder: (d) => l10n.waitingUnsyncedFor(durationText(l10n, d)),
-              style: textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  red ? Icons.error_outline : Icons.schedule,
-                  size: 20,
-                  color: red ? scheme.error : null,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    entryStatusText(l10n, entry),
-                    style: textTheme.bodyMedium,
+                  const SizedBox(width: 12),
+                  Text(
+                    amount,
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: entry.isIncome ? scheme.primary : null,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            if (canTryAgain)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: OutlinedButton(
-                  onPressed: () => entries.retryProblem(entry.localId),
-                  child: Text(l10n.waitingTryAgain),
-                ),
+                ],
               ),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                [
+                  accountName,
+                  categoryName ?? l10n.waitingUnknownCategory,
+                  entry.date,
+                ].join(' · '),
+                style: textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              ElapsedText(
+                since: since,
+                now: entries.now,
+                builder: (d) => l10n.waitingUnsyncedFor(durationText(l10n, d)),
+                style: textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    red ? Icons.error_outline : Icons.schedule,
+                    size: 20,
+                    color: red ? scheme.error : null,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      entryStatusText(l10n, entry),
+                      style: textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+              if (canTryAgain)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: OutlinedButton(
+                    onPressed: () => entries.retryProblem(entry.localId),
+                    child: Text(l10n.waitingTryAgain),
+                  ),
+                ),
+              if (tappable)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    needsDecision
+                        ? l10n.waitingTapToDecide
+                        : l10n.waitingTapToChange,
+                    style: textTheme.bodySmall?.copyWith(color: scheme.primary),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

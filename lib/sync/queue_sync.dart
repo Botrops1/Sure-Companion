@@ -4,6 +4,7 @@ import '../data/repo/entries_repository.dart';
 import '../domain/entry.dart';
 import '../security/safe_logger.dart';
 import 'connection_service.dart';
+import 'entry_changes.dart';
 import 'entry_uploader.dart';
 
 /// Why a queue run stopped before it had looked at every entry.
@@ -51,8 +52,9 @@ class QueueReport {
 }
 
 /// The upload part of the sync (plan 6.2 steps 3 and 4): checks that the
-/// accounts and categories of waiting entries still exist, then sends the
-/// `pending_create` entries oldest first, one request each.
+/// accounts and categories of waiting entries still exist, then sends what
+/// waits, oldest first, one entry at a time: creates (`EntryUploader`), changes
+/// and deletes of entries the server has (`EntryChangeUploader`).
 ///
 /// It does not decide *when* to run (that is `SyncController`) and it never
 /// runs twice at the same time (the controller makes sure of that).
@@ -65,7 +67,8 @@ class QueueSync {
     this._entries,
     this._accounts,
     this._categories,
-    this._uploader, {
+    this._uploader,
+    this._changes, {
     SafeLogger? logger,
   }) : _log = logger ?? SafeLogger.instance;
 
@@ -73,6 +76,7 @@ class QueueSync {
   final AccountsRepository _accounts;
   final CategoriesRepository _categories;
   final EntryUploader _uploader;
+  final EntryChangeUploader _changes;
   final SafeLogger _log;
 
   Future<QueueReport> run(ServerSession session) async {
@@ -87,11 +91,11 @@ class QueueSync {
     // (the account may just not be shared with full control, plan 1 Q4).
     final failedAccounts = <String>{};
 
-    final pending = await _entries.loadPendingCreate();
+    final pending = await _entries.loadPending();
     for (var i = 0; i < pending.length && stop == QueueStop.none; i++) {
       final entry = pending[i];
       if (failedAccounts.contains(entry.accountId)) continue;
-      final outcome = await _uploader.upload(entry.localId, session);
+      final outcome = await _push(entry.localId, session);
       switch (outcome.status) {
         case UploadStatus.sent:
           sent++;
@@ -108,6 +112,7 @@ class QueueSync {
           stop = QueueStop.serverProblem;
         case UploadStatus.rejected:
         case UploadStatus.differs:
+        case UploadStatus.needsDecision:
           // Only this entry has a problem; the others are still sent.
           problems++;
         case UploadStatus.gaveUp:
@@ -147,13 +152,57 @@ class QueueSync {
     );
   }
 
+  /// Sends what waits for one entry. What is sent depends on the entry as it is
+  /// now (the reference check may just have stopped it):
+  ///
+  /// - waiting to be created: the create,
+  /// - waiting to be deleted but never confirmed by the server (the send was
+  ///   unclear): the create again, then the delete (plan 6.4 rule 4),
+  /// - waiting to be changed or deleted: the change or delete.
+  ///
+  /// When the create answer shows that a change or a delete is waiting as well
+  /// (the user edited the entry while the create was on its way, or moved it to
+  /// another account), that goes up right away.
+  Future<UploadOutcome> _push(String localId, ServerSession session) async {
+    final entry = await _entries.byId(localId);
+    if (entry == null) return const UploadOutcome(UploadStatus.skipped);
+    UploadOutcome outcome;
+    switch (entry.syncState) {
+      case SyncState.pendingCreate:
+        outcome = await _uploader.upload(localId, session);
+      // Only when the earlier send is unclear is there anything on the server to
+      // find first. A delete of an entry that was clearly never created is just
+      // removed (EntryChangeUploader).
+      case SyncState.pendingDelete
+          when entry.serverId == null && entry.attempt != SendAttempt.none:
+        outcome = await _uploader.upload(localId, session, forDelete: true);
+      case SyncState.pendingUpdate:
+      case SyncState.pendingDelete:
+        return _changes.push(localId, session);
+      case SyncState.synced:
+      case SyncState.needsAttention:
+        return const UploadOutcome(UploadStatus.skipped);
+    }
+    if (outcome.status != UploadStatus.sent) return outcome;
+    final after = await _entries.byId(localId);
+    if (after != null &&
+        (after.syncState == SyncState.pendingUpdate ||
+            after.syncState == SyncState.pendingDelete)) {
+      return _changes.push(localId, session);
+    }
+    return outcome;
+  }
+
   /// Plan 6.2 step 3: a waiting entry whose account or category is gone on the
   /// server is not sent. It becomes `needs_attention` (decision Q6: only
   /// deletions are asked about, renames are harmless because ids are stored).
   /// An account or category that is unknown to the phone counts as gone (for
   /// example after the user confirmed a different Sure family).
   Future<int> _checkReferences() async {
-    final waiting = await _entries.loadPendingCreate();
+    final waiting = [
+      for (final e in await _entries.loadPending())
+        if (e.syncState != SyncState.pendingDelete) e,
+    ];
     if (waiting.isEmpty) return 0;
     final accounts = {
       for (final a in await _accounts.loadAll()) a.id: a.isGone,
