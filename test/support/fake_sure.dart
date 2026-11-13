@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -75,6 +76,197 @@ class FakeSure {
 
   void removeAccount(String id) => accounts.removeWhere((a) => a['id'] == id);
 
+  /// The categories the server lists, shaped like
+  /// `categories/_category.json.jbuilder`.
+  final List<Map<String, dynamic>> categories = [];
+
+  /// If set, `/api/v1/categories` answers with this status.
+  int? categoriesStatus;
+
+  /// `/api/v1/categories` answers 500 for this page number only.
+  int? failCategoriesPage;
+
+  /// Adds or replaces a category. Invented data only.
+  void setCategory(
+    String id,
+    String name, {
+    String? parentId,
+    String? parentName,
+    String color = '#e99537',
+    String icon = 'shopping-cart',
+  }) {
+    categories.removeWhere((c) => c['id'] == id);
+    categories.add({
+      'id': id,
+      'name': name,
+      'color': color,
+      'icon': icon,
+      'parent': parentId == null ? null : {'id': parentId, 'name': parentName},
+      'subcategories_count': 0,
+      'created_at': '2026-01-01T00:00:00Z',
+      'updated_at': '2026-01-01T00:00:00Z',
+    });
+  }
+
+  void removeCategory(String id) =>
+      categories.removeWhere((c) => c['id'] == id);
+
+  // ---- POST /api/v1/transactions -------------------------------------------
+
+  /// Keys that only have the `read` scope (answer 403 `insufficient_scope`).
+  final Set<String> readOnlyKeys = {};
+
+  /// Accounts the user may see but not write to (Sure answers a generic 500,
+  /// plan 1 Q4).
+  final Set<String> unwritableAccounts = {};
+
+  /// If set, the next create answers with this status and creates nothing.
+  int? createStatus;
+
+  /// While set, a create waits for it before the server answers. Tests use it
+  /// to look at the phone while a send is still running.
+  Completer<void>? gateCreate;
+
+  /// The next create calls throw a network error before reaching the server.
+  int failCreateCalls = 0;
+
+  /// The next create calls reach the server and create the transaction, but
+  /// the answer is lost (the app sees a network error).
+  int loseCreateResponses = 0;
+
+  /// Transactions the server holds (as `transactions/_transaction.json.jbuilder`
+  /// would show them), oldest first.
+  final List<Map<String, dynamic>> transactions = [];
+
+  /// The JSON bodies of the create calls, in order.
+  List<Map<String, dynamic>> get createdBodies => [
+    for (final r in requests)
+      if (r.method == 'POST' && r.url.path.endsWith('/api/v1/transactions'))
+        (jsonDecode(r.body) as Map<String, dynamic>)['transaction']
+            as Map<String, dynamic>,
+  ];
+
+  int _nextTransaction = 1;
+
+  http.Response _create(http.Request request) {
+    if (!validKeys.contains(request.headers['X-Api-Key'])) {
+      return _json({'error': 'unauthorized'}, 401);
+    }
+    if (readOnlyKeys.contains(request.headers['X-Api-Key'])) {
+      return _json({
+        'error': 'insufficient_scope',
+        'message': "This action requires the 'write' scope",
+      }, 403);
+    }
+    if (createStatus != null) return _json({'error': 'x'}, createStatus!);
+    final params =
+        (jsonDecode(request.body) as Map<String, dynamic>)['transaction']
+            as Map<String, dynamic>;
+    final accountId = params['account_id'] as String?;
+    if (accountId == null || accountId.isEmpty) {
+      return _json({'error': 'validation_failed'}, 422);
+    }
+    final externalId = params['external_id'] as String?;
+    final source = params['source'] as String?;
+    if (source != null && (externalId == null || externalId.isEmpty)) {
+      return _json({'error': 'validation_failed'}, 422);
+    }
+    final account = accounts.where((a) => a['id'] == accountId).firstOrNull;
+    if (account == null || unwritableAccounts.contains(accountId)) {
+      // `find` raises, the broad rescue in the controller answers 500.
+      return _json({'error': 'internal_server_error'}, 500);
+    }
+    if (externalId != null) {
+      final existing = transactions
+          .where(
+            (t) =>
+                t['account']['id'] == accountId &&
+                t['external_id'] == externalId &&
+                t['source'] == (source ?? 'api'),
+          )
+          .firstOrNull;
+      if (existing != null) return _json(existing, 200);
+    }
+    final name = params['name'] as String?;
+    if (name == null || name.trim().isEmpty) {
+      return _json({
+        'error': 'validation_failed',
+        'errors': ["Name can't be blank"],
+      }, 422);
+    }
+    // Sure does `amount.to_f`, so the fake does too.
+    final typed = double.parse('${params['amount']}');
+    final nature = params['nature'] as String?;
+    final currency = (params['currency'] as String?) ?? 'EUR';
+    final digits = currency == 'JPY' ? 0 : 2;
+    var factor = 1;
+    for (var i = 0; i < digits; i++) {
+      factor *= 10;
+    }
+    final cents = (typed.abs() * factor).round();
+    final income = nature == 'income' || (nature == null && typed < 0);
+    final categoryId = params['category_id'] as String?;
+    final category = categories.where((c) => c['id'] == categoryId).firstOrNull;
+    if (categoryId != null && category == null) {
+      return _json({
+        'error': 'validation_failed',
+        'errors': ['Category must exist'],
+      }, 422);
+    }
+    final tx = <String, dynamic>{
+      'id': 'tx-${_nextTransaction++}',
+      'entry_id': 'entry-$_nextTransaction',
+      'date': params['date'],
+      'amount': income ? '-€0.00' : '€0.00',
+      'amount_cents': cents,
+      'signed_amount_cents': income ? cents : -cents,
+      'amount_decimal': '$typed',
+      'currency': currency,
+      'name': name,
+      'notes': null,
+      'external_id': externalId,
+      'source': externalId == null ? null : (source ?? 'api'),
+      'user_modified': false,
+      'classification': income ? 'income' : 'expense',
+      'kind': 'standard',
+      'excluded': false,
+      'split_parent': false,
+      'account': {
+        'id': accountId,
+        'name': account['name'],
+        'account_type': 'depository',
+      },
+      'category': category == null
+          ? null
+          : {
+              'id': category['id'],
+              'name': category['name'],
+              'color': category['color'],
+              'icon': category['icon'],
+            },
+      'merchant': null,
+      'tags': [],
+      'transfer': null,
+      'created_at': '2026-11-13T10:00:00Z',
+      'updated_at': '2026-11-13T10:00:00Z',
+    };
+    transactions.add(tx);
+    // The balance follows (in the real server a moment later, in a job).
+    account['balance_cents'] =
+        (account['balance_cents'] as int) + (income ? cents : -cents);
+    if (loseCreateResponses > 0) {
+      loseCreateResponses--;
+      throw http.ClientException('connection reset after the request arrived');
+    }
+    return _json(tx, 201);
+  }
+
+  http.Response _json(Object body, int status) => http.Response(
+    jsonEncode(body),
+    status,
+    headers: {'content-type': 'application/json'},
+  );
+
   final List<http.Request> requests = [];
 
   List<String> get hostsAsked => [for (final r in requests) r.url.host];
@@ -82,6 +274,14 @@ class FakeSure {
       requests.where((r) => r.url.path.endsWith('/family_settings')).toList();
   List<http.Request> get accountsCalls =>
       requests.where((r) => r.url.path.endsWith('/api/v1/accounts')).toList();
+  List<http.Request> get categoriesCalls =>
+      requests.where((r) => r.url.path.endsWith('/api/v1/categories')).toList();
+  List<http.Request> get createCalls => requests
+      .where(
+        (r) =>
+            r.method == 'POST' && r.url.path.endsWith('/api/v1/transactions'),
+      )
+      .toList();
 
   Future<http.Response> handle(http.Request request) async {
     requests.add(request);
@@ -146,6 +346,44 @@ class FakeSure {
         200,
         headers: {'content-type': 'application/json'},
       );
+    }
+    if (path.endsWith('/api/v1/categories')) {
+      if (categoriesStatus != null) {
+        return http.Response('{}', categoriesStatus!);
+      }
+      if (!validKeys.contains(request.headers['X-Api-Key'])) {
+        return http.Response('{"error":"unauthorized"}', 401);
+      }
+      final perPage = int.parse(
+        request.url.queryParameters['per_page'] ?? '25',
+      );
+      final page = int.parse(request.url.queryParameters['page'] ?? '1');
+      if (page == failCategoriesPage) return http.Response('{}', 500);
+      final totalPages = categories.isEmpty
+          ? 1
+          : (categories.length / perPage).ceil();
+      final slice = categories
+          .skip((page - 1) * perPage)
+          .take(perPage)
+          .toList();
+      return _json({
+        'categories': slice,
+        'pagination': {
+          'page': page,
+          'per_page': perPage,
+          'total_count': categories.length,
+          'total_pages': totalPages,
+        },
+      }, 200);
+    }
+    if (path.endsWith('/api/v1/transactions') && request.method == 'POST') {
+      if (failCreateCalls > 0) {
+        failCreateCalls--;
+        throw http.ClientException('connection reset');
+      }
+      final gate = gateCreate;
+      if (gate != null) await gate.future;
+      return _create(request);
     }
     return http.Response('', 404);
   }

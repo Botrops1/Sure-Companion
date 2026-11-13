@@ -22,6 +22,19 @@ class Money {
     return Money(cents + other.cents, currency);
   }
 
+  /// The amount as plain decimal text with a dot, for example `12.50` (EUR),
+  /// `1250` (JPY) or `1.234` (KWD). Built from the integer, never from a
+  /// `double`. This is what the app sends to Sure. [cents] must not be
+  /// negative (the app stores amounts positive, plan 5.2).
+  String toDecimalString() {
+    if (cents < 0) throw ArgumentError('Amounts are stored positive');
+    final digits = minorUnitDigits(currency);
+    if (digits == 0) return '$cents';
+    final padded = cents.toString().padLeft(digits + 1, '0');
+    final whole = padded.substring(0, padded.length - digits);
+    return '$whole.${padded.substring(padded.length - digits)}';
+  }
+
   @override
   bool operator ==(Object other) =>
       other is Money && other.cents == cents && other.currency == currency;
@@ -32,6 +45,12 @@ class Money {
   // No toString on purpose: an amount must never end up in a log or an
   // exception message by accident.
 }
+
+/// How many decimals the currency's minor unit has: 2 for EUR and USD, 0 for
+/// JPY, 3 for KWD. Unknown codes count as 2. Sure's `*_cents` fields use the
+/// same unit.
+int minorUnitDigits(String currency) =>
+    NumberFormat.simpleCurrency(name: currency).decimalDigits ?? 2;
 
 /// Turns [Money] into text such as `1.234,56 €` (German) or `€1,234.56`
 /// (English). The only place where amounts are formatted (plan 3.1).
@@ -63,6 +82,10 @@ class MoneyFormat {
     currency,
     () => NumberFormat.simpleCurrency(locale: locale, name: currency),
   );
+
+  /// The short symbol, for example `€`, for a field label. Falls back to the
+  /// code.
+  String symbolFor(String currency) => _formatFor(currency).currencySymbol;
 
   String format(Money money) {
     final format = _formatFor(money.currency);

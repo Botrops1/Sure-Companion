@@ -7,7 +7,9 @@ import 'package:http/http.dart' as http;
 import '../domain/server_address.dart';
 import '../security/safe_logger.dart';
 import 'api_account.dart';
+import 'api_category.dart';
 import 'api_result.dart';
+import 'api_transaction.dart';
 import 'family_settings.dart';
 
 /// The only code that builds HTTP requests to a Sure server.
@@ -48,7 +50,7 @@ class SureApiClient {
       pathTemplate: '/up',
       timeout: probeTimeout,
       apiKey: null,
-      parse: (_) => true,
+      parse: (_, _) => true,
     );
     return result is ApiOk<bool>;
   }
@@ -67,7 +69,7 @@ class SureApiClient {
       pathTemplate: '/family_settings',
       timeout: requestTimeout,
       apiKey: apiKey,
-      parse: (body) => FamilySettings.fromJson(jsonDecode(body)),
+      parse: (body, _) => FamilySettings.fromJson(jsonDecode(body)),
     );
   }
 
@@ -90,7 +92,7 @@ class SureApiClient {
         pathTemplate: '/accounts',
         timeout: requestTimeout,
         apiKey: apiKey,
-        parse: (body) => AccountsPage.fromJson(jsonDecode(body)),
+        parse: (body, _) => AccountsPage.fromJson(jsonDecode(body)),
       );
       switch (result) {
         case ApiErr(:final failure):
@@ -110,6 +112,70 @@ class SureApiClient {
   /// 20 pages of 100 accounts. Far more than a family has.
   static const int maxAccountPages = 20;
 
+  /// `GET /api/v1/categories`, all pages (100 per page). The whole list or a
+  /// failure, never a part of it (plan 5.1: a category missing from the list
+  /// is treated as deleted).
+  Future<ApiResult<List<ApiCategory>>> fetchCategories(
+    ServerAddress address,
+    String apiKey,
+  ) async {
+    final all = <ApiCategory>[];
+    var page = 1;
+    var totalPages = 1;
+    while (page <= totalPages) {
+      final result = await _send<CategoriesPage>(
+        address,
+        method: LogHttpMethod.get,
+        path: '/api/v1/categories',
+        query: {'page': '$page', 'per_page': '100'},
+        pathTemplate: '/categories',
+        timeout: requestTimeout,
+        apiKey: apiKey,
+        parse: (body, _) => CategoriesPage.fromJson(jsonDecode(body)),
+      );
+      switch (result) {
+        case ApiErr(:final failure):
+          return ApiErr(failure);
+        case ApiOk(:final value):
+          all.addAll(value.categories);
+          totalPages = value.totalPages > maxCategoryPages
+              ? maxCategoryPages
+              : value.totalPages;
+      }
+      page++;
+    }
+    return ApiOk(all);
+  }
+
+  /// 20 pages of 100 categories. Far more than a family has.
+  static const int maxCategoryPages = 20;
+
+  /// `POST /api/v1/transactions` with the entry's `external_id`. Sends one
+  /// request and never retries: the caller decides what an unclear failure
+  /// (timeout, network, 5xx) means (plan 6.4).
+  ///
+  /// HTTP 201 = created, HTTP 200 = Sure already had this `external_id`
+  /// ([ApiTransaction.alreadyExisted]).
+  Future<ApiResult<ApiTransaction>> createTransaction(
+    ServerAddress address,
+    String apiKey,
+    NewTransactionRequest request,
+  ) {
+    return _send<ApiTransaction>(
+      address,
+      method: LogHttpMethod.post,
+      path: '/api/v1/transactions',
+      pathTemplate: '/transactions',
+      timeout: requestTimeout,
+      apiKey: apiKey,
+      body: request.toJsonBody(),
+      parse: (body, status) => ApiTransaction.fromJson(
+        jsonDecode(body),
+        alreadyExisted: status == 200,
+      ),
+    );
+  }
+
   Future<ApiResult<T>> _send<T>(
     ServerAddress address, {
     required LogHttpMethod method,
@@ -118,7 +184,8 @@ class SureApiClient {
     required String pathTemplate,
     required Duration timeout,
     required String? apiKey,
-    required T? Function(String body) parse,
+    String? body,
+    required T? Function(String body, int status) parse,
   }) async {
     final started = DateTime.now();
     Duration elapsed() => DateTime.now().difference(started);
@@ -132,6 +199,10 @@ class SureApiClient {
             ..followRedirects = false
             ..headers['Accept'] = 'application/json';
       if (apiKey != null) request.headers['X-Api-Key'] = apiKey;
+      if (body != null) {
+        request.headers['Content-Type'] = 'application/json; charset=utf-8';
+        request.body = body;
+      }
 
       final response = await (() async {
         final streamed = await _http.send(request);
@@ -149,7 +220,7 @@ class SureApiClient {
       final status = response.statusCode;
       if (status >= 200 && status < 300) {
         try {
-          final value = parse(response.body);
+          final value = parse(response.body, status);
           if (value == null) {
             return ApiErr(
               ApiFailure(ApiFailureKind.unexpected, statusCode: status),
@@ -191,11 +262,26 @@ class SureApiClient {
     if (status >= 300 && status < 400) {
       return ApiFailure(ApiFailureKind.redirected, statusCode: status);
     }
+    final code = _errorCode(response.body);
     switch (status) {
       case 401:
-        return ApiFailure(ApiFailureKind.unauthorized, statusCode: status);
+        return ApiFailure(
+          ApiFailureKind.unauthorized,
+          statusCode: status,
+          errorCode: code,
+        );
       case 403:
-        return ApiFailure(ApiFailureKind.forbidden, statusCode: status);
+        return ApiFailure(
+          ApiFailureKind.forbidden,
+          statusCode: status,
+          errorCode: code,
+        );
+      case 422:
+        return ApiFailure(
+          ApiFailureKind.rejected,
+          statusCode: status,
+          errorCode: code,
+        );
       case 429:
         final seconds = int.tryParse(response.headers['retry-after'] ?? '');
         return ApiFailure(
@@ -208,5 +294,21 @@ class SureApiClient {
       return ApiFailure(ApiFailureKind.serverError, statusCode: status);
     }
     return ApiFailure(ApiFailureKind.unexpected, statusCode: status);
+  }
+
+  static final RegExp _errorCodePattern = RegExp(r'^[a-z_]{1,40}$');
+
+  /// The `error` field of Sure's JSON error answers, if it is a short code.
+  static String? _errorCode(String body) {
+    try {
+      final json = jsonDecode(body);
+      if (json is Map<String, dynamic>) {
+        final code = json['error'];
+        if (code is String && _errorCodePattern.hasMatch(code)) return code;
+      }
+    } on FormatException {
+      // Not JSON: no code.
+    }
+    return null;
   }
 }

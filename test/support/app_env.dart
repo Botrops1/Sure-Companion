@@ -1,12 +1,18 @@
 import 'package:sure_companion/data/db/database_holder.dart';
 import 'package:sure_companion/data/repo/accounts_repository.dart';
+import 'package:sure_companion/data/repo/categories_repository.dart';
 import 'package:sure_companion/data/repo/connection_repository.dart';
+import 'package:sure_companion/data/repo/entries_repository.dart';
 import 'package:sure_companion/data/repo/family_settings_repository.dart';
 import 'package:sure_companion/data/repo/settings_repository.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/accounts_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
+import 'package:sure_companion/state/entries_controller.dart';
 import 'package:sure_companion/sync/accounts_sync.dart';
+import 'package:sure_companion/sync/categories_sync.dart';
+import 'package:sure_companion/sync/entry_uploader.dart';
+import 'package:sure_companion/sync/server_data_sync.dart';
 import 'package:sure_companion/sync/connection_service.dart';
 
 import 'fake_sure.dart';
@@ -30,6 +36,8 @@ class AppEnv {
     settings = SettingsRepository(this.holder);
     accounts = AccountsRepository(this.holder);
     family = FamilySettingsRepository(this.holder);
+    categories = CategoriesRepository(this.holder);
+    entries = EntriesRepository(this.holder, clock: this.clock);
   }
 
   final FakeSure sure;
@@ -41,6 +49,8 @@ class AppEnv {
   late final SettingsRepository settings;
   late final AccountsRepository accounts;
   late final FamilySettingsRepository family;
+  late final CategoriesRepository categories;
+  late final EntriesRepository entries;
 
   ConnectionRepository newConnectionRepository() =>
       ConnectionRepository(store, settings, logger: log);
@@ -50,11 +60,40 @@ class AppEnv {
     return ConnectionController(
       newConnectionRepository(),
       ConnectionService(api),
-      AccountsSync(api, accounts, family, logger: log, clock: clock),
+      ServerDataSync(
+        AccountsSync(api, accounts, family, logger: log, clock: clock),
+        CategoriesSync(api, categories, logger: log, clock: clock),
+      ),
       logger: log,
       clock: clock,
     );
   }
+
+  /// How long after an upload the accounts are read again. Tests that look at
+  /// the balance wait for it with a fake clock.
+  Duration balanceRefreshDelay = const Duration(seconds: 10);
+
+  EntryUploader newUploader() {
+    final api = sure.client(logger: log);
+    return EntryUploader(
+      api,
+      entries,
+      AccountsSync(api, accounts, family, logger: log, clock: clock),
+      logger: log,
+      balanceRefreshDelay: balanceRefreshDelay,
+    );
+  }
+
+  EntriesController newEntries(ConnectionController connection) =>
+      EntriesController(
+        entries,
+        categories,
+        family,
+        holder,
+        connection,
+        newUploader(),
+        logger: log,
+      );
 
   AccountsController newAccounts() =>
       AccountsController(accounts, family, holder);

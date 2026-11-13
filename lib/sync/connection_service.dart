@@ -11,6 +11,15 @@ class AddressChoice {
   String get text => address.text;
 }
 
+/// What the sync layer needs to talk to the server for one run: the address
+/// that was checked (family included) and the key. Held in memory for the
+/// duration of the run only.
+class ServerSession {
+  const ServerSession(this.choice, this.apiKey);
+  final AddressChoice choice;
+  final String apiKey;
+}
+
 enum ConnectionOutcome {
   /// The key works and belongs to [ConnectionReport.family].
   connected,

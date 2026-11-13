@@ -1,6 +1,6 @@
 # Sure Companion: implementation plan
 
-Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect) and M2 (accounts with balances) are implemented; see section 14.
+Status: approved 2026-11-12 (all recommendations in `docs/open-questions.md` accepted). Milestones M0 (foundations), M1 (server setup and connect), M2 (accounts with balances) and M3 (add a transaction) are implemented; see section 14.
 Server target: Sure **v0.7.6** (tag `v0.7.6`, commit `605d002`, 2026-10-30).
 Everything marked "verified" below was checked in that exact version of the code, not in `main`.
 `docs/sure-api-findings.md` was written from a newer `main` commit (`426fefe`). Where they disagree, this file wins.
@@ -700,9 +700,44 @@ same list, old time shown. 5) Investment accounts are not offered.
 ### M3: Add a transaction (online path, built offline-first)
 Entry form with type expense/income, amount, account (last used), category (plain list for now), date, note.
 Saves locally, then uploads at once with `external_id`. Basic status only.
+
+**Done in M3 (implementation notes):**
+- **Database version 2** adds two tables with a migration step and a migration test (`test/data/migration_test.dart`, helper code in
+  `test/generated_migrations/`, made by `tool/dump_schema.sh`): `categories` (plan 5.1) and `entries` with **every** column of plan 5.2,
+  so M4 to M7 need no further table change. Unused columns stay empty for now. `date` is stored as text `yyyy-MM-dd` so a calendar
+  date never moves with the time zone. Two new keys in `settings`: `last_used_account_id` and `categories_fetched_at`.
+- **Save, then send** (`lib/state/entries_controller.dart`): `save()` writes the entry (`pending_create`) and "last used account" in
+  **one database transaction** and returns; only then does the screen say "Saved". The form closes at once, and the send result
+  appears as a message on the home screen. Message texts for every outcome are in `app_en.arb` (`entryResult…`).
+- **The send** (`lib/sync/entry_uploader.dart`): marks the entry `in_flight` (with the account used) in the database **before** the
+  request leaves, then one `POST /transactions` with `external_id` = the local id and `source = sure_companion`. The amount goes as
+  **text** (`12.50`, made from the integer by `Money.toDecimalString()`) because Sure converts it with `to_f`; the account's currency and
+  `nature` are always sent. Outcomes written to the entry: 201 or 200 with matching values → `synced` (with `server_id` and
+  `base_snapshot`); network, timeout, 5xx or an unreadable answer → stays `pending_create`, `attempt = unknown`, account locked (rule 3);
+  401, 403, 429, redirect → stays `pending_create`, `attempt = none`; 422 → `needs_attention` with Sure's error code; an answer whose values
+  differ from what was typed (for example another number of decimals) → `needs_attention` (`differs_from_server`) and never "synced".
+- **Which address:** a send first calls `ConnectionController.openSession()`: the connection check of the last 60 s counts (a running
+  check is waited for, an old one is repeated), so a send normally costs one `POST`; with an older check it is `/up`, `/family_settings`
+  and then the `POST`. If the address belongs to another family, nothing is sent and the key is not sent there either.
+- **Balance refresh:** 10 s after the first successful send, `GET /accounts` runs once more (plan 6.2 step 6). Sends within those 10 s share it.
+- **Categories** (`lib/sync/categories_sync.dart`, `lib/sync/server_data_sync.dart`): downloaded right after the accounts when none were
+  downloaded yet, when older than 24 h, on pull-to-refresh and after a new key. A category the server drops stays, flagged. Tags and
+  merchants are not downloaded yet (M6). Requests per check: `/up`, `/family_settings`, `/accounts` (+ `/categories` about once a day).
+- **Form:** expense/income, amount (digits, one comma or dot, the currency's number of decimals, more than zero, up to 10 digits before the
+  separator; `1.234,56` is refused instead of guessed), account (tapped one, else the last used one, else the first), category (a plain
+  list sorted by name, subcategories as "Parent › Child"; required, plan section 2 point 5), date (today, yesterday or a picker, shown in
+  the family's date format), note. An empty note becomes the category name (decision Q8; merchant name from M6).
+  The home screen has the big **+** button and, when entries are not on the server, a card with their number.
+- **Sure shows these entries as "cleared".** Sure marks every entry that has an `external_id` as acknowledged by an institution
+  (`Entry#cleared?`, v0.7.6). That is the price of the duplicate protection and changes nothing else.
+- **Known limits (on purpose, later milestones):** an entry that could not be sent **stays on the phone and is not sent again** until M4
+  (retries, backoff, the "unsynced for …" timers, the waiting and problems screen). An app stop while a request is running leaves
+  `attempt = in_flight`; M4 treats that like `unknown`. There is no list, edit or delete of entries (M5). The queue is not yet tied to a
+  `family_id` (plan 6.4 rule 7; M4/M9).
 **Test:** 1) Add a 12,50 € expense to account A. Within seconds it is in the web app with the right category,
 date and description. 2) Add an income, check the sign in the web app. 3) Add an entry dated yesterday and
 one next week. 4) After about 10 s, the balance on the phone updates.
+(Also in M3's phone test: an offline entry stays on the phone, with a note on the home screen; the sending itself is M4.)
 
 ### M4: Offline queue and sync
 Waiting states, "unsynced for …" timers, sync on open/resume/save/pull, retries and backoff, uncertain-send

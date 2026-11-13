@@ -1524,6 +1524,2009 @@ class AccountsTableCompanion extends UpdateCompanion<AccountRow> {
   }
 }
 
+class $CategoriesTableTable extends CategoriesTable
+    with TableInfo<$CategoriesTableTable, CategoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CategoriesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<String> color = GeneratedColumn<String>(
+    'color',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _parentIdMeta = const VerificationMeta(
+    'parentId',
+  );
+  @override
+  late final GeneratedColumn<String> parentId = GeneratedColumn<String>(
+    'parent_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _parentNameMeta = const VerificationMeta(
+    'parentName',
+  );
+  @override
+  late final GeneratedColumn<String> parentName = GeneratedColumn<String>(
+    'parent_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _goneOnServerAtMeta = const VerificationMeta(
+    'goneOnServerAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> goneOnServerAt =
+      GeneratedColumn<DateTime>(
+        'gone_on_server_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    color,
+    icon,
+    parentId,
+    parentName,
+    fetchedAt,
+    goneOnServerAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CategoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
+    if (data.containsKey('parent_id')) {
+      context.handle(
+        _parentIdMeta,
+        parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta),
+      );
+    }
+    if (data.containsKey('parent_name')) {
+      context.handle(
+        _parentNameMeta,
+        parentName.isAcceptableOrUnknown(data['parent_name']!, _parentNameMeta),
+      );
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    if (data.containsKey('gone_on_server_at')) {
+      context.handle(
+        _goneOnServerAtMeta,
+        goneOnServerAt.isAcceptableOrUnknown(
+          data['gone_on_server_at']!,
+          _goneOnServerAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CategoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CategoryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color'],
+      ),
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      ),
+      parentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}parent_id'],
+      ),
+      parentName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}parent_name'],
+      ),
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+      goneOnServerAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}gone_on_server_at'],
+      ),
+    );
+  }
+
+  @override
+  $CategoriesTableTable createAlias(String alias) {
+    return $CategoriesTableTable(attachedDatabase, alias);
+  }
+}
+
+class CategoryRow extends DataClass implements Insertable<CategoryRow> {
+  final String id;
+  final String name;
+
+  /// Hex such as `#e99537`. Shown from M6 on.
+  final String? color;
+
+  /// A Lucide icon name such as `shopping-cart`. Shown from M6 on.
+  final String? icon;
+  final String? parentId;
+  final String? parentName;
+  final DateTime fetchedAt;
+
+  /// Set when the server stopped listing the category.
+  final DateTime? goneOnServerAt;
+  const CategoryRow({
+    required this.id,
+    required this.name,
+    this.color,
+    this.icon,
+    this.parentId,
+    this.parentName,
+    required this.fetchedAt,
+    this.goneOnServerAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || color != null) {
+      map['color'] = Variable<String>(color);
+    }
+    if (!nullToAbsent || icon != null) {
+      map['icon'] = Variable<String>(icon);
+    }
+    if (!nullToAbsent || parentId != null) {
+      map['parent_id'] = Variable<String>(parentId);
+    }
+    if (!nullToAbsent || parentName != null) {
+      map['parent_name'] = Variable<String>(parentName);
+    }
+    map['fetched_at'] = Variable<DateTime>(fetchedAt);
+    if (!nullToAbsent || goneOnServerAt != null) {
+      map['gone_on_server_at'] = Variable<DateTime>(goneOnServerAt);
+    }
+    return map;
+  }
+
+  CategoriesTableCompanion toCompanion(bool nullToAbsent) {
+    return CategoriesTableCompanion(
+      id: Value(id),
+      name: Value(name),
+      color: color == null && nullToAbsent
+          ? const Value.absent()
+          : Value(color),
+      icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
+      parentId: parentId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parentId),
+      parentName: parentName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parentName),
+      fetchedAt: Value(fetchedAt),
+      goneOnServerAt: goneOnServerAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(goneOnServerAt),
+    );
+  }
+
+  factory CategoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CategoryRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      color: serializer.fromJson<String?>(json['color']),
+      icon: serializer.fromJson<String?>(json['icon']),
+      parentId: serializer.fromJson<String?>(json['parentId']),
+      parentName: serializer.fromJson<String?>(json['parentName']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+      goneOnServerAt: serializer.fromJson<DateTime?>(json['goneOnServerAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'color': serializer.toJson<String?>(color),
+      'icon': serializer.toJson<String?>(icon),
+      'parentId': serializer.toJson<String?>(parentId),
+      'parentName': serializer.toJson<String?>(parentName),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+      'goneOnServerAt': serializer.toJson<DateTime?>(goneOnServerAt),
+    };
+  }
+
+  CategoryRow copyWith({
+    String? id,
+    String? name,
+    Value<String?> color = const Value.absent(),
+    Value<String?> icon = const Value.absent(),
+    Value<String?> parentId = const Value.absent(),
+    Value<String?> parentName = const Value.absent(),
+    DateTime? fetchedAt,
+    Value<DateTime?> goneOnServerAt = const Value.absent(),
+  }) => CategoryRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    color: color.present ? color.value : this.color,
+    icon: icon.present ? icon.value : this.icon,
+    parentId: parentId.present ? parentId.value : this.parentId,
+    parentName: parentName.present ? parentName.value : this.parentName,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+    goneOnServerAt: goneOnServerAt.present
+        ? goneOnServerAt.value
+        : this.goneOnServerAt,
+  );
+  CategoryRow copyWithCompanion(CategoriesTableCompanion data) {
+    return CategoryRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      color: data.color.present ? data.color.value : this.color,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      parentId: data.parentId.present ? data.parentId.value : this.parentId,
+      parentName: data.parentName.present
+          ? data.parentName.value
+          : this.parentName,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+      goneOnServerAt: data.goneOnServerAt.present
+          ? data.goneOnServerAt.value
+          : this.goneOnServerAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoryRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
+          ..write('icon: $icon, ')
+          ..write('parentId: $parentId, ')
+          ..write('parentName: $parentName, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('goneOnServerAt: $goneOnServerAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    color,
+    icon,
+    parentId,
+    parentName,
+    fetchedAt,
+    goneOnServerAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CategoryRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.color == this.color &&
+          other.icon == this.icon &&
+          other.parentId == this.parentId &&
+          other.parentName == this.parentName &&
+          other.fetchedAt == this.fetchedAt &&
+          other.goneOnServerAt == this.goneOnServerAt);
+}
+
+class CategoriesTableCompanion extends UpdateCompanion<CategoryRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> color;
+  final Value<String?> icon;
+  final Value<String?> parentId;
+  final Value<String?> parentName;
+  final Value<DateTime> fetchedAt;
+  final Value<DateTime?> goneOnServerAt;
+  final Value<int> rowid;
+  const CategoriesTableCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.color = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.parentId = const Value.absent(),
+    this.parentName = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.goneOnServerAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CategoriesTableCompanion.insert({
+    required String id,
+    required String name,
+    this.color = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.parentId = const Value.absent(),
+    this.parentName = const Value.absent(),
+    required DateTime fetchedAt,
+    this.goneOnServerAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<CategoryRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? color,
+    Expression<String>? icon,
+    Expression<String>? parentId,
+    Expression<String>? parentName,
+    Expression<DateTime>? fetchedAt,
+    Expression<DateTime>? goneOnServerAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (color != null) 'color': color,
+      if (icon != null) 'icon': icon,
+      if (parentId != null) 'parent_id': parentId,
+      if (parentName != null) 'parent_name': parentName,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (goneOnServerAt != null) 'gone_on_server_at': goneOnServerAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CategoriesTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String?>? color,
+    Value<String?>? icon,
+    Value<String?>? parentId,
+    Value<String?>? parentName,
+    Value<DateTime>? fetchedAt,
+    Value<DateTime?>? goneOnServerAt,
+    Value<int>? rowid,
+  }) {
+    return CategoriesTableCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      color: color ?? this.color,
+      icon: icon ?? this.icon,
+      parentId: parentId ?? this.parentId,
+      parentName: parentName ?? this.parentName,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      goneOnServerAt: goneOnServerAt ?? this.goneOnServerAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<String>(color.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (parentId.present) {
+      map['parent_id'] = Variable<String>(parentId.value);
+    }
+    if (parentName.present) {
+      map['parent_name'] = Variable<String>(parentName.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
+    }
+    if (goneOnServerAt.present) {
+      map['gone_on_server_at'] = Variable<DateTime>(goneOnServerAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoriesTableCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
+          ..write('icon: $icon, ')
+          ..write('parentId: $parentId, ')
+          ..write('parentName: $parentName, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('goneOnServerAt: $goneOnServerAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EntriesTableTable extends EntriesTable
+    with TableInfo<$EntriesTableTable, EntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EntriesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _localIdMeta = const VerificationMeta(
+    'localId',
+  );
+  @override
+  late final GeneratedColumn<String> localId = GeneratedColumn<String>(
+    'local_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _transferGroupIdMeta = const VerificationMeta(
+    'transferGroupId',
+  );
+  @override
+  late final GeneratedColumn<String> transferGroupId = GeneratedColumn<String>(
+    'transfer_group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountCentsMeta = const VerificationMeta(
+    'amountCents',
+  );
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+    'amount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _merchantIdMeta = const VerificationMeta(
+    'merchantId',
+  );
+  @override
+  late final GeneratedColumn<String> merchantId = GeneratedColumn<String>(
+    'merchant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tagIdsMeta = const VerificationMeta('tagIds');
+  @override
+  late final GeneratedColumn<String> tagIds = GeneratedColumn<String>(
+    'tag_ids',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
+  @override
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _attemptMeta = const VerificationMeta(
+    'attempt',
+  );
+  @override
+  late final GeneratedColumn<String> attempt = GeneratedColumn<String>(
+    'attempt',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('none'),
+  );
+  static const VerificationMeta _attemptedAccountIdMeta =
+      const VerificationMeta('attemptedAccountId');
+  @override
+  late final GeneratedColumn<String> attemptedAccountId =
+      GeneratedColumn<String>(
+        'attempted_account_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _baseSnapshotMeta = const VerificationMeta(
+    'baseSnapshot',
+  );
+  @override
+  late final GeneratedColumn<String> baseSnapshot = GeneratedColumn<String>(
+    'base_snapshot',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unsyncedSinceMeta = const VerificationMeta(
+    'unsyncedSince',
+  );
+  @override
+  late final GeneratedColumn<DateTime> unsyncedSince =
+      GeneratedColumn<DateTime>(
+        'unsynced_since',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _attemptCountMeta = const VerificationMeta(
+    'attemptCount',
+  );
+  @override
+  late final GeneratedColumn<int> attemptCount = GeneratedColumn<int>(
+    'attempt_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastAttemptAtMeta = const VerificationMeta(
+    'lastAttemptAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastAttemptAt =
+      GeneratedColumn<DateTime>(
+        'last_attempt_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _nextAttemptAtMeta = const VerificationMeta(
+    'nextAttemptAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> nextAttemptAt =
+      GeneratedColumn<DateTime>(
+        'next_attempt_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _readOnlyReasonMeta = const VerificationMeta(
+    'readOnlyReason',
+  );
+  @override
+  late final GeneratedColumn<String> readOnlyReason = GeneratedColumn<String>(
+    'read_only_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    localId,
+    serverId,
+    type,
+    transferGroupId,
+    accountId,
+    amountCents,
+    currency,
+    date,
+    categoryId,
+    merchantId,
+    tagIds,
+    name,
+    notes,
+    origin,
+    syncState,
+    attempt,
+    attemptedAccountId,
+    baseSnapshot,
+    unsyncedSince,
+    attemptCount,
+    lastAttemptAt,
+    nextAttemptAt,
+    lastError,
+    readOnlyReason,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('local_id')) {
+      context.handle(
+        _localIdMeta,
+        localId.isAcceptableOrUnknown(data['local_id']!, _localIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_localIdMeta);
+    }
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('transfer_group_id')) {
+      context.handle(
+        _transferGroupIdMeta,
+        transferGroupId.isAcceptableOrUnknown(
+          data['transfer_group_id']!,
+          _transferGroupIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+        _amountCentsMeta,
+        amountCents.isAcceptableOrUnknown(
+          data['amount_cents']!,
+          _amountCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountCentsMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('merchant_id')) {
+      context.handle(
+        _merchantIdMeta,
+        merchantId.isAcceptableOrUnknown(data['merchant_id']!, _merchantIdMeta),
+      );
+    }
+    if (data.containsKey('tag_ids')) {
+      context.handle(
+        _tagIdsMeta,
+        tagIds.isAcceptableOrUnknown(data['tag_ids']!, _tagIdsMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_originMeta);
+    }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_syncStateMeta);
+    }
+    if (data.containsKey('attempt')) {
+      context.handle(
+        _attemptMeta,
+        attempt.isAcceptableOrUnknown(data['attempt']!, _attemptMeta),
+      );
+    }
+    if (data.containsKey('attempted_account_id')) {
+      context.handle(
+        _attemptedAccountIdMeta,
+        attemptedAccountId.isAcceptableOrUnknown(
+          data['attempted_account_id']!,
+          _attemptedAccountIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('base_snapshot')) {
+      context.handle(
+        _baseSnapshotMeta,
+        baseSnapshot.isAcceptableOrUnknown(
+          data['base_snapshot']!,
+          _baseSnapshotMeta,
+        ),
+      );
+    }
+    if (data.containsKey('unsynced_since')) {
+      context.handle(
+        _unsyncedSinceMeta,
+        unsyncedSince.isAcceptableOrUnknown(
+          data['unsynced_since']!,
+          _unsyncedSinceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('attempt_count')) {
+      context.handle(
+        _attemptCountMeta,
+        attemptCount.isAcceptableOrUnknown(
+          data['attempt_count']!,
+          _attemptCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_attempt_at')) {
+      context.handle(
+        _lastAttemptAtMeta,
+        lastAttemptAt.isAcceptableOrUnknown(
+          data['last_attempt_at']!,
+          _lastAttemptAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('next_attempt_at')) {
+      context.handle(
+        _nextAttemptAtMeta,
+        nextAttemptAt.isAcceptableOrUnknown(
+          data['next_attempt_at']!,
+          _nextAttemptAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('read_only_reason')) {
+      context.handle(
+        _readOnlyReasonMeta,
+        readOnlyReason.isAcceptableOrUnknown(
+          data['read_only_reason']!,
+          _readOnlyReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {localId};
+  @override
+  EntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EntryRow(
+      localId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_id'],
+      )!,
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      ),
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      transferGroupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transfer_group_id'],
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      amountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_cents'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      merchantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merchant_id'],
+      ),
+      tagIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tag_ids'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      )!,
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
+      attempt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attempt'],
+      )!,
+      attemptedAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attempted_account_id'],
+      ),
+      baseSnapshot: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base_snapshot'],
+      ),
+      unsyncedSince: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}unsynced_since'],
+      ),
+      attemptCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempt_count'],
+      )!,
+      lastAttemptAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_attempt_at'],
+      ),
+      nextAttemptAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}next_attempt_at'],
+      ),
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      readOnlyReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}read_only_reason'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $EntriesTableTable createAlias(String alias) {
+    return $EntriesTableTable(attachedDatabase, alias);
+  }
+}
+
+class EntryRow extends DataClass implements Insertable<EntryRow> {
+  /// UUID made on the phone. For phone-made entries it is also the
+  /// `external_id` sent to Sure.
+  final String localId;
+
+  /// Sure's transaction id, once known.
+  final String? serverId;
+
+  /// `expense`, `income`, `transfer_out`, `transfer_in`.
+  final String type;
+  final String? transferGroupId;
+  final String accountId;
+
+  /// Always positive (the type says the direction). Never a double.
+  final int amountCents;
+  final String currency;
+
+  /// The calendar date as `yyyy-MM-dd`. Text on purpose: a date without a time
+  /// must not move with the time zone.
+  final String date;
+  final String? categoryId;
+  final String? merchantId;
+
+  /// JSON list of tag ids.
+  final String tagIds;
+
+  /// Sure's visible description of the transaction (plan 5.3). This is the
+  /// "note" the user types.
+  final String name;
+  final String? notes;
+
+  /// `phone` or `server`.
+  final String origin;
+
+  /// `synced`, `pending_create`, `pending_update`, `pending_delete`,
+  /// `needs_attention`.
+  final String syncState;
+
+  /// `none`, `in_flight`, `unknown`: did a request leave the phone, and do we
+  /// know what became of it? (plan 6.4)
+  final String attempt;
+
+  /// The account used in the last create attempt. Locked while `attempt` is
+  /// `unknown` (plan 6.4 rule 3).
+  final String? attemptedAccountId;
+
+  /// JSON: the server version we last saw (plan 7).
+  final String? baseSnapshot;
+
+  /// When this row first differed from the server.
+  final DateTime? unsyncedSince;
+  final int attemptCount;
+  final DateTime? lastAttemptAt;
+  final DateTime? nextAttemptAt;
+
+  /// A short code (for example `validation_failed`), never a message with
+  /// content.
+  final String? lastError;
+
+  /// `split`, `web_transfer`, ... or null.
+  final String? readOnlyReason;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const EntryRow({
+    required this.localId,
+    this.serverId,
+    required this.type,
+    this.transferGroupId,
+    required this.accountId,
+    required this.amountCents,
+    required this.currency,
+    required this.date,
+    this.categoryId,
+    this.merchantId,
+    required this.tagIds,
+    required this.name,
+    this.notes,
+    required this.origin,
+    required this.syncState,
+    required this.attempt,
+    this.attemptedAccountId,
+    this.baseSnapshot,
+    this.unsyncedSince,
+    required this.attemptCount,
+    this.lastAttemptAt,
+    this.nextAttemptAt,
+    this.lastError,
+    this.readOnlyReason,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['local_id'] = Variable<String>(localId);
+    if (!nullToAbsent || serverId != null) {
+      map['server_id'] = Variable<String>(serverId);
+    }
+    map['type'] = Variable<String>(type);
+    if (!nullToAbsent || transferGroupId != null) {
+      map['transfer_group_id'] = Variable<String>(transferGroupId);
+    }
+    map['account_id'] = Variable<String>(accountId);
+    map['amount_cents'] = Variable<int>(amountCents);
+    map['currency'] = Variable<String>(currency);
+    map['date'] = Variable<String>(date);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || merchantId != null) {
+      map['merchant_id'] = Variable<String>(merchantId);
+    }
+    map['tag_ids'] = Variable<String>(tagIds);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['origin'] = Variable<String>(origin);
+    map['sync_state'] = Variable<String>(syncState);
+    map['attempt'] = Variable<String>(attempt);
+    if (!nullToAbsent || attemptedAccountId != null) {
+      map['attempted_account_id'] = Variable<String>(attemptedAccountId);
+    }
+    if (!nullToAbsent || baseSnapshot != null) {
+      map['base_snapshot'] = Variable<String>(baseSnapshot);
+    }
+    if (!nullToAbsent || unsyncedSince != null) {
+      map['unsynced_since'] = Variable<DateTime>(unsyncedSince);
+    }
+    map['attempt_count'] = Variable<int>(attemptCount);
+    if (!nullToAbsent || lastAttemptAt != null) {
+      map['last_attempt_at'] = Variable<DateTime>(lastAttemptAt);
+    }
+    if (!nullToAbsent || nextAttemptAt != null) {
+      map['next_attempt_at'] = Variable<DateTime>(nextAttemptAt);
+    }
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    if (!nullToAbsent || readOnlyReason != null) {
+      map['read_only_reason'] = Variable<String>(readOnlyReason);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  EntriesTableCompanion toCompanion(bool nullToAbsent) {
+    return EntriesTableCompanion(
+      localId: Value(localId),
+      serverId: serverId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverId),
+      type: Value(type),
+      transferGroupId: transferGroupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transferGroupId),
+      accountId: Value(accountId),
+      amountCents: Value(amountCents),
+      currency: Value(currency),
+      date: Value(date),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      merchantId: merchantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(merchantId),
+      tagIds: Value(tagIds),
+      name: Value(name),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      origin: Value(origin),
+      syncState: Value(syncState),
+      attempt: Value(attempt),
+      attemptedAccountId: attemptedAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(attemptedAccountId),
+      baseSnapshot: baseSnapshot == null && nullToAbsent
+          ? const Value.absent()
+          : Value(baseSnapshot),
+      unsyncedSince: unsyncedSince == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unsyncedSince),
+      attemptCount: Value(attemptCount),
+      lastAttemptAt: lastAttemptAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastAttemptAt),
+      nextAttemptAt: nextAttemptAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextAttemptAt),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      readOnlyReason: readOnlyReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(readOnlyReason),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory EntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EntryRow(
+      localId: serializer.fromJson<String>(json['localId']),
+      serverId: serializer.fromJson<String?>(json['serverId']),
+      type: serializer.fromJson<String>(json['type']),
+      transferGroupId: serializer.fromJson<String?>(json['transferGroupId']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      amountCents: serializer.fromJson<int>(json['amountCents']),
+      currency: serializer.fromJson<String>(json['currency']),
+      date: serializer.fromJson<String>(json['date']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      merchantId: serializer.fromJson<String?>(json['merchantId']),
+      tagIds: serializer.fromJson<String>(json['tagIds']),
+      name: serializer.fromJson<String>(json['name']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      origin: serializer.fromJson<String>(json['origin']),
+      syncState: serializer.fromJson<String>(json['syncState']),
+      attempt: serializer.fromJson<String>(json['attempt']),
+      attemptedAccountId: serializer.fromJson<String?>(
+        json['attemptedAccountId'],
+      ),
+      baseSnapshot: serializer.fromJson<String?>(json['baseSnapshot']),
+      unsyncedSince: serializer.fromJson<DateTime?>(json['unsyncedSince']),
+      attemptCount: serializer.fromJson<int>(json['attemptCount']),
+      lastAttemptAt: serializer.fromJson<DateTime?>(json['lastAttemptAt']),
+      nextAttemptAt: serializer.fromJson<DateTime?>(json['nextAttemptAt']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      readOnlyReason: serializer.fromJson<String?>(json['readOnlyReason']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'localId': serializer.toJson<String>(localId),
+      'serverId': serializer.toJson<String?>(serverId),
+      'type': serializer.toJson<String>(type),
+      'transferGroupId': serializer.toJson<String?>(transferGroupId),
+      'accountId': serializer.toJson<String>(accountId),
+      'amountCents': serializer.toJson<int>(amountCents),
+      'currency': serializer.toJson<String>(currency),
+      'date': serializer.toJson<String>(date),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'merchantId': serializer.toJson<String?>(merchantId),
+      'tagIds': serializer.toJson<String>(tagIds),
+      'name': serializer.toJson<String>(name),
+      'notes': serializer.toJson<String?>(notes),
+      'origin': serializer.toJson<String>(origin),
+      'syncState': serializer.toJson<String>(syncState),
+      'attempt': serializer.toJson<String>(attempt),
+      'attemptedAccountId': serializer.toJson<String?>(attemptedAccountId),
+      'baseSnapshot': serializer.toJson<String?>(baseSnapshot),
+      'unsyncedSince': serializer.toJson<DateTime?>(unsyncedSince),
+      'attemptCount': serializer.toJson<int>(attemptCount),
+      'lastAttemptAt': serializer.toJson<DateTime?>(lastAttemptAt),
+      'nextAttemptAt': serializer.toJson<DateTime?>(nextAttemptAt),
+      'lastError': serializer.toJson<String?>(lastError),
+      'readOnlyReason': serializer.toJson<String?>(readOnlyReason),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  EntryRow copyWith({
+    String? localId,
+    Value<String?> serverId = const Value.absent(),
+    String? type,
+    Value<String?> transferGroupId = const Value.absent(),
+    String? accountId,
+    int? amountCents,
+    String? currency,
+    String? date,
+    Value<String?> categoryId = const Value.absent(),
+    Value<String?> merchantId = const Value.absent(),
+    String? tagIds,
+    String? name,
+    Value<String?> notes = const Value.absent(),
+    String? origin,
+    String? syncState,
+    String? attempt,
+    Value<String?> attemptedAccountId = const Value.absent(),
+    Value<String?> baseSnapshot = const Value.absent(),
+    Value<DateTime?> unsyncedSince = const Value.absent(),
+    int? attemptCount,
+    Value<DateTime?> lastAttemptAt = const Value.absent(),
+    Value<DateTime?> nextAttemptAt = const Value.absent(),
+    Value<String?> lastError = const Value.absent(),
+    Value<String?> readOnlyReason = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => EntryRow(
+    localId: localId ?? this.localId,
+    serverId: serverId.present ? serverId.value : this.serverId,
+    type: type ?? this.type,
+    transferGroupId: transferGroupId.present
+        ? transferGroupId.value
+        : this.transferGroupId,
+    accountId: accountId ?? this.accountId,
+    amountCents: amountCents ?? this.amountCents,
+    currency: currency ?? this.currency,
+    date: date ?? this.date,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    merchantId: merchantId.present ? merchantId.value : this.merchantId,
+    tagIds: tagIds ?? this.tagIds,
+    name: name ?? this.name,
+    notes: notes.present ? notes.value : this.notes,
+    origin: origin ?? this.origin,
+    syncState: syncState ?? this.syncState,
+    attempt: attempt ?? this.attempt,
+    attemptedAccountId: attemptedAccountId.present
+        ? attemptedAccountId.value
+        : this.attemptedAccountId,
+    baseSnapshot: baseSnapshot.present ? baseSnapshot.value : this.baseSnapshot,
+    unsyncedSince: unsyncedSince.present
+        ? unsyncedSince.value
+        : this.unsyncedSince,
+    attemptCount: attemptCount ?? this.attemptCount,
+    lastAttemptAt: lastAttemptAt.present
+        ? lastAttemptAt.value
+        : this.lastAttemptAt,
+    nextAttemptAt: nextAttemptAt.present
+        ? nextAttemptAt.value
+        : this.nextAttemptAt,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    readOnlyReason: readOnlyReason.present
+        ? readOnlyReason.value
+        : this.readOnlyReason,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  EntryRow copyWithCompanion(EntriesTableCompanion data) {
+    return EntryRow(
+      localId: data.localId.present ? data.localId.value : this.localId,
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      type: data.type.present ? data.type.value : this.type,
+      transferGroupId: data.transferGroupId.present
+          ? data.transferGroupId.value
+          : this.transferGroupId,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      amountCents: data.amountCents.present
+          ? data.amountCents.value
+          : this.amountCents,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      date: data.date.present ? data.date.value : this.date,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      merchantId: data.merchantId.present
+          ? data.merchantId.value
+          : this.merchantId,
+      tagIds: data.tagIds.present ? data.tagIds.value : this.tagIds,
+      name: data.name.present ? data.name.value : this.name,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
+      attempt: data.attempt.present ? data.attempt.value : this.attempt,
+      attemptedAccountId: data.attemptedAccountId.present
+          ? data.attemptedAccountId.value
+          : this.attemptedAccountId,
+      baseSnapshot: data.baseSnapshot.present
+          ? data.baseSnapshot.value
+          : this.baseSnapshot,
+      unsyncedSince: data.unsyncedSince.present
+          ? data.unsyncedSince.value
+          : this.unsyncedSince,
+      attemptCount: data.attemptCount.present
+          ? data.attemptCount.value
+          : this.attemptCount,
+      lastAttemptAt: data.lastAttemptAt.present
+          ? data.lastAttemptAt.value
+          : this.lastAttemptAt,
+      nextAttemptAt: data.nextAttemptAt.present
+          ? data.nextAttemptAt.value
+          : this.nextAttemptAt,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      readOnlyReason: data.readOnlyReason.present
+          ? data.readOnlyReason.value
+          : this.readOnlyReason,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EntryRow(')
+          ..write('localId: $localId, ')
+          ..write('serverId: $serverId, ')
+          ..write('type: $type, ')
+          ..write('transferGroupId: $transferGroupId, ')
+          ..write('accountId: $accountId, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('currency: $currency, ')
+          ..write('date: $date, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('merchantId: $merchantId, ')
+          ..write('tagIds: $tagIds, ')
+          ..write('name: $name, ')
+          ..write('notes: $notes, ')
+          ..write('origin: $origin, ')
+          ..write('syncState: $syncState, ')
+          ..write('attempt: $attempt, ')
+          ..write('attemptedAccountId: $attemptedAccountId, ')
+          ..write('baseSnapshot: $baseSnapshot, ')
+          ..write('unsyncedSince: $unsyncedSince, ')
+          ..write('attemptCount: $attemptCount, ')
+          ..write('lastAttemptAt: $lastAttemptAt, ')
+          ..write('nextAttemptAt: $nextAttemptAt, ')
+          ..write('lastError: $lastError, ')
+          ..write('readOnlyReason: $readOnlyReason, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    localId,
+    serverId,
+    type,
+    transferGroupId,
+    accountId,
+    amountCents,
+    currency,
+    date,
+    categoryId,
+    merchantId,
+    tagIds,
+    name,
+    notes,
+    origin,
+    syncState,
+    attempt,
+    attemptedAccountId,
+    baseSnapshot,
+    unsyncedSince,
+    attemptCount,
+    lastAttemptAt,
+    nextAttemptAt,
+    lastError,
+    readOnlyReason,
+    createdAt,
+    updatedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EntryRow &&
+          other.localId == this.localId &&
+          other.serverId == this.serverId &&
+          other.type == this.type &&
+          other.transferGroupId == this.transferGroupId &&
+          other.accountId == this.accountId &&
+          other.amountCents == this.amountCents &&
+          other.currency == this.currency &&
+          other.date == this.date &&
+          other.categoryId == this.categoryId &&
+          other.merchantId == this.merchantId &&
+          other.tagIds == this.tagIds &&
+          other.name == this.name &&
+          other.notes == this.notes &&
+          other.origin == this.origin &&
+          other.syncState == this.syncState &&
+          other.attempt == this.attempt &&
+          other.attemptedAccountId == this.attemptedAccountId &&
+          other.baseSnapshot == this.baseSnapshot &&
+          other.unsyncedSince == this.unsyncedSince &&
+          other.attemptCount == this.attemptCount &&
+          other.lastAttemptAt == this.lastAttemptAt &&
+          other.nextAttemptAt == this.nextAttemptAt &&
+          other.lastError == this.lastError &&
+          other.readOnlyReason == this.readOnlyReason &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
+  final Value<String> localId;
+  final Value<String?> serverId;
+  final Value<String> type;
+  final Value<String?> transferGroupId;
+  final Value<String> accountId;
+  final Value<int> amountCents;
+  final Value<String> currency;
+  final Value<String> date;
+  final Value<String?> categoryId;
+  final Value<String?> merchantId;
+  final Value<String> tagIds;
+  final Value<String> name;
+  final Value<String?> notes;
+  final Value<String> origin;
+  final Value<String> syncState;
+  final Value<String> attempt;
+  final Value<String?> attemptedAccountId;
+  final Value<String?> baseSnapshot;
+  final Value<DateTime?> unsyncedSince;
+  final Value<int> attemptCount;
+  final Value<DateTime?> lastAttemptAt;
+  final Value<DateTime?> nextAttemptAt;
+  final Value<String?> lastError;
+  final Value<String?> readOnlyReason;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const EntriesTableCompanion({
+    this.localId = const Value.absent(),
+    this.serverId = const Value.absent(),
+    this.type = const Value.absent(),
+    this.transferGroupId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.date = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.merchantId = const Value.absent(),
+    this.tagIds = const Value.absent(),
+    this.name = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.attempt = const Value.absent(),
+    this.attemptedAccountId = const Value.absent(),
+    this.baseSnapshot = const Value.absent(),
+    this.unsyncedSince = const Value.absent(),
+    this.attemptCount = const Value.absent(),
+    this.lastAttemptAt = const Value.absent(),
+    this.nextAttemptAt = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.readOnlyReason = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EntriesTableCompanion.insert({
+    required String localId,
+    this.serverId = const Value.absent(),
+    required String type,
+    this.transferGroupId = const Value.absent(),
+    required String accountId,
+    required int amountCents,
+    required String currency,
+    required String date,
+    this.categoryId = const Value.absent(),
+    this.merchantId = const Value.absent(),
+    this.tagIds = const Value.absent(),
+    required String name,
+    this.notes = const Value.absent(),
+    required String origin,
+    required String syncState,
+    this.attempt = const Value.absent(),
+    this.attemptedAccountId = const Value.absent(),
+    this.baseSnapshot = const Value.absent(),
+    this.unsyncedSince = const Value.absent(),
+    this.attemptCount = const Value.absent(),
+    this.lastAttemptAt = const Value.absent(),
+    this.nextAttemptAt = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.readOnlyReason = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : localId = Value(localId),
+       type = Value(type),
+       accountId = Value(accountId),
+       amountCents = Value(amountCents),
+       currency = Value(currency),
+       date = Value(date),
+       name = Value(name),
+       origin = Value(origin),
+       syncState = Value(syncState),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<EntryRow> custom({
+    Expression<String>? localId,
+    Expression<String>? serverId,
+    Expression<String>? type,
+    Expression<String>? transferGroupId,
+    Expression<String>? accountId,
+    Expression<int>? amountCents,
+    Expression<String>? currency,
+    Expression<String>? date,
+    Expression<String>? categoryId,
+    Expression<String>? merchantId,
+    Expression<String>? tagIds,
+    Expression<String>? name,
+    Expression<String>? notes,
+    Expression<String>? origin,
+    Expression<String>? syncState,
+    Expression<String>? attempt,
+    Expression<String>? attemptedAccountId,
+    Expression<String>? baseSnapshot,
+    Expression<DateTime>? unsyncedSince,
+    Expression<int>? attemptCount,
+    Expression<DateTime>? lastAttemptAt,
+    Expression<DateTime>? nextAttemptAt,
+    Expression<String>? lastError,
+    Expression<String>? readOnlyReason,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (localId != null) 'local_id': localId,
+      if (serverId != null) 'server_id': serverId,
+      if (type != null) 'type': type,
+      if (transferGroupId != null) 'transfer_group_id': transferGroupId,
+      if (accountId != null) 'account_id': accountId,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (currency != null) 'currency': currency,
+      if (date != null) 'date': date,
+      if (categoryId != null) 'category_id': categoryId,
+      if (merchantId != null) 'merchant_id': merchantId,
+      if (tagIds != null) 'tag_ids': tagIds,
+      if (name != null) 'name': name,
+      if (notes != null) 'notes': notes,
+      if (origin != null) 'origin': origin,
+      if (syncState != null) 'sync_state': syncState,
+      if (attempt != null) 'attempt': attempt,
+      if (attemptedAccountId != null)
+        'attempted_account_id': attemptedAccountId,
+      if (baseSnapshot != null) 'base_snapshot': baseSnapshot,
+      if (unsyncedSince != null) 'unsynced_since': unsyncedSince,
+      if (attemptCount != null) 'attempt_count': attemptCount,
+      if (lastAttemptAt != null) 'last_attempt_at': lastAttemptAt,
+      if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
+      if (lastError != null) 'last_error': lastError,
+      if (readOnlyReason != null) 'read_only_reason': readOnlyReason,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EntriesTableCompanion copyWith({
+    Value<String>? localId,
+    Value<String?>? serverId,
+    Value<String>? type,
+    Value<String?>? transferGroupId,
+    Value<String>? accountId,
+    Value<int>? amountCents,
+    Value<String>? currency,
+    Value<String>? date,
+    Value<String?>? categoryId,
+    Value<String?>? merchantId,
+    Value<String>? tagIds,
+    Value<String>? name,
+    Value<String?>? notes,
+    Value<String>? origin,
+    Value<String>? syncState,
+    Value<String>? attempt,
+    Value<String?>? attemptedAccountId,
+    Value<String?>? baseSnapshot,
+    Value<DateTime?>? unsyncedSince,
+    Value<int>? attemptCount,
+    Value<DateTime?>? lastAttemptAt,
+    Value<DateTime?>? nextAttemptAt,
+    Value<String?>? lastError,
+    Value<String?>? readOnlyReason,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return EntriesTableCompanion(
+      localId: localId ?? this.localId,
+      serverId: serverId ?? this.serverId,
+      type: type ?? this.type,
+      transferGroupId: transferGroupId ?? this.transferGroupId,
+      accountId: accountId ?? this.accountId,
+      amountCents: amountCents ?? this.amountCents,
+      currency: currency ?? this.currency,
+      date: date ?? this.date,
+      categoryId: categoryId ?? this.categoryId,
+      merchantId: merchantId ?? this.merchantId,
+      tagIds: tagIds ?? this.tagIds,
+      name: name ?? this.name,
+      notes: notes ?? this.notes,
+      origin: origin ?? this.origin,
+      syncState: syncState ?? this.syncState,
+      attempt: attempt ?? this.attempt,
+      attemptedAccountId: attemptedAccountId ?? this.attemptedAccountId,
+      baseSnapshot: baseSnapshot ?? this.baseSnapshot,
+      unsyncedSince: unsyncedSince ?? this.unsyncedSince,
+      attemptCount: attemptCount ?? this.attemptCount,
+      lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
+      nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
+      lastError: lastError ?? this.lastError,
+      readOnlyReason: readOnlyReason ?? this.readOnlyReason,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (localId.present) {
+      map['local_id'] = Variable<String>(localId.value);
+    }
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (transferGroupId.present) {
+      map['transfer_group_id'] = Variable<String>(transferGroupId.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (merchantId.present) {
+      map['merchant_id'] = Variable<String>(merchantId.value);
+    }
+    if (tagIds.present) {
+      map['tag_ids'] = Variable<String>(tagIds.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
+    if (attempt.present) {
+      map['attempt'] = Variable<String>(attempt.value);
+    }
+    if (attemptedAccountId.present) {
+      map['attempted_account_id'] = Variable<String>(attemptedAccountId.value);
+    }
+    if (baseSnapshot.present) {
+      map['base_snapshot'] = Variable<String>(baseSnapshot.value);
+    }
+    if (unsyncedSince.present) {
+      map['unsynced_since'] = Variable<DateTime>(unsyncedSince.value);
+    }
+    if (attemptCount.present) {
+      map['attempt_count'] = Variable<int>(attemptCount.value);
+    }
+    if (lastAttemptAt.present) {
+      map['last_attempt_at'] = Variable<DateTime>(lastAttemptAt.value);
+    }
+    if (nextAttemptAt.present) {
+      map['next_attempt_at'] = Variable<DateTime>(nextAttemptAt.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (readOnlyReason.present) {
+      map['read_only_reason'] = Variable<String>(readOnlyReason.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EntriesTableCompanion(')
+          ..write('localId: $localId, ')
+          ..write('serverId: $serverId, ')
+          ..write('type: $type, ')
+          ..write('transferGroupId: $transferGroupId, ')
+          ..write('accountId: $accountId, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('currency: $currency, ')
+          ..write('date: $date, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('merchantId: $merchantId, ')
+          ..write('tagIds: $tagIds, ')
+          ..write('name: $name, ')
+          ..write('notes: $notes, ')
+          ..write('origin: $origin, ')
+          ..write('syncState: $syncState, ')
+          ..write('attempt: $attempt, ')
+          ..write('attemptedAccountId: $attemptedAccountId, ')
+          ..write('baseSnapshot: $baseSnapshot, ')
+          ..write('unsyncedSince: $unsyncedSince, ')
+          ..write('attemptCount: $attemptCount, ')
+          ..write('lastAttemptAt: $lastAttemptAt, ')
+          ..write('nextAttemptAt: $nextAttemptAt, ')
+          ..write('lastError: $lastError, ')
+          ..write('readOnlyReason: $readOnlyReason, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1531,6 +3534,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $FamilySettingsTableTable familySettingsTable =
       $FamilySettingsTableTable(this);
   late final $AccountsTableTable accountsTable = $AccountsTableTable(this);
+  late final $CategoriesTableTable categoriesTable = $CategoriesTableTable(
+    this,
+  );
+  late final $EntriesTableTable entriesTable = $EntriesTableTable(this);
+  late final Index entriesSyncState = Index(
+    'entries_sync_state',
+    'CREATE INDEX entries_sync_state ON entries (sync_state)',
+  );
+  late final Index entriesDate = Index(
+    'entries_date',
+    'CREATE INDEX entries_date ON entries (date)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1539,6 +3554,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     settingsTable,
     familySettingsTable,
     accountsTable,
+    categoriesTable,
+    entriesTable,
+    entriesSyncState,
+    entriesDate,
   ];
 }
 
@@ -2348,6 +4367,905 @@ typedef $$AccountsTableTableProcessedTableManager =
       AccountRow,
       PrefetchHooks Function()
     >;
+typedef $$CategoriesTableTableCreateCompanionBuilder =
+    CategoriesTableCompanion Function({
+      required String id,
+      required String name,
+      Value<String?> color,
+      Value<String?> icon,
+      Value<String?> parentId,
+      Value<String?> parentName,
+      required DateTime fetchedAt,
+      Value<DateTime?> goneOnServerAt,
+      Value<int> rowid,
+    });
+typedef $$CategoriesTableTableUpdateCompanionBuilder =
+    CategoriesTableCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String?> color,
+      Value<String?> icon,
+      Value<String?> parentId,
+      Value<String?> parentName,
+      Value<DateTime> fetchedAt,
+      Value<DateTime?> goneOnServerAt,
+      Value<int> rowid,
+    });
+
+class $$CategoriesTableTableFilterComposer
+    extends Composer<_$AppDatabase, $CategoriesTableTable> {
+  $$CategoriesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get parentId => $composableBuilder(
+    column: $table.parentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get parentName => $composableBuilder(
+    column: $table.parentName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get goneOnServerAt => $composableBuilder(
+    column: $table.goneOnServerAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CategoriesTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $CategoriesTableTable> {
+  $$CategoriesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get parentId => $composableBuilder(
+    column: $table.parentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get parentName => $composableBuilder(
+    column: $table.parentName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get goneOnServerAt => $composableBuilder(
+    column: $table.goneOnServerAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CategoriesTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CategoriesTableTable> {
+  $$CategoriesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<String> get parentId =>
+      $composableBuilder(column: $table.parentId, builder: (column) => column);
+
+  GeneratedColumn<String> get parentName => $composableBuilder(
+    column: $table.parentName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get goneOnServerAt => $composableBuilder(
+    column: $table.goneOnServerAt,
+    builder: (column) => column,
+  );
+}
+
+class $$CategoriesTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CategoriesTableTable,
+          CategoryRow,
+          $$CategoriesTableTableFilterComposer,
+          $$CategoriesTableTableOrderingComposer,
+          $$CategoriesTableTableAnnotationComposer,
+          $$CategoriesTableTableCreateCompanionBuilder,
+          $$CategoriesTableTableUpdateCompanionBuilder,
+          (
+            CategoryRow,
+            BaseReferences<_$AppDatabase, $CategoriesTableTable, CategoryRow>,
+          ),
+          CategoryRow,
+          PrefetchHooks Function()
+        > {
+  $$CategoriesTableTableTableManager(
+    _$AppDatabase db,
+    $CategoriesTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CategoriesTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CategoriesTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CategoriesTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> color = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
+                Value<String?> parentId = const Value.absent(),
+                Value<String?> parentName = const Value.absent(),
+                Value<DateTime> fetchedAt = const Value.absent(),
+                Value<DateTime?> goneOnServerAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CategoriesTableCompanion(
+                id: id,
+                name: name,
+                color: color,
+                icon: icon,
+                parentId: parentId,
+                parentName: parentName,
+                fetchedAt: fetchedAt,
+                goneOnServerAt: goneOnServerAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String?> color = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
+                Value<String?> parentId = const Value.absent(),
+                Value<String?> parentName = const Value.absent(),
+                required DateTime fetchedAt,
+                Value<DateTime?> goneOnServerAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CategoriesTableCompanion.insert(
+                id: id,
+                name: name,
+                color: color,
+                icon: icon,
+                parentId: parentId,
+                parentName: parentName,
+                fetchedAt: fetchedAt,
+                goneOnServerAt: goneOnServerAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CategoriesTableTable, CategoryRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CategoriesTableTable,
+                    CategoryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CategoriesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CategoriesTableTable,
+      CategoryRow,
+      $$CategoriesTableTableFilterComposer,
+      $$CategoriesTableTableOrderingComposer,
+      $$CategoriesTableTableAnnotationComposer,
+      $$CategoriesTableTableCreateCompanionBuilder,
+      $$CategoriesTableTableUpdateCompanionBuilder,
+      (
+        CategoryRow,
+        BaseReferences<_$AppDatabase, $CategoriesTableTable, CategoryRow>,
+      ),
+      CategoryRow,
+      PrefetchHooks Function()
+    >;
+typedef $$EntriesTableTableCreateCompanionBuilder =
+    EntriesTableCompanion Function({
+      required String localId,
+      Value<String?> serverId,
+      required String type,
+      Value<String?> transferGroupId,
+      required String accountId,
+      required int amountCents,
+      required String currency,
+      required String date,
+      Value<String?> categoryId,
+      Value<String?> merchantId,
+      Value<String> tagIds,
+      required String name,
+      Value<String?> notes,
+      required String origin,
+      required String syncState,
+      Value<String> attempt,
+      Value<String?> attemptedAccountId,
+      Value<String?> baseSnapshot,
+      Value<DateTime?> unsyncedSince,
+      Value<int> attemptCount,
+      Value<DateTime?> lastAttemptAt,
+      Value<DateTime?> nextAttemptAt,
+      Value<String?> lastError,
+      Value<String?> readOnlyReason,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$EntriesTableTableUpdateCompanionBuilder =
+    EntriesTableCompanion Function({
+      Value<String> localId,
+      Value<String?> serverId,
+      Value<String> type,
+      Value<String?> transferGroupId,
+      Value<String> accountId,
+      Value<int> amountCents,
+      Value<String> currency,
+      Value<String> date,
+      Value<String?> categoryId,
+      Value<String?> merchantId,
+      Value<String> tagIds,
+      Value<String> name,
+      Value<String?> notes,
+      Value<String> origin,
+      Value<String> syncState,
+      Value<String> attempt,
+      Value<String?> attemptedAccountId,
+      Value<String?> baseSnapshot,
+      Value<DateTime?> unsyncedSince,
+      Value<int> attemptCount,
+      Value<DateTime?> lastAttemptAt,
+      Value<DateTime?> nextAttemptAt,
+      Value<String?> lastError,
+      Value<String?> readOnlyReason,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$EntriesTableTableFilterComposer
+    extends Composer<_$AppDatabase, $EntriesTableTable> {
+  $$EntriesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get localId => $composableBuilder(
+    column: $table.localId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transferGroupId => $composableBuilder(
+    column: $table.transferGroupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get merchantId => $composableBuilder(
+    column: $table.merchantId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tagIds => $composableBuilder(
+    column: $table.tagIds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attempt => $composableBuilder(
+    column: $table.attempt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attemptedAccountId => $composableBuilder(
+    column: $table.attemptedAccountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get baseSnapshot => $composableBuilder(
+    column: $table.baseSnapshot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get unsyncedSince => $composableBuilder(
+    column: $table.unsyncedSince,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attemptCount => $composableBuilder(
+    column: $table.attemptCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastAttemptAt => $composableBuilder(
+    column: $table.lastAttemptAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get readOnlyReason => $composableBuilder(
+    column: $table.readOnlyReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EntriesTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $EntriesTableTable> {
+  $$EntriesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get localId => $composableBuilder(
+    column: $table.localId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transferGroupId => $composableBuilder(
+    column: $table.transferGroupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get merchantId => $composableBuilder(
+    column: $table.merchantId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tagIds => $composableBuilder(
+    column: $table.tagIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get attempt => $composableBuilder(
+    column: $table.attempt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get attemptedAccountId => $composableBuilder(
+    column: $table.attemptedAccountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get baseSnapshot => $composableBuilder(
+    column: $table.baseSnapshot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get unsyncedSince => $composableBuilder(
+    column: $table.unsyncedSince,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attemptCount => $composableBuilder(
+    column: $table.attemptCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastAttemptAt => $composableBuilder(
+    column: $table.lastAttemptAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get readOnlyReason => $composableBuilder(
+    column: $table.readOnlyReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EntriesTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EntriesTableTable> {
+  $$EntriesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get localId =>
+      $composableBuilder(column: $table.localId, builder: (column) => column);
+
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get transferGroupId => $composableBuilder(
+    column: $table.transferGroupId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get merchantId => $composableBuilder(
+    column: $table.merchantId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tagIds =>
+      $composableBuilder(column: $table.tagIds, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+
+  GeneratedColumn<String> get attempt =>
+      $composableBuilder(column: $table.attempt, builder: (column) => column);
+
+  GeneratedColumn<String> get attemptedAccountId => $composableBuilder(
+    column: $table.attemptedAccountId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get baseSnapshot => $composableBuilder(
+    column: $table.baseSnapshot,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get unsyncedSince => $composableBuilder(
+    column: $table.unsyncedSince,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get attemptCount => $composableBuilder(
+    column: $table.attemptCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastAttemptAt => $composableBuilder(
+    column: $table.lastAttemptAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<String> get readOnlyReason => $composableBuilder(
+    column: $table.readOnlyReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$EntriesTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EntriesTableTable,
+          EntryRow,
+          $$EntriesTableTableFilterComposer,
+          $$EntriesTableTableOrderingComposer,
+          $$EntriesTableTableAnnotationComposer,
+          $$EntriesTableTableCreateCompanionBuilder,
+          $$EntriesTableTableUpdateCompanionBuilder,
+          (
+            EntryRow,
+            BaseReferences<_$AppDatabase, $EntriesTableTable, EntryRow>,
+          ),
+          EntryRow,
+          PrefetchHooks Function()
+        > {
+  $$EntriesTableTableTableManager(_$AppDatabase db, $EntriesTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EntriesTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EntriesTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EntriesTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> localId = const Value.absent(),
+                Value<String?> serverId = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String?> transferGroupId = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<int> amountCents = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String> date = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> merchantId = const Value.absent(),
+                Value<String> tagIds = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String> origin = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<String> attempt = const Value.absent(),
+                Value<String?> attemptedAccountId = const Value.absent(),
+                Value<String?> baseSnapshot = const Value.absent(),
+                Value<DateTime?> unsyncedSince = const Value.absent(),
+                Value<int> attemptCount = const Value.absent(),
+                Value<DateTime?> lastAttemptAt = const Value.absent(),
+                Value<DateTime?> nextAttemptAt = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<String?> readOnlyReason = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EntriesTableCompanion(
+                localId: localId,
+                serverId: serverId,
+                type: type,
+                transferGroupId: transferGroupId,
+                accountId: accountId,
+                amountCents: amountCents,
+                currency: currency,
+                date: date,
+                categoryId: categoryId,
+                merchantId: merchantId,
+                tagIds: tagIds,
+                name: name,
+                notes: notes,
+                origin: origin,
+                syncState: syncState,
+                attempt: attempt,
+                attemptedAccountId: attemptedAccountId,
+                baseSnapshot: baseSnapshot,
+                unsyncedSince: unsyncedSince,
+                attemptCount: attemptCount,
+                lastAttemptAt: lastAttemptAt,
+                nextAttemptAt: nextAttemptAt,
+                lastError: lastError,
+                readOnlyReason: readOnlyReason,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String localId,
+                Value<String?> serverId = const Value.absent(),
+                required String type,
+                Value<String?> transferGroupId = const Value.absent(),
+                required String accountId,
+                required int amountCents,
+                required String currency,
+                required String date,
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> merchantId = const Value.absent(),
+                Value<String> tagIds = const Value.absent(),
+                required String name,
+                Value<String?> notes = const Value.absent(),
+                required String origin,
+                required String syncState,
+                Value<String> attempt = const Value.absent(),
+                Value<String?> attemptedAccountId = const Value.absent(),
+                Value<String?> baseSnapshot = const Value.absent(),
+                Value<DateTime?> unsyncedSince = const Value.absent(),
+                Value<int> attemptCount = const Value.absent(),
+                Value<DateTime?> lastAttemptAt = const Value.absent(),
+                Value<DateTime?> nextAttemptAt = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<String?> readOnlyReason = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => EntriesTableCompanion.insert(
+                localId: localId,
+                serverId: serverId,
+                type: type,
+                transferGroupId: transferGroupId,
+                accountId: accountId,
+                amountCents: amountCents,
+                currency: currency,
+                date: date,
+                categoryId: categoryId,
+                merchantId: merchantId,
+                tagIds: tagIds,
+                name: name,
+                notes: notes,
+                origin: origin,
+                syncState: syncState,
+                attempt: attempt,
+                attemptedAccountId: attemptedAccountId,
+                baseSnapshot: baseSnapshot,
+                unsyncedSince: unsyncedSince,
+                attemptCount: attemptCount,
+                lastAttemptAt: lastAttemptAt,
+                nextAttemptAt: nextAttemptAt,
+                lastError: lastError,
+                readOnlyReason: readOnlyReason,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EntriesTableTable, EntryRow>(table),
+                  BaseReferences<_$AppDatabase, $EntriesTableTable, EntryRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EntriesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EntriesTableTable,
+      EntryRow,
+      $$EntriesTableTableFilterComposer,
+      $$EntriesTableTableOrderingComposer,
+      $$EntriesTableTableAnnotationComposer,
+      $$EntriesTableTableCreateCompanionBuilder,
+      $$EntriesTableTableUpdateCompanionBuilder,
+      (EntryRow, BaseReferences<_$AppDatabase, $EntriesTableTable, EntryRow>),
+      EntryRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2358,4 +5276,8 @@ class $AppDatabaseManager {
       $$FamilySettingsTableTableTableManager(_db, _db.familySettingsTable);
   $$AccountsTableTableTableManager get accountsTable =>
       $$AccountsTableTableTableManager(_db, _db.accountsTable);
+  $$CategoriesTableTableTableManager get categoriesTable =>
+      $$CategoriesTableTableTableManager(_db, _db.categoriesTable);
+  $$EntriesTableTableTableManager get entriesTable =>
+      $$EntriesTableTableTableManager(_db, _db.entriesTable);
 }

@@ -7,10 +7,12 @@ import '../domain/account.dart';
 import '../domain/money.dart';
 import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
+import '../state/entries_controller.dart';
 import 'about_screen.dart';
 import 'accounts_setup_screen.dart';
 import 'api_key_screen.dart';
 import 'connection_settings_screen.dart';
+import 'entry_form_screen.dart';
 import 'l10n_text.dart';
 import 'time_text.dart';
 
@@ -44,12 +46,18 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.large(
+        tooltip: l10n.homeNewEntry,
+        onPressed: () => _open(context, const EntryFormScreen()),
+        child: const Icon(Icons.add),
+      ),
       // Pull down = check again (plan 6.1: manual trigger).
       body: RefreshIndicator(
-        onRefresh: () => controller.checkConnection(force: true),
+        onRefresh: () =>
+            controller.checkConnection(force: true, refreshLookups: true),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
           children: [
             _StatusCard(
               controller: controller,
@@ -57,6 +65,7 @@ class HomeScreen extends StatelessWidget {
               onAddresses: () =>
                   _open(context, const ConnectionSettingsScreen()),
             ),
+            const _NotSyncedCard(),
             const SizedBox(height: 24),
             _AccountsSection(
               onChoose: () => _open(context, const AccountsSetupScreen()),
@@ -154,6 +163,47 @@ class _AccountsSection extends StatelessWidget {
   }
 }
 
+/// Entries that are on the phone but not (yet) on the server. Basic status
+/// only; the waiting screen, timers and automatic resending are M4.
+class _NotSyncedCard extends StatelessWidget {
+  const _NotSyncedCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final count = context.watch<EntriesController>().notSyncedCount;
+    if (count == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.schedule),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      l10n.homeNotSynced(count),
+                      style: textTheme.titleSmall,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(l10n.homeNotSyncedHint, style: textTheme.bodyMedium),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _EmptyAccounts extends StatelessWidget {
   const _EmptyAccounts({required this.title, required this.body});
 
@@ -190,7 +240,7 @@ class _AccountTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    return Padding(
+    final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,6 +256,21 @@ class _AccountTile extends StatelessWidget {
               style: textTheme.bodySmall?.copyWith(color: scheme.error),
             ),
         ],
+      ),
+    );
+    // Tap an account = new entry for that account (plan 13, screen 3). An
+    // account the server no longer has cannot receive entries.
+    if (account.isGone) return content;
+    return Semantics(
+      button: true,
+      hint: l10n.homeAddToAccount(account.name),
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => EntryFormScreen(initialAccountId: account.id),
+          ),
+        ),
+        child: content,
       ),
     );
   }
@@ -411,7 +476,10 @@ class _StatusCard extends StatelessWidget {
               child: TextButton(
                 onPressed: controller.isChecking
                     ? null
-                    : () => controller.checkConnection(force: true),
+                    : () => controller.checkConnection(
+                        force: true,
+                        refreshLookups: true,
+                      ),
                 child: Text(l10n.homeCheckAgain),
               ),
             ),

@@ -46,7 +46,15 @@ class AccountsSync {
     FamilySettings family,
   ) async {
     await _family.save(family, _clock());
+    return refreshAccounts(choice, apiKey);
+  }
 
+  /// Only the account list (balances), without the family settings. Used for
+  /// the extra refresh a few seconds after an upload (plan 6.2 step 6).
+  Future<ConnectionOutcome> refreshAccounts(
+    AddressChoice choice,
+    String apiKey,
+  ) async {
     final result = await _client.fetchAccounts(choice.address, apiKey);
     switch (result) {
       case ApiErr(:final failure):

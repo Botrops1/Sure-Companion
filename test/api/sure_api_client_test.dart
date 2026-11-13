@@ -196,7 +196,8 @@ void main() {
         500: ApiFailureKind.serverError,
         503: ApiFailureKind.serverError,
         404: ApiFailureKind.unexpected,
-        422: ApiFailureKind.unexpected,
+        // Sure refusing data (422) is its own kind since M3.
+        422: ApiFailureKind.rejected,
       };
       for (final entry in expected.entries) {
         final client = clientFor((_) async => json({'error': 'x'}, entry.key));

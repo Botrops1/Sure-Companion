@@ -16,6 +16,9 @@ enum ApiFailureKind {
   /// HTTP 429 (hosted Sure only).
   rateLimited,
 
+  /// HTTP 422: Sure refused the data (see [ApiFailure.errorCode]).
+  rejected,
+
   /// HTTP 5xx.
   serverError,
 
@@ -28,10 +31,20 @@ enum ApiFailureKind {
 }
 
 class ApiFailure {
-  const ApiFailure(this.kind, {this.statusCode, this.retryAfter});
+  const ApiFailure(
+    this.kind, {
+    this.statusCode,
+    this.retryAfter,
+    this.errorCode,
+  });
 
   final ApiFailureKind kind;
   final int? statusCode;
+
+  /// Sure's short error code from the answer body, for example
+  /// `validation_failed` or `insufficient_scope`. Only lower-case letters and
+  /// underscores are kept, so free text from the server never gets in here.
+  final String? errorCode;
 
   /// From the `Retry-After` header (HTTP 429).
   final Duration? retryAfter;

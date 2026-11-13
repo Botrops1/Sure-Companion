@@ -443,4 +443,171 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get connectionKeyRemoveBody =>
       'The app will ask for a key again. Your server addresses stay. Nothing else is deleted.';
+
+  @override
+  String get homeNewEntry => 'New entry';
+
+  @override
+  String homeAddToAccount(String name) {
+    return 'New entry for $name';
+  }
+
+  @override
+  String homeNotSynced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries are saved on this phone but not sent to Sure yet.',
+      one: '1 entry is saved on this phone but not sent to Sure yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeNotSyncedHint =>
+      'Nothing is lost. Sending them again later comes in a following version of the app.';
+
+  @override
+  String get entryTitle => 'New entry';
+
+  @override
+  String get entryTypeExpense => 'Expense';
+
+  @override
+  String get entryTypeIncome => 'Income';
+
+  @override
+  String get entryAmountLabel => 'Amount';
+
+  @override
+  String get entryAmountErrorEmpty => 'Enter an amount.';
+
+  @override
+  String get entryAmountErrorFormat =>
+      'Enter the amount with digits and at most one comma or dot, for example 12,50. No thousands separators.';
+
+  @override
+  String entryAmountErrorDecimals(String currency, int digits) {
+    String _temp0 = intl.Intl.pluralLogic(
+      digits,
+      locale: localeName,
+      other: '$digits decimals',
+      one: '1 decimal',
+      zero: 'no decimals',
+    );
+    return '$currency has $_temp0.';
+  }
+
+  @override
+  String get entryAmountErrorZero => 'The amount must be more than zero.';
+
+  @override
+  String get entryAmountErrorBig => 'This amount is too large.';
+
+  @override
+  String get entryAccountLabel => 'Account';
+
+  @override
+  String get entryNoAccountsTitle => 'Choose your accounts first';
+
+  @override
+  String get entryNoAccountsBody =>
+      'Entries are added to one of the accounts you chose for the home screen.';
+
+  @override
+  String get entryCategoryLabel => 'Category';
+
+  @override
+  String get entryCategoryChoose => 'Choose a category';
+
+  @override
+  String get entryCategoryRequired => 'Choose a category.';
+
+  @override
+  String get entryNoCategoriesTitle => 'No categories downloaded yet';
+
+  @override
+  String get entryNoCategoriesBody =>
+      'Categories are downloaded when the app is connected to your server. Go back, pull down on the home screen and try again.';
+
+  @override
+  String get entryDateLabel => 'Date';
+
+  @override
+  String get entryDateToday => 'Today';
+
+  @override
+  String get entryDateYesterday => 'Yesterday';
+
+  @override
+  String get entryDatePick => 'Pick a date';
+
+  @override
+  String get entryNoteLabel => 'Note (optional)';
+
+  @override
+  String get entryNoteHelper =>
+      'If you leave this empty, the category name is used.';
+
+  @override
+  String get entrySave => 'Save';
+
+  @override
+  String get entrySaving => 'Saving…';
+
+  @override
+  String get entrySaveError =>
+      'The entry could not be saved on this phone. Nothing was changed. Try again.';
+
+  @override
+  String get categoryPickerTitle => 'Choose a category';
+
+  @override
+  String get categoryPickerSelected => 'Selected';
+
+  @override
+  String get entrySavedSending => 'Saved on this phone. Sending to Sure…';
+
+  @override
+  String get entrySent => 'Saved and sent to Sure ✓';
+
+  @override
+  String get entryResultSaved => 'Saved on this phone.';
+
+  @override
+  String get entryResultOffline =>
+      'Saved on this phone. The server is not reachable, so it was not sent.';
+
+  @override
+  String get entryResultKey =>
+      'Saved on this phone. Not sent: the key does not work. See the home screen.';
+
+  @override
+  String get entryResultWrongFamily =>
+      'Saved on this phone. Not sent: this address belongs to a different Sure family.';
+
+  @override
+  String get entryResultBusy =>
+      'Saved on this phone. Not sent: the server is busy. Try again in a few minutes.';
+
+  @override
+  String get entryResultServer =>
+      'Saved on this phone. Not sent: the server did not answer the way Sure does.';
+
+  @override
+  String get entryResultServerError =>
+      'Saved on this phone. Sure reported an error, so the app does not know if it arrived. Check that this account is shared with your Sure user with full control.';
+
+  @override
+  String get entryResultUncertain =>
+      'Saved on this phone. The server did not answer, so the app does not know if it arrived.';
+
+  @override
+  String entryResultRefused(String code) {
+    return 'Saved on this phone, but Sure rejected it ($code). The entry is kept and needs your attention.';
+  }
+
+  @override
+  String get entryResultDiffers =>
+      'Saved on this phone. Sure has it, but with different values. The entry is kept and needs your attention.';
 }

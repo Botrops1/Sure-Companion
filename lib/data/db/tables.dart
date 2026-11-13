@@ -67,3 +67,111 @@ class AccountsTable extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Categories as the server last reported them (plan 5.1). A category the
+/// server stops listing stays, flagged, because entries may point at it.
+@DataClassName('CategoryRow')
+class CategoriesTable extends Table {
+  @override
+  String get tableName => 'categories';
+
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  /// Hex such as `#e99537`. Shown from M6 on.
+  TextColumn get color => text().nullable()();
+
+  /// A Lucide icon name such as `shopping-cart`. Shown from M6 on.
+  TextColumn get icon => text().nullable()();
+  TextColumn get parentId => text().nullable()();
+  TextColumn get parentName => text().nullable()();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  /// Set when the server stopped listing the category.
+  DateTimeColumn get goneOnServerAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Every transaction, typed on this phone or downloaded from the server
+/// (plan 5.2). Since M3 only phone-made expenses and incomes are written; the
+/// other columns are there for the milestones that follow (M4 sync, M5 edit and
+/// delete, M6 tags and merchants, M7 transfers), so none of them needs another
+/// table change.
+///
+/// Texts such as `type` and `sync_state` hold the names of the enums in
+/// `lib/domain/entry.dart`.
+@DataClassName('EntryRow')
+@TableIndex(name: 'entries_sync_state', columns: {#syncState})
+@TableIndex(name: 'entries_date', columns: {#date})
+class EntriesTable extends Table {
+  @override
+  String get tableName => 'entries';
+
+  /// UUID made on the phone. For phone-made entries it is also the
+  /// `external_id` sent to Sure.
+  TextColumn get localId => text()();
+
+  /// Sure's transaction id, once known.
+  TextColumn get serverId => text().nullable()();
+
+  /// `expense`, `income`, `transfer_out`, `transfer_in`.
+  TextColumn get type => text()();
+  TextColumn get transferGroupId => text().nullable()();
+  TextColumn get accountId => text()();
+
+  /// Always positive (the type says the direction). Never a double.
+  IntColumn get amountCents => integer()();
+  TextColumn get currency => text()();
+
+  /// The calendar date as `yyyy-MM-dd`. Text on purpose: a date without a time
+  /// must not move with the time zone.
+  TextColumn get date => text()();
+  TextColumn get categoryId => text().nullable()();
+  TextColumn get merchantId => text().nullable()();
+
+  /// JSON list of tag ids.
+  TextColumn get tagIds => text().withDefault(const Constant('[]'))();
+
+  /// Sure's visible description of the transaction (plan 5.3). This is the
+  /// "note" the user types.
+  TextColumn get name => text()();
+  TextColumn get notes => text().nullable()();
+
+  /// `phone` or `server`.
+  TextColumn get origin => text()();
+
+  /// `synced`, `pending_create`, `pending_update`, `pending_delete`,
+  /// `needs_attention`.
+  TextColumn get syncState => text()();
+
+  /// `none`, `in_flight`, `unknown`: did a request leave the phone, and do we
+  /// know what became of it? (plan 6.4)
+  TextColumn get attempt => text().withDefault(const Constant('none'))();
+
+  /// The account used in the last create attempt. Locked while `attempt` is
+  /// `unknown` (plan 6.4 rule 3).
+  TextColumn get attemptedAccountId => text().nullable()();
+
+  /// JSON: the server version we last saw (plan 7).
+  TextColumn get baseSnapshot => text().nullable()();
+
+  /// When this row first differed from the server.
+  DateTimeColumn get unsyncedSince => dateTime().nullable()();
+  IntColumn get attemptCount => integer().withDefault(const Constant(0))();
+  DateTimeColumn get lastAttemptAt => dateTime().nullable()();
+  DateTimeColumn get nextAttemptAt => dateTime().nullable()();
+
+  /// A short code (for example `validation_failed`), never a message with
+  /// content.
+  TextColumn get lastError => text().nullable()();
+
+  /// `split`, `web_transfer`, ... or null.
+  TextColumn get readOnlyReason => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {localId};
+}
