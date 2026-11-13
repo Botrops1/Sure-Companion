@@ -7,6 +7,7 @@ import 'package:sure_companion/data/repo/accounts_repository.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/accounts_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
+import 'package:sure_companion/state/entries_controller.dart';
 
 import 'app_env.dart';
 import 'fake_sure.dart';
@@ -37,6 +38,7 @@ class AppHarness {
 
   late ConnectionController controller;
   late AccountsController accounts;
+  late EntriesController entries;
 
   /// Starts the app like a new process would: reads the stored settings.
   Future<void> start(
@@ -54,6 +56,7 @@ class AppHarness {
 
     controller = env.newConnection();
     accounts = env.newAccounts();
+    entries = env.newEntries(controller);
     // A fresh app, not an update of an earlier one (it would keep its routes).
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(
@@ -61,10 +64,12 @@ class AppHarness {
         appInfo: Future.value(testAppInfo),
         connection: controller,
         accounts: accounts,
+        entries: entries,
       ),
     );
     await controller.load();
     await accounts.load();
+    await entries.load();
     await tester.pumpAndSettle();
   }
 }

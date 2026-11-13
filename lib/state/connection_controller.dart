@@ -5,7 +5,7 @@ import '../data/repo/connection_repository.dart';
 import '../domain/server_address.dart';
 import '../security/safe_logger.dart';
 import '../security/secret_store.dart';
-import '../sync/accounts_sync.dart';
+import '../sync/server_data_sync.dart';
 import '../sync/connection_service.dart';
 
 /// What the app knows about its connection to the server.
@@ -52,6 +52,16 @@ enum KeySubmitResult {
   serverProblem,
 }
 
+/// The result of [ConnectionController.openSession].
+class SessionOpening {
+  const SessionOpening(this.phase, [this.session]);
+
+  /// Where the connection stands. [session] is set only when this is
+  /// [ConnectionPhase.connected].
+  final ConnectionPhase phase;
+  final ServerSession? session;
+}
+
 class ConnectionController extends ChangeNotifier {
   ConnectionController(
     this._repo,
@@ -65,7 +75,7 @@ class ConnectionController extends ChangeNotifier {
 
   final ConnectionRepository _repo;
   final ConnectionService _service;
-  final AccountsSync _sync;
+  final ServerDataSync _sync;
   final SafeLogger _log;
   final DateTime Function() _clock;
 
@@ -78,6 +88,8 @@ class ConnectionController extends ChangeNotifier {
   bool _hasKey = false;
   bool _checking = false;
   bool _checkAgain = false;
+  bool _refreshLookupsNext = false;
+  Future<void>? _running;
   AddressChoice? _active;
   DateTime? _lastCheckedAt;
 
@@ -134,17 +146,30 @@ class ConnectionController extends ChangeNotifier {
 
   /// Chooses an address and asks the server about the stored key.
   /// [force]: ignore the resume throttle (start, pull to refresh, buttons).
-  Future<void> checkConnection({bool force = false}) async {
-    if (!_hasKey) return;
-    if (_checking) {
+  /// [refreshLookups]: download the categories even if they are recent (pull
+  /// to refresh).
+  ///
+  /// The returned future completes when the check that was running (or that
+  /// this call started) has finished, so a caller can wait for the result.
+  Future<void> checkConnection({
+    bool force = false,
+    bool refreshLookups = false,
+  }) {
+    if (!_hasKey) return Future.value();
+    if (refreshLookups) _refreshLookupsNext = true;
+    final running = _running;
+    if (running != null) {
       if (force) _checkAgain = true;
-      return;
+      return running;
     }
     final last = _lastCheckedAt;
     if (!force && last != null && _clock().difference(last) < resumeThrottle) {
-      return;
+      return Future.value();
     }
+    return _running = _runChecks();
+  }
 
+  Future<void> _runChecks() async {
     _checking = true;
     notifyListeners();
     try {
@@ -157,8 +182,41 @@ class ConnectionController extends ChangeNotifier {
       _phase = _storageFailurePhase(e);
     } finally {
       _checking = false;
+      _running = null;
       notifyListeners();
     }
+  }
+
+  /// For sending an entry: makes sure the connection was checked in the last
+  /// minute (a check that is running is waited for, an old one is repeated),
+  /// then hands out the address that was checked and the key. When the phone
+  /// is not connected, [SessionOpening.session] is null and the phase says why.
+  Future<SessionOpening> openSession() async {
+    final before = _lastCheckedAt;
+    await checkConnection();
+    if (_phase != ConnectionPhase.connected && _lastCheckedAt == before) {
+      // The last answer is old news (the check was skipped by the throttle):
+      // try again now.
+      await checkConnection(force: true);
+    }
+    final choice = _active;
+    if (_phase != ConnectionPhase.connected || choice == null) {
+      return SessionOpening(_phase);
+    }
+    final String? key;
+    try {
+      key = await _repo.readApiKey();
+    } catch (e) {
+      if (!_isStorageFailure(e)) rethrow;
+      _set(_storageFailurePhase(e));
+      return SessionOpening(_phase);
+    }
+    if (key == null) {
+      _hasKey = false;
+      _set(ConnectionPhase.noKey);
+      return SessionOpening(_phase);
+    }
+    return SessionOpening(_phase, ServerSession(choice, key));
   }
 
   Future<void> _checkOnce() async {
@@ -192,7 +250,11 @@ class ConnectionController extends ChangeNotifier {
         familyName: () => family.name,
       );
     }
-    _phase = _phaseFor(await _sync.run(report.choice!, key, family));
+    final forceLookups = _refreshLookupsNext;
+    _refreshLookupsNext = false;
+    _phase = _phaseFor(
+      await _sync.run(report.choice!, key, family, forceLookups: forceLookups),
+    );
   }
 
   ConnectionPhase _phaseFor(ConnectionOutcome outcome) {
@@ -347,7 +409,9 @@ class ConnectionController extends ChangeNotifier {
     _checking = true;
     notifyListeners();
     try {
-      _phase = _phaseFor(await _sync.run(report.choice!, key, family));
+      _phase = _phaseFor(
+        await _sync.run(report.choice!, key, family, forceLookups: true),
+      );
     } catch (e) {
       if (!_isStorageFailure(e)) rethrow;
       _phase = _storageFailurePhase(e);

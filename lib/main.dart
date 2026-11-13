@@ -9,14 +9,20 @@ import 'app/app.dart';
 import 'app/app_info.dart';
 import 'data/db/database_holder.dart';
 import 'data/repo/accounts_repository.dart';
+import 'data/repo/categories_repository.dart';
 import 'data/repo/connection_repository.dart';
+import 'data/repo/entries_repository.dart';
 import 'data/repo/family_settings_repository.dart';
 import 'data/repo/settings_repository.dart';
 import 'security/safe_logger.dart';
 import 'security/secret_store.dart';
 import 'state/accounts_controller.dart';
 import 'state/connection_controller.dart';
+import 'state/entries_controller.dart';
 import 'sync/accounts_sync.dart';
+import 'sync/categories_sync.dart';
+import 'sync/server_data_sync.dart';
+import 'sync/entry_uploader.dart';
 import 'sync/connection_service.dart';
 
 void main() {
@@ -34,21 +40,34 @@ void main() {
   final database = DatabaseHolder.encrypted(secrets);
   final accountsRepo = AccountsRepository(database);
   final familyRepo = FamilySettingsRepository(database);
+  final categoriesRepo = CategoriesRepository(database);
+  final entriesRepo = EntriesRepository(database);
+  final accountsSync = AccountsSync(api, accountsRepo, familyRepo);
   final connection = ConnectionController(
     ConnectionRepository(secrets, SettingsRepository(database)),
     ConnectionService(api),
-    AccountsSync(api, accountsRepo, familyRepo),
+    ServerDataSync(accountsSync, CategoriesSync(api, categoriesRepo)),
   );
   final accounts = AccountsController(accountsRepo, familyRepo, database);
+  final entries = EntriesController(
+    entriesRepo,
+    categoriesRepo,
+    familyRepo,
+    database,
+    connection,
+    EntryUploader(api, entriesRepo, accountsSync),
+  );
 
   // Starts reading the stored settings. The app shows a spinner until done.
   unawaited(connection.load());
   unawaited(accounts.load());
+  unawaited(entries.load());
   runApp(
     SureCompanionApp(
       appInfo: loadAppInfo(),
       connection: connection,
       accounts: accounts,
+      entries: entries,
     ),
   );
 }

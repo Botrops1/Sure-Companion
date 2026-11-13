@@ -29,6 +29,12 @@ enum LogEvent {
   databaseError,
   legacySettingsImported,
   accountsStored,
+  categoriesStored,
+  entrySaved,
+  entrySent,
+  entryNotSent,
+  entryUnknown,
+  entryNeedsAttention,
 }
 
 enum LogHttpMethod { get, post, patch, put, delete }

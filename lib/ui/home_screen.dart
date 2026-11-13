@@ -46,7 +46,8 @@ class HomeScreen extends StatelessWidget {
       ),
       // Pull down = check again (plan 6.1: manual trigger).
       body: RefreshIndicator(
-        onRefresh: () => controller.checkConnection(force: true),
+        onRefresh: () =>
+            controller.checkConnection(force: true, refreshLookups: true),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
@@ -411,7 +412,10 @@ class _StatusCard extends StatelessWidget {
               child: TextButton(
                 onPressed: controller.isChecking
                     ? null
-                    : () => controller.checkConnection(force: true),
+                    : () => controller.checkConnection(
+                        force: true,
+                        refreshLookups: true,
+                      ),
                 child: Text(l10n.homeCheckAgain),
               ),
             ),
