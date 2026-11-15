@@ -330,6 +330,10 @@ abstract final class EntryError {
 abstract final class EntryReadOnly {
   static const String split = 'split';
   static const String webTransfer = 'web_transfer';
+
+  /// An entry of a month before the current one, loaded with "Load older"
+  /// (issue #19). Made on the phone only, never sent by the server.
+  static const String older = 'older';
 }
 
 /// What the entry form hands over to be saved, as a new entry or as the new

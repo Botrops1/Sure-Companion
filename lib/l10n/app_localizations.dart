@@ -1498,6 +1498,18 @@ abstract class AppLocalizations {
   /// **'Choose a category'**
   String get entryCategoryChoose;
 
+  /// No description provided for @entryBudgetLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left in {category}'**
+  String entryBudgetLeft(String amount, String category);
+
+  /// No description provided for @entryBudgetOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over budget in {category}'**
+  String entryBudgetOver(String amount, String category);
+
   /// No description provided for @entryCategoryRequired.
   ///
   /// In en, this message translates to:
@@ -1713,6 +1725,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transfer · change it in the web app'**
   String get historyReadOnlyTransferTag;
+
+  /// No description provided for @historyReadOnlyOlderTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Older month · view only'**
+  String get historyReadOnlyOlderTag;
+
+  /// No description provided for @historyReadOnlyOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry is from a month before the current one. The phone only shows older months. Change or delete it in the web app.'**
+  String get historyReadOnlyOlder;
+
+  /// No description provided for @historyLoadOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Load one older month'**
+  String get historyLoadOlder;
+
+  /// No description provided for @historyLoadingOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get historyLoadingOlder;
+
+  /// No description provided for @historyOlderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has no entries in that month.'**
+  String get historyOlderEmpty;
+
+  /// No description provided for @historyOlderOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The server cannot be reached. Older months need a connection.'**
+  String get historyOlderOffline;
+
+  /// No description provided for @historyOlderProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load that month. Try again later.'**
+  String get historyOlderProblem;
+
+  /// No description provided for @historyOlderNoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one account first.'**
+  String get historyOlderNoAccounts;
 
   /// No description provided for @historyReadOnlyTitle.
   ///

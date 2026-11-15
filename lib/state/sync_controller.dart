@@ -3,13 +3,33 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../data/repo/entries_repository.dart';
+import '../domain/date_period.dart';
 import '../domain/entry.dart';
 import '../security/safe_logger.dart';
+import '../sync/budgets_sync.dart';
 import '../sync/connection_service.dart';
 import '../sync/entry_uploader.dart';
 import '../sync/queue_sync.dart';
 import '../sync/transactions_sync.dart';
 import 'connection_controller.dart';
+
+/// How "Load older" ended (issue #19).
+enum OlderResult {
+  /// The month was downloaded and has entries.
+  loaded,
+
+  /// The month was downloaded; the server has nothing in it.
+  empty,
+
+  /// The server could not be reached (or the phone is not connected).
+  offline,
+
+  /// Anything else went wrong: key, family, server answer. Nothing changed.
+  problem,
+
+  /// No account is chosen, so there is nothing to ask for.
+  noAccounts,
+}
 
 /// Decides WHEN waiting entries are sent and the month is downloaded, and makes
 /// sure only one run happens at a time (plan 6.1 and 6.3).
@@ -33,6 +53,7 @@ class SyncController extends ChangeNotifier {
     this._queue,
     this._uploader,
     this._downloader, {
+    this._budgets,
     SafeLogger? logger,
     DateTime Function()? clock,
     this.downloadThrottle = const Duration(seconds: 60),
@@ -49,6 +70,9 @@ class SyncController extends ChangeNotifier {
   final QueueSync _queue;
   final EntryUploader _uploader;
   final TransactionsSync _downloader;
+
+  /// Issue #18: what is left of the budgets. Null where the feature is off.
+  final BudgetsSync? _budgets;
   final SafeLogger _log;
   final DateTime Function() _clock;
 
@@ -193,7 +217,13 @@ class SyncController extends ChangeNotifier {
     _lastDownloadAt = _clock();
     switch (report.stop) {
       case null:
-        break;
+        // Issue #18: after the month, what is left of the budgets. Whatever
+        // happens there stays there.
+        try {
+          await _budgets?.run(session, await _downloader.currentPeriodNow());
+        } catch (e) {
+          _log.log(LogEvent.uiError, error: e);
+        }
       case ConnectionOutcome.keyRejected:
       case ConnectionOutcome.forbidden:
         await _connection.checkConnection(force: true);
@@ -207,6 +237,47 @@ class SyncController extends ChangeNotifier {
         break;
     }
     if (!_disposed) notifyListeners();
+  }
+
+  bool _olderBusy = false;
+
+  /// "Load older" on the history (issue #19): downloads one month, view-only.
+  /// One request series per call (the month's pages), and never two at once.
+  /// Never throws.
+  Future<OlderResult> loadOlderMonth(DatePeriod month) async {
+    if (_disposed || _olderBusy) return OlderResult.problem;
+    _olderBusy = true;
+    try {
+      final opening = await _connection.openSession();
+      final session = opening.session;
+      if (session == null) {
+        return opening.phase == ConnectionPhase.offline
+            ? OlderResult.offline
+            : OlderResult.problem;
+      }
+      final accounts = await _downloader.hasChosenAccounts();
+      if (!accounts) return OlderResult.noAccounts;
+      final report = await _downloader.runOlder(session, month);
+      switch (report.stop) {
+        case null:
+          return report.found == 0 ? OlderResult.empty : OlderResult.loaded;
+        case ConnectionOutcome.offline:
+          return OlderResult.offline;
+        case ConnectionOutcome.keyRejected:
+        case ConnectionOutcome.forbidden:
+          await _connection.checkConnection(force: true);
+          return OlderResult.problem;
+        case ConnectionOutcome.connected:
+        case ConnectionOutcome.rateLimited:
+        case ConnectionOutcome.serverProblem:
+          return OlderResult.problem;
+      }
+    } catch (e) {
+      _log.log(LogEvent.uiError, error: e);
+      return OlderResult.problem;
+    } finally {
+      _olderBusy = false;
+    }
   }
 
   /// The pull-down and "Check again": ask the server about the connection

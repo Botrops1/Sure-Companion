@@ -12,6 +12,7 @@ import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
+import '../state/sync_controller.dart' show OlderResult;
 import 'amount_colors.dart';
 import 'entry_actions.dart';
 import 'home_screen.dart' show ElapsedText;
@@ -40,12 +41,54 @@ class _HistoryScreenState extends State<HistoryScreen> {
   /// catches up when the database has been read again.
   final Set<String> _dismissed = {};
 
+  /// "Load older" is running.
+  bool _loadingOlder = false;
+
+  Future<void> _loadOlder() async {
+    final entries = context.read<EntriesController>();
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _loadingOlder = true);
+    final result = await entries.loadOlder();
+    if (!mounted) return;
+    setState(() => _loadingOlder = false);
+    final text = switch (result) {
+      OlderResult.loaded => null,
+      OlderResult.empty => l10n.historyOlderEmpty,
+      OlderResult.offline => l10n.historyOlderOffline,
+      OlderResult.problem => l10n.historyOlderProblem,
+      OlderResult.noAccounts => l10n.historyOlderNoAccounts,
+    };
+    if (text != null) {
+      // Replace an earlier message instead of queueing behind it.
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(text)));
+    }
+  }
+
+  Widget _loadOlderButton(BuildContext context, EntriesController entries) {
+    final l10n = AppLocalizations.of(context);
+    if (!entries.canLoadOlder) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: OutlinedButton.icon(
+        key: const ValueKey('history-load-older'),
+        onPressed: _loadingOlder ? null : _loadOlder,
+        icon: const Icon(Icons.history),
+        label: Text(
+          _loadingOlder ? l10n.historyLoadingOlder : l10n.historyLoadOlder,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final entries = context.watch<EntriesController>();
     final accounts = context.watch<AccountsController>();
-    final period = entries.period;
+    final period = entries.historyPeriod;
 
     final filterAccounts = accounts.shown;
     final filter = filterAccounts.any((a) => a.id == _accountFilter)
@@ -130,12 +173,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           l10n.historyEmptyBody,
                           textAlign: TextAlign.center,
                         ),
+                        _loadOlderButton(context, entries),
                       ],
                     )
                   : _EntryList(
                       items: visible,
                       onDeleted: (ids) =>
                           setState(() => _dismissed.addAll(ids)),
+                      footer: _loadOlderButton(context, entries),
                     ),
             ),
           ),
@@ -153,9 +198,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
 /// The entries grouped by day, newest first.
 class _EntryList extends StatelessWidget {
-  const _EntryList({required this.items, required this.onDeleted});
+  const _EntryList({
+    required this.items,
+    required this.onDeleted,
+    required this.footer,
+  });
 
   final List<ListItem> items;
+
+  /// Under the last entry: the "Load older" button.
+  final Widget footer;
   final void Function(Iterable<String> localIds) onDeleted;
 
   @override
@@ -177,8 +229,9 @@ class _EntryList extends StatelessWidget {
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 96),
-      itemCount: rows.length,
+      itemCount: rows.length + 1,
       itemBuilder: (context, index) {
+        if (index == rows.length) return footer;
         final row = rows[index];
         if (row is String) {
           final date = parseIsoDate(row);
@@ -257,12 +310,11 @@ class _EntryTile extends StatelessWidget {
         style: textTheme.bodySmall,
       );
     } else if (entry.isReadOnly) {
-      status = Text(
-        entry.readOnlyReason == EntryReadOnly.webTransfer
-            ? l10n.historyReadOnlyTransferTag
-            : l10n.historyReadOnlySplitTag,
-        style: textTheme.bodySmall,
-      );
+      status = Text(switch (entry.readOnlyReason) {
+        EntryReadOnly.webTransfer => l10n.historyReadOnlyTransferTag,
+        EntryReadOnly.older => l10n.historyReadOnlyOlderTag,
+        _ => l10n.historyReadOnlySplitTag,
+      }, style: textTheme.bodySmall);
     }
 
     // Not a ListTile: with large text the amount would take the room of the

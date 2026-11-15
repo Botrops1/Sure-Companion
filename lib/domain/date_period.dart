@@ -37,6 +37,17 @@ DatePeriod currentPeriod(DateTime today, int monthStartDay) {
   return DatePeriod(isoDate(start), isoDate(end));
 }
 
+/// The period right before [period] (issue #19): it ends the day before
+/// [period] starts and starts on the same day of the month before. With the
+/// usual start day 1 it is the calendar month before.
+DatePeriod periodBefore(DatePeriod period) {
+  final start = parseIsoDate(period.start);
+  if (start == null) return period;
+  final previousStart = DateTime(start.year, start.month - 1, start.day);
+  final previousEnd = DateTime(start.year, start.month, start.day - 1);
+  return DatePeriod(isoDate(previousStart), isoDate(previousEnd));
+}
+
 /// The calendar date in a stored `yyyy-MM-dd` text (no time, no time zone), or
 /// null if the text is not one.
 DateTime? parseIsoDate(String text) {

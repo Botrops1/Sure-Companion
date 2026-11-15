@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../domain/server_address.dart';
 import '../security/safe_logger.dart';
 import 'api_account.dart';
+import 'api_budget.dart';
 import 'api_category.dart';
 import 'api_lookups.dart';
 import 'api_result.dart';
@@ -295,6 +296,53 @@ class SureApiClient {
     return ApiOk(
       TransactionsDownload(all, unreadable: unreadable, truncated: truncated),
     );
+  }
+
+  /// The budget of the period starting on [startDate] with its lines (issue
+  /// #18): one `GET /budgets` to find it, one `GET /budgets/:id` to read what is
+  /// left. Never the budget category list (reading it can write on the server).
+  /// A null value means Sure has no budget for that period.
+  Future<ApiResult<ApiBudget?>> fetchBudget(
+    ServerAddress address,
+    String apiKey, {
+    required String startDate,
+    required String endDate,
+  }) async {
+    final list = await _send<List<ApiBudgetListItem>>(
+      address,
+      method: LogHttpMethod.get,
+      path: '/api/v1/budgets',
+      query: {'start_date': startDate, 'end_date': endDate, 'per_page': '100'},
+      pathTemplate: '/budgets',
+      timeout: requestTimeout,
+      apiKey: apiKey,
+      parse: (body, _) => ApiBudgetListItem.listFromJson(jsonDecode(body)),
+    );
+    switch (list) {
+      case ApiErr(:final failure):
+        return ApiErr(failure);
+      case ApiOk(:final value):
+        // The budget that starts on the first day of the period.
+        final match = value
+            .where((b) => b.startDate == startDate && !b.personal)
+            .firstOrNull;
+        if (match == null) return const ApiOk(null);
+        final one = await _send<ApiBudget>(
+          address,
+          method: LogHttpMethod.get,
+          path: '/api/v1/budgets/${match.id}',
+          pathTemplate: '/budgets/:id',
+          timeout: requestTimeout,
+          apiKey: apiKey,
+          parse: (body, _) => ApiBudget.fromJson(jsonDecode(body)),
+        );
+        switch (one) {
+          case ApiErr(:final failure):
+            return ApiErr(failure);
+          case ApiOk(:final value):
+            return ApiOk(value);
+        }
+    }
   }
 
   /// 20 pages of 100 transactions: far more than a month holds.

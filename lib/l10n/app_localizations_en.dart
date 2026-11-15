@@ -850,6 +850,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryCategoryChoose => 'Choose a category';
 
   @override
+  String entryBudgetLeft(String amount, String category) {
+    return '$amount left in $category';
+  }
+
+  @override
+  String entryBudgetOver(String amount, String category) {
+    return '$amount over budget in $category';
+  }
+
+  @override
   String get entryCategoryRequired => 'Choose a category.';
 
   @override
@@ -976,6 +986,33 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get historyReadOnlyTransferTag =>
       'Transfer · change it in the web app';
+
+  @override
+  String get historyReadOnlyOlderTag => 'Older month · view only';
+
+  @override
+  String get historyReadOnlyOlder =>
+      'This entry is from a month before the current one. The phone only shows older months. Change or delete it in the web app.';
+
+  @override
+  String get historyLoadOlder => 'Load one older month';
+
+  @override
+  String get historyLoadingOlder => 'Loading…';
+
+  @override
+  String get historyOlderEmpty => 'The server has no entries in that month.';
+
+  @override
+  String get historyOlderOffline =>
+      'The server cannot be reached. Older months need a connection.';
+
+  @override
+  String get historyOlderProblem =>
+      'Could not load that month. Try again later.';
+
+  @override
+  String get historyOlderNoAccounts => 'Choose at least one account first.';
 
   @override
   String get historyReadOnlyTitle => 'Only shown here';

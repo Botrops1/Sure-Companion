@@ -1159,12 +1159,21 @@ void main() {
       expect(sync.lastDownloadStop, isNull);
     });
 
-    test('entries outside the month are left alone', () async {
-      final e = await syncedEntry(d: draft(date: '2026-10-20'));
-      sure.deleteOnWeb(e.serverId!);
-      await sync.syncNow(download: true);
-      expect(await env.entries.byId(e.localId), isNotNull);
-    });
+    test(
+      'entries outside the month are not taken for deleted on the server',
+      () async {
+        final e = await syncedEntry(d: draft(date: '2026-10-20'));
+        sure.deleteOnWeb(e.serverId!);
+        // The month's list does not hold it, and that proves nothing about it.
+        await env.entries.mergeServerTransactions(
+          const [],
+          accountIds: {'a1'},
+          period: _november,
+          complete: true,
+        );
+        expect(await env.entries.byId(e.localId), isNotNull);
+      },
+    );
 
     test('an entry the phone sent but never saw confirmed is found by its '
         'external_id and not added twice', () async {

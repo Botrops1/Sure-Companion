@@ -218,6 +218,82 @@ void main() {
     });
   });
 
+  group('issue #19: load older months', () {
+    uiTest('one tap loads one month, shown view-only; an empty month '
+        'says so; offline says so', (tester) async {
+      final h = await openApp(tester);
+      h.sure
+        ..addWebTransaction(
+          accountId: 'a1',
+          date: '2026-10-20',
+          cents: 700,
+          name: 'October lunch',
+          categoryId: 'c-food',
+        )
+        ..addWebTransaction(
+          accountId: 'a1',
+          date: '2026-08-03',
+          cents: 900,
+          name: 'August lunch',
+          categoryId: 'c-food',
+        );
+      await openHistory(tester);
+      expect(find.text('Entries of 01.11.2026 to 30.11.2026'), findsOneWidget);
+      expect(find.text('October lunch'), findsNothing);
+
+      final button = find.text('Load one older month');
+      await tester.scrollUntilVisible(
+        button,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text('Entries of 01.10.2026 to 30.11.2026'), findsOneWidget);
+      expect(find.text('October lunch'), findsOneWidget);
+      expect(find.text('Older month · view only'), findsOneWidget);
+      expect(find.text('August lunch'), findsNothing);
+
+      // September is empty: a message, and the range moves on.
+      await tester.scrollUntilVisible(
+        button,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('The server has no entries in that month.'),
+        findsOneWidget,
+      );
+      expect(find.text('Entries of 01.09.2026 to 30.11.2026'), findsOneWidget);
+
+      // Tapping the older entry says why it cannot be changed.
+      await tapEntry(tester, 'October lunch');
+      expect(find.text('Only shown here'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit entry'), findsNothing);
+
+      // Offline: a message and nothing changes.
+      h.sure.upHosts.clear();
+      await tester.scrollUntilVisible(
+        button,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'The server cannot be reached. Older months need a connection.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Entries of 01.09.2026 to 30.11.2026'), findsOneWidget);
+    });
+  });
+
   group('M5 step 1: edit a waiting entry offline, only the final version '
       'arrives', () {
     uiTest('two edits in the form, then online: one create', (tester) async {

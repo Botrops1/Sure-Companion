@@ -277,6 +277,7 @@ unsynced entries, so the home screen always shows how many are waiting.
 | `categories` | `id`, name, color, icon, parent_id, parent_name, fetched_at, `gone_on_server_at` | Rows that disappear from the server are flagged, not deleted, while something still uses them. |
 | `tags` | `id`, name, color, fetched_at, `gone_on_server_at` | |
 | `merchants` | `id`, name, type, fetched_at, `gone_on_server_at` | |
+| `budgets` | `period_start`, `category_id`, `parent_id`, currency, `available_cents`, fetched_at | Issue #18 (schema v7): what is left of the household budget's categories for the current month. Replaced as a whole after each month download. |
 
 ### 5.2 Entries (yours and the server's in one table)
 
@@ -523,12 +524,13 @@ Recommendation (Q9):
 
 ## 11. Hooks for "later" (kept minimal)
 
-- **Remaining budget while entering**: no code now. The design already caches categories by id, knows the
-  family's `month_start_day`, and the entry form has a free line under the category field. Later we add a
-  `budgets` cache table filled from one `GET /budgets/:id` per month (the endpoint that includes spent
-  amounts) and show "€X left in Groceries" there.
-- **Deeper history**: `entries` is not limited to one month. The download step takes a date range, and the
-  history screen takes a range parameter. Later we add "load older" paging.
+- **Remaining budget while entering** (built, issue #18, decision Q23): a `budgets` cache table filled by
+  `BudgetsSync` (`GET /budgets` to find the household budget of the current month, `GET /budgets/:id` for the lines;
+  never `/budget_categories`) after each month download, shown as "€X left in Groceries" under the category field.
+  Not yet checked against a real Sure.
+- **Deeper history** (built, issue #19, decision Q22): "Load one older month" on the history screen downloads one month
+  per tap (`TransactionsSync.runOlder`), stored view-only (`read_only_reason = older`), dropped again by the first
+  download of the next session (`pruneSyncedBefore`).
 - **More languages / currencies / formats**: all text in ARB files from M0 on. All money goes through `Money` +
   `MoneyFormat`, and the locale comes from settings (default: family locale).
 - **Email/password login**: the API layer has an `AuthMethod` with one implementation (API key) in v1.
@@ -857,6 +859,7 @@ and resolve screen, missing-reference prompts, read-only reasons.
   down downloads again, entries not on the server are marked with how long they have waited, entries that need a decision say
   so. It also shows every entry that is not on the server in its final form whatever its date, so nothing waiting is ever hidden.
   Tap = edit (or the resolve screen); swipe = delete, always after "sure?"; the swipe is also offered as a screen-reader action.
+  Under the list, "Load one older month" (issue #19) adds the month before the oldest one shown, view-only.
   Splits and web transfers say why they cannot be changed. "Outside the cached month" is reached by the screen only showing
   the current month (no separate reason is stored).
 - **Download merge** (6.2 step 5, `mergeServerTransactions`): new transactions are added (`origin = server`); an entry the
@@ -1204,4 +1207,5 @@ Three Android widgets, built as one pack because they share one set-up. Decision
 
 ### M10 (optional, later)
 LAN HTTPS with certificate pinning (Q9); email/password login (Q2); background check + "sync failed"
-notification (Q5); remaining budget in the entry form; deeper history; CI contract tests against Sure in Docker.
+notification (Q5); CI contract tests against Sure in Docker. (Remaining budget in the entry form and deeper history were
+built separately: issues #18 and #19.)

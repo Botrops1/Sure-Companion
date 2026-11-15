@@ -51,9 +51,11 @@ Future<void> openEntry(BuildContext context, Entry entry) async {
 /// "Only shown here": why this entry cannot be changed on the phone.
 Future<void> showReadOnlyReason(BuildContext context, Entry entry) {
   final l10n = AppLocalizations.of(context);
-  final text = entry.readOnlyReason == EntryReadOnly.webTransfer
-      ? l10n.historyReadOnlyTransfer
-      : l10n.historyReadOnlySplit;
+  final text = switch (entry.readOnlyReason) {
+    EntryReadOnly.webTransfer => l10n.historyReadOnlyTransfer,
+    EntryReadOnly.older => l10n.historyReadOnlyOlder,
+    _ => l10n.historyReadOnlySplit,
+  };
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(

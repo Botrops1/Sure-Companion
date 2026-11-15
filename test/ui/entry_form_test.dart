@@ -9,6 +9,54 @@ import 'package:sure_companion/domain/entry.dart';
 import '../support/entry_steps.dart';
 
 void main() {
+  group('issue #18: what is left of the budget, under the category', () {
+    String monthStart() {
+      final today = DateTime.now();
+      return isoDate(DateTime(today.year, today.month, 1));
+    }
+
+    testWidgets('shows "left in", then "over budget"; nothing for income '
+        'or a category without a budget', (tester) async {
+      final sure = serverWithAccountsAndCategories()
+        ..setBudget('b1', monthStart(), left: {'c-food': 4500, 'c-pay': -250});
+      final h = await startedApp(tester, sure: sure);
+      await h.sync.refresh();
+      await tester.pumpAndSettle();
+
+      await openForm(tester);
+      expect(find.textContaining('left in'), findsNothing);
+      await pickCategory(tester, 'Food');
+      expect(find.text('45,00$nbsp€ left in Food'), findsOneWidget);
+
+      // A category whose budget is used up: over budget, with the amount.
+      await scrollTo(tester, find.text('Food'));
+      await tester.tap(find.text('Food').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Salary'));
+      await tester.pumpAndSettle();
+      expect(find.text('2,50$nbsp€ over budget in Salary'), findsOneWidget);
+
+      // A category with no line shows no budget text.
+      await scrollTo(tester, find.text('Salary'));
+      await tester.tap(find.text('Salary').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bread'));
+      await tester.pumpAndSettle();
+      // Bread has no line of its own: its parent's line is used.
+      expect(find.text('45,00$nbsp€ left in Food'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('without any budget the form looks as before', (tester) async {
+      await startedApp(tester);
+      await openForm(tester);
+      await pickCategory(tester, 'Food');
+      expect(find.textContaining('left in'), findsNothing);
+      expect(find.textContaining('over budget'), findsNothing);
+      await finish(tester);
+    });
+  });
+
   group('M3 step 1: add an expense of 12,50 € to account A', () {
     testWidgets('type it, save it: it reaches the server with the right data', (
       tester,

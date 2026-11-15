@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../domain/account.dart';
 import '../domain/amount_input.dart';
+import '../domain/category.dart';
 import '../domain/date_period.dart';
 import '../domain/money.dart';
 import '../domain/entry.dart';
@@ -300,6 +301,33 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       if (a.id == _toAccountId) return a;
     }
     return targets.length == 1 ? targets.first : null;
+  }
+
+  /// "€X left in Groceries" under the category field (issue #18), or null when
+  /// the phone knows no budget for this category, month or currency.
+  String? _budgetText(
+    BuildContext context,
+    EntriesController entries,
+    Account account,
+    EntryCategory? category,
+  ) {
+    if (category == null || _isTransfer || _type == EntryType.income) {
+      return null;
+    }
+    final left = entries.budgetLeft(
+      category.id,
+      account.currency,
+      isoDate(_date),
+      excludeLocalId: widget.editLocalId,
+    );
+    if (left == null) return null;
+    final l10n = AppLocalizations.of(context);
+    final amount = context.read<AccountsController>().money.format(
+      Money(left.cents.abs(), left.currency),
+    );
+    return left.cents < 0
+        ? l10n.entryBudgetOver(amount, left.categoryName)
+        : l10n.entryBudgetLeft(amount, left.categoryName);
   }
 
   Future<void> _pickCategory() async {
@@ -827,6 +855,14 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                     errorText: _triedToSave && category == null
                         ? l10n.entryCategoryRequired
                         : null,
+                    // Issue #18: what is left of this category's budget.
+                    helperText: _budgetText(
+                      context,
+                      entries,
+                      account,
+                      category,
+                    ),
+                    helperMaxLines: 3,
                   ),
                   child: Row(
                     children: [

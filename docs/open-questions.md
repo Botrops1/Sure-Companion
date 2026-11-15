@@ -181,3 +181,17 @@ visible while the app lock is on.
 - **Decision (2026-11-15):** (a). With the app lock on, the app writes **no balances** to that file (not only hides them), and the
   balance widget says "Open Sure Companion". Shortcut and account names are still in the file (they are what the widgets list).
 
+### Q22. Deeper history (issue #19)
+Open design points were: how many requests per tap, whether older entries are editable, how long they stay on the phone.
+- **Decision (2026-11-15):** one month per tap ("Load one older month" under the history list, at most 24 months back); older entries
+  are **view only** (stored with `read_only_reason = older`, no swipe, tap says why); they are a cache that the first successful
+  download of the next app session drops again (only entries the server has and the phone did not change; anything that waits or
+  needs attention stays). Loaded months survive saving and pull-down within a session.
+
+### Q23. Remaining budget while entering (issue #18)
+- **Decision (2026-11-15):** only the **household** budget of the family's current month, no setting. Cached in the `budgets`
+  table (schema v7), replaced as a whole after each month download (at most every 5 minutes, two GET requests). Shown as
+  "€X left in Groceries" (or "€X over budget in …") under the category field for expenses dated in the current month, in the
+  account's currency. A subcategory without its own line uses its parent's. Entries that only wait on the phone are taken off.
+- **Not verified against a real Sure:** the nested `budget_categories` list inside `GET /budgets/:id` and the field names are taken
+  from `docs/sure-api-findings.md`. If the real answer differs, the line simply does not appear (nothing breaks).
