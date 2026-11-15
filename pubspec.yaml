@@ -16,6 +16,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   drift: 2.35.4
+  flutter_local_notifications: 23.0.2
   flutter_secure_storage: 11.2.0
   http: 1.6.0
   intl: 0.20.3
