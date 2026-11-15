@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the home-screen widgets (issue #30). English only, like the app. -->
+<resources>
+    <string name="widget_strip_name">Sure Companion: add and shortcuts</string>
+    <string name="widget_strip_description">Add a transaction, and your shortcuts when the widget is wide</string>
+    <string name="widget_single_name">Sure Companion: one shortcut</string>
+    <string name="widget_single_description">One shortcut as a button</string>
+    <string name="widget_balance_name">Sure Companion: balance</string>
+    <string name="widget_balance_description">The balance of the accounts you choose</string>
+
+    <string name="widget_add_label">Add</string>
+    <string name="widget_add_description">Add transaction</string>
+    <string name="widget_open_app">Open Sure Companion</string>
+    <string name="widget_shortcut_missing">Shortcut gone</string>
+
+    <string name="widget_balance_no_data">Open the app once to load your accounts</string>
+    <string name="widget_balance_locked">Hidden while the app lock is on</string>
+    <string name="widget_balance_gone">The chosen accounts are no longer available</string>
+    <string name="widget_balance_total">Total of %1$d accounts</string>
+    <string name="widget_balance_as_of">as of %1$s</string>
+
+    <string name="pick_shortcut_title">Choose a shortcut</string>
+    <string name="pick_shortcut_none">Create a shortcut in Sure Companion first, then add this widget again.</string>
+    <string name="pick_accounts_title">Choose accounts</string>
+    <string name="pick_accounts_none">Open Sure Companion and choose accounts for the home screen first, then add this widget again.</string>
+    <string name="pick_accounts_done">Add widget</string>
+    <string name="pick_accounts_cancel">Cancel</string>
+    <string name="pick_accounts_same_currency">Only accounts in the same currency can be added together (%1$s).</string>
+</resources>
