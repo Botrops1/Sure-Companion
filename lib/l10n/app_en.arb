@@ -509,5 +509,16 @@
   "shortcutDeleteConfirmTitle": "Delete this shortcut?",
   "shortcutDeleteConfirmBody": "Only the button is removed. Entries you made with it stay.",
   "shortcutDeleted": "Shortcut deleted.",
-  "shortcutGoneBody": "This shortcut no longer exists."
+  "shortcutGoneBody": "This shortcut no longer exists.",
+  "settingsSectionSync": "Sending",
+  "settingsBackgroundTitle": "Check in the background",
+  "settingsBackgroundSubtitle": "Every few hours Android may wake the app to send waiting entries. You get a notification only if something needs you: entries waiting for more than a day, entries that need your attention, or a key the server refuses. The notification never shows amounts or names. Android decides the exact times.",
+  "settingsBackgroundNeedsPermission": "The check stayed off, because notifications are not allowed. Allow notifications for Sure Companion in Android's settings, then switch it on again.",
+  "settingsBackgroundFailed": "The background check could not be changed. Please try again.",
+  "backgroundAlertTitle": "Sure Companion",
+  "backgroundAlertNeedsAttention": "Some entries need your attention. Open the app to look at them.",
+  "backgroundAlertKeyProblem": "Waiting entries cannot be sent: the server refuses the key. Open the app to see why.",
+  "backgroundAlertWaitingLong": "Some entries have been waiting to be sent for more than a day. Open the app to send them.",
+  "backgroundAlertChannelName": "Entries not sent",
+  "backgroundAlertChannelDescription": "A warning when entries have not reached the server for a long time or need your attention."
 }

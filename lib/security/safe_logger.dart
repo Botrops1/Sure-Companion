@@ -53,6 +53,16 @@ enum LogEvent {
   lockDisabled,
   lockSettingUnreadable,
   diagnosticsCopied,
+
+  // The background check (issue #17). Counts go in `count`; nothing else.
+  backgroundEnabled,
+  backgroundDisabled,
+  backgroundCheckStart,
+  backgroundCheckSkipped,
+  backgroundCheckDone,
+  backgroundAlertShown,
+  backgroundAlertCleared,
+  notificationPermissionDenied,
 }
 
 enum LogHttpMethod { get, post, patch, put, delete }

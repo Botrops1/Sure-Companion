@@ -170,6 +170,8 @@ See Q1.
 6. **"Notify me when a sync fails"**: syncing only happens while the app is open (on open and on save). So
    a failure is always seen in the app. A system notification would need background work, which on Android is
    unreliable and adds permissions. v1: a clear red banner that stays until the next successful sync (Q5).
+   **Since issue #17** there is an optional background check (Settings, off by default, decision Q24) that sends waiting
+   entries every few hours and posts a notification only when something needs the owner. The banner stays as it was.
 7. **"Login works like the official app"** and **"revoking its key is enough"** conflict, because email/password
    logins cannot be revoked per phone in 0.7.6. v1 uses API keys. Email/password can be added later (Q2).
 8. **App lock "on every open"**: v1 locks on cold start and every time the app comes back from the
@@ -337,7 +339,8 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
 - On app start and when the app comes back to the foreground (at most once per 60 s).
 - Right after you save, edit or delete an entry.
 - When you pull down on the home or history screen (manual).
-- **Never in the background** in v1 (Q5).
+- **Never in the background** in v1 (Q5), **unless** the owner switched on the optional background check (issue #17, decision Q24,
+  section "Background check" after M10). That check sends only (no month download) and never runs while the app is sending.
 - Only **one sync at a time**. A trigger during a running sync sets a "run again when done" flag.
 
 ### 6.2 The run
@@ -554,10 +557,12 @@ Recommendation (Q9):
 | `uuid` | Local ids = `external_id`. |
 | `lucide_icons_flutter` 4.0.1 | The same icon set Sure uses for categories (added in M6). |
 | `package_info_plus` | Version shown in About and diagnostics. |
+| `workmanager` 0.10.10 | **Issue #17.** Android's WorkManager runs the optional background check every few hours, even when the app is closed. Only the Android part is used; no manifest change. All code that touches it is in `lib/background/`. |
+| `flutter_local_notifications` 22.3.3 | **Issue #17.** Shows the one "entries not sent" notification. It needs Java library desugaring in `android/app/build.gradle.kts`, the `POST_NOTIFICATIONS` permission, and a small icon plus a resource keep rule. It also pulls in `timezone` and the Linux/Windows/web implementations, which the app never uses. **Why not 23.x:** 23.0.x needs `androidx.core` 1.19, which needs Android Gradle plugin 9.1 and `compileSdk` 37; this project is on plugin 8.11.1 and `compileSdk` 36 (the first CI build failed on exactly that), and CLAUDE.md forbids upgrading the Android plugin as a side effect. 22.3.3 is the newest version built for `compileSdk` 36. Move to 23.x together with a planned Android plugin upgrade. All code that touches it is in `lib/background/`. |
 | `flutter_lints` (dev) | Code checks; plus `avoid_print`. |
 
 Deliberately **not** used: `shared_preferences` (settings live in the encrypted DB), `connectivity_plus` (we
-just try the server), `sentry`/analytics (privacy), `workmanager` and notifications (no background work in v1).
+just try the server), `sentry`/analytics (privacy). (`workmanager` and notifications were left out of v1 and added for issue #17.)
 
 ### 12.2 One pinned Flutter version
 
@@ -1216,5 +1221,63 @@ Three Android widgets, built as one pack because they share one set-up. Decision
 
 ### M10 (optional, later)
 LAN HTTPS with certificate pinning (Q9); email/password login (Q2); background check + "sync failed"
-notification (Q5). (CI contract tests against Sure in Docker: issue #23, see 12.3 point 6. Remaining budget in the entry form and deeper history were
+notification (Q5, **built as issue #17**: see "Background check" below). (CI contract tests against Sure in Docker: issue #23, see 12.3 point 6. Remaining budget in the entry form and deeper history were
 built separately: issues #18 and #19.)
+
+### Background check and "sync failed" notification (issue #17, decision Q24)
+
+An optional check that Android starts every few hours. It sends what waits and posts **one notification, only when something needs the
+owner**. Off by default (Settings → Sending → "Check in the background"). The red banner and the "unsynced for …" timer are unchanged.
+
+- **Schedule.** `WorkmanagerScheduler` registers one repeating job (unique name `sure_companion_background_check`) every 3 hours
+  (`BackgroundRules.checkEvery`), policy `update` (the app start refreshes it without losing the timing), constraint "battery not
+  low", **no network constraint** (with no network the check still reports entries that waited more than a day). Android decides the
+  exact times and may delay or skip runs (battery saver, standby); 15 minutes is the shortest possible interval.
+- **What a run does** (`lib/background/background_check.dart`, started by `backgroundDispatcher` in `background_entry.dart`):
+  1. Switch off, or no valid database key, or a database that cannot be opened: do nothing (the background never creates or resets
+     anything: opening without a key would delete the file).
+  2. Read the entries. A request left the phone less than 2 minutes ago (`in_flight`): the app is sending, so stay away (two senders
+     could mark each other's requests as "unclear", plan 6.4). The check cannot know about a send that starts a moment later:
+     then both may send the same entry. That is harmless: every create carries the same `external_id`, so the server returns the entry it
+     already has (rule 2 of 6.4), and at worst the entry is shown as "unclear" until the next sync clears it.
+  3. Nothing waits: no request at all. Something waits: the **same code as the app's sync** (`SyncStack`, shared with `main()`;
+     connection check, then the queue; no month download). Rule 2 of 6.4 makes a repeated send safe.
+  4. Decide about the notification (`decideAlert`, pure and tested), then save the events to the diagnostics table, close the database.
+- **When it warns** (one notification, replaced, never stacked; the text depends only on the reason, so no amounts, names or addresses):
+
+  | Reason | When | Text |
+  |---|---|---|
+  | `needsAttention` | at least one entry is `needs_attention` | "Some entries need your attention. Open the app to look at them." |
+  | `keyProblem` | something waits and the server refused the key (401/403) or the address is another family | "Waiting entries cannot be sent: the server refuses the key. Open the app to see why." |
+  | `waitingLong` | something waits and the oldest has waited more than 24 h, whatever the reason (also no network) | "Some entries have been waiting to be sent for more than a day. Open the app to send them." |
+
+  "No network", "server busy" and "server error" are **not** a failure by themselves (the owner cannot fix them); they only count
+  through `waitingLong`. With several reasons the order above names the most important.
+- **No spam.** The same reason is shown again at most every 24 h (`reminderEvery`); another reason is shown at once. The last
+  warning (`reason|time`) is two key/value rows in `settings` (`background_check`, `background_last_alert`; **no schema change**). When
+  nothing needs the owner any more the notification is removed and the memory cleared, so a later problem is shown at once. Opening
+  the app removes a warning that is still showing; the 24 h rule still holds.
+- **Switching on** asks for the notification permission first (Android 13+ dialog). Refused: the switch stays off and says why. A
+  check that cannot warn would only cost battery. Switching off cancels the job, removes the notification and forgets the last warning.
+- **Database.** The background run opens the same encrypted file as the app (SQLCipher, same key from the Keystore). Since issue #17
+  the file is in write-ahead mode (`PRAGMA journal_mode = WAL`, plus `busy_timeout`), so a reader never blocks a writer. Only two
+  writes at the very same moment can collide; the cost is one failed save (the screen says so, nothing was lost) or one skipped
+  check. Existing databases switch mode the first time they are opened by this version.
+- **Logging.** New event codes only (`backgroundCheckStart`, `…Done` with the number still waiting, `…Skipped`, `backgroundAlertShown`,
+  `…Cleared`, `backgroundEnabled`, `…Disabled`, `notificationPermissionDenied`). They go to the same saved list as the app's, so
+  "Copy diagnostics" shows when the check ran.
+- **Files.** `lib/background/` (`background_check.dart`, `background_entry.dart`, `background_scheduler.dart`, `alert_notifier.dart`,
+  `send_waiting.dart`), `lib/domain/background_alert.dart`, `lib/data/repo/background_repository.dart`,
+  `lib/state/background_controller.dart`, `lib/app/sync_stack.dart`, `lib/api/app_api_client.dart`, the switch in
+  `lib/ui/settings_screen.dart`; Android: `res/drawable/ic_stat_check.xml`, `res/raw/keep.xml`, the permission and desugaring.
+- **Known limits.** English only. The notification is about the whole phone, not per account. WorkManager timing is the system's
+  (a phone that rarely wakes may check only once or twice a day; "battery optimisation: unrestricted" for the app helps). If the app
+  is force-stopped from Android's settings, Android cancels the job until the app is opened again (the next start re-registers it).
+  There is no "snooze". A key problem is shown only if something waits.
+- **Tested only with fakes / not at all here.** The rules, the check, the controller, the switch and the wiring (`SyncStack`) run in
+  `test/background/`, `test/domain/background_alert_test.dart`, `test/state/background_controller_test.dart` and
+  `test/ui/settings_screens_test.dart` against a fake server, a fake scheduler and a fake notification shade. **Not run anywhere
+  except the phone:** WorkManager really starting the Dart code, the background isolate opening the SQLCipher file, the permission
+  dialog, the notification itself (icon, channel, tap opens the app), and the release (R8) build. The Android build is checked by
+  the Actions run only.
+

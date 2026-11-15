@@ -12,6 +12,8 @@ import '../support/fake_sure.dart';
 const nbsp = ' ';
 
 Future<void> openSettings(WidgetTester tester) async {
+  // Tall, so the whole list is built (a list only builds what is near the screen).
+  tester.view.physicalSize = const Size(800, 4000);
   await tester.tap(find.byTooltip('Settings'));
   await tester.pumpAndSettle();
 }
@@ -52,6 +54,7 @@ void main() {
 
       expect(find.text('Server and key'), findsOneWidget);
       expect(find.text('App lock'), findsOneWidget);
+      expect(find.text('Check in the background'), findsOneWidget);
       expect(find.text('Category order'), findsOneWidget);
       expect(find.text('Number format'), findsOneWidget);
       expect(find.text('Copy diagnostics'), findsOneWidget);
@@ -325,5 +328,68 @@ void main() {
         await finish(tester);
       },
     );
+  });
+
+  group('the background check switch (issue #17)', () {
+    testWidgets('is off at first; switching on asks Android and schedules', (
+      tester,
+    ) async {
+      final app = await startedApp(tester);
+      await openSettings(tester);
+      Finder tile() =>
+          find.widgetWithText(SwitchListTile, 'Check in the background');
+      expect(tester.widget<SwitchListTile>(tile()).value, isFalse);
+
+      await tester.tap(tile());
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<SwitchListTile>(tile()).value, isTrue);
+      expect(app.env.notifier.permissionAsked, 1);
+      expect(app.env.scheduler.scheduled, 1);
+    });
+
+    testWidgets('refused notifications keep it off and say why', (
+      tester,
+    ) async {
+      final app = await startedApp(tester);
+      app.env.notifier.permission = false;
+      await openSettings(tester);
+
+      await tester.tap(
+        find.widgetWithText(SwitchListTile, 'Check in the background'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.widgetWithText(SwitchListTile, 'Check in the background'),
+            )
+            .value,
+        isFalse,
+      );
+      expect(
+        find.textContaining('notifications are not allowed'),
+        findsOneWidget,
+      );
+      expect(app.env.scheduler.scheduled, 0);
+    });
+
+    testWidgets('switching off cancels the job', (tester) async {
+      final app = await startedApp(tester);
+      await openSettings(tester);
+      final tile = find.widgetWithText(
+        SwitchListTile,
+        'Check in the background',
+      );
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+      expect(app.env.scheduler.cancelled, 1);
+    });
   });
 }

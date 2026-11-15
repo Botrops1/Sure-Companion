@@ -5,6 +5,10 @@
     <!-- Fingerprint / face prompt of the app lock (M9). The screen-lock PIN is
          the fallback and needs no permission. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- The optional background check (issue #17) may show one notification
+         ("some entries are not sent"). Android 13+ asks the user; the app asks
+         only when the user switches the background check on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="Sure Companion"
         android:allowBackup="false"

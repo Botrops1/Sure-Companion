@@ -150,31 +150,28 @@ void main() {
     );
   });
 
-  test(
-    'schema version is 8 and the M2, M3, M6, M8, budgets and diagnostics tables exist',
-    () async {
-      final db = await open();
-      expect(db.schemaVersion, 8);
-      final tables = await db
-          .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
-          .get();
-      final names = tables.map((r) => r.read<String>('name')).toSet();
-      expect(
-        names,
-        containsAll([
-          'settings',
-          'family_settings',
-          'accounts',
-          'categories',
-          'entries',
-          'shortcuts',
-          'budgets',
-          'diagnostics',
-        ]),
-      );
-      await db.close();
-    },
-  );
+  test('schema version is 8 and the M2, M3, M6, M8, budgets and diagnostics tables exist', () async {
+    final db = await open();
+    expect(db.schemaVersion, 8);
+    final tables = await db
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get();
+    final names = tables.map((r) => r.read<String>('name')).toSet();
+    expect(
+      names,
+      containsAll([
+        'settings',
+        'family_settings',
+        'accounts',
+        'categories',
+        'entries',
+        'shortcuts',
+        'budgets',
+        'diagnostics',
+      ]),
+    );
+    await db.close();
+  });
 
   group('DatabaseHolder', () {
     test('opens once and shares the instance; tells listeners', () async {
@@ -202,5 +199,54 @@ void main() {
       expect(db.schemaVersion, 8);
       await holder.close();
     });
+  });
+
+  test('isValidDatabaseKey accepts only a 64-hex key (the background check '
+      'opens the database only with one)', () {
+    expect(isValidDatabaseKey(generateDatabaseKey()), isTrue);
+    expect(isValidDatabaseKey(null), isFalse);
+    expect(isValidDatabaseKey(''), isFalse);
+    expect(isValidDatabaseKey('abc'), isFalse);
+    expect(isValidDatabaseKey('G' * 64), isFalse);
+    expect(isValidDatabaseKey('a' * 63), isFalse);
+  });
+
+  test(
+    'the app and the background check can both have the file open '
+    '(issue #17): write-ahead logging, and each sees what the other wrote',
+    () async {
+      final app = await open();
+      final background = await open(); // same file, same key
+      addTearDown(() async {
+        await app.close();
+        await background.close();
+      });
+
+      final mode = await app.customSelect('PRAGMA journal_mode').getSingle();
+      expect(mode.data.values.single, 'wal');
+
+      await putSetting(app, 'a', '1');
+      await putSetting(background, 'b', '2');
+      expect(await getSetting(background, 'a'), '1');
+      expect(await getSetting(app, 'b'), '2');
+    },
+  );
+
+  test('the file stays encrypted in write-ahead mode: the side file has no '
+      'readable text either', () async {
+    final db = await open();
+    await putSetting(db, 'visible_marker_key', 'visible_marker_value');
+    // Not closed yet: the newest data may still be in the -wal side file.
+    final wal = File('${file.path}-wal');
+    final text = wal.existsSync()
+        ? String.fromCharCodes(wal.readAsBytesSync())
+        : '';
+    expect(text.contains('visible_marker'), isFalse);
+    expect(text.contains('SQLite format 3'), isFalse);
+    await db.close();
+    expect(
+      String.fromCharCodes(file.readAsBytesSync()).contains('visible_marker'),
+      isFalse,
+    );
   });
 }

@@ -30,6 +30,10 @@ import 'package:sure_companion/sync/server_data_sync.dart';
 import 'package:sure_companion/sync/transactions_sync.dart';
 import 'package:sure_companion/sync/connection_service.dart';
 
+import 'package:sure_companion/data/repo/background_repository.dart';
+import 'package:sure_companion/state/background_controller.dart';
+
+import 'fake_background.dart';
 import 'fake_lock.dart';
 import 'fake_sure.dart';
 import 'memory_secret_store.dart';
@@ -69,6 +73,10 @@ class AppEnv {
   final DateTime Function() clock;
   final SafeLogger log = SafeLogger();
   final DatabaseHolder holder;
+
+  /// Android's scheduler and notification shade (the background check, issue #17).
+  final FakeScheduler scheduler = FakeScheduler();
+  final FakeNotifier notifier = FakeNotifier();
 
   /// The phone's unlock prompt and the window flag (the app lock, M9).
   final FakeAuthenticator authenticator = FakeAuthenticator();
@@ -208,6 +216,13 @@ class AppEnv {
 
   AccountsController newAccounts() =>
       AccountsController(accounts, family, holder, preferences: preferences);
+
+  BackgroundController newBackground() => BackgroundController(
+    BackgroundRepository(settings),
+    scheduler,
+    notifier,
+    logger: log,
+  );
 
   LockController newLock() =>
       LockController(preferences, authenticator, screenPrivacy, logger: log);

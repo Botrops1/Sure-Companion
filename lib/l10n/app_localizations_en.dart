@@ -1573,4 +1573,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutGoneBody => 'This shortcut no longer exists.';
+
+  @override
+  String get settingsSectionSync => 'Sending';
+
+  @override
+  String get settingsBackgroundTitle => 'Check in the background';
+
+  @override
+  String get settingsBackgroundSubtitle =>
+      'Every few hours Android may wake the app to send waiting entries. You get a notification only if something needs you: entries waiting for more than a day, entries that need your attention, or a key the server refuses. The notification never shows amounts or names. Android decides the exact times.';
+
+  @override
+  String get settingsBackgroundNeedsPermission =>
+      'The check stayed off, because notifications are not allowed. Allow notifications for Sure Companion in Android\'s settings, then switch it on again.';
+
+  @override
+  String get settingsBackgroundFailed =>
+      'The background check could not be changed. Please try again.';
+
+  @override
+  String get backgroundAlertTitle => 'Sure Companion';
+
+  @override
+  String get backgroundAlertNeedsAttention =>
+      'Some entries need your attention. Open the app to look at them.';
+
+  @override
+  String get backgroundAlertKeyProblem =>
+      'Waiting entries cannot be sent: the server refuses the key. Open the app to see why.';
+
+  @override
+  String get backgroundAlertWaitingLong =>
+      'Some entries have been waiting to be sent for more than a day. Open the app to send them.';
+
+  @override
+  String get backgroundAlertChannelName => 'Entries not sent';
+
+  @override
+  String get backgroundAlertChannelDescription =>
+      'A warning when entries have not reached the server for a long time or need your attention.';
 }

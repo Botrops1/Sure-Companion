@@ -8,6 +8,7 @@ import '../domain/number_format_choice.dart';
 import '../l10n/app_localizations.dart';
 import '../security/safe_logger.dart';
 import '../state/accounts_controller.dart';
+import '../state/background_controller.dart';
 import '../state/connection_controller.dart';
 import '../state/diagnostics_builder.dart';
 import '../state/entries_controller.dart';
@@ -53,6 +54,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
       case LockEnableResult.failed:
         messenger.showSnackBar(
           SnackBar(content: Text(l10n.settingsLockEnableFailed)),
+        );
+    }
+  }
+
+  Future<void> _toggleBackground(bool wanted) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final background = context.read<BackgroundController>();
+    if (!wanted) {
+      if (!await background.disable() && mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.settingsBackgroundFailed)),
+        );
+      }
+      return;
+    }
+    final result = await background.enable();
+    if (!mounted) return;
+    switch (result) {
+      case BackgroundEnableResult.enabled:
+        break;
+      case BackgroundEnableResult.permissionDenied:
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.settingsBackgroundNeedsPermission)),
+        );
+      case BackgroundEnableResult.failed:
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.settingsBackgroundFailed)),
         );
     }
   }
@@ -173,6 +202,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final lock = context.watch<LockController>();
+    final background = context.watch<BackgroundController>();
     final lookups = context.watch<LookupsController>();
     final accounts = context.watch<AccountsController>();
     // A stored value that is not on the list counts as "same as Sure".
@@ -211,6 +241,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ?.copyWith(color: Theme.of(context).colorScheme.error),
               ),
             ),
+          _SectionHeader(l10n.settingsSectionSync),
+          SwitchListTile(
+            secondary: const Icon(Icons.notifications_active_outlined),
+            title: Text(l10n.settingsBackgroundTitle),
+            subtitle: Text(l10n.settingsBackgroundSubtitle),
+            value: background.enabled,
+            // Not while the permission dialog is on screen.
+            onChanged: background.busy ? null : _toggleBackground,
+          ),
           _SectionHeader(l10n.settingsSectionDisplay),
           ListTile(
             leading: const Icon(Icons.sort),

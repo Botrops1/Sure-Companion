@@ -8,6 +8,7 @@ import 'package:sure_companion/data/db/database_holder.dart';
 import 'package:sure_companion/data/repo/accounts_repository.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/accounts_controller.dart';
+import 'package:sure_companion/state/background_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
 import 'package:sure_companion/state/entries_controller.dart';
 import 'package:sure_companion/state/lock_controller.dart';
@@ -59,6 +60,7 @@ class AppHarness {
   late ShortcutsController shortcuts;
   late SyncController sync;
   late LockController lock;
+  late BackgroundController background;
 
   /// The kind of every shortcut picture the widget sync drew, in order.
   final List<WidgetTileKind> renderedTiles = [];
@@ -86,6 +88,7 @@ class AppHarness {
     shortcuts = env.newShortcuts();
     sync = env.sync!;
     lock = env.newLock();
+    background = env.newBackground();
     widgetLaunch = WidgetLaunchController(homeWidgets);
     widgetSync = WidgetSyncController(
       homeWidgets,
@@ -113,10 +116,12 @@ class AppHarness {
         sync: sync,
         lock: lock,
         widgetLaunch: widgetLaunch,
+        background: background,
         logger: env.log,
       ),
     );
     await lock.load();
+    await background.load();
     await controller.load();
     // Like main(): when the connection check is over, waiting entries are sent
     // and the month is downloaded.

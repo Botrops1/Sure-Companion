@@ -1,51 +1,33 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:http/io_client.dart';
 
-import 'api/sure_api_client.dart';
+import 'api/app_api_client.dart';
 import 'app/app.dart';
+import 'app/sync_stack.dart';
 import 'app/app_info.dart';
 import 'data/db/database_holder.dart';
-import 'data/repo/accounts_repository.dart';
-import 'data/repo/budgets_repository.dart';
-import 'data/repo/categories_repository.dart';
-import 'data/repo/connection_repository.dart';
 import 'data/repo/diagnostics_repository.dart';
-import 'data/repo/entries_repository.dart';
-import 'data/repo/family_settings_repository.dart';
-import 'data/repo/lookups_repository.dart';
 import 'data/repo/preferences_repository.dart';
 import 'data/repo/settings_repository.dart';
 import 'data/repo/shortcuts_repository.dart';
+import 'background/alert_notifier.dart';
+import 'background/background_scheduler.dart';
+import 'data/repo/background_repository.dart';
 import 'security/app_authenticator.dart';
 import 'security/safe_logger.dart';
 import 'security/home_widgets.dart';
 import 'security/screen_privacy.dart';
 import 'security/secret_store.dart';
 import 'state/accounts_controller.dart';
-import 'state/connection_controller.dart';
+import 'state/background_controller.dart';
 import 'state/diagnostics_persister.dart';
 import 'state/entries_controller.dart';
 import 'state/lock_controller.dart';
 import 'state/lookups_controller.dart';
 import 'state/shortcuts_controller.dart';
-import 'state/sync_controller.dart';
 import 'state/widget_launch_controller.dart';
 import 'state/widget_sync_controller.dart';
-import 'sync/accounts_sync.dart';
-import 'sync/categories_sync.dart';
-import 'sync/server_data_sync.dart';
-import 'sync/entry_changes.dart';
-import 'sync/entry_uploader.dart';
-import 'sync/lookups_sync.dart';
-import 'sync/merchant_creator.dart';
-import 'sync/usage_seed.dart';
-import 'sync/budgets_sync.dart';
-import 'sync/queue_sync.dart';
-import 'sync/transactions_sync.dart';
-import 'sync/connection_service.dart';
 import 'ui/widget_tiles.dart';
 
 void main() {
@@ -53,11 +35,6 @@ void main() {
   installSafeErrorHandlers(SafeLogger.instance);
   SafeLogger.instance.log(LogEvent.appStart);
 
-  // Connect timeout 5 s (plan 6.3). The API client sets the other timeouts.
-  final httpClient = IOClient(
-    HttpClient()..connectionTimeout = const Duration(seconds: 5),
-  );
-  final api = SureApiClient(httpClient: httpClient);
   final secrets = FlutterSecretStore();
   // One encrypted database for the whole app, opened on first use.
   final database = DatabaseHolder.encrypted(secrets);
@@ -68,46 +45,26 @@ void main() {
       DiagnosticsRepository(database),
     ).start(),
   );
-  final accountsRepo = AccountsRepository(database);
-  final familyRepo = FamilySettingsRepository(database);
-  final categoriesRepo = CategoriesRepository(database);
-  final entriesRepo = EntriesRepository(database);
-  final lookupsRepo = LookupsRepository(database);
-  final budgetsRepo = BudgetsRepository(database);
-  final accountsSync = AccountsSync(api, accountsRepo, familyRepo);
-  final connection = ConnectionController(
-    ConnectionRepository(secrets, SettingsRepository(database)),
-    ConnectionService(api),
-    ServerDataSync(
-      accountsSync,
-      CategoriesSync(api, categoriesRepo),
-      LookupsSync(api, lookupsRepo),
-      UsageSeed(api, accountsRepo, categoriesRepo, lookupsRepo, entriesRepo),
-    ),
+  // The same wiring the background check uses (issue #17).
+  final stack = SyncStack(
+    api: createAppApiClient(),
+    secrets: secrets,
+    database: database,
   );
+  final accountsRepo = stack.accounts;
+  final familyRepo = stack.family;
+  final categoriesRepo = stack.categories;
+  final entriesRepo = stack.entries;
+  final lookupsRepo = stack.lookups;
+  final budgetsRepo = stack.budgets;
+  final connection = stack.connection;
+  final sync = stack.sync;
   final preferencesRepo = PreferencesRepository(SettingsRepository(database));
   final accounts = AccountsController(
     accountsRepo,
     familyRepo,
     database,
     preferences: preferencesRepo,
-  );
-  final merchants = MerchantCreator(api, entriesRepo, lookupsRepo);
-  final uploader = EntryUploader(api, entriesRepo, accountsSync, merchants);
-  final sync = SyncController(
-    connection,
-    entriesRepo,
-    QueueSync(
-      entriesRepo,
-      accountsRepo,
-      categoriesRepo,
-      lookupsRepo,
-      uploader,
-      EntryChangeUploader(api, entriesRepo, uploader, merchants),
-    ),
-    uploader,
-    TransactionsSync(api, accountsRepo, familyRepo, entriesRepo),
-    budgets: BudgetsSync(api, budgetsRepo),
   );
   final entries = EntriesController(
     entriesRepo,
@@ -127,6 +84,13 @@ void main() {
     preferencesRepo,
     LocalAuthAuthenticator(),
     const PlatformScreenPrivacy(),
+  );
+
+  // The optional background check (issue #17): off until the user switches it on.
+  final background = BackgroundController(
+    BackgroundRepository(SettingsRepository(database)),
+    WorkmanagerScheduler(),
+    LocalAlertNotifier(),
   );
 
   // Home-screen widgets (issue #30): what they show, and what a tap on them asks.
@@ -153,6 +117,7 @@ void main() {
   unawaited(shortcuts.load());
   // Until the lock setting is read, the app shows a blank screen, never content.
   unawaited(lock.load());
+  unawaited(background.load());
   runApp(
     SureCompanionApp(
       appInfo: loadAppInfo(),
@@ -164,6 +129,7 @@ void main() {
       sync: sync,
       lock: lock,
       widgetLaunch: widgetLaunch,
+      background: background,
     ),
   );
 }
