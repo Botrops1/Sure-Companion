@@ -195,3 +195,19 @@ Open design points were: how many requests per tap, whether older entries are ed
   account's currency. A subcategory without its own line uses its parent's. Entries that only wait on the phone are taken off.
 - **Not verified against a real Sure:** the nested `budget_categories` list inside `GET /budgets/:id` and the field names are taken
   from `docs/sure-api-findings.md`. If the real answer differs, the line simply does not appear (nothing breaks).
+
+### Q24. Background check and "sync failed" notification (issue #17)
+Q5 left this for later ("M10, optional"). Issue #17 asked whether the red banner had been enough. The owner asked for the feature to be
+built (2026-11-15), so the answer is "no, build it".
+- Design points settled while building (change them here if you disagree):
+  - **Off by default**, one switch in Settings; switching on asks for the notification permission.
+  - **Every 3 hours** (Android decides the exact time), not when the battery is low, **also without network**.
+  - **Warns only** for: entries that need attention; a key the server refuses (with entries waiting); entries waiting **more than 24 h**.
+    No network, busy server and server errors alone never warn.
+  - **At most one warning per reason per 24 h**; a new kind of problem at once; cleared when the problem is gone.
+  - The text is **fixed per reason** (no amounts, names, addresses, counts).
+  - The background run only **sends** (no month download, no accounts refresh beyond the normal connection check).
+  - The database switches to **write-ahead mode** so the app and the check can have it open together.
+- **Decision (2026-11-15):** as above. Revisit after a week of use: the interval (3 h), the 24 h limits and whether the daily reminder is
+  too much.
+

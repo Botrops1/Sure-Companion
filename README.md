@@ -75,7 +75,7 @@ the same currency). A tap opens the app. With the app lock on, the balance widge
 
 ## Known limits
 
-- It only syncs while the app is open (no background work, no notifications).
+- It syncs while the app is open. Optionally (Settings → "Check in the background", off by default) Android also wakes it every few hours to send waiting entries and shows **one** notification if entries have waited more than a day, need your attention, or the server refuses the key. The notification never shows amounts or names (issue #17).
 - Not built: budgets, investment and credit-card accounts, loans, other languages than English, email and password login.
 - Sure's API cannot create real transfers. A transfer made in the app arrives as two entries that Sure suggests as a transfer; you
   confirm it once in the web app.
