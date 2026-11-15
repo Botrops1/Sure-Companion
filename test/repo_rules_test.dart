@@ -205,6 +205,125 @@ void androidManifestTests() {
     expect(activity, contains('FLAG_SECURE'));
   });
 
+  test(
+    'widgets (issue #30): channel, methods and fields match on both sides',
+    () {
+      final activity = File(
+        'android/app/src/main/kotlin/io/github/botrops1/surecompanion/MainActivity.kt',
+      ).readAsStringSync();
+      final data = File(
+        'android/app/src/main/kotlin/io/github/botrops1/surecompanion/WidgetData.kt',
+      ).readAsStringSync();
+      final dart = File('lib/security/home_widgets.dart').readAsStringSync();
+      expect(dart, contains("'io.github.botrops1.surecompanion/widgets'"));
+      expect(activity, contains('"io.github.botrops1.surecompanion/widgets"'));
+      for (final method in ['update', 'takeLaunchAction', 'launchAction']) {
+        expect(dart, contains("'$method'"), reason: method);
+        expect(activity, contains('"$method"'), reason: method);
+      }
+      for (final argument in ['json', 'tiles']) {
+        expect(dart, contains("'$argument'"), reason: argument);
+        expect(activity, contains('"$argument"'), reason: argument);
+      }
+      // The file the app writes and the names the widgets read.
+      final snapshot = File('lib/domain/widget_snapshot.dart')
+          .readAsStringSync();
+      for (final field in [
+        'locale',
+        'locked',
+        'balancesAt',
+        'shortcuts',
+        'accounts',
+        'id',
+        'label',
+        'name',
+        'currency',
+        'digits',
+        'balance',
+      ]) {
+        expect(snapshot, contains("'$field'"), reason: field);
+        expect(data, contains('"$field"'), reason: field);
+      }
+      // What a tap on a widget sends to the app.
+      for (final word in ['kind', 'shortcutId', 'add', 'shortcut']) {
+        expect(dart, contains("'$word'"), reason: word);
+        expect(activity, contains('"$word"'), reason: word);
+      }
+    },
+  );
+
+  test('widgets: every resource the Kotlin code uses exists', () {
+    // The sandbox cannot compile the Kotlin side, so this catches a typo in a
+    // resource name before the CI build does.
+    final dir = Directory(
+      'android/app/src/main/kotlin/io/github/botrops1/surecompanion',
+    );
+    final code = dir
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.kt'))
+        .map((f) => f.readAsStringSync())
+        .join('\n');
+    final res = Directory('android/app/src/main/res')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.xml'))
+        .toList();
+    final resText = res.map((f) => f.readAsStringSync()).join('\n');
+    String names(String folder) => res
+        .where((f) => f.path.contains('/$folder'))
+        .map((f) => f.uri.pathSegments.last.split('.').first)
+        .join(' ');
+    final layouts = names('layout/');
+    final drawables = names('drawable/');
+    for (final m in RegExp(
+      // Not `android.R...`: those are Android's own resources.
+      r'(?<!android\.)R\.(id|string|layout|drawable)\.(\w+)',
+    ).allMatches(code)) {
+      final kind = m.group(1)!;
+      final name = m.group(2)!;
+      final found = switch (kind) {
+        'id' => resText.contains('@+id/$name"'),
+        'string' => resText.contains('<string name="$name"'),
+        'layout' => layouts.split(' ').contains(name),
+        _ => drawables.split(' ').contains(name),
+      };
+      expect(found, isTrue, reason: 'R.$kind.$name is used but not defined');
+    }
+  });
+
+  test('widgets: three providers and two pickers are declared and exist', () {
+    for (final name in [
+      'ShortcutsStripWidget',
+      'SingleShortcutWidget',
+      'BalanceWidget',
+      'PickShortcutActivity',
+      'PickAccountsActivity',
+    ]) {
+      expect(manifest, contains('android:name=".$name"'), reason: name);
+      expect(
+        File(
+          'android/app/src/main/kotlin/io/github/botrops1/surecompanion/$name.kt',
+        ).existsSync(),
+        isTrue,
+        reason: name,
+      );
+    }
+    for (final info in ['strip', 'single', 'balance']) {
+      expect(manifest, contains('@xml/widget_info_$info'));
+      expect(
+        File('android/app/src/main/res/xml/widget_info_$info.xml').existsSync(),
+        isTrue,
+      );
+    }
+    // The widgets never reach the server themselves: no INTERNET use in Kotlin.
+    final code = Directory(
+      'android/app/src/main/kotlin/io/github/botrops1/surecompanion',
+    ).listSync().whereType<File>().map((f) => f.readAsStringSync()).join();
+    expect(code, isNot(contains('HttpURLConnection')));
+    expect(code, isNot(contains('java.net.')));
+  });
+
   test('app lock: launch themes are AppCompat (Android 8 crash otherwise)', () {
     for (final path in [
       'android/app/src/main/res/values/styles.xml',
