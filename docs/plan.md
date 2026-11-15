@@ -1237,7 +1237,9 @@ owner**. Off by default (Settings → Sending → "Check in the background"). Th
   1. Switch off, or no valid database key, or a database that cannot be opened: do nothing (the background never creates or resets
      anything: opening without a key would delete the file).
   2. Read the entries. A request left the phone less than 2 minutes ago (`in_flight`): the app is sending, so stay away (two senders
-     could mark each other's requests as "unclear", plan 6.4).
+     could mark each other's requests as "unclear", plan 6.4). The check cannot know about a send that starts a moment later:
+     then both may send the same entry. That is harmless: every create carries the same `external_id`, so the server returns the entry it
+     already has (rule 2 of 6.4), and at worst the entry is shown as "unclear" until the next sync clears it.
   3. Nothing waits: no request at all. Something waits: the **same code as the app's sync** (`SyncStack`, shared with `main()`;
      connection check, then the queue; no month download). Rule 2 of 6.4 makes a repeated send safe.
   4. Decide about the notification (`decideAlert`, pure and tested), then save the events to the diagnostics table, close the database.
