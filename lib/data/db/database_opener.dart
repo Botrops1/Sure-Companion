@@ -32,6 +32,13 @@ String generateDatabaseKey([Random? random]) {
 
 final RegExp _keyPattern = RegExp(r'^[0-9a-f]{64}$');
 
+/// Is [key] a usable database key? The background check (issue #17) opens the
+/// database only when this is true, because [openEncryptedDatabase] would
+/// delete a file whose key is missing and start fresh, which only the app
+/// itself may do.
+bool isValidDatabaseKey(String? key) =>
+    key != null && _keyPattern.hasMatch(key);
+
 /// Opens the encrypted database in [file], creating the key on first start.
 ///
 /// - The key lives only in [store] (Android Keystore), never in the database
@@ -90,6 +97,13 @@ DatabaseSetup cipherSetup(String hexKey) {
 void applyCipherKey(Database raw, String hexKey) {
   // Only hex characters reach the statement (checked above).
   raw.execute('PRAGMA key = "x\'$hexKey\'"');
+  // The app and the background check (issue #17) can both have the file open.
+  // Write-ahead logging means a reader never blocks a writer (and the other way
+  // round), so only two writes at the very same moment can collide; the wait
+  // time lets SQLite retry for a short while where it can. A collision costs
+  // one failed save or one skipped check, never a lost entry.
+  raw.execute('PRAGMA busy_timeout = 5000');
+  raw.execute('PRAGMA journal_mode = WAL');
   final version = raw.select('PRAGMA cipher_version');
   if (version.isEmpty || version.first.values.first == null) {
     throw StateError('SQLCipher is not available');
