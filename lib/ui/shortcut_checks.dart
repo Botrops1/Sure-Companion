@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/lookups_controller.dart';
+import '../state/shortcut_lookups.dart';
 import 'entry_form_screen.dart';
 import 'shortcut_editor_screen.dart';
 import 'widgets/category_avatar.dart';
@@ -31,26 +32,7 @@ ShortcutProblems shortcutProblems(
   if (!accounts.loaded || !entries.loaded || !lookups.loaded) {
     return ShortcutProblems.none;
   }
-  final categoryIds = {for (final c in entries.categories) c.id};
-  return checkShortcut(
-    shortcut,
-    ShortcutLookups(
-      // The form only offers accounts that are shown and that the server has.
-      accountUsable: (id) {
-        final account = accounts.accountById(id);
-        return account != null && !account.isGone && account.selected;
-      },
-      categoryUsable: categoryIds.contains,
-      merchantUsable: (id) {
-        final merchant = lookups.merchantById(id);
-        return merchant != null && !merchant.isGone;
-      },
-      tagUsable: (id) {
-        final tag = lookups.tagById(id);
-        return tag != null && !tag.isGone;
-      },
-    ),
-  );
+  return checkShortcut(shortcut, shortcutLookupsOf(accounts, entries, lookups));
 }
 
 /// The parts of [shortcut] that are fine, as short texts for a list: the

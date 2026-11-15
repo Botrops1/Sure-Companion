@@ -449,6 +449,7 @@
   "shortcutsNone": "You have no shortcuts yet.",
   "shortcutsAdd": "New shortcut",
   "shortcutsDragHandle": "Drag to reorder",
+  "widgetShortcutGone": "This widget points at a shortcut that was deleted. Remove the widget and add it again to choose another.",
   "shortcutsProblemMark": "Needs your attention",
   "shortcutUseTooltip": "{label}: new entry",
   "@shortcutUseTooltip": { "placeholders": { "label": { "type": "String" } } },

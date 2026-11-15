@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/app/app.dart';
@@ -12,8 +14,12 @@ import 'package:sure_companion/state/lock_controller.dart';
 import 'package:sure_companion/state/lookups_controller.dart';
 import 'package:sure_companion/state/shortcuts_controller.dart';
 import 'package:sure_companion/state/sync_controller.dart';
+import 'package:sure_companion/state/widget_launch_controller.dart';
+import 'package:sure_companion/state/widget_sync_controller.dart';
+import 'package:sure_companion/domain/widget_snapshot.dart';
 
 import 'app_env.dart';
+import 'fake_home_widgets.dart';
 import 'fake_sure.dart';
 import 'memory_secret_store.dart';
 
@@ -31,9 +37,15 @@ class AppHarness {
     MemorySecretStore? store,
     DateTime Function()? clock,
     DatabaseHolder? holder,
-  }) : env = AppEnv(sure: sure, store: store, clock: clock, holder: holder);
+    WidgetLaunchAction? widgetStart,
+  }) : env = AppEnv(sure: sure, store: store, clock: clock, holder: holder) {
+    homeWidgets.initialAction = widgetStart;
+  }
 
   final AppEnv env;
+
+  /// The fake Android side of the home-screen widgets (issue #30).
+  final FakeHomeWidgets homeWidgets = FakeHomeWidgets();
 
   FakeSure get sure => env.sure;
   MemorySecretStore get store => env.store;
@@ -47,6 +59,11 @@ class AppHarness {
   late ShortcutsController shortcuts;
   late SyncController sync;
   late LockController lock;
+
+  /// The kind of every shortcut picture the widget sync drew, in order.
+  final List<WidgetTileKind> renderedTiles = [];
+  late WidgetLaunchController widgetLaunch;
+  late WidgetSyncController widgetSync;
 
   /// Starts the app like a new process would: reads the stored settings.
   Future<void> start(
@@ -69,6 +86,20 @@ class AppHarness {
     shortcuts = env.newShortcuts();
     sync = env.sync!;
     lock = env.newLock();
+    widgetLaunch = WidgetLaunchController(homeWidgets);
+    widgetSync = WidgetSyncController(
+      homeWidgets,
+      accounts,
+      shortcuts,
+      entries,
+      lookups,
+      lock,
+      (shortcut) async {
+        renderedTiles.add(shortcut.tile);
+        return Uint8List.fromList([1, 2, 3]);
+      },
+      Duration.zero,
+    );
     // A fresh app, not an update of an earlier one (it would keep its routes).
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(
@@ -81,6 +112,7 @@ class AppHarness {
         shortcuts: shortcuts,
         sync: sync,
         lock: lock,
+        widgetLaunch: widgetLaunch,
         logger: env.log,
       ),
     );
@@ -93,6 +125,8 @@ class AppHarness {
     await entries.load();
     await lookups.load();
     await shortcuts.load();
+    widgetSync.start();
+    await widgetLaunch.start();
     await tester.pumpAndSettle();
   }
 }

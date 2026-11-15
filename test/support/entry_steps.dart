@@ -1,6 +1,7 @@
 // Steps of the entry form, shared by the screen tests (M3 and M4).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/domain/widget_snapshot.dart';
 
 import 'app_harness.dart';
 import 'fake_sure.dart';
@@ -24,11 +25,13 @@ Future<AppHarness> startedApp(
   double textScale = 1,
   bool chooseAccounts = true,
   bool offlineAtStart = false,
+  WidgetLaunchAction? widgetStart,
 }) async {
   final harness = AppHarness(
     sure: sure ?? serverWithAccountsAndCategories(),
     store: MemorySecretStore(setUpStorage()),
     clock: clock,
+    widgetStart: widgetStart,
   );
   harness.env.balanceRefreshDelay = const Duration(seconds: 10);
   // Accounts and categories are downloaded by a first start; the choice of

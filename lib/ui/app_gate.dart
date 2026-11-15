@@ -9,6 +9,7 @@ import '../state/connection_controller.dart';
 import '../state/sync_controller.dart';
 import 'home_screen.dart';
 import 'server_setup_screen.dart';
+import 'widget_launch_listener.dart';
 
 /// Decides what to show at the root, and checks the connection again when the
 /// app comes back to the foreground.
@@ -72,7 +73,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
       case ConnectionPhase.noKey:
         return const ServerSetupScreen();
       default:
-        return HomeScreen(appInfo: widget.appInfo);
+        return WidgetLaunchListener(child: HomeScreen(appInfo: widget.appInfo));
     }
   }
 }
