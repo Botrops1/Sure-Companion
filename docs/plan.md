@@ -610,8 +610,7 @@ to 3.50.x on purpose later, in its own small step.
    200, same transaction), patch, read back, delete and 404, and the "source needs external_id" 422. The app only talks plain http to a
    private address, so the tests use the container's address on Docker's network (not 127.0.0.1). It runs when `lib/api/`,
    `test/contract/` or `tool/contract/` change, not on every push, and it is not a required check for the APK.
-   **Not verified in the sandbox** (no Docker): the first Actions run is the first time this setup runs, so expect to fix small
-   things in the seed script or the image tag then. Not covered yet: shares with full control, merchant create from CSV, transfers.
+   **Verified in CI** (the sandbox has no Docker): the first run failed on the image tag (`v0.7.6` does not exist, the tag is `0.7.6`); after that fix all 10 tests passed against a real Sure 0.7.6, and the seed script worked unchanged. Not covered yet: shares with full control, merchant create from CSV, transfers.
 
 ### 12.4 Final package name
 
