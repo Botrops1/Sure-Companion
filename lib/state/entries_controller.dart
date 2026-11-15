@@ -168,6 +168,10 @@ class EntriesController extends ChangeNotifier {
   /// id: the partner of a half may be on the server already and so in neither.
   Map<String, List<Entry>> _halvesByGroup = const {};
   DatePeriod? _period;
+
+  /// How many months before the current one "Load older" has loaded in this
+  /// session (issue #19). Not stored: a new session starts at the current month.
+  int _olderMonths = 0;
   Map<String, int> _waitingByAccount = const {};
   String? _lastUsedAccountId;
   String _dateFormat = '%Y-%m-%d';
@@ -230,6 +234,39 @@ class EntriesController extends ChangeNotifier {
 
   /// The family's current "month" (plan 6.2 step 5).
   DatePeriod get period => _period ?? currentPeriod(_clock(), 1);
+
+  /// The most months "Load older" goes back (issue #19): a safety stop for the
+  /// request budget.
+  static const int maxOlderMonths = 24;
+
+  /// How many older months are shown now.
+  int get olderMonths => _olderMonths;
+
+  /// The range the history shows: the current period, and the months loaded
+  /// with "Load older" before it.
+  DatePeriod get historyPeriod {
+    return historyPeriodFor(period);
+  }
+
+  bool get canLoadOlder => _olderMonths < maxOlderMonths;
+
+  /// "Load older": one more month before the oldest one shown (decision of
+  /// issue #19: one month per tap, view-only). Reads the server, so the
+  /// result says how it went; on anything but [OlderResult.loaded] and
+  /// [OlderResult.empty] nothing changes.
+  Future<OlderResult> loadOlder() async {
+    if (!canLoadOlder) return OlderResult.problem;
+    var month = period;
+    for (var i = 0; i <= _olderMonths; i++) {
+      month = periodBefore(month);
+    }
+    final result = await _sync.loadOlderMonth(month);
+    if (result == OlderResult.loaded || result == OlderResult.empty) {
+      _olderMonths++;
+      await load();
+    }
+    return result;
+  }
 
   /// An entry the screens already know, by its local id: from the history, else
   /// from the entries that are not synced (an entry about to be deleted is only
@@ -303,6 +340,16 @@ class EntriesController extends ChangeNotifier {
   /// `%d.%m.%Y`.
   String get dateFormat => _dateFormat;
 
+  /// [historyPeriod] for a given current [period] (the getter reads the one
+  /// stored by the last load).
+  DatePeriod historyPeriodFor(DatePeriod current) {
+    var start = current;
+    for (var i = 0; i < _olderMonths; i++) {
+      start = periodBefore(start);
+    }
+    return DatePeriod(start.start, current.end);
+  }
+
   /// Reads the database again. A call while a read is running makes that read
   /// run once more, and the returned future completes when the last one is
   /// done, so `await load()` always means "up to date".
@@ -334,7 +381,7 @@ class EntriesController extends ChangeNotifier {
       final last = await _entries.lastUsedAccountId();
       final family = await _family.load();
       final period = currentPeriod(_clock(), family?.monthStartDay ?? 1);
-      final history = await _entries.loadHistory(period);
+      final history = await _entries.loadHistory(historyPeriodFor(period));
       final halves = await _entries.loadTransferHalves({
         for (final e in [...notSynced, ...history])
           if (e.isTransferHalf) e.transferGroupId!,

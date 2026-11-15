@@ -1274,11 +1274,15 @@ class EntriesRepository extends ChangeNotifier {
   /// - Entries of [accountIds] with a date in [period] that the server did not
   ///   list, that the phone has not changed, are removed, but only when
   ///   [complete] (the whole list was read and understood).
+  ///
+  /// With [viewOnly] (an older month, issue #19) every entry that is stored or
+  /// updated is marked [EntryReadOnly.older]: the phone only shows it.
   Future<MergeReport> mergeServerTransactions(
     List<ApiTransaction> transactions, {
     required Set<String> accountIds,
     required DatePeriod period,
     required bool complete,
+    bool viewOnly = false,
   }) async {
     final db = await _holder.get();
     var added = 0;
@@ -1301,6 +1305,8 @@ class EntriesRepository extends ChangeNotifier {
       final seen = <String>{};
       for (final t in transactions) {
         seen.add(t.id);
+        final readOnly =
+            t.readOnlyReason ?? (viewOnly ? EntryReadOnly.older : null);
         var row = byServerId[t.id];
         if (row == null &&
             t.externalId != null &&
@@ -1331,7 +1337,7 @@ class EntriesRepository extends ChangeNotifier {
                   origin: 'server',
                   syncState: SyncState.synced.dbName,
                   baseSnapshot: Value(jsonEncode(t.toSnapshot())),
-                  readOnlyReason: Value(t.readOnlyReason),
+                  readOnlyReason: Value(readOnly),
                   createdAt: now,
                   updatedAt: now,
                 ),
@@ -1343,7 +1349,7 @@ class EntriesRepository extends ChangeNotifier {
         final snapshot = jsonEncode(t.toSnapshot());
         if (_sameAsRow(row, t) &&
             row.baseSnapshot == snapshot &&
-            row.readOnlyReason == t.readOnlyReason) {
+            row.readOnlyReason == readOnly) {
           continue;
         }
         await (db.update(
@@ -1360,7 +1366,7 @@ class EntriesRepository extends ChangeNotifier {
             tagIds: Value(jsonEncode(t.tagIds)),
             name: Value(t.name),
             baseSnapshot: Value(snapshot),
-            readOnlyReason: Value(t.readOnlyReason),
+            readOnlyReason: Value(readOnly),
             updatedAt: Value(now),
           ),
         );
@@ -1388,6 +1394,24 @@ class EntriesRepository extends ChangeNotifier {
       linked: linked,
       removed: removed,
     );
+  }
+
+  /// Removes the entries from before [date] that the server has in the form the
+  /// phone has (`synced`): the older months loaded earlier (issue #19) are only
+  /// a copy. Anything that waits, is unclear or needs the user stays. Returns
+  /// how many were removed.
+  Future<int> pruneSyncedBefore(String date) async {
+    final db = await _holder.get();
+    final removed =
+        await (db.delete(db.entriesTable)..where(
+              (t) =>
+                  t.syncState.equals(SyncState.synced.dbName) &
+                  t.serverId.isNotNull() &
+                  t.date.isSmallerThanValue(date),
+            ))
+            .go();
+    if (removed > 0) notifyListeners();
+    return removed;
   }
 
   bool _sameAsRow(EntryRow r, ApiTransaction t) =>
