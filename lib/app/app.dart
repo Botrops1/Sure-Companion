@@ -11,6 +11,7 @@ import '../state/lock_controller.dart';
 import '../state/lookups_controller.dart';
 import '../state/shortcuts_controller.dart';
 import '../state/sync_controller.dart';
+import '../state/widget_launch_controller.dart';
 import '../ui/app_gate.dart';
 import '../ui/lock_gate.dart';
 import 'app_info.dart';
@@ -27,6 +28,7 @@ class SureCompanionApp extends StatelessWidget {
     required this.shortcuts,
     required this.sync,
     required this.lock,
+    required this.widgetLaunch,
     this.logger,
   });
 
@@ -55,6 +57,9 @@ class SureCompanionApp extends StatelessWidget {
   /// Created in `main()`. The app lock (M9); the caller starts `load()`.
   final LockController lock;
 
+  /// Created in `main()`. What a home-screen widget asked for (issue #30).
+  final WidgetLaunchController widgetLaunch;
+
   /// The safe logger whose events "Copy diagnostics" shows. The app-wide one
   /// unless a test hands in its own.
   final SafeLogger? logger;
@@ -70,6 +75,9 @@ class SureCompanionApp extends StatelessWidget {
         ChangeNotifierProvider<ShortcutsController>.value(value: shortcuts),
         ChangeNotifierProvider<SyncController>.value(value: sync),
         ChangeNotifierProvider<LockController>.value(value: lock),
+        ChangeNotifierProvider<WidgetLaunchController>.value(
+          value: widgetLaunch,
+        ),
         Provider<SafeLogger>.value(value: logger ?? SafeLogger.instance),
       ],
       child: MaterialApp(

@@ -19,6 +19,7 @@ import 'data/repo/settings_repository.dart';
 import 'data/repo/shortcuts_repository.dart';
 import 'security/app_authenticator.dart';
 import 'security/safe_logger.dart';
+import 'security/home_widgets.dart';
 import 'security/screen_privacy.dart';
 import 'security/secret_store.dart';
 import 'state/accounts_controller.dart';
@@ -28,6 +29,8 @@ import 'state/lock_controller.dart';
 import 'state/lookups_controller.dart';
 import 'state/shortcuts_controller.dart';
 import 'state/sync_controller.dart';
+import 'state/widget_launch_controller.dart';
+import 'state/widget_sync_controller.dart';
 import 'sync/accounts_sync.dart';
 import 'sync/categories_sync.dart';
 import 'sync/server_data_sync.dart';
@@ -39,6 +42,7 @@ import 'sync/usage_seed.dart';
 import 'sync/queue_sync.dart';
 import 'sync/transactions_sync.dart';
 import 'sync/connection_service.dart';
+import 'ui/widget_tiles.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -111,6 +115,20 @@ void main() {
     const PlatformScreenPrivacy(),
   );
 
+  // Home-screen widgets (issue #30): what they show, and what a tap on them asks.
+  final homeWidgets = PlatformHomeWidgets();
+  final widgetLaunch = WidgetLaunchController(homeWidgets);
+  WidgetSyncController(
+    homeWidgets,
+    accounts,
+    shortcuts,
+    entries,
+    lookups,
+    lock,
+    renderWidgetTile,
+  ).start();
+  unawaited(widgetLaunch.start());
+
   // Starts reading the stored settings. The app shows a spinner until done.
   // When the connection check is over, waiting entries are sent and the month
   // is downloaded (plan 6.1: sync on app start).
@@ -131,6 +149,7 @@ void main() {
       shortcuts: shortcuts,
       sync: sync,
       lock: lock,
+      widgetLaunch: widgetLaunch,
     ),
   );
 }

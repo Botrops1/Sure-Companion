@@ -1166,6 +1166,42 @@ a note: no amounts, names or addresses in it.
   `test/domain/number_format_choice_test.dart`, `test/data/preferences_repository_test.dart`, `test/ui/accessibility_test.dart`,
   `test/ui/empty_states_test.dart`, and the Android guards in `test/repo_rules_test.dart`.
 
+### Home-screen widgets (issue #30, after M9)
+Three Android widgets, built as one pack because they share one set-up. Decision Q21 (balance and the app lock) is in
+`docs/open-questions.md`.
+
+- **What the owner sees.**
+  1. *Add and shortcuts* (resizable, 1 to 4 cells wide): one cell is the **Add** button (opens the empty entry form). Every extra
+     cell shows one more shortcut in the user's order (so 1x4 = Add + 3 shortcuts), each with its category's colour and icon (two
+     arrows for a transfer, a letter tile without a category, a red warning tile when something it uses is gone).
+  2. *One shortcut* (1x1): when added, a list asks which shortcut. A tap does what a tap on that shortcut in the app does.
+  3. *Balance*: when added, a list asks which accounts (several allowed, **same currency only**; picking another currency says why).
+     One account shows its balance, several show their total, with "as of" the time the server last confirmed the balances.
+- **A tap on a widget opens the app**, never changes data by itself: "Add" opens the empty form, a shortcut opens the form as a tap
+  on the home screen does (including the question when something it uses is gone). It waits for the app lock and for the local data
+  to be loaded, and the form is pushed on top of whatever is open (an entry being typed is never thrown away). A shortcut deleted
+  meanwhile gives a short message.
+- **How the data gets there.** The app (`WidgetSyncController`) writes one JSON text (`lib/domain/widget_snapshot.dart`) and one small PNG
+  per shortcut (`lib/ui/widget_tiles.dart`) through a method channel `.../widgets` to private storage (`WidgetData.kt`), after the
+  accounts, shortcuts, categories or lock change (400 ms apart; the lock setting at once). Android redraws the widgets from that file.
+  Widgets are therefore as fresh as the last time the app was open and synced; there is no background work (plan 6.3, Q5).
+  Amounts are written with Android's own number formatting in the number-format locale (so a rare currency may look slightly
+  different from the app).
+- **Privacy.** The file is **not** encrypted (a widget cannot open the database). It holds shortcut names, account names and currencies,
+  and balances **only while the app lock is off** (Q21: with the lock on, no balance is written, and the balance widget says "Open Sure
+  Companion"; switching the lock on rewrites the file at once). Nothing of it is logged or sent. No new permission, no new package.
+- **Files.** Dart: `lib/domain/widget_snapshot.dart`, `lib/security/home_widgets.dart`, `lib/state/widget_sync_controller.dart`,
+  `lib/state/widget_launch_controller.dart`, `lib/ui/widget_launch_listener.dart`, `lib/ui/widget_tiles.dart`. Kotlin (next to
+  `MainActivity.kt`): `WidgetData`, `ShortcutsStripWidget`, `SingleShortcutWidget`, `BalanceWidget`, `PickShortcutActivity`,
+  `PickAccountsActivity`; resources: `res/layout/widget_*.xml`, `res/xml/widget_info_*.xml`, `res/values/strings.xml`.
+- **Known limits.** English only. The widgets never talk to the server. A widget set up while the app has not yet downloaded
+  accounts or shortcuts cannot list them (it says so; open the app once). Which accounts or shortcut a widget uses is stored per widget
+  on this phone only. A shortcut or account deleted later shows "gone" in the widget until it is set up again.
+- **Tested only with fakes / not at all here.** The Dart side is tested with a fake Android side (`test/ui/widget_flows_test.dart`,
+  `test/domain/widget_snapshot_test.dart`). The Kotlin side and the real home-screen behaviour (resizing, the pickers, taps,
+  bringing a running app to the front) are **not** run in the sandbox (no Android SDK); `test/repo_rules_test.dart` checks that channel,
+  field and resource names match on both sides.
+
 ### M10 (optional, later)
 LAN HTTPS with certificate pinning (Q9); email/password login (Q2); background check + "sync failed"
 notification (Q5); remaining budget in the entry form; deeper history; CI contract tests against Sure in Docker.

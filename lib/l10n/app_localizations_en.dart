@@ -1374,6 +1374,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutsDragHandle => 'Drag to reorder';
 
   @override
+  String get widgetShortcutGone =>
+      'This widget points at a shortcut that was deleted. Remove the widget and add it again to choose another.';
+
+  @override
   String get shortcutsProblemMark => 'Needs your attention';
 
   @override

@@ -2404,6 +2404,12 @@ abstract class AppLocalizations {
   /// **'Drag to reorder'**
   String get shortcutsDragHandle;
 
+  /// No description provided for @widgetShortcutGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This widget points at a shortcut that was deleted. Remove the widget and add it again to choose another.'**
+  String get widgetShortcutGone;
+
   /// No description provided for @shortcutsProblemMark.
   ///
   /// In en, this message translates to:
