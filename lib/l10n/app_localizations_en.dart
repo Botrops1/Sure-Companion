@@ -151,7 +151,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockSettingUnreadable =>
-      'The app could not read its lock setting. Nothing was deleted.';
+      'The app could not open its protected storage, so it stays locked. Nothing was deleted.';
 
   @override
   String get commonCancel => 'Cancel';
@@ -339,6 +339,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeConnected => 'Connected';
+
+  @override
+  String get homeOnline => 'Online';
+
+  @override
+  String homeStatusUpdated(String state, String when) {
+    return '$state, updated $when';
+  }
+
+  @override
+  String get homeStatusOpenHint => 'Shows the connection details';
 
   @override
   String homeFamily(String name) {
@@ -934,7 +945,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Saved on this phone. Sure has it, but with different values. The entry is kept and needs your attention.';
 
   @override
-  String get historyTitle => 'History';
+  String get historyTitle => 'Transaction history';
 
   @override
   String historyOpenBody(String from, String to) {
@@ -1191,7 +1202,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryStatusReadOnly => 'Only shown here.';
 
   @override
-  String get homeHistory => 'History';
+  String get homeHistory => 'Transaction history';
 
   @override
   String homeHistoryBody(String from, String to) {

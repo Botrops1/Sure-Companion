@@ -349,7 +349,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockSettingUnreadable.
   ///
   /// In en, this message translates to:
-  /// **'The app could not read its lock setting. Nothing was deleted.'**
+  /// **'The app could not open its protected storage, so it stays locked. Nothing was deleted.'**
   String get lockSettingUnreadable;
 
   /// No description provided for @commonCancel.
@@ -681,6 +681,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connected'**
   String get homeConnected;
+
+  /// No description provided for @homeOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get homeOnline;
+
+  /// No description provided for @homeStatusUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'{state}, updated {when}'**
+  String homeStatusUpdated(String state, String when);
+
+  /// No description provided for @homeStatusOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the connection details'**
+  String get homeStatusOpenHint;
 
   /// No description provided for @homeFamily.
   ///
@@ -1645,7 +1663,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyTitle.
   ///
   /// In en, this message translates to:
-  /// **'History'**
+  /// **'Transaction history'**
   String get historyTitle;
 
   /// No description provided for @historyOpenBody.
@@ -2095,7 +2113,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeHistory.
   ///
   /// In en, this message translates to:
-  /// **'History'**
+  /// **'Transaction history'**
   String get homeHistory;
 
   /// No description provided for @homeHistoryBody.
