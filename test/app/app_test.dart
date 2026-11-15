@@ -22,6 +22,8 @@ void main() {
 
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
+    // The list is long: scroll to the last row first.
+    await tester.scrollUntilVisible(find.text('About'), 200);
     await tester.tap(find.text('About'));
     await tester.pumpAndSettle();
 

@@ -176,15 +176,18 @@ void androidManifestTests() {
     expect(manifest, contains('android:allowBackup="false"'));
   });
 
-  test('requests no other permissions than INTERNET and USE_BIOMETRIC', () {
+  test('requests no other permissions than the three the app needs', () {
     final permissions = RegExp(r'<uses-permission android:name="([^"]+)"')
         .allMatches(manifest)
         .map((m) => m.group(1))
         .toList();
     // USE_BIOMETRIC: the fingerprint prompt of the app lock (M9).
+    // POST_NOTIFICATIONS: the "entries not sent" warning of the optional
+    // background check (issue #17); the app asks only when it is switched on.
     expect(permissions, [
       'android.permission.INTERNET',
       'android.permission.USE_BIOMETRIC',
+      'android.permission.POST_NOTIFICATIONS',
     ]);
   });
 

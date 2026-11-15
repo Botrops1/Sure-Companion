@@ -2727,6 +2727,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This shortcut no longer exists.'**
   String get shortcutGoneBody;
+
+  /// No description provided for @settingsSectionSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get settingsSectionSync;
+
+  /// No description provided for @settingsBackgroundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in the background'**
+  String get settingsBackgroundTitle;
+
+  /// No description provided for @settingsBackgroundSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every few hours Android may wake the app to send waiting entries. You get a notification only if something needs you: entries waiting for more than a day, entries that need your attention, or a key the server refuses. The notification never shows amounts or names. Android decides the exact times.'**
+  String get settingsBackgroundSubtitle;
+
+  /// No description provided for @settingsBackgroundNeedsPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'The check stayed off, because notifications are not allowed. Allow notifications for Sure Companion in Android\'s settings, then switch it on again.'**
+  String get settingsBackgroundNeedsPermission;
+
+  /// No description provided for @settingsBackgroundFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The background check could not be changed. Please try again.'**
+  String get settingsBackgroundFailed;
+
+  /// No description provided for @backgroundAlertTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure Companion'**
+  String get backgroundAlertTitle;
+
+  /// No description provided for @backgroundAlertNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Some entries need your attention. Open the app to look at them.'**
+  String get backgroundAlertNeedsAttention;
+
+  /// No description provided for @backgroundAlertKeyProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting entries cannot be sent: the server refuses the key. Open the app to see why.'**
+  String get backgroundAlertKeyProblem;
+
+  /// No description provided for @backgroundAlertWaitingLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Some entries have been waiting to be sent for more than a day. Open the app to send them.'**
+  String get backgroundAlertWaitingLong;
+
+  /// No description provided for @backgroundAlertChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries not sent'**
+  String get backgroundAlertChannelName;
+
+  /// No description provided for @backgroundAlertChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A warning when entries have not reached the server for a long time or need your attention.'**
+  String get backgroundAlertChannelDescription;
 }
 
 class _AppLocalizationsDelegate

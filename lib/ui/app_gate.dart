@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../app/app_info.dart';
 import '../l10n/app_localizations.dart';
+import '../state/background_controller.dart';
 import '../state/connection_controller.dart';
 import '../state/sync_controller.dart';
 import 'home_screen.dart';
@@ -46,6 +47,8 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
       // The connection check is skipped if the last one was under 60 s ago.
       // Then everything that waits is sent (plan 6.1).
       unawaited(sync.appResumed());
+      // A warning of the background check goes away when the user looks.
+      unawaited(context.read<BackgroundController>().appResumed());
     } else if (state == AppLifecycleState.paused) {
       // No waiting timers in the background (plan 6.3).
       sync.appPaused();

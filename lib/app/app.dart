@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../security/safe_logger.dart';
 import '../state/accounts_controller.dart';
+import '../state/background_controller.dart';
 import '../state/connection_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/lock_controller.dart';
@@ -29,6 +30,7 @@ class SureCompanionApp extends StatelessWidget {
     required this.sync,
     required this.lock,
     required this.widgetLaunch,
+    required this.background,
     this.logger,
   });
 
@@ -60,6 +62,10 @@ class SureCompanionApp extends StatelessWidget {
   /// Created in `main()`. What a home-screen widget asked for (issue #30).
   final WidgetLaunchController widgetLaunch;
 
+  /// Created in `main()`. The switch for the background check (issue #17); the
+  /// caller starts `load()`.
+  final BackgroundController background;
+
   /// The safe logger whose events "Copy diagnostics" shows. The app-wide one
   /// unless a test hands in its own.
   final SafeLogger? logger;
@@ -75,6 +81,7 @@ class SureCompanionApp extends StatelessWidget {
         ChangeNotifierProvider<ShortcutsController>.value(value: shortcuts),
         ChangeNotifierProvider<SyncController>.value(value: sync),
         ChangeNotifierProvider<LockController>.value(value: lock),
+        ChangeNotifierProvider<BackgroundController>.value(value: background),
         ChangeNotifierProvider<WidgetLaunchController>.value(
           value: widgetLaunch,
         ),
