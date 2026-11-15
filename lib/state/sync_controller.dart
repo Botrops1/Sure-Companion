@@ -6,6 +6,7 @@ import '../data/repo/entries_repository.dart';
 import '../domain/date_period.dart';
 import '../domain/entry.dart';
 import '../security/safe_logger.dart';
+import '../sync/budgets_sync.dart';
 import '../sync/connection_service.dart';
 import '../sync/entry_uploader.dart';
 import '../sync/queue_sync.dart';
@@ -52,6 +53,7 @@ class SyncController extends ChangeNotifier {
     this._queue,
     this._uploader,
     this._downloader, {
+    this._budgets,
     SafeLogger? logger,
     DateTime Function()? clock,
     this.downloadThrottle = const Duration(seconds: 60),
@@ -68,6 +70,9 @@ class SyncController extends ChangeNotifier {
   final QueueSync _queue;
   final EntryUploader _uploader;
   final TransactionsSync _downloader;
+
+  /// Issue #18: what is left of the budgets. Null where the feature is off.
+  final BudgetsSync? _budgets;
   final SafeLogger _log;
   final DateTime Function() _clock;
 
@@ -212,7 +217,13 @@ class SyncController extends ChangeNotifier {
     _lastDownloadAt = _clock();
     switch (report.stop) {
       case null:
-        break;
+        // Issue #18: after the month, what is left of the budgets. Whatever
+        // happens there stays there.
+        try {
+          await _budgets?.run(session, await _downloader.currentPeriodNow());
+        } catch (e) {
+          _log.log(LogEvent.uiError, error: e);
+        }
       case ConnectionOutcome.keyRejected:
       case ConnectionOutcome.forbidden:
         await _connection.checkConnection(force: true);

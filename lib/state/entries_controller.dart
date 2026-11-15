@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import '../data/db/database_holder.dart';
 import '../data/db/database_opener.dart';
+import '../data/db/app_database.dart' show BudgetLineRow;
+import '../data/repo/budgets_repository.dart';
 import '../data/repo/categories_repository.dart';
 import '../data/repo/entries_repository.dart';
 import '../data/repo/family_settings_repository.dart';
@@ -122,6 +124,22 @@ enum DeleteReport {
   problem,
 }
 
+/// What is left of a category's budget (issue #18).
+class BudgetLeft {
+  const BudgetLeft({
+    required this.categoryName,
+    required this.cents,
+    required this.currency,
+  });
+
+  /// The category the budget line belongs to.
+  final String categoryName;
+
+  /// Negative when over budget.
+  final int cents;
+  final String currency;
+}
+
 /// What the entry form, the home screen and the waiting screen show about
 /// entries and categories. Reads only the local database (plan 3.1). Sending is
 /// done by [SyncController].
@@ -132,10 +150,12 @@ class EntriesController extends ChangeNotifier {
     this._family,
     this._holder,
     this._sync, {
+    this._budgets,
     SafeLogger? logger,
     DateTime Function()? clock,
   }) : _log = logger ?? SafeLogger.instance,
        _clock = clock ?? DateTime.now {
+    _budgets?.addListener(load);
     _entries.addListener(load);
     _categories.addListener(load);
     _family.addListener(load);
@@ -147,6 +167,10 @@ class EntriesController extends ChangeNotifier {
   final FamilySettingsRepository _family;
   final DatabaseHolder _holder;
   final SyncController _sync;
+
+  /// Issue #18. Null where the feature is off.
+  final BudgetsRepository? _budgets;
+  List<BudgetLineRow> _budgetLines = const [];
   final SafeLogger _log;
   final DateTime Function() _clock;
 
@@ -319,6 +343,51 @@ class EntriesController extends ChangeNotifier {
       .where((e) => e.accountId == accountId && e.serverId == null)
       .length;
 
+  /// What is left of the budget for [categoryId] in [currency] for an entry
+  /// dated [date] (issue #18), or null when nothing is known: no budget line
+  /// (a subcategory without a line of its own uses its parent's), another
+  /// currency, or a date outside the family's current month.
+  ///
+  /// The server's number does not know entries that only wait on this phone, so
+  /// those (expenses of the same budget line in the same month) are taken off.
+  /// [excludeLocalId] is the entry being edited, so it is not counted twice.
+  BudgetLeft? budgetLeft(
+    String? categoryId,
+    String currency,
+    String date, {
+    String? excludeLocalId,
+  }) {
+    if (categoryId == null || !period.contains(date)) return null;
+    final byCategory = {for (final l in _budgetLines) l.categoryId: l};
+    final parentId = _categoryById[categoryId]?.parentId;
+    final line = byCategory[categoryId] ?? byCategory[parentId];
+    if (line == null || line.currency != currency) return null;
+    // The ids that share this line: the category itself or, for a line of the
+    // parent, the parent and every category below it.
+    bool onLine(String? id) =>
+        id != null &&
+        (id == line.categoryId ||
+            _categoryById[id]?.parentId == line.categoryId);
+    var cents = line.availableCents;
+    for (final e in _notSynced) {
+      if (e.localId == excludeLocalId ||
+          e.serverId != null ||
+          e.syncState != SyncState.pendingCreate ||
+          e.isCredit ||
+          e.currency != currency ||
+          !period.contains(e.date) ||
+          !onLine(e.categoryId)) {
+        continue;
+      }
+      cents -= e.amountCents;
+    }
+    return BudgetLeft(
+      categoryName: _categoryNames[line.categoryId] ?? '',
+      cents: cents,
+      currency: currency,
+    );
+  }
+
   /// A category's label (also one the server stopped listing), or null if the
   /// phone does not know it.
   String? categoryLabel(String? id) => id == null ? null : _categoryLabels[id];
@@ -381,6 +450,8 @@ class EntriesController extends ChangeNotifier {
       final last = await _entries.lastUsedAccountId();
       final family = await _family.load();
       final period = currentPeriod(_clock(), family?.monthStartDay ?? 1);
+      final budgetLines =
+          await _budgets?.loadFor(period.start) ?? const <BudgetLineRow>[];
       final history = await _entries.loadHistory(historyPeriodFor(period));
       final halves = await _entries.loadTransferHalves({
         for (final e in [...notSynced, ...history])
@@ -394,6 +465,7 @@ class EntriesController extends ChangeNotifier {
       _categoryLabels = {for (final c in all) c.id: c.label};
       _categoryNames = {for (final c in all) c.id: c.name};
       _categoryById = {for (final c in all) c.id: c};
+      _budgetLines = budgetLines;
       _notSynced = notSynced;
       _history = history;
       _halvesByGroup = halves;
@@ -666,6 +738,7 @@ class EntriesController extends ChangeNotifier {
     _categories.removeListener(load);
     _family.removeListener(load);
     _holder.removeListener(load);
+    _budgets?.removeListener(load);
     super.dispose();
   }
 }

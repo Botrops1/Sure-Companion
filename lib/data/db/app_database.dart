@@ -22,6 +22,7 @@ part 'app_database.g.dart';
     CategoryUsageTable,
     NoteHistoryTable,
     ShortcutsTable,
+    BudgetsTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -34,8 +35,9 @@ class AppDatabase extends _$AppDatabase {
   /// `entries.new_merchant_name`).
   /// Version 5 = M8 (shortcuts).
   /// Version 6 = M8 (shortcuts: amount, currency, transfer account).
+  /// Version 7 = issue #18 (budgets cache).
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -76,6 +78,9 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(shortcutsTable, shortcutsTable.toAccountId);
         await m.addColumn(shortcutsTable, shortcutsTable.amountCents);
         await m.addColumn(shortcutsTable, shortcutsTable.currency);
+      }
+      if (from < 7) {
+        await m.createTable(budgetsTable);
       }
     },
     beforeOpen: (details) async {

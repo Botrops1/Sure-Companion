@@ -40,6 +40,7 @@ enum LogEvent {
   entryDeleted,
   entryResolved,
   transactionsStored,
+  budgetsStored,
   tagsStored,
   merchantsStored,
   merchantCreated,

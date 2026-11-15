@@ -1498,6 +1498,18 @@ abstract class AppLocalizations {
   /// **'Choose a category'**
   String get entryCategoryChoose;
 
+  /// No description provided for @entryBudgetLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left in {category}'**
+  String entryBudgetLeft(String amount, String category);
+
+  /// No description provided for @entryBudgetOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over budget in {category}'**
+  String entryBudgetOver(String amount, String category);
+
   /// No description provided for @entryCategoryRequired.
   ///
   /// In en, this message translates to:

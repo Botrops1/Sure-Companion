@@ -9,6 +9,7 @@ import 'app/app.dart';
 import 'app/app_info.dart';
 import 'data/db/database_holder.dart';
 import 'data/repo/accounts_repository.dart';
+import 'data/repo/budgets_repository.dart';
 import 'data/repo/categories_repository.dart';
 import 'data/repo/connection_repository.dart';
 import 'data/repo/entries_repository.dart';
@@ -39,6 +40,7 @@ import 'sync/entry_uploader.dart';
 import 'sync/lookups_sync.dart';
 import 'sync/merchant_creator.dart';
 import 'sync/usage_seed.dart';
+import 'sync/budgets_sync.dart';
 import 'sync/queue_sync.dart';
 import 'sync/transactions_sync.dart';
 import 'sync/connection_service.dart';
@@ -62,6 +64,7 @@ void main() {
   final categoriesRepo = CategoriesRepository(database);
   final entriesRepo = EntriesRepository(database);
   final lookupsRepo = LookupsRepository(database);
+  final budgetsRepo = BudgetsRepository(database);
   final accountsSync = AccountsSync(api, accountsRepo, familyRepo);
   final connection = ConnectionController(
     ConnectionRepository(secrets, SettingsRepository(database)),
@@ -95,6 +98,7 @@ void main() {
     ),
     uploader,
     TransactionsSync(api, accountsRepo, familyRepo, entriesRepo),
+    budgets: BudgetsSync(api, budgetsRepo),
   );
   final entries = EntriesController(
     entriesRepo,
@@ -102,6 +106,7 @@ void main() {
     familyRepo,
     database,
     sync,
+    budgets: budgetsRepo,
   );
   final lookups = LookupsController(lookupsRepo, database, entriesRepo);
   final shortcuts = ShortcutsController(

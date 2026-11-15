@@ -238,6 +238,54 @@ class FakeSure {
   /// the answer is lost (the app sees a network error).
   int loseCreateResponses = 0;
 
+  /// The budgets the server holds (issue #18), shaped like Sure's budget
+  /// views. The list leaves out `budget_categories`; the single budget has
+  /// them.
+  final List<Map<String, dynamic>> budgets = [];
+
+  /// If set, the budget endpoints answer with this status.
+  int? budgetsStatus;
+
+  /// Adds a budget with the given lines (category id to cents left).
+  void setBudget(
+    String id,
+    String startDate, {
+    String currency = 'EUR',
+    Map<String, int> left = const {},
+    bool personal = false,
+  }) {
+    budgets.removeWhere((b) => b['id'] == id);
+    budgets.add({
+      'id': id,
+      'start_date': startDate,
+      'end_date': '2026-11-30',
+      'name': 'November',
+      'currency': currency,
+      'current': true,
+      'user_id': personal ? 'user-1' : null,
+      'budget_categories': [
+        for (final e in left.entries)
+          {
+            'id': 'bc-${e.key}',
+            'budget_id': id,
+            'currency': currency,
+            'available_to_spend_cents': e.value,
+            'category': {
+              'id': e.key,
+              'name':
+                  categories
+                      .where((c) => c['id'] == e.key)
+                      .firstOrNull?['name'] ??
+                  'x',
+              'parent_id': categories
+                  .where((c) => c['id'] == e.key)
+                  .firstOrNull?['parent']?['id'],
+            },
+          },
+      ],
+    });
+  }
+
   /// Transactions the server holds (as `transactions/_transaction.json.jbuilder`
   /// would show them), oldest first.
   final List<Map<String, dynamic>> transactions = [];
@@ -876,6 +924,32 @@ class FakeSure {
         return http.Response('{"error":"unauthorized"}', 401);
       }
       return _json(merchants, 200);
+    }
+    if (path.endsWith('/api/v1/budgets') && request.method == 'GET') {
+      if (budgetsStatus != null) return _json({'error': 'x'}, budgetsStatus!);
+      return _json({
+        'budgets': [
+          for (final b in budgets)
+            {
+              for (final e in b.entries)
+                if (e.key != 'budget_categories') e.key: e.value,
+            },
+        ],
+        'pagination': {
+          'page': 1,
+          'per_page': 100,
+          'total_count': budgets.length,
+          'total_pages': 1,
+        },
+      }, 200);
+    }
+    final budget = RegExp(r'/api/v1/budgets/([^/]+)$').firstMatch(path);
+    if (budget != null && request.method == 'GET') {
+      if (budgetsStatus != null) return _json({'error': 'x'}, budgetsStatus!);
+      final found = budgets
+          .where((b) => b['id'] == Uri.decodeComponent(budget.group(1)!))
+          .firstOrNull;
+      return found == null ? _json({'error': 'x'}, 404) : _json(found, 200);
     }
     if (path.endsWith('/api/v1/transactions') && request.method == 'GET') {
       if (failListCalls > 0) {

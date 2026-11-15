@@ -27,7 +27,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
 
     // Old data is still there.
     expect((await db.select(db.settingsTable).get()).single.value, 'x');
@@ -94,7 +94,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
 
     final rows = await db.select(db.entriesTable).get();
     expect(rows, hasLength(2));
@@ -137,7 +137,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
 
     final entry = (await db.select(db.entriesTable).get()).single;
     expect(entry.tagIds, '["tag-1"]');
@@ -206,7 +206,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
 
     // Nothing of the old data changed.
     expect(
@@ -258,7 +258,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, 7);
 
     final rows = await (db.select(
       db.shortcutsTable,
@@ -298,9 +298,45 @@ void main() {
     await db.close();
   });
 
+  test(
+    'v6 to v7 keeps everything and adds the empty budgets cache (issue #18)',
+    () async {
+      final schema = await verifier.schemaAt(6);
+      schema.rawDatabase.execute(
+        "INSERT INTO settings (key, value) VALUES ('last_used', 'x')",
+      );
+      schema.rawDatabase.execute(
+        'INSERT INTO categories (id, name, fetched_at) '
+        "VALUES ('cat-1', 'Food', 1700000000)",
+      );
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 7);
+
+      // Old data is still there; the new table starts empty and can be used.
+      expect((await db.select(db.settingsTable).get()).single.value, 'x');
+      expect((await db.select(db.categoriesTable).get()).single.name, 'Food');
+      expect(await db.select(db.budgetsTable).get(), isEmpty);
+      await db
+          .into(db.budgetsTable)
+          .insert(
+            BudgetsTableCompanion.insert(
+              periodStart: '2026-11-01',
+              categoryId: 'cat-1',
+              currency: 'EUR',
+              availableCents: -250,
+              fetchedAt: DateTime.utc(2026, 11, 13),
+            ),
+          );
+      final row = (await db.select(db.budgetsTable).get()).single;
+      expect(row.availableCents, -250);
+      expect(row.parentId, isNull);
+      await db.close();
+    },
+  );
+
   test('a fresh install gets the same schema as an upgraded phone', () async {
-    final db = AppDatabase(await verifier.startAt(6));
-    await verifier.migrateAndValidate(db, 6);
+    final db = AppDatabase(await verifier.startAt(7));
+    await verifier.migrateAndValidate(db, 7);
     await db.close();
   });
 }

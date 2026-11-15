@@ -94,6 +94,30 @@ class CategoriesTable extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// What is left of each category's budget for one period (issue #18): the
+/// household budget of the family's current month as the server last said it.
+/// Only a cache: it is replaced as a whole at every download.
+@DataClassName('BudgetLineRow')
+class BudgetsTable extends Table {
+  @override
+  String get tableName => 'budgets';
+
+  /// First day of the budget's period, `yyyy-MM-dd`.
+  TextColumn get periodStart => text()();
+  TextColumn get categoryId => text()();
+
+  /// The parent category, for a subcategory without a line of its own.
+  TextColumn get parentId => text().nullable()();
+  TextColumn get currency => text()();
+
+  /// Budgeted minus spent, minor units, negative when over budget.
+  IntColumn get availableCents => integer()();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {periodStart, categoryId};
+}
+
 /// Every transaction, typed on this phone or downloaded from the server
 /// (plan 5.2). Since M3 only phone-made expenses and incomes are written; the
 /// other columns are there for the milestones that follow (M4 sync, M5 edit and

@@ -150,26 +150,30 @@ void main() {
     );
   });
 
-  test('schema version is 6 and the M2, M3, M6 and M8 tables exist', () async {
-    final db = await open();
-    expect(db.schemaVersion, 6);
-    final tables = await db
-        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
-        .get();
-    final names = tables.map((r) => r.read<String>('name')).toSet();
-    expect(
-      names,
-      containsAll([
-        'settings',
-        'family_settings',
-        'accounts',
-        'categories',
-        'entries',
-        'shortcuts',
-      ]),
-    );
-    await db.close();
-  });
+  test(
+    'schema version is 7 and the M2, M3, M6, M8 and budgets tables exist',
+    () async {
+      final db = await open();
+      expect(db.schemaVersion, 7);
+      final tables = await db
+          .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+          .get();
+      final names = tables.map((r) => r.read<String>('name')).toSet();
+      expect(
+        names,
+        containsAll([
+          'settings',
+          'family_settings',
+          'accounts',
+          'categories',
+          'entries',
+          'shortcuts',
+          'budgets',
+        ]),
+      );
+      await db.close();
+    },
+  );
 
   group('DatabaseHolder', () {
     test('opens once and shares the instance; tells listeners', () async {
@@ -194,7 +198,7 @@ void main() {
       await expectLater(holder.get(), throwsA(isA<SecretStoreException>()));
       store.failing = false;
       final db = await holder.get();
-      expect(db.schemaVersion, 6);
+      expect(db.schemaVersion, 7);
       await holder.close();
     });
   });

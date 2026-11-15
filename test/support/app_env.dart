@@ -1,5 +1,6 @@
 import 'package:sure_companion/data/db/database_holder.dart';
 import 'package:sure_companion/data/repo/accounts_repository.dart';
+import 'package:sure_companion/data/repo/budgets_repository.dart';
 import 'package:sure_companion/data/repo/categories_repository.dart';
 import 'package:sure_companion/data/repo/connection_repository.dart';
 import 'package:sure_companion/data/repo/entries_repository.dart';
@@ -23,6 +24,7 @@ import 'package:sure_companion/sync/entry_uploader.dart';
 import 'package:sure_companion/sync/lookups_sync.dart';
 import 'package:sure_companion/sync/merchant_creator.dart';
 import 'package:sure_companion/sync/usage_seed.dart';
+import 'package:sure_companion/sync/budgets_sync.dart';
 import 'package:sure_companion/sync/queue_sync.dart';
 import 'package:sure_companion/sync/server_data_sync.dart';
 import 'package:sure_companion/sync/transactions_sync.dart';
@@ -52,6 +54,7 @@ class AppEnv {
     accounts = AccountsRepository(this.holder);
     family = FamilySettingsRepository(this.holder);
     categories = CategoriesRepository(this.holder);
+    budgets = BudgetsRepository(this.holder);
     lookups = LookupsRepository(this.holder);
     entries = EntriesRepository(this.holder, clock: this.clock);
     shortcuts = ShortcutsRepository(this.holder, clock: this.clock);
@@ -76,6 +79,7 @@ class AppEnv {
   late final AccountsRepository accounts;
   late final FamilySettingsRepository family;
   late final CategoriesRepository categories;
+  late final BudgetsRepository budgets;
   late final LookupsRepository lookups;
   late final EntriesRepository entries;
   late final ShortcutsRepository shortcuts;
@@ -177,6 +181,7 @@ class AppEnv {
         logger: log,
         clock: clock,
       ),
+      budgets: BudgetsSync(api, budgets, logger: log, clock: clock),
       logger: log,
       clock: clock,
       retryDelays: retryDelays,
@@ -192,6 +197,7 @@ class AppEnv {
         family,
         holder,
         newSync(connection),
+        budgets: budgets,
         logger: log,
         clock: clock,
       );

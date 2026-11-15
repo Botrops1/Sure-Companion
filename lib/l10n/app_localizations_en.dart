@@ -850,6 +850,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryCategoryChoose => 'Choose a category';
 
   @override
+  String entryBudgetLeft(String amount, String category) {
+    return '$amount left in $category';
+  }
+
+  @override
+  String entryBudgetOver(String amount, String category) {
+    return '$amount over budget in $category';
+  }
+
+  @override
   String get entryCategoryRequired => 'Choose a category.';
 
   @override
