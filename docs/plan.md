@@ -326,7 +326,7 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
 | `shortcuts` | **Since M8 (schema versions 5 and 6):** `id` (UUID), `label`, `position`, `type` (`expense`, `income` or `transfer_out` for a transfer), `account_id` (for a transfer: the account the money leaves), `to_account_id` (transfer only), `category_id`, `merchant_id`, `new_merchant_name`, `note`, `amount_cents` + `currency` (an optional amount in the currency of the account it was typed for; integer minor units, never a double), `tag_ids` (JSON list), `created_at`, `updated_at`. Only `label` and `type` are always set; the rest is optional (what is empty is not prefilled). A transfer shortcut has no category, merchant or tags. Local to the phone, never sent to Sure. The ids are not checked by the database: a shortcut whose account, category, merchant or tag is gone on the server is flagged on screen and keeps its id until the user replaces or removes it. |
 | `note_history` | text, use_count, last_used_at. Fed by the notes you type (not a name that is only the category's or merchant's name) and by the 90-day read. |
 | `category_usage` | category_id, use_count_90d. **Since M6:** not recomputed from `entries` (the phone only keeps the current month). It is replaced by the 90-day read (6.2 step 6) and raised by one for every entry saved on the phone (in the same database transaction as the entry). |
-| `diagnostics` | *(Not built in M9; see the M9 notes.)* The last 200 **sanitised** events (section 10) are kept **in memory** by the safe logger and are lost when the app is closed. A table would need a schema change; it can follow if bug reports show that restarts lose too much. |
+| `diagnostics` | **Since issue #22 (schema version 8):** the last 200 **sanitised** events (section 10), so "Copy diagnostics" still has them after Android killed the app. Columns are exactly the fields of the safe logger's `LogEntry`: `id` (order of writing), `time`, `event` (the `LogEvent` name), `method`, `path_template`, `status_code`, `count`, `duration_ms`, `error_type`. No free text, so nothing private can be stored. `DiagnosticsPersister` writes in batches (5 s after the first new event, and when the app goes to the background), asynchronously and never blocking the UI; a failed write is retried with the next one and logs nothing. At app start the saved events are loaded into the logger, in front of the new run's. Rows beyond 200 (oldest first) are deleted in the same transaction as the write. |
 
 ---
 
@@ -599,8 +599,18 @@ to 3.50.x on purpose later, in its own small step.
    Then in GitHub: repo → Settings → Secrets and variables → Actions → add the four secrets (paste the `.b64`
    content into `ANDROID_KEYSTORE_BASE64`). **Back up the `.jks` file and both passwords in your password
    manager.** Without them you can never update the installed app again. Delete the `.b64` file afterwards.
-6. Optional later: a CI job that starts Sure 0.7.6 in Docker on the GitHub runner and runs a few API contract
-   tests against a throw-away user. Runners have Docker, unlike the sandbox.
+6. **Built (issue #23):** a separate workflow, `.github/workflows/contract-tests.yml`, starts Sure in Docker on the GitHub
+   runner (`tool/contract/compose.yml`: web, Postgres 16, Redis 7; no worker) and runs `test/contract/` with the app's real
+   `SureApiClient` against it. The image tag is pinned (`SURE_IMAGE_TAG`, default `0.7.6`: the image tag has no `v`; `v0.7.6` is the git tag only); a manual run can pick another tag, which
+   is how to check a newer Sure before upgrading the server. `tool/contract/seed.rb` creates invented data through `rails runner`
+   (a family, an admin user, one EUR checking account, one category, one `read_write` API key) and prints the key; the workflow masks
+   it and passes it to the tests in environment variables. The tests are skipped when those variables are missing, so a normal
+   `flutter test` never touches a server. They check: `/up`, a wrong key (401), family settings, accounts and categories, tags and
+   merchants lists, create expense and income (amount as text, `nature`, `source`, `external_id`), the same `external_id` twice (HTTP
+   200, same transaction), patch, read back, delete and 404, and the "source needs external_id" 422. The app only talks plain http to a
+   private address, so the tests use the container's address on Docker's network (not 127.0.0.1). It runs when `lib/api/`,
+   `test/contract/` or `tool/contract/` change, not on every push, and it is not a required check for the APK.
+   **Verified in CI** (the sandbox has no Docker): the first run failed on the image tag (`v0.7.6` does not exist, the tag is `0.7.6`); after that fix all 10 tests passed against a real Sure 0.7.6, and the seed script worked unchanged. Not covered yet: shares with full control, merchant create from CSV, transfers.
 
 ### 12.4 Final package name
 
@@ -1148,8 +1158,7 @@ a note: no amounts, names or addresses in it.
   time; `key=value` facts whose values are enum names or counts (connection state, kind of address *but not the address*, number of
   accounts, entries by state and error code, lock on/off, number-format locale); and the safe logger's last 200 lines (event codes,
   method, path template, status, counts, durations, exception type names). Fact values are cleaned again to letters, digits and `_-.+:,`
-  as a backstop. **Known limit:** the events are kept in memory only (5.4), so a report made after the app was killed starts with a
-  fresh log. Nothing is sent anywhere; the clipboard is the only way out.
+  as a backstop. Since issue #22 the events are also saved in the database (5.4), so a report made after the app was killed still has the log of the run before. Nothing is sent anywhere; the clipboard is the only way out.
 - **Accessibility:** Flutter's own checks (tap target at least 48 dp, a label on everything tappable, text contrast) run in
   `test/ui/accessibility_test.dart` on home, settings, lock screen, entry form, history, waiting list, shortcuts (list and editor),
   account chooser, category picker, About and "Server and key". They found two real problems, now fixed: an account row on the home screen
@@ -1207,5 +1216,5 @@ Three Android widgets, built as one pack because they share one set-up. Decision
 
 ### M10 (optional, later)
 LAN HTTPS with certificate pinning (Q9); email/password login (Q2); background check + "sync failed"
-notification (Q5); CI contract tests against Sure in Docker. (Remaining budget in the entry form and deeper history were
+notification (Q5). (CI contract tests against Sure in Docker: issue #23, see 12.3 point 6. Remaining budget in the entry form and deeper history were
 built separately: issues #18 and #19.)

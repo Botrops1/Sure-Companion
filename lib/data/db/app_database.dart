@@ -23,6 +23,7 @@ part 'app_database.g.dart';
     NoteHistoryTable,
     ShortcutsTable,
     BudgetsTable,
+    DiagnosticsTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -36,8 +37,9 @@ class AppDatabase extends _$AppDatabase {
   /// Version 5 = M8 (shortcuts).
   /// Version 6 = M8 (shortcuts: amount, currency, transfer account).
   /// Version 7 = issue #18 (budgets cache).
+  /// Version 8 = issue #22 (diagnostics events).
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -81,6 +83,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 7) {
         await m.createTable(budgetsTable);
+      }
+      if (from < 8) {
+        await m.createTable(diagnosticsTable);
       }
     },
     beforeOpen: (details) async {

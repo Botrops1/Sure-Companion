@@ -1,0 +1,90 @@
+name: Contract tests
+
+# Runs the app's real API client against a real Sure server (issue #23): a
+# throw-away Sure in Docker on the runner, with invented data. It is separate
+# from "Build APK" because it pulls three images and takes a few minutes.
+#
+# Runs when the API code, the contract tests or this setup change, and by hand.
+# By hand you can pick another Sure tag, for example to check a newer version
+# before upgrading your server. The default tag is the version the app targets.
+on:
+  push:
+    paths:
+      - 'lib/api/**'
+      - 'test/contract/**'
+      - 'tool/contract/**'
+      - '.github/workflows/contract-tests.yml'
+  workflow_dispatch:
+    inputs:
+      sure_image_tag:
+        description: 'Sure image tag to test against'
+        default: '0.7.6'
+        required: true
+
+concurrency:
+  group: contract-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  SURE_IMAGE_TAG: ${{ inputs.sure_image_tag || '0.7.6' }}
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pinned Flutter
+        run: |
+          tool/install_flutter.sh "$RUNNER_TEMP/flutter-sdk"
+          echo "$RUNNER_TEMP/flutter-sdk/flutter/bin" >> "$GITHUB_PATH"
+
+      - run: flutter pub get
+
+      - name: Start Sure
+        run: docker compose -f tool/contract/compose.yml up -d
+
+      - name: Wait until Sure is up
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/up >/dev/null 2>&1; then
+              echo "Sure is up after about $((i * 5)) s"; exit 0
+            fi
+            sleep 5
+          done
+          echo "Sure did not come up" >&2
+          docker compose -f tool/contract/compose.yml logs --tail 80 web
+          exit 1
+
+      - name: Create the test user, account, category and API key
+        run: |
+          OUT="$(docker compose -f tool/contract/compose.yml exec -T web bin/rails runner /seed/seed.rb)"
+          KEY="$(printf '%s\n' "$OUT" | sed -n 's/^KEY=//p' | tail -n 1)"
+          if [ -z "$KEY" ]; then
+            echo "Seeding failed; Rails output follows (invented data only):" >&2
+            printf '%s\n' "$OUT" >&2
+            exit 1
+          fi
+          echo "::add-mask::$KEY"
+          echo "SURE_CONTRACT_KEY=$KEY" >> "$GITHUB_ENV"
+          # The app only talks plain http to a private address, and 127.0.0.1 is
+          # not one, so use the container's address on Docker's private network.
+          CID="$(docker compose -f tool/contract/compose.yml ps -q web)"
+          IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$CID")"
+          echo "SURE_CONTRACT_URL=http://${IP}:3000" >> "$GITHUB_ENV"
+
+      - name: Contract tests
+        run: flutter test test/contract
+
+      - name: Sure logs (only if something failed)
+        if: failure()
+        run: docker compose -f tool/contract/compose.yml logs --tail 150 web
+
+      - name: Stop Sure
+        if: always()
+        run: docker compose -f tool/contract/compose.yml down -v

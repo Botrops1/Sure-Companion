@@ -337,3 +337,30 @@ class ShortcutsTable extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// The last sanitised log events (plan 5.4, issue #22), so "Copy diagnostics"
+/// still has them after Android killed the app. Holds exactly the fields of
+/// `LogEntry` in `lib/security/safe_logger.dart` and nothing else: event code,
+/// method, path template, status code, count, duration and exception type name.
+/// No free text. Capped at 200 rows by `DiagnosticsRepository`. Added in schema
+/// version 8.
+@DataClassName('DiagnosticRow')
+class DiagnosticsTable extends Table {
+  @override
+  String get tableName => 'diagnostics';
+
+  /// Order of writing; the oldest rows (smallest id) are removed first.
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get time => dateTime()();
+
+  /// The `LogEvent` name.
+  TextColumn get event => text()();
+
+  /// The `LogHttpMethod` name.
+  TextColumn get method => text().nullable()();
+  TextColumn get pathTemplate => text().nullable()();
+  IntColumn get statusCode => integer().nullable()();
+  IntColumn get count => integer().nullable()();
+  IntColumn get durationMs => integer().nullable()();
+  TextColumn get errorType => text().nullable()();
+}

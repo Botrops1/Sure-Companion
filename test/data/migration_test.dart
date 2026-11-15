@@ -334,9 +334,35 @@ void main() {
     },
   );
 
+  test('v7 to v8 keeps everything and adds the empty diagnostics table (issue #22)', () async {
+    final schema = await verifier.schemaAt(7);
+    schema.rawDatabase.execute(
+      "INSERT INTO settings (key, value) VALUES ('last_used', 'x')",
+    );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 8);
+
+    expect((await db.select(db.settingsTable).get()).single.value, 'x');
+    expect(await db.select(db.diagnosticsTable).get(), isEmpty);
+    await db
+        .into(db.diagnosticsTable)
+        .insert(
+          DiagnosticsTableCompanion.insert(
+            time: DateTime.utc(2026, 11, 15),
+            event: 'syncDone',
+            count: const Value(3),
+          ),
+        );
+    final row = (await db.select(db.diagnosticsTable).get()).single;
+    expect(row.event, 'syncDone');
+    expect(row.count, 3);
+    expect(row.method, isNull);
+    await db.close();
+  });
+
   test('a fresh install gets the same schema as an upgraded phone', () async {
-    final db = AppDatabase(await verifier.startAt(7));
-    await verifier.migrateAndValidate(db, 7);
+    final db = AppDatabase(await verifier.startAt(8));
+    await verifier.migrateAndValidate(db, 8);
     await db.close();
   });
 }
