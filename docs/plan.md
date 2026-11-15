@@ -599,8 +599,19 @@ to 3.50.x on purpose later, in its own small step.
    Then in GitHub: repo → Settings → Secrets and variables → Actions → add the four secrets (paste the `.b64`
    content into `ANDROID_KEYSTORE_BASE64`). **Back up the `.jks` file and both passwords in your password
    manager.** Without them you can never update the installed app again. Delete the `.b64` file afterwards.
-6. Optional later: a CI job that starts Sure 0.7.6 in Docker on the GitHub runner and runs a few API contract
-   tests against a throw-away user. Runners have Docker, unlike the sandbox.
+6. **Built (issue #23):** a separate workflow, `.github/workflows/contract-tests.yml`, starts Sure in Docker on the GitHub
+   runner (`tool/contract/compose.yml`: web, Postgres 16, Redis 7; no worker) and runs `test/contract/` with the app's real
+   `SureApiClient` against it. The image tag is pinned (`SURE_IMAGE_TAG`, default `v0.7.6`); a manual run can pick another tag, which
+   is how to check a newer Sure before upgrading the server. `tool/contract/seed.rb` creates invented data through `rails runner`
+   (a family, an admin user, one EUR checking account, one category, one `read_write` API key) and prints the key; the workflow masks
+   it and passes it to the tests in environment variables. The tests are skipped when those variables are missing, so a normal
+   `flutter test` never touches a server. They check: `/up`, a wrong key (401), family settings, accounts and categories, tags and
+   merchants lists, create expense and income (amount as text, `nature`, `source`, `external_id`), the same `external_id` twice (HTTP
+   200, same transaction), patch, read back, delete and 404, and the "source needs external_id" 422. The app only talks plain http to a
+   private address, so the tests use the container's address on Docker's network (not 127.0.0.1). It runs when `lib/api/`,
+   `test/contract/` or `tool/contract/` change, not on every push, and it is not a required check for the APK.
+   **Not verified in the sandbox** (no Docker): the first Actions run is the first time this setup runs, so expect to fix small
+   things in the seed script or the image tag then. Not covered yet: shares with full control, merchant create from CSV, transfers.
 
 ### 12.4 Final package name
 
@@ -1206,5 +1217,5 @@ Three Android widgets, built as one pack because they share one set-up. Decision
 
 ### M10 (optional, later)
 LAN HTTPS with certificate pinning (Q9); email/password login (Q2); background check + "sync failed"
-notification (Q5); CI contract tests against Sure in Docker. (Remaining budget in the entry form and deeper history were
+notification (Q5). (CI contract tests against Sure in Docker: issue #23, see 12.3 point 6. Remaining budget in the entry form and deeper history were
 built separately: issues #18 and #19.)

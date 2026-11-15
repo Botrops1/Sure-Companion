@@ -1,0 +1,215 @@
+// Contract tests: the app's real API client against a REAL Sure server (issue
+// #23). They run only in the "Contract tests" GitHub workflow, which starts a
+// throw-away Sure v0.7.6 in Docker and sets the two variables below. In a normal
+// `flutter test` they are skipped, so they cannot touch any server by accident.
+//
+//   SURE_CONTRACT_URL  e.g. http://172.17.0.3:3000 (the container, a private address)
+//   SURE_CONTRACT_KEY  a read_write API key of the throw-away user
+//
+// All data is invented. Nothing here may ever be pointed at a real server.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:sure_companion/api/api_result.dart';
+import 'package:sure_companion/api/api_transaction.dart';
+import 'package:sure_companion/api/sure_api_client.dart';
+import 'package:sure_companion/domain/server_address.dart';
+
+const _accountName = 'Contract Test Account';
+const _categoryName = 'Contract Food';
+
+void main() {
+  final url = Platform.environment['SURE_CONTRACT_URL'];
+  final key = Platform.environment['SURE_CONTRACT_KEY'];
+  final enabled =
+      url != null && url.isNotEmpty && key != null && key.isNotEmpty;
+  final skip = enabled
+      ? null
+      : 'Set SURE_CONTRACT_URL and SURE_CONTRACT_KEY (see the Contract tests workflow).';
+
+  late ServerAddress address;
+  late SureApiClient client;
+  late String accountId;
+  late String categoryId;
+  var counter = 0;
+  // A fresh id per run, so a second run on the same server does not collide.
+  final run = DateTime.now().millisecondsSinceEpoch.toRadixString(16);
+  String externalId() => 'contract-$run-${counter++}';
+
+  T ok<T>(ApiResult<T> result) {
+    if (result is ApiOk<T>) return result.value;
+    final failure = (result as ApiErr<T>).failure;
+    fail(
+      'Expected success, got ${failure.kind.name} '
+      '(status ${failure.statusCode}, code ${failure.errorCode})',
+    );
+  }
+
+  setUpAll(() async {
+    if (!enabled) return;
+    final check = ServerAddress.parse(url, allowUnencrypted: true);
+    expect(
+      check.isOk,
+      isTrue,
+      reason: 'SURE_CONTRACT_URL must be a private-address http(s) URL',
+    );
+    address = check.address!;
+    client = SureApiClient(httpClient: http.Client());
+    final accounts = ok(await client.fetchAccounts(address, key));
+    accountId = accounts.firstWhere((a) => a.name == _accountName).id;
+    final categories = ok(await client.fetchCategories(address, key));
+    categoryId = categories.firstWhere((c) => c.name == _categoryName).id;
+  });
+
+  NewTransactionRequest newRequest(
+    String externalId, {
+    bool income = false,
+    String amount = '12.50',
+  }) => NewTransactionRequest(
+    accountId: accountId,
+    externalId: externalId,
+    date: '2026-11-01',
+    amountText: amount,
+    currency: 'EUR',
+    income: income,
+    name: 'Contract test entry',
+    categoryId: categoryId,
+  );
+
+  test('health check answers without a key', () async {
+    expect(await client.probe(address), isTrue);
+  }, skip: skip);
+
+  test('a wrong key is unauthorized', () async {
+    final result = await client.fetchFamilySettings(address, 'not-a-key');
+    expect((result as ApiErr).failure.kind, ApiFailureKind.unauthorized);
+  }, skip: skip);
+
+  test('family settings parse', () async {
+    final settings = ok(await client.fetchFamilySettings(address, key!));
+    expect(settings.id, isNotEmpty);
+  }, skip: skip);
+
+  test(
+    'accounts: the test account is listed with its currency and type',
+    () async {
+      final accounts = ok(await client.fetchAccounts(address, key!));
+      final account = accounts.firstWhere((a) => a.name == _accountName);
+      expect(account.currency, 'EUR');
+      expect(account.accountType, 'depository');
+    },
+    skip: skip,
+  );
+
+  test('categories, tags and merchants lists parse', () async {
+    expect(
+      ok(await client.fetchCategories(address, key!)).map((c) => c.name),
+      contains(_categoryName),
+    );
+    ok(await client.fetchTags(address, key));
+    ok(await client.fetchMerchants(address, key));
+  }, skip: skip);
+
+  test(
+    'create an expense: amount as text, nature, source, external_id',
+    () async {
+      final id = externalId();
+      final created = ok(
+        await client.createTransaction(address, key!, newRequest(id)),
+      );
+      expect(created.alreadyExisted, isFalse);
+      expect(created.amountCents, 1250);
+      expect(created.income, isFalse);
+      expect(created.currency, 'EUR');
+      expect(created.accountId, accountId);
+      expect(created.externalId, id);
+      expect(created.source, NewTransactionRequest.source);
+      ok(await client.deleteTransaction(address, key, created.id));
+    },
+    skip: skip,
+  );
+
+  test('create an income: nature income comes back as income', () async {
+    final created = ok(
+      await client.createTransaction(
+        address,
+        key!,
+        newRequest(externalId(), income: true, amount: '3.05'),
+      ),
+    );
+    expect(created.income, isTrue);
+    expect(created.amountCents, 305);
+    ok(await client.deleteTransaction(address, key, created.id));
+  }, skip: skip);
+
+  test(
+    'the same external_id twice gives the same transaction (HTTP 200)',
+    () async {
+      final id = externalId();
+      final first = ok(
+        await client.createTransaction(address, key!, newRequest(id)),
+      );
+      final second = ok(
+        await client.createTransaction(address, key, newRequest(id)),
+      );
+      expect(first.alreadyExisted, isFalse);
+      expect(second.alreadyExisted, isTrue);
+      expect(second.id, first.id);
+      ok(await client.deleteTransaction(address, key, first.id));
+    },
+    skip: skip,
+  );
+
+  test('patch, read back, delete, then 404', () async {
+    final created = ok(
+      await client.createTransaction(address, key!, newRequest(externalId())),
+    );
+    final patched = ok(
+      await client.updateTransaction(
+        address,
+        key,
+        created.id,
+        UpdateTransactionRequest(
+          date: '2026-11-02',
+          amountText: '20.00',
+          currency: 'EUR',
+          income: false,
+          name: 'Contract test entry, changed',
+          categoryId: categoryId,
+        ),
+      ),
+    );
+    expect(patched.amountCents, 2000);
+    expect(patched.date, '2026-11-02');
+    expect(patched.name, 'Contract test entry, changed');
+
+    final read = ok(await client.fetchTransaction(address, key, created.id));
+    expect(read.amountCents, 2000);
+    expect(read.externalId, created.externalId);
+
+    ok(await client.deleteTransaction(address, key, created.id));
+    final gone = await client.fetchTransaction(address, key, created.id);
+    expect((gone as ApiErr).failure.kind, ApiFailureKind.notFound);
+    final again = await client.deleteTransaction(address, key, created.id);
+    expect((again as ApiErr).failure.kind, ApiFailureKind.notFound);
+  }, skip: skip);
+
+  test(
+    'a source without external_id is refused with validation_failed',
+    () async {
+      // Sure answers 422 "Source requires external_id". The app always sends both;
+      // this pins the rule the plan relies on (6.4).
+      final response = await http.post(
+        Uri.parse('$url/api/v1/transactions'),
+        headers: {'X-Api-Key': key!, 'Content-Type': 'application/json'},
+        body:
+            '{"transaction":{"account_id":"$accountId","date":"2026-11-01",'
+            '"amount":"1.00","currency":"EUR","nature":"expense",'
+            '"name":"Contract test entry","source":"sure_companion"}}',
+      );
+      expect(response.statusCode, 422);
+    },
+    skip: skip,
+  );
+}
