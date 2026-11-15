@@ -38,6 +38,7 @@ class AccountsController extends ChangeNotifier {
   List<Account> _shown = const [];
   List<Account> _available = const [];
   List<Money> _totals = const [];
+  List<AccountGroup> _groups = const [];
   Map<String, String> _names = const {};
   Map<String, Account> _byId = const {};
   DateTime? _updatedAt;
@@ -59,6 +60,9 @@ class AccountsController extends ChangeNotifier {
 
   /// Sum of the shown accounts per currency, without accounts that are gone.
   List<Money> get totals => _totals;
+
+  /// The shown accounts grouped by currency, each with its total (issue #29).
+  List<AccountGroup> get groups => _groups;
 
   /// When the server last answered with the account list.
   DateTime? get updatedAt => _updatedAt;
@@ -134,6 +138,7 @@ class AccountsController extends ChangeNotifier {
       _familyCurrency = family?.currency ?? 'EUR';
       _money = MoneyFormat(override ?? family?.locale);
       _totals = _totalsOf(_shown);
+      _groups = groupAccountsByCurrency(_shown);
     } catch (e) {
       // A storage failure is reported by the connection controller. The lists
       // stay as they were.
@@ -166,6 +171,7 @@ class AccountsController extends ChangeNotifier {
     next.insert(newIndex, next.removeAt(oldIndex));
     // Show the new order at once; the database write follows.
     _shown = next;
+    _groups = groupAccountsByCurrency(next);
     notifyListeners();
     await _accounts.reorderSelected([for (final a in next) a.id]);
   }

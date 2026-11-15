@@ -158,6 +158,7 @@ class EntriesController extends ChangeNotifier {
   List<EntryCategory> _categoryList = const [];
   Map<String, String> _categoryLabels = const {};
   Map<String, String> _categoryNames = const {};
+  Map<String, EntryCategory> _categoryById = const {};
   List<Entry> _notSynced = const [];
   List<Entry> _history = const [];
   List<ListItem> _notSyncedItems = const [];
@@ -285,6 +286,11 @@ class EntriesController extends ChangeNotifier {
   /// phone does not know it.
   String? categoryLabel(String? id) => id == null ? null : _categoryLabels[id];
 
+  /// A category with its colour and icon (also one the server stopped
+  /// listing), or null if the phone does not know it.
+  EntryCategory? categoryById(String? id) =>
+      id == null ? null : _categoryById[id];
+
   /// A category's plain name without its parent (what an entry without a note
   /// is called, plan 5.3), also one the server stopped listing, or null.
   String? categoryPlainName(String? id) =>
@@ -340,6 +346,7 @@ class EntriesController extends ChangeNotifier {
       ];
       _categoryLabels = {for (final c in all) c.id: c.label};
       _categoryNames = {for (final c in all) c.id: c.name};
+      _categoryById = {for (final c in all) c.id: c};
       _notSynced = notSynced;
       _history = history;
       _halvesByGroup = halves;
