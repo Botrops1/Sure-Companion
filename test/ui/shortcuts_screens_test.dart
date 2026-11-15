@@ -366,7 +366,7 @@ void main() {
       h.sure.upHosts.clear();
       await h.controller.checkConnection(force: true);
       await tester.pumpAndSettle();
-      expect(find.text('Offline'), findsOneWidget);
+      expect(find.textContaining('Offline'), findsOneWidget);
 
       await tester.tap(chip('Bakery'));
       await tester.pumpAndSettle();

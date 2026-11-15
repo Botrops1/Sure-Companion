@@ -5,6 +5,7 @@ import 'package:sure_companion/data/db/database_holder.dart';
 import 'package:sure_companion/data/db/database_opener.dart';
 
 import '../support/app_harness.dart';
+import '../support/entry_steps.dart';
 import '../support/fake_sure.dart';
 import '../support/memory_secret_store.dart';
 import '../support/test_database.dart';
@@ -236,7 +237,14 @@ void main() {
       await harness.accountsRepo.setSelected('a1', true);
       await tester.pumpAndSettle();
       expect(find.text('1.234,56$nbsp€'), findsWidgets);
-      expect(find.text('Balances updated 9:05 AM'), findsOneWidget);
+      // Issue #29: the time of the balances is on the status card, not at
+      // the bottom of the home screen.
+      expect(find.textContaining('Balances updated'), findsNothing);
+      await openStatusCard(tester);
+      // formatWhen adds the date unless it is really today, so match the time.
+      expect(find.textContaining('9:05 AM'), findsWidgets);
+      expect(find.textContaining('Balances updated'), findsOneWidget);
+      await closeStatusCard(tester);
 
       harness.sure.setAccount('a1', 'Test Wallet', cents: 200000);
       now = DateTime(2026, 11, 13, 17, 42);
@@ -249,7 +257,9 @@ void main() {
 
       expect(find.text('2.000,00$nbsp€'), findsWidgets);
       expect(find.text('1.234,56$nbsp€'), findsNothing);
-      expect(find.text('Balances updated 5:42 PM'), findsOneWidget);
+      await openStatusCard(tester);
+      expect(find.textContaining('Balances updated'), findsOneWidget);
+      expect(find.textContaining('5:42 PM'), findsWidgets);
     });
   });
 
@@ -267,9 +277,10 @@ void main() {
       now = DateTime(2026, 11, 13, 8, 10);
       await harness.start(tester); // close and reopen
 
-      expect(find.text('Offline'), findsOneWidget);
+      expect(find.textContaining('Offline'), findsOneWidget);
       expect(find.text('50,00$nbsp€'), findsWidgets);
       expect(find.text('1.234,56$nbsp€'), findsWidgets);
+      await openStatusCard(tester);
       // Not today: the date comes with the time, so the age is clear. This is
       // the time of the last download, not of the failed check.
       expect(
@@ -282,6 +293,7 @@ void main() {
       final sure = FakeSure(); // nothing reachable
       await startedApp(tester, sure: sure);
       expect(find.text('No accounts downloaded yet'), findsOneWidget);
+      await openStatusCard(tester);
       expect(
         find.text('Balances have not been downloaded yet'),
         findsOneWidget,
@@ -389,7 +401,7 @@ void main() {
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text("The app's database cannot be opened"), findsNothing);
-      expect(find.text('Connected'), findsOneWidget);
+      expect(find.textContaining('Online'), findsOneWidget);
       expect(
         find.text('No accounts chosen yet'),
         findsOneWidget,

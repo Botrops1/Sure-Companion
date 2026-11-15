@@ -404,7 +404,7 @@ void main() {
       await h.sync.syncNow();
       await h.sync.refresh();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('History'));
+      await tester.tap(find.text('Transaction history'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Roll'));
       await tester.pumpAndSettle();
@@ -443,7 +443,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.text('History'));
+      await tester.tap(find.text('Transaction history'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bread'));
       await tester.pumpAndSettle();
@@ -466,7 +466,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(sure.createCalls, isEmpty);
 
-      await tester.tap(find.text('History'));
+      await tester.tap(find.text('Transaction history'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bread'));
       await tester.pumpAndSettle();

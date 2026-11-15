@@ -12,9 +12,11 @@ import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
+import 'amount_colors.dart';
 import 'entry_actions.dart';
 import 'home_screen.dart' show ElapsedText;
 import 'l10n_text.dart';
+import 'widgets/category_avatar.dart';
 
 /// Plan 13, screen 7: the current month (the family's month start day), newest
 /// day first, filtered by account. Entries that are not on the server yet say
@@ -235,6 +237,7 @@ class _EntryTile extends StatelessWidget {
     final amount = accounts.money.format(
       Money(entry.signedCents, entry.currency),
     );
+    final category = entries.categoryById(entry.categoryId);
 
     // A second line says what is special about this entry.
     Widget? status;
@@ -274,6 +277,15 @@ class _EntryTile extends StatelessWidget {
             builder: (context, constraints) => Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // The category's colour and icon (issue #29). The name is
+                // still written in the second line.
+                if (_showAvatar(context))
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: category == null
+                        ? const _NoCategoryAvatar()
+                        : CategoryAvatar(category, size: _avatarSize),
+                  ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,7 +311,12 @@ class _EntryTile extends StatelessWidget {
                       amount,
                       style: textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: entry.isIncome ? scheme.primary : null,
+                        color: amountColor(
+                          context,
+                          entry.isIncome
+                              ? AmountKind.income
+                              : AmountKind.expense,
+                        ),
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -410,10 +427,13 @@ class _TransferTile extends StatelessWidget {
             builder: (context, constraints) => Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(right: 12, top: 2),
-                  child: Icon(Icons.swap_horiz, size: 20),
-                ),
+                if (_showAvatar(context))
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: _TransferAvatar(
+                      color: amountColor(context, AmountKind.transfer),
+                    ),
+                  ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -436,12 +456,13 @@ class _TransferTile extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
-                    // Money only moves between two of your accounts: neither
-                    // green nor red.
+                    // Money only moves between two of your accounts: blue,
+                    // neither white (expense) nor green (income).
                     child: Text(
                       amount,
                       style: textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
+                        color: amountColor(context, AmountKind.transfer),
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -474,6 +495,65 @@ class _TransferTile extends StatelessWidget {
             child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
           ),
           child: tile,
+        ),
+      ),
+    );
+  }
+}
+
+/// The size of the round tile in front of an entry.
+const double _avatarSize = 36;
+
+/// At the largest text sizes the tile would take the room of the description
+/// (it would wrap letter by letter on a small phone), so it is left out then.
+/// The category is still named in the second line.
+bool _showAvatar(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1) < 1.5;
+
+/// The tile of an entry without a category (or one the phone does not know):
+/// grey, so the rows still line up.
+class _NoCategoryAvatar extends StatelessWidget {
+  const _NoCategoryAvatar();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: Container(
+        width: _avatarSize,
+        height: _avatarSize,
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          Icons.category_outlined,
+          size: _avatarSize * 0.55,
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+/// The tile of a transfer: the same round shape as a category, in blue, with
+/// the two arrows.
+class _TransferAvatar extends StatelessWidget {
+  const _TransferAvatar({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Container(
+        width: _avatarSize,
+        height: _avatarSize,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        child: Icon(
+          Icons.swap_horiz,
+          size: _avatarSize * 0.55,
+          color: onColor(color),
         ),
       ),
     );

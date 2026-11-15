@@ -74,7 +74,7 @@ void main() {
   }
 
   Future<void> openHistory(WidgetTester tester) async {
-    await tester.tap(find.text('History'));
+    await tester.tap(find.text('Transaction history'));
     await tester.pumpAndSettle();
   }
 
@@ -95,7 +95,7 @@ void main() {
     uiTest('home has a way in; the month and the family\'s date format '
         'are shown', (tester) async {
       await openApp(tester);
-      expect(find.text('History'), findsOneWidget);
+      expect(find.text('Transaction history'), findsOneWidget);
       expect(find.text('Entries of 01.11.2026 to 30.11.2026'), findsOneWidget);
       await openHistory(tester);
       expect(find.text('No entries in this period'), findsOneWidget);
@@ -664,13 +664,7 @@ void main() {
       h.sure.editOnWeb(e.serverId!, cents: 7777);
       expect(tester.takeException(), isNull, reason: 'home');
 
-      await tester.scrollUntilVisible(
-        find.text('History'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('History'));
-      await tester.pumpAndSettle();
+      await openHistoryFromHome(tester);
       expect(tester.takeException(), isNull, reason: 'history');
 
       // The month line and the chips take room at this size: scroll to it.

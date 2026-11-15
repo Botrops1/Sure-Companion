@@ -612,14 +612,20 @@ personal names out of a community-shared app, and does not look like an official
 
 1. **Welcome / server setup**: add Tailscale and LAN addresses, test each ("reachable ✓").
 2. **Connect**: paste the API key (with a short guide: Sure → Settings → API keys → New → `read_write`, name it after the phone). Validated with `GET /family_settings`.
-3. **Home**: sync bar (last sync, N waiting, oldest waiting "unsynced for 2 h 14 min", red banner on failure, current address);
-   shortcut chips; your selected accounts in your order with balance and "last updated"; total of the selected accounts per currency;
-   big "+" button. Tap an account → new entry for that account.
+3. **Home** (changed by issue #29, 2026-11-15), from the top: one status line ("Online, updated 14:32" / "Offline, updated …",
+   a problem such as a revoked key shows its short title in red instead); a tap opens the full status card (family, current
+   address, last check, **when the balances were last downloaded**, "Check again", the fix-it button). Then the red/amber
+   "N waiting" card (only while something waits or has a problem), the shortcut chips, the chosen accounts **grouped by
+   currency** (one card per currency: its accounts in the user's order, then the total of that currency), and last the
+   "Transaction history" card. Big "+" button. Tap an account → new entry for that account.
 4. **Entry form** (new/edit): type (expense default / income / transfer), amount with numeric keypad,
    account (default: last used), category, date (today; quick "yesterday"), merchant, note with 3 suggestions, tags. Save.
 5. **Category picker**: coloured icon tiles, subcategories under parents, sorted by use (or by name, setting).
 6. **Merchant picker** and **Tag picker** (multi-select chips with tag colours).
-7. **History**: current month (family month start), grouped by day, filter by account; waiting entries
+7. **Transaction history** (named "History" before issue #29): current month (family month start), grouped by day, filter by account;
+   amounts are white for expenses, green for income and blue for transfers; each entry starts with its category's round
+   colour-and-icon tile (a blue two-arrows tile for a transfer; the tiles are left out at the largest text sizes, where they
+   would squeeze the description; the category is still named in the second line); waiting entries
    marked with their unsynced time; tap → edit; swipe/delete with confirmation.
 8. **Waiting & problems**: every entry not yet synced, with its state and the error in plain words; "retry now".
 9. **Resolve**: the conflict / missing-reference sheet (section 7, 6.2 step 3).

@@ -105,3 +105,33 @@ Future<void> finish(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 15));
   await tester.pumpAndSettle();
 }
+
+/// Opens the full status card by tapping the one line at the top of home
+/// (issue #29).
+Future<void> openStatusCard(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('status-line')));
+  await tester.pumpAndSettle();
+}
+
+/// Closes the status card again, as a tap on the dark area above it would (the
+/// sheet can fill the whole screen at the largest text size).
+Future<void> closeStatusCard(WidgetTester tester) async {
+  Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls the home screen to the "Transaction history" card (now at the
+/// bottom, issue #29), moves it clear of the big "+" button and taps it.
+Future<void> openHistoryFromHome(WidgetTester tester) async {
+  final card = find.text('Transaction history');
+  await tester.scrollUntilVisible(
+    card,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  // The "+" button floats over the bottom corner: pull the card up past it.
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
+  await tester.pumpAndSettle();
+  await tester.tap(card);
+  await tester.pumpAndSettle();
+}

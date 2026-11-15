@@ -87,7 +87,7 @@ void main() {
   /// One screen after another, reached the way the owner reaches it.
   final Map<String, Future<void> Function(WidgetTester)> screens = {
     'history': (tester) async {
-      await tapText(tester, 'History');
+      await tapText(tester, 'Transaction history');
     },
     'waiting list': (tester) async {
       await tapText(tester, 'Show list');

@@ -21,7 +21,7 @@ void main() {
     await harness.start(tester, size: phone, textScale: 2);
     expect(tester.takeException(), isNull);
 
-    expect(find.text('Offline'), findsWidgets);
+    expect(find.textContaining('Offline'), findsWidgets);
     await tester.scrollUntilVisible(
       find.text('No accounts downloaded yet'),
       150,
@@ -68,10 +68,7 @@ void main() {
 
   testWidgets('history with nothing in it', (tester) async {
     final harness = await startedApp(tester, size: phone, textScale: 2);
-    await scrollTo(tester, find.text('History'));
-    await tester.ensureVisible(find.text('History'));
-    await tester.tap(find.text('History'));
-    await tester.pumpAndSettle();
+    await openHistoryFromHome(tester);
     expect(tester.takeException(), isNull);
     expect(find.text('No entries in this period'), findsOneWidget);
     await tester.pageBack();

@@ -62,21 +62,23 @@ class HomeScreen extends StatelessWidget {
         onRefresh: () => context.read<SyncController>().refresh(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
           children: [
-            _StatusCard(
+            _StatusLine(
               controller: controller,
               onEnterKey: () => _open(context, const ApiKeyScreen()),
               onAddresses: () =>
                   _open(context, const ConnectionSettingsScreen()),
             ),
+            // Only there while something waits or has a problem, so a red
+            // banner is never hidden further down (decision Q5).
             const _QueueCard(),
             const _ShortcutsSection(),
-            const _HistoryCard(),
             const SizedBox(height: 24),
             _AccountsSection(
               onChoose: () => _open(context, const AccountsSetupScreen()),
             ),
+            const _HistoryCard(),
           ],
         ),
       ),
@@ -98,7 +100,6 @@ class _AccountsSection extends StatelessWidget {
     final accounts = context.watch<AccountsController>();
     if (!accounts.loaded) return const SizedBox.shrink();
 
-    final updatedAt = accounts.updatedAt;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -131,40 +132,14 @@ class _AccountsSection extends StatelessWidget {
                 ? l10n.homeNoAccountsChosenBody
                 : l10n.homeNoAccountsLoadedBody,
           )
-        else ...[
-          Card(
-            child: Column(
-              children: [
-                for (final account in accounts.shown)
-                  _AccountTile(account: account, money: accounts.money),
-              ],
+        else
+          // One card per currency: its accounts, then the total of that
+          // currency (issue #29).
+          for (final group in accounts.groups)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _CurrencyCard(group: group, money: accounts.money),
             ),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Column(
-                children: [
-                  for (final total in accounts.totals)
-                    _AmountRow(
-                      label: l10n.homeTotal,
-                      amount: accounts.money.format(total),
-                      bold: true,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
-        const SizedBox(height: 8),
-        Text(
-          updatedAt == null
-              ? l10n.homeBalancesNotUpdated
-              : l10n.homeBalancesUpdated(formatWhen(context, updatedAt)),
-          style: textTheme.bodySmall,
-          textAlign: TextAlign.center,
-        ),
       ],
     );
   }
@@ -279,7 +254,7 @@ class _HistoryCard extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: 16),
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: ListTile(
@@ -491,6 +466,39 @@ class _EmptyAccounts extends StatelessWidget {
   }
 }
 
+/// The accounts of one currency and, under them, the total of that currency.
+class _CurrencyCard extends StatelessWidget {
+  const _CurrencyCard({required this.group, required this.money});
+
+  final AccountGroup group;
+  final MoneyFormat money;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final total = group.total;
+    return Card(
+      child: Column(
+        children: [
+          for (final account in group.accounts)
+            _AccountTile(account: account, money: money),
+          if (total != null) ...[
+            const Divider(height: 1, indent: 16, endIndent: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: _AmountRow(
+                label: l10n.homeTotal,
+                amount: money.format(total),
+                bold: true,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _AccountTile extends StatelessWidget {
   const _AccountTile({required this.account, required this.money});
 
@@ -617,29 +625,18 @@ class _AmountRow extends StatelessWidget {
   }
 }
 
-class _StatusCard extends StatelessWidget {
-  const _StatusCard({
-    required this.controller,
-    required this.onEnterKey,
-    required this.onAddresses,
-  });
-
-  final ConnectionController controller;
-  final VoidCallback onEnterKey;
-  final VoidCallback onAddresses;
-
-  @override
-  Widget build(BuildContext context) {
+/// What the status says for each connection phase: the icon, the colour, the
+/// title, the lines under it and the button (if the user can fix something).
+class _StatusView {
+  _StatusView(
+    BuildContext context,
+    ConnectionController controller, {
+    required VoidCallback onEnterKey,
+    required VoidCallback onAddresses,
+  }) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    IconData icon = Icons.sync;
-    Color? color;
-    String title = l10n.homeChecking;
-    final lines = <String>[];
-    Widget? action;
-
+    title = l10n.homeChecking;
     switch (controller.phase) {
       case ConnectionPhase.connected:
         icon = Icons.check_circle_outline;
@@ -705,13 +702,138 @@ class _StatusCard extends StatelessWidget {
       case ConnectionPhase.databaseError:
         break;
     }
+    if (controller.isChecking &&
+        controller.phase == ConnectionPhase.unchecked) {
+      title = l10n.homeChecking;
+    }
+  }
 
+  IconData icon = Icons.sync;
+  Color? color;
+  late String title;
+  final lines = <String>[];
+  Widget? action;
+}
+
+/// The one line at the top of the home screen (issue #29): an icon, "Online"
+/// or "Offline" and when the connection was last checked. A tap opens the full
+/// status card. Any other state (a key that no longer works, ...) shows its
+/// short title in red instead, so a problem is never hidden behind "Online".
+class _StatusLine extends StatelessWidget {
+  const _StatusLine({
+    required this.controller,
+    required this.onEnterKey,
+    required this.onAddresses,
+  });
+
+  final ConnectionController controller;
+  final VoidCallback onEnterKey;
+  final VoidCallback onAddresses;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final view = _StatusView(
+      context,
+      controller,
+      onEnterKey: onEnterKey,
+      onAddresses: onAddresses,
+    );
     final last = controller.lastCheckedAt;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    final phase = controller.phase;
+    final String text;
+    if (phase == ConnectionPhase.connected ||
+        phase == ConnectionPhase.offline) {
+      final state = phase == ConnectionPhase.connected
+          ? l10n.homeOnline
+          : l10n.homeOffline;
+      text = last == null
+          ? state
+          : l10n.homeStatusUpdated(state, formatWhen(context, last));
+    } else {
+      text = view.title;
+    }
+
+    return Semantics(
+      button: true,
+      hint: l10n.homeStatusOpenHint,
+      child: InkWell(
+        key: const Key('status-line'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          showDragHandle: true,
+          builder: (_) => const _StatusSheet(),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            child: Row(
+              children: [
+                if (controller.isChecking)
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  Icon(view.icon, size: 20, color: view.color),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    controller.isChecking && !_isSettled(phase)
+                        ? l10n.homeChecking
+                        : text,
+                    style: textTheme.titleSmall?.copyWith(color: view.color),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static bool _isSettled(ConnectionPhase phase) =>
+      phase != ConnectionPhase.unchecked && phase != ConnectionPhase.loading;
+}
+
+/// The full status card, in a sheet that opens from the status line. It follows
+/// the connection while it is open (for example while "Check again" runs).
+class _StatusSheet extends StatelessWidget {
+  const _StatusSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final controller = context.watch<ConnectionController>();
+    final accounts = context.watch<AccountsController>();
+    // Buttons that open another screen close the sheet first.
+    void leave(Widget screen) {
+      Navigator.of(context).pop();
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen));
+    }
+
+    final view = _StatusView(
+      context,
+      controller,
+      onEnterKey: () => leave(const ApiKeyScreen()),
+      onAddresses: () => leave(const ConnectionSettingsScreen()),
+    );
+    final last = controller.lastCheckedAt;
+    final balances = accounts.updatedAt;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Row(
               children: [
@@ -722,20 +844,20 @@ class _StatusCard extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 else
-                  Icon(icon, color: color),
+                  Icon(view.icon, color: view.color),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    controller.isChecking &&
-                            controller.phase == ConnectionPhase.unchecked
-                        ? l10n.homeChecking
-                        : title,
-                    style: textTheme.titleMedium?.copyWith(color: color),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      view.title,
+                      style: textTheme.titleMedium?.copyWith(color: view.color),
+                    ),
                   ),
                 ),
               ],
             ),
-            for (final line in lines)
+            for (final line in view.lines)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(line, style: textTheme.bodyMedium),
@@ -748,8 +870,20 @@ class _StatusCard extends StatelessWidget {
                   style: textTheme.bodySmall,
                 ),
               ),
-            if (action != null)
-              Padding(padding: const EdgeInsets.only(top: 12), child: action),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                balances == null
+                    ? l10n.homeBalancesNotUpdated
+                    : l10n.homeBalancesUpdated(formatWhen(context, balances)),
+                style: textTheme.bodySmall,
+              ),
+            ),
+            if (view.action != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: view.action,
+              ),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
