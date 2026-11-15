@@ -151,10 +151,10 @@ void main() {
   });
 
   test(
-    'schema version is 7 and the M2, M3, M6, M8 and budgets tables exist',
+    'schema version is 8 and the M2, M3, M6, M8, budgets and diagnostics tables exist',
     () async {
       final db = await open();
-      expect(db.schemaVersion, 7);
+      expect(db.schemaVersion, 8);
       final tables = await db
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
           .get();
@@ -169,6 +169,7 @@ void main() {
           'entries',
           'shortcuts',
           'budgets',
+          'diagnostics',
         ]),
       );
       await db.close();
@@ -198,7 +199,7 @@ void main() {
       await expectLater(holder.get(), throwsA(isA<SecretStoreException>()));
       store.failing = false;
       final db = await holder.get();
-      expect(db.schemaVersion, 7);
+      expect(db.schemaVersion, 8);
       await holder.close();
     });
   });

@@ -104,7 +104,9 @@ class LogEntry {
 }
 
 /// Keeps the most recent entries in memory (for "Copy diagnostics", M9).
-/// Nothing is written to disk or sent anywhere.
+/// Nothing is sent anywhere. Since issue #22 a `DiagnosticsPersister` can save
+/// them to the encrypted database in batches: the logger only hands over the
+/// entries not yet saved ([takeUnsaved]) and takes older ones back ([restore]).
 class SafeLogger {
   SafeLogger({this.capacity = 200, DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -115,6 +117,11 @@ class SafeLogger {
   final int capacity;
   final DateTime Function() _clock;
   final Queue<LogEntry> _entries = Queue<LogEntry>();
+  final List<LogEntry> _unsaved = <LogEntry>[];
+
+  /// Called after every new entry (never with data beyond the entry itself).
+  /// The persister uses it to schedule a batched write. Must be cheap.
+  void Function()? onEntry;
 
   /// Matches `/transactions/:id`, `/family_settings`. Rejects anything with
   /// digits, dashes, dots, `?`, spaces or upper case, which is what real ids,
@@ -159,10 +166,39 @@ class SafeLogger {
     while (_entries.length > capacity) {
       _entries.removeFirst();
     }
+    _unsaved.add(entry);
+    if (_unsaved.length > capacity) _unsaved.removeRange(0, 1);
     if (kDebugMode) {
       // The sanitised line only. Never the original error or message.
       developer.log(entry.format(), name: 'sure_companion');
     }
+    onEntry?.call();
+  }
+
+  /// The entries not yet saved, oldest first. They count as handed over; give
+  /// them back with [requeue] if saving failed.
+  List<LogEntry> takeUnsaved() {
+    final taken = List<LogEntry>.of(_unsaved);
+    _unsaved.clear();
+    return taken;
+  }
+
+  /// Puts entries back that could not be saved (they stay in front of newer ones).
+  void requeue(List<LogEntry> entries) {
+    _unsaved.insertAll(0, entries);
+    while (_unsaved.length > capacity) {
+      _unsaved.removeAt(0);
+    }
+  }
+
+  /// Entries from an earlier run of the app (already saved). They go in front
+  /// of what this run has logged so far; the newest [capacity] are kept in all.
+  void restore(List<LogEntry> older) {
+    final merged = <LogEntry>[...older, ..._entries];
+    final start = merged.length > capacity ? merged.length - capacity : 0;
+    _entries
+      ..clear()
+      ..addAll(merged.sublist(start));
   }
 
   static String _safeTypeName(Object error) {
@@ -170,7 +206,10 @@ class SafeLogger {
     return _typeNamePattern.hasMatch(name) ? name : invalidPlaceholder;
   }
 
-  void clear() => _entries.clear();
+  void clear() {
+    _entries.clear();
+    _unsaved.clear();
+  }
 }
 
 /// Sends Flutter and platform errors to the safe logger, with the exception

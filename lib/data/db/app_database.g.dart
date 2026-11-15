@@ -6202,6 +6202,568 @@ class BudgetsTableCompanion extends UpdateCompanion<BudgetLineRow> {
   }
 }
 
+class $DiagnosticsTableTable extends DiagnosticsTable
+    with TableInfo<$DiagnosticsTableTable, DiagnosticRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DiagnosticsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _timeMeta = const VerificationMeta('time');
+  @override
+  late final GeneratedColumn<DateTime> time = GeneratedColumn<DateTime>(
+    'time',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _eventMeta = const VerificationMeta('event');
+  @override
+  late final GeneratedColumn<String> event = GeneratedColumn<String>(
+    'event',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _methodMeta = const VerificationMeta('method');
+  @override
+  late final GeneratedColumn<String> method = GeneratedColumn<String>(
+    'method',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pathTemplateMeta = const VerificationMeta(
+    'pathTemplate',
+  );
+  @override
+  late final GeneratedColumn<String> pathTemplate = GeneratedColumn<String>(
+    'path_template',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusCodeMeta = const VerificationMeta(
+    'statusCode',
+  );
+  @override
+  late final GeneratedColumn<int> statusCode = GeneratedColumn<int>(
+    'status_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _countMeta = const VerificationMeta('count');
+  @override
+  late final GeneratedColumn<int> count = GeneratedColumn<int>(
+    'count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _errorTypeMeta = const VerificationMeta(
+    'errorType',
+  );
+  @override
+  late final GeneratedColumn<String> errorType = GeneratedColumn<String>(
+    'error_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    time,
+    event,
+    method,
+    pathTemplate,
+    statusCode,
+    count,
+    durationMs,
+    errorType,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'diagnostics';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DiagnosticRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('time')) {
+      context.handle(
+        _timeMeta,
+        time.isAcceptableOrUnknown(data['time']!, _timeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timeMeta);
+    }
+    if (data.containsKey('event')) {
+      context.handle(
+        _eventMeta,
+        event.isAcceptableOrUnknown(data['event']!, _eventMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventMeta);
+    }
+    if (data.containsKey('method')) {
+      context.handle(
+        _methodMeta,
+        method.isAcceptableOrUnknown(data['method']!, _methodMeta),
+      );
+    }
+    if (data.containsKey('path_template')) {
+      context.handle(
+        _pathTemplateMeta,
+        pathTemplate.isAcceptableOrUnknown(
+          data['path_template']!,
+          _pathTemplateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status_code')) {
+      context.handle(
+        _statusCodeMeta,
+        statusCode.isAcceptableOrUnknown(data['status_code']!, _statusCodeMeta),
+      );
+    }
+    if (data.containsKey('count')) {
+      context.handle(
+        _countMeta,
+        count.isAcceptableOrUnknown(data['count']!, _countMeta),
+      );
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    }
+    if (data.containsKey('error_type')) {
+      context.handle(
+        _errorTypeMeta,
+        errorType.isAcceptableOrUnknown(data['error_type']!, _errorTypeMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DiagnosticRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DiagnosticRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      time: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}time'],
+      )!,
+      event: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event'],
+      )!,
+      method: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}method'],
+      ),
+      pathTemplate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path_template'],
+      ),
+      statusCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}status_code'],
+      ),
+      count: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}count'],
+      ),
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      ),
+      errorType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error_type'],
+      ),
+    );
+  }
+
+  @override
+  $DiagnosticsTableTable createAlias(String alias) {
+    return $DiagnosticsTableTable(attachedDatabase, alias);
+  }
+}
+
+class DiagnosticRow extends DataClass implements Insertable<DiagnosticRow> {
+  /// Order of writing; the oldest rows (smallest id) are removed first.
+  final int id;
+  final DateTime time;
+
+  /// The `LogEvent` name.
+  final String event;
+
+  /// The `LogHttpMethod` name.
+  final String? method;
+  final String? pathTemplate;
+  final int? statusCode;
+  final int? count;
+  final int? durationMs;
+  final String? errorType;
+  const DiagnosticRow({
+    required this.id,
+    required this.time,
+    required this.event,
+    this.method,
+    this.pathTemplate,
+    this.statusCode,
+    this.count,
+    this.durationMs,
+    this.errorType,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['time'] = Variable<DateTime>(time);
+    map['event'] = Variable<String>(event);
+    if (!nullToAbsent || method != null) {
+      map['method'] = Variable<String>(method);
+    }
+    if (!nullToAbsent || pathTemplate != null) {
+      map['path_template'] = Variable<String>(pathTemplate);
+    }
+    if (!nullToAbsent || statusCode != null) {
+      map['status_code'] = Variable<int>(statusCode);
+    }
+    if (!nullToAbsent || count != null) {
+      map['count'] = Variable<int>(count);
+    }
+    if (!nullToAbsent || durationMs != null) {
+      map['duration_ms'] = Variable<int>(durationMs);
+    }
+    if (!nullToAbsent || errorType != null) {
+      map['error_type'] = Variable<String>(errorType);
+    }
+    return map;
+  }
+
+  DiagnosticsTableCompanion toCompanion(bool nullToAbsent) {
+    return DiagnosticsTableCompanion(
+      id: Value(id),
+      time: Value(time),
+      event: Value(event),
+      method: method == null && nullToAbsent
+          ? const Value.absent()
+          : Value(method),
+      pathTemplate: pathTemplate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pathTemplate),
+      statusCode: statusCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(statusCode),
+      count: count == null && nullToAbsent
+          ? const Value.absent()
+          : Value(count),
+      durationMs: durationMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationMs),
+      errorType: errorType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(errorType),
+    );
+  }
+
+  factory DiagnosticRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DiagnosticRow(
+      id: serializer.fromJson<int>(json['id']),
+      time: serializer.fromJson<DateTime>(json['time']),
+      event: serializer.fromJson<String>(json['event']),
+      method: serializer.fromJson<String?>(json['method']),
+      pathTemplate: serializer.fromJson<String?>(json['pathTemplate']),
+      statusCode: serializer.fromJson<int?>(json['statusCode']),
+      count: serializer.fromJson<int?>(json['count']),
+      durationMs: serializer.fromJson<int?>(json['durationMs']),
+      errorType: serializer.fromJson<String?>(json['errorType']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'time': serializer.toJson<DateTime>(time),
+      'event': serializer.toJson<String>(event),
+      'method': serializer.toJson<String?>(method),
+      'pathTemplate': serializer.toJson<String?>(pathTemplate),
+      'statusCode': serializer.toJson<int?>(statusCode),
+      'count': serializer.toJson<int?>(count),
+      'durationMs': serializer.toJson<int?>(durationMs),
+      'errorType': serializer.toJson<String?>(errorType),
+    };
+  }
+
+  DiagnosticRow copyWith({
+    int? id,
+    DateTime? time,
+    String? event,
+    Value<String?> method = const Value.absent(),
+    Value<String?> pathTemplate = const Value.absent(),
+    Value<int?> statusCode = const Value.absent(),
+    Value<int?> count = const Value.absent(),
+    Value<int?> durationMs = const Value.absent(),
+    Value<String?> errorType = const Value.absent(),
+  }) => DiagnosticRow(
+    id: id ?? this.id,
+    time: time ?? this.time,
+    event: event ?? this.event,
+    method: method.present ? method.value : this.method,
+    pathTemplate: pathTemplate.present ? pathTemplate.value : this.pathTemplate,
+    statusCode: statusCode.present ? statusCode.value : this.statusCode,
+    count: count.present ? count.value : this.count,
+    durationMs: durationMs.present ? durationMs.value : this.durationMs,
+    errorType: errorType.present ? errorType.value : this.errorType,
+  );
+  DiagnosticRow copyWithCompanion(DiagnosticsTableCompanion data) {
+    return DiagnosticRow(
+      id: data.id.present ? data.id.value : this.id,
+      time: data.time.present ? data.time.value : this.time,
+      event: data.event.present ? data.event.value : this.event,
+      method: data.method.present ? data.method.value : this.method,
+      pathTemplate: data.pathTemplate.present
+          ? data.pathTemplate.value
+          : this.pathTemplate,
+      statusCode: data.statusCode.present
+          ? data.statusCode.value
+          : this.statusCode,
+      count: data.count.present ? data.count.value : this.count,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      errorType: data.errorType.present ? data.errorType.value : this.errorType,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DiagnosticRow(')
+          ..write('id: $id, ')
+          ..write('time: $time, ')
+          ..write('event: $event, ')
+          ..write('method: $method, ')
+          ..write('pathTemplate: $pathTemplate, ')
+          ..write('statusCode: $statusCode, ')
+          ..write('count: $count, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('errorType: $errorType')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    time,
+    event,
+    method,
+    pathTemplate,
+    statusCode,
+    count,
+    durationMs,
+    errorType,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DiagnosticRow &&
+          other.id == this.id &&
+          other.time == this.time &&
+          other.event == this.event &&
+          other.method == this.method &&
+          other.pathTemplate == this.pathTemplate &&
+          other.statusCode == this.statusCode &&
+          other.count == this.count &&
+          other.durationMs == this.durationMs &&
+          other.errorType == this.errorType);
+}
+
+class DiagnosticsTableCompanion extends UpdateCompanion<DiagnosticRow> {
+  final Value<int> id;
+  final Value<DateTime> time;
+  final Value<String> event;
+  final Value<String?> method;
+  final Value<String?> pathTemplate;
+  final Value<int?> statusCode;
+  final Value<int?> count;
+  final Value<int?> durationMs;
+  final Value<String?> errorType;
+  const DiagnosticsTableCompanion({
+    this.id = const Value.absent(),
+    this.time = const Value.absent(),
+    this.event = const Value.absent(),
+    this.method = const Value.absent(),
+    this.pathTemplate = const Value.absent(),
+    this.statusCode = const Value.absent(),
+    this.count = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.errorType = const Value.absent(),
+  });
+  DiagnosticsTableCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime time,
+    required String event,
+    this.method = const Value.absent(),
+    this.pathTemplate = const Value.absent(),
+    this.statusCode = const Value.absent(),
+    this.count = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.errorType = const Value.absent(),
+  }) : time = Value(time),
+       event = Value(event);
+  static Insertable<DiagnosticRow> custom({
+    Expression<int>? id,
+    Expression<DateTime>? time,
+    Expression<String>? event,
+    Expression<String>? method,
+    Expression<String>? pathTemplate,
+    Expression<int>? statusCode,
+    Expression<int>? count,
+    Expression<int>? durationMs,
+    Expression<String>? errorType,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (time != null) 'time': time,
+      if (event != null) 'event': event,
+      if (method != null) 'method': method,
+      if (pathTemplate != null) 'path_template': pathTemplate,
+      if (statusCode != null) 'status_code': statusCode,
+      if (count != null) 'count': count,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (errorType != null) 'error_type': errorType,
+    });
+  }
+
+  DiagnosticsTableCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? time,
+    Value<String>? event,
+    Value<String?>? method,
+    Value<String?>? pathTemplate,
+    Value<int?>? statusCode,
+    Value<int?>? count,
+    Value<int?>? durationMs,
+    Value<String?>? errorType,
+  }) {
+    return DiagnosticsTableCompanion(
+      id: id ?? this.id,
+      time: time ?? this.time,
+      event: event ?? this.event,
+      method: method ?? this.method,
+      pathTemplate: pathTemplate ?? this.pathTemplate,
+      statusCode: statusCode ?? this.statusCode,
+      count: count ?? this.count,
+      durationMs: durationMs ?? this.durationMs,
+      errorType: errorType ?? this.errorType,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (time.present) {
+      map['time'] = Variable<DateTime>(time.value);
+    }
+    if (event.present) {
+      map['event'] = Variable<String>(event.value);
+    }
+    if (method.present) {
+      map['method'] = Variable<String>(method.value);
+    }
+    if (pathTemplate.present) {
+      map['path_template'] = Variable<String>(pathTemplate.value);
+    }
+    if (statusCode.present) {
+      map['status_code'] = Variable<int>(statusCode.value);
+    }
+    if (count.present) {
+      map['count'] = Variable<int>(count.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (errorType.present) {
+      map['error_type'] = Variable<String>(errorType.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DiagnosticsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('time: $time, ')
+          ..write('event: $event, ')
+          ..write('method: $method, ')
+          ..write('pathTemplate: $pathTemplate, ')
+          ..write('statusCode: $statusCode, ')
+          ..write('count: $count, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('errorType: $errorType')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6222,6 +6784,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $ShortcutsTableTable shortcutsTable = $ShortcutsTableTable(this);
   late final $BudgetsTableTable budgetsTable = $BudgetsTableTable(this);
+  late final $DiagnosticsTableTable diagnosticsTable = $DiagnosticsTableTable(
+    this,
+  );
   late final Index entriesSyncState = Index(
     'entries_sync_state',
     'CREATE INDEX entries_sync_state ON entries (sync_state)',
@@ -6246,6 +6811,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     noteHistoryTable,
     shortcutsTable,
     budgetsTable,
+    diagnosticsTable,
     entriesSyncState,
     entriesDate,
   ];
@@ -9409,6 +9975,297 @@ typedef $$BudgetsTableTableProcessedTableManager =
       BudgetLineRow,
       PrefetchHooks Function()
     >;
+typedef $$DiagnosticsTableTableCreateCompanionBuilder =
+    DiagnosticsTableCompanion Function({
+      Value<int> id,
+      required DateTime time,
+      required String event,
+      Value<String?> method,
+      Value<String?> pathTemplate,
+      Value<int?> statusCode,
+      Value<int?> count,
+      Value<int?> durationMs,
+      Value<String?> errorType,
+    });
+typedef $$DiagnosticsTableTableUpdateCompanionBuilder =
+    DiagnosticsTableCompanion Function({
+      Value<int> id,
+      Value<DateTime> time,
+      Value<String> event,
+      Value<String?> method,
+      Value<String?> pathTemplate,
+      Value<int?> statusCode,
+      Value<int?> count,
+      Value<int?> durationMs,
+      Value<String?> errorType,
+    });
+
+class $$DiagnosticsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $DiagnosticsTableTable> {
+  $$DiagnosticsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get time => $composableBuilder(
+    column: $table.time,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get event => $composableBuilder(
+    column: $table.event,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pathTemplate => $composableBuilder(
+    column: $table.pathTemplate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get statusCode => $composableBuilder(
+    column: $table.statusCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get count => $composableBuilder(
+    column: $table.count,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get errorType => $composableBuilder(
+    column: $table.errorType,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DiagnosticsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $DiagnosticsTableTable> {
+  $$DiagnosticsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get time => $composableBuilder(
+    column: $table.time,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get event => $composableBuilder(
+    column: $table.event,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pathTemplate => $composableBuilder(
+    column: $table.pathTemplate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get statusCode => $composableBuilder(
+    column: $table.statusCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get count => $composableBuilder(
+    column: $table.count,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get errorType => $composableBuilder(
+    column: $table.errorType,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DiagnosticsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DiagnosticsTableTable> {
+  $$DiagnosticsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get time =>
+      $composableBuilder(column: $table.time, builder: (column) => column);
+
+  GeneratedColumn<String> get event =>
+      $composableBuilder(column: $table.event, builder: (column) => column);
+
+  GeneratedColumn<String> get method =>
+      $composableBuilder(column: $table.method, builder: (column) => column);
+
+  GeneratedColumn<String> get pathTemplate => $composableBuilder(
+    column: $table.pathTemplate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get statusCode => $composableBuilder(
+    column: $table.statusCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get count =>
+      $composableBuilder(column: $table.count, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get errorType =>
+      $composableBuilder(column: $table.errorType, builder: (column) => column);
+}
+
+class $$DiagnosticsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DiagnosticsTableTable,
+          DiagnosticRow,
+          $$DiagnosticsTableTableFilterComposer,
+          $$DiagnosticsTableTableOrderingComposer,
+          $$DiagnosticsTableTableAnnotationComposer,
+          $$DiagnosticsTableTableCreateCompanionBuilder,
+          $$DiagnosticsTableTableUpdateCompanionBuilder,
+          (
+            DiagnosticRow,
+            BaseReferences<
+              _$AppDatabase,
+              $DiagnosticsTableTable,
+              DiagnosticRow
+            >,
+          ),
+          DiagnosticRow,
+          PrefetchHooks Function()
+        > {
+  $$DiagnosticsTableTableTableManager(
+    _$AppDatabase db,
+    $DiagnosticsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DiagnosticsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DiagnosticsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DiagnosticsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> time = const Value.absent(),
+                Value<String> event = const Value.absent(),
+                Value<String?> method = const Value.absent(),
+                Value<String?> pathTemplate = const Value.absent(),
+                Value<int?> statusCode = const Value.absent(),
+                Value<int?> count = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<String?> errorType = const Value.absent(),
+              }) => DiagnosticsTableCompanion(
+                id: id,
+                time: time,
+                event: event,
+                method: method,
+                pathTemplate: pathTemplate,
+                statusCode: statusCode,
+                count: count,
+                durationMs: durationMs,
+                errorType: errorType,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime time,
+                required String event,
+                Value<String?> method = const Value.absent(),
+                Value<String?> pathTemplate = const Value.absent(),
+                Value<int?> statusCode = const Value.absent(),
+                Value<int?> count = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<String?> errorType = const Value.absent(),
+              }) => DiagnosticsTableCompanion.insert(
+                id: id,
+                time: time,
+                event: event,
+                method: method,
+                pathTemplate: pathTemplate,
+                statusCode: statusCode,
+                count: count,
+                durationMs: durationMs,
+                errorType: errorType,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DiagnosticsTableTable, DiagnosticRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DiagnosticsTableTable,
+                    DiagnosticRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DiagnosticsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DiagnosticsTableTable,
+      DiagnosticRow,
+      $$DiagnosticsTableTableFilterComposer,
+      $$DiagnosticsTableTableOrderingComposer,
+      $$DiagnosticsTableTableAnnotationComposer,
+      $$DiagnosticsTableTableCreateCompanionBuilder,
+      $$DiagnosticsTableTableUpdateCompanionBuilder,
+      (
+        DiagnosticRow,
+        BaseReferences<_$AppDatabase, $DiagnosticsTableTable, DiagnosticRow>,
+      ),
+      DiagnosticRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9435,4 +10292,6 @@ class $AppDatabaseManager {
       $$ShortcutsTableTableTableManager(_db, _db.shortcutsTable);
   $$BudgetsTableTableTableManager get budgetsTable =>
       $$BudgetsTableTableTableManager(_db, _db.budgetsTable);
+  $$DiagnosticsTableTableTableManager get diagnosticsTable =>
+      $$DiagnosticsTableTableTableManager(_db, _db.diagnosticsTable);
 }

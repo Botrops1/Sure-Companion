@@ -12,6 +12,7 @@ import 'data/repo/accounts_repository.dart';
 import 'data/repo/budgets_repository.dart';
 import 'data/repo/categories_repository.dart';
 import 'data/repo/connection_repository.dart';
+import 'data/repo/diagnostics_repository.dart';
 import 'data/repo/entries_repository.dart';
 import 'data/repo/family_settings_repository.dart';
 import 'data/repo/lookups_repository.dart';
@@ -25,6 +26,7 @@ import 'security/screen_privacy.dart';
 import 'security/secret_store.dart';
 import 'state/accounts_controller.dart';
 import 'state/connection_controller.dart';
+import 'state/diagnostics_persister.dart';
 import 'state/entries_controller.dart';
 import 'state/lock_controller.dart';
 import 'state/lookups_controller.dart';
@@ -59,6 +61,13 @@ void main() {
   final secrets = FlutterSecretStore();
   // One encrypted database for the whole app, opened on first use.
   final database = DatabaseHolder.encrypted(secrets);
+  // Keeps the last 200 log events across restarts (issue #22).
+  unawaited(
+    DiagnosticsPersister(
+      SafeLogger.instance,
+      DiagnosticsRepository(database),
+    ).start(),
+  );
   final accountsRepo = AccountsRepository(database);
   final familyRepo = FamilySettingsRepository(database);
   final categoriesRepo = CategoriesRepository(database);
