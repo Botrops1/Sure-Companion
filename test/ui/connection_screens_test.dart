@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/entry_steps.dart';
 import '../support/fake_sure.dart';
 import '../support/memory_secret_store.dart';
 
@@ -54,8 +55,10 @@ void main() {
 
       await typeAndTap(tester, 'API key', testKey, 'Connect');
 
-      // Home: connected, with the family name (M1 test step 2).
-      expect(find.text('Connected'), findsOneWidget);
+      // Home: online (M1 test step 2). The family name is on the status card,
+      // which opens with a tap on that line.
+      expect(find.textContaining('Online, updated'), findsOneWidget);
+      await openStatusCard(tester);
       expect(find.text('Family: Test Family'), findsOneWidget);
       expect(find.text('Using your Tailscale address'), findsOneWidget);
       expect(harness.store.values['api_key'], testKey);
@@ -182,7 +185,7 @@ void main() {
       await typeAndTap(tester, 'API key', otherKey, 'Connect');
       expect(find.textContaining('does not accept this key'), findsOneWidget);
       expect(harness.store.values.containsKey('api_key'), isFalse);
-      expect(find.text('Connected'), findsNothing);
+      expect(find.textContaining('Online'), findsNothing);
     });
 
     testWidgets('the key field hides the key until asked', (tester) async {
@@ -238,7 +241,8 @@ void main() {
       );
       await harness.start(tester);
 
-      expect(find.text('Offline'), findsOneWidget);
+      expect(find.textContaining('Offline'), findsOneWidget);
+      await openStatusCard(tester);
       expect(
         find.textContaining('keeps working without a connection'),
         findsOneWidget,
@@ -251,8 +255,11 @@ void main() {
     testWidgets('online: connected', (tester) async {
       final harness = AppHarness(store: MemorySecretStore(setUpStorage()));
       await harness.start(tester);
-      expect(find.text('Connected'), findsOneWidget);
+      expect(find.textContaining('Online, updated'), findsOneWidget);
+      expect(find.textContaining('Last checked at'), findsNothing);
+      await openStatusCard(tester);
       expect(find.textContaining('Last checked at'), findsOneWidget);
+      expect(find.textContaining('Balances'), findsOneWidget);
     });
 
     testWidgets('revoked key: red message, then a new key works (steps 4, 5)', (
@@ -269,6 +276,7 @@ void main() {
       await harness.start(tester);
 
       expect(find.text('Your key no longer works'), findsOneWidget);
+      await openStatusCard(tester);
       expect(
         find.textContaining('Nothing on this phone was deleted'),
         findsOneWidget,
@@ -279,7 +287,7 @@ void main() {
       await tester.pumpAndSettle();
       await typeAndTap(tester, 'API key', otherKey, 'Connect');
 
-      expect(find.text('Connected'), findsOneWidget);
+      expect(find.textContaining('Online'), findsOneWidget);
       expect(find.text('Your key no longer works'), findsNothing);
       expect(harness.store.values['api_key'], otherKey);
     });
@@ -291,7 +299,7 @@ void main() {
         store: MemorySecretStore(setUpStorage()),
       );
       await harness.start(tester);
-      expect(find.text('Offline'), findsOneWidget);
+      expect(find.textContaining('Offline'), findsOneWidget);
 
       sure.upHosts.add('sure.example.ts.net');
       await tester.fling(
@@ -300,7 +308,7 @@ void main() {
         1000,
       );
       await tester.pumpAndSettle();
-      expect(find.text('Connected'), findsOneWidget);
+      expect(find.textContaining('Online'), findsOneWidget);
     });
 
     testWidgets('another family at this address is flagged', (tester) async {
@@ -329,7 +337,7 @@ void main() {
       harness.sure.upHosts.add('sure.example.ts.net');
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(find.text('Connected'), findsOneWidget);
+      expect(find.textContaining('Online'), findsOneWidget);
     });
   });
 
@@ -386,7 +394,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pageBack(); // to home
       await tester.pumpAndSettle();
-      expect(find.text('Connected'), findsOneWidget);
+      expect(find.textContaining('Online'), findsOneWidget);
     });
 
     testWidgets('changing addresses re-checks the connection on the way back', (

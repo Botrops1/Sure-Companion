@@ -269,6 +269,7 @@ void main() {
         find.text('Your key does not work, so nothing can be sent.'),
         findsOneWidget,
       );
+      await openStatusCard(tester);
       expect(find.text('Enter a new key'), findsOneWidget);
       expect(await harness.env.entries.countNotSynced(), 1);
       await finish(tester);

@@ -55,7 +55,7 @@ void main() {
   }
 
   Future<void> openHistory(WidgetTester tester) async {
-    await tester.tap(find.text('History'));
+    await tester.tap(find.text('Transaction history'));
     await tester.pumpAndSettle();
   }
 
@@ -456,11 +456,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'home');
       await tester.scrollUntilVisible(
-        find.text('History'),
+        find.text('Transaction history'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.text('History'));
+      await tester.tap(find.text('Transaction history'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'history');
       await tester.ensureVisible(find.textContaining('Transfer: Test Wallet'));
