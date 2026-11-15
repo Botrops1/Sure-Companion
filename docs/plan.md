@@ -601,7 +601,7 @@ to 3.50.x on purpose later, in its own small step.
    manager.** Without them you can never update the installed app again. Delete the `.b64` file afterwards.
 6. **Built (issue #23):** a separate workflow, `.github/workflows/contract-tests.yml`, starts Sure in Docker on the GitHub
    runner (`tool/contract/compose.yml`: web, Postgres 16, Redis 7; no worker) and runs `test/contract/` with the app's real
-   `SureApiClient` against it. The image tag is pinned (`SURE_IMAGE_TAG`, default `v0.7.6`); a manual run can pick another tag, which
+   `SureApiClient` against it. The image tag is pinned (`SURE_IMAGE_TAG`, default `0.7.6`: the image tag has no `v`; `v0.7.6` is the git tag only); a manual run can pick another tag, which
    is how to check a newer Sure before upgrading the server. `tool/contract/seed.rb` creates invented data through `rails runner`
    (a family, an admin user, one EUR checking account, one category, one `read_write` API key) and prints the key; the workflow masks
    it and passes it to the tests in environment variables. The tests are skipped when those variables are missing, so a normal
