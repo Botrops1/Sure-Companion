@@ -56,6 +56,10 @@ is in English only for now.
 - Plain `http://` is accepted only for home-network addresses (`192.168.x.x`, `10.x.x.x`, ...), only after you switch it on, and
   never for a public address.
 
+**Widgets (issue #30):** three home-screen widgets: *Add and shortcuts* (resizable: one cell is the Add button, every extra cell
+shows a shortcut with its category colour and icon), *One shortcut*, and *Balance* (one account, or the total of several accounts of
+the same currency). A tap opens the app. With the app lock on, the balance widget shows no amount.
+
 ## Privacy and security
 
 - Everything the app keeps lives in an **encrypted database** (SQLCipher) in the app's private folder. The key for it is in Android's
@@ -65,6 +69,8 @@ is in English only for now.
   screen lock at all, the lock has nothing to ask and the app opens (it says so in Settings).
 - **No analytics, no crash reporting, no ads.** The only server the app talks to is yours. The app's log can only hold event codes,
   HTTP methods, path templates, status codes, counts and durations: never an amount, a name, a note, a key or an address.
+- **Widgets** need a small unencrypted file in the app's private folder (shortcut and account names, and balances only while the app
+  lock is off). With the lock on no balance is written at all.
 - **Lost phone:** revoke its API key in Sure. The data on the phone stays encrypted behind the phone's own screen lock.
 
 ## Known limits

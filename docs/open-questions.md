@@ -171,3 +171,13 @@ setting would currently list one language, because every text of the app is Engl
 - Blocks: nothing.
 - **Decision (2026-11-13):** open. M9 leaves the app English-only and says so in the Number format setting.
 
+### Q21. Home-screen widgets and the app lock (issue #30)
+A widget is drawn by Android without starting the app, so it cannot open the encrypted database. What it shows has to be kept in a
+small plain file in the app's private folder (shortcut names, account names, and balances). A balance on the home screen is also
+visible while the app lock is on.
+- Options: (a) hide the balance while the lock is on; (b) always show it; (c) a switch per widget.
+- **Recommendation:** (a).
+- Blocks: the balance widget.
+- **Decision (2026-11-15):** (a). With the app lock on, the app writes **no balances** to that file (not only hides them), and the
+  balance widget says "Open Sure Companion". Shortcut and account names are still in the file (they are what the widgets list).
+
