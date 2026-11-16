@@ -639,6 +639,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectionKeyStored => 'A key is stored on this phone.';
 
   @override
+  String get connectionLoginSection => 'Email and password login';
+
+  @override
+  String get connectionLoginStored =>
+      'This phone is signed in with email and password. The app keeps only the login the server gave it, not your password.';
+
+  @override
+  String get connectionLoginNote =>
+      'Sure 0.7.6 cannot end this login for one phone; signing out here only removes it from this phone. An API key is the safer way.';
+
+  @override
+  String get connectionRefreshLogin => 'Refresh login';
+
+  @override
+  String get connectionRefreshDone => 'Login renewed.';
+
+  @override
+  String get connectionRefreshRejected =>
+      'The server no longer accepts this login. Sign in again.';
+
+  @override
+  String get connectionRefreshOffline =>
+      'The server is not reachable right now. Nothing was changed.';
+
+  @override
+  String get connectionSignInAgain => 'Sign in again';
+
+  @override
+  String get connectionUseKeyInstead => 'Use an API key instead';
+
+  @override
+  String get connectionSignOut => 'Sign out';
+
+  @override
+  String get connectionSignOutTitle => 'Sign out on this phone?';
+
+  @override
+  String get connectionSignOutBody =>
+      'The app will ask you to sign in or enter a key again. Your server addresses stay. Nothing else is deleted. The login itself stays valid on the server until it expires (up to 30 days); Sure 0.7.6 cannot end it for this phone alone.';
+
+  @override
   String get connectionKeyReplace => 'Replace key';
 
   @override

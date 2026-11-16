@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/entry_steps.dart';
+import '../support/fake_sure.dart';
 import '../support/memory_secret_store.dart';
 
 Finder field(String label) => find.widgetWithText(TextField, label);
@@ -235,6 +236,182 @@ void main() {
       await tester.pumpAndSettle();
       expect(harness.sure.loginBodies.length, logins);
       expect(harness.store.values['api_key'], startsWith('login-token:'));
+    });
+  });
+
+  group('"Server and key" shows which way is used', () {
+    Future<AppHarness> apiKeyApp(WidgetTester tester) async {
+      final harness = AppHarness(store: MemorySecretStore(setUpStorage()));
+      await harness.start(tester);
+      return harness;
+    }
+
+    Future<void> openServerAndKey(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Server and key'));
+      await tester.pumpAndSettle();
+    }
+
+    /// From "Server and key" with an API key: replace it by a login.
+    Future<void> switchToLogin(WidgetTester tester, AppHarness harness) async {
+      await tester.tap(find.text('Replace key'));
+      await tester.pumpAndSettle();
+      await openSignIn(tester);
+      await fillAndSignIn(tester, harness);
+    }
+
+    testWidgets('an API key: key actions only', (tester) async {
+      await apiKeyApp(tester);
+      await openServerAndKey(tester);
+      expect(find.text('A key is stored on this phone.'), findsOneWidget);
+      expect(find.text('Replace key'), findsOneWidget);
+      expect(find.text('Remove key'), findsOneWidget);
+      expect(find.text('Refresh login'), findsNothing);
+      expect(find.text('Sign out'), findsNothing);
+      expect(find.text('Email and password login'), findsNothing);
+    });
+
+    testWidgets('a login: says so, and offers refresh, sign in again, '
+        'API key and sign out', (tester) async {
+      final harness = await apiKeyApp(tester);
+      await openServerAndKey(tester);
+      await switchToLogin(tester, harness);
+
+      expect(find.text('Email and password login'), findsOneWidget);
+      expect(
+        find.textContaining('signed in with email and password'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('cannot end this login for one phone'),
+        findsOneWidget,
+      );
+      expect(find.text('Refresh login'), findsOneWidget);
+      expect(find.text('Sign in again'), findsOneWidget);
+      expect(find.text('Use an API key instead'), findsOneWidget);
+      expect(find.text('Sign out'), findsOneWidget);
+      expect(find.text('Replace key'), findsNothing);
+      expect(find.text('Remove key'), findsNothing);
+    });
+
+    testWidgets('"Refresh login" gets a new pair and stores it', (
+      tester,
+    ) async {
+      final harness = await apiKeyApp(tester);
+      await openServerAndKey(tester);
+      await switchToLogin(tester, harness);
+      final before = harness.store.values['api_key'];
+
+      await tester.tap(find.text('Refresh login'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Login renewed.'), findsOneWidget);
+      expect(harness.sure.refreshBodies, hasLength(1));
+      expect(harness.store.values['api_key'], isNot(before));
+      expect(harness.store.values['api_key'], startsWith('login-token:'));
+      expect(
+        harness.store.values['login_refresh_token'],
+        harness.sure.lastRefreshToken,
+      );
+    });
+
+    testWidgets(
+      'a login the server ended: told to sign in again, nothing deleted',
+      (tester) async {
+        final harness = await apiKeyApp(tester);
+        await openServerAndKey(tester);
+        await switchToLogin(tester, harness);
+        harness.sure.validRefreshTokens.clear();
+
+        await tester.tap(find.text('Refresh login'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('no longer accepts this login'),
+          findsOneWidget,
+        );
+        expect(harness.store.values['api_key'], startsWith('login-token:'));
+        expect(harness.store.values['login_refresh_token'], isNotNull);
+      },
+    );
+
+    testWidgets('"Refresh login" offline: says so, changes nothing', (
+      tester,
+    ) async {
+      final harness = await apiKeyApp(tester);
+      await openServerAndKey(tester);
+      await switchToLogin(tester, harness);
+      final before = Map.of(harness.store.values);
+      harness.sure.upHosts.clear();
+
+      await tester.tap(find.text('Refresh login'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('not reachable right now'), findsOneWidget);
+      expect(harness.store.values, before);
+    });
+
+    testWidgets(
+      '"Sign out" asks first, removes the tokens, keeps the addresses',
+      (tester) async {
+        final harness = await apiKeyApp(tester);
+        await openServerAndKey(tester);
+        await switchToLogin(tester, harness);
+
+        await tester.tap(find.text('Sign out'));
+        await tester.pumpAndSettle();
+        expect(find.text('Sign out on this phone?'), findsOneWidget);
+        expect(
+          find.textContaining('stays valid on the server'),
+          findsOneWidget,
+        );
+        await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+        await tester.pumpAndSettle();
+        expect(harness.store.values['api_key'], startsWith('login-token:'));
+
+        await tester.tap(find.text('Sign out'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+        await tester.pumpAndSettle();
+
+        expect(harness.store.values.containsKey('api_key'), isFalse);
+        expect(
+          harness.store.values.containsKey('login_refresh_token'),
+          isFalse,
+        );
+        expect(find.text('Connect to Sure'), findsOneWidget);
+        expect(harness.controller.settings.addresses, isNotEmpty);
+      },
+    );
+
+    testWidgets('a restart still knows it is a login', (tester) async {
+      final harness = await apiKeyApp(tester);
+      await openServerAndKey(tester);
+      await switchToLogin(tester, harness);
+
+      await harness.start(tester);
+      await openServerAndKey(tester);
+      expect(find.text('Email and password login'), findsOneWidget);
+      expect(find.text('Refresh login'), findsOneWidget);
+    });
+
+    testWidgets('"Use an API key instead" replaces the login by a key', (
+      tester,
+    ) async {
+      final harness = await apiKeyApp(tester);
+      await openServerAndKey(tester);
+      await switchToLogin(tester, harness);
+
+      await tester.tap(find.text('Use an API key instead'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('API key'), testKey);
+      await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+      await tester.pumpAndSettle();
+
+      expect(harness.store.values['api_key'], testKey);
+      expect(harness.store.values.containsKey('login_refresh_token'), isFalse);
+      expect(find.text('Replace key'), findsOneWidget);
     });
   });
 }

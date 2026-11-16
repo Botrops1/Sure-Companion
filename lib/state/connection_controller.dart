@@ -107,6 +107,7 @@ class ConnectionController extends ChangeNotifier {
   ConnectionPhase _phase = ConnectionPhase.loading;
   ConnectionSettings _settings = const ConnectionSettings();
   bool _hasKey = false;
+  bool _usesLogin = false;
   bool _checking = false;
   bool _checkAgain = false;
   bool _refreshLookupsNext = false;
@@ -121,6 +122,10 @@ class ConnectionController extends ChangeNotifier {
   ConnectionPhase get phase => _phase;
   ConnectionSettings get settings => _settings;
   bool get hasKey => _hasKey;
+
+  /// The stored credential is an email and password login (issue #15), not an
+  /// API key. Only meaningful while [hasKey].
+  bool get usesLogin => _hasKey && _usesLogin;
 
   /// A check is running right now.
   bool get isChecking => _checking;
@@ -155,7 +160,10 @@ class ConnectionController extends ChangeNotifier {
     notifyListeners();
     try {
       _settings = await _repo.load();
-      _hasKey = await _repo.hasKey();
+      final stored = await _repo.readApiKey();
+      _hasKey = stored != null;
+      _usesLogin =
+          stored != null && ConnectionService.isLoginCredential(stored);
     } catch (e) {
       if (!_isStorageFailure(e)) rethrow;
       _set(_storageFailurePhase(e));
@@ -459,6 +467,7 @@ class ConnectionController extends ChangeNotifier {
       familyName: () => family.name,
     );
     _hasKey = true;
+    _usesLogin = ConnectionService.isLoginCredential(key);
     _active = report.choice;
     _lastCheckedAt = _clock();
     _set(ConnectionPhase.connected);
@@ -620,6 +629,19 @@ class ConnectionController extends ChangeNotifier {
     return RefreshState.refreshed;
   }
 
+  /// "Refresh login" in the settings: asks the server for a new token pair now
+  /// (issue #15), then checks the connection with it. [RefreshState.rejected]
+  /// means the login has ended and the user has to sign in again; nothing is
+  /// deleted either way.
+  Future<RefreshState> refreshLoginNow() async {
+    if (!usesLogin) return RefreshState.rejected;
+    final choice = _active ?? await _service.chooseAddress(_settings);
+    if (choice == null) return RefreshState.unreachable;
+    final state = await _refreshLogin(choice);
+    if (state == RefreshState.refreshed) await checkConnection(force: true);
+    return state;
+  }
+
   /// Removes the key from the phone. Addresses and (later) waiting entries
   /// stay. The family id stays too, so a key of another family is noticed.
   Future<void> removeKey() async {
@@ -632,6 +654,7 @@ class ConnectionController extends ChangeNotifier {
     }
     _log.log(LogEvent.keyRemoved);
     _hasKey = false;
+    _usesLogin = false;
     _active = null;
     _lastCheckedAt = null;
     _set(ConnectionPhase.noKey);

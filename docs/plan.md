@@ -1229,6 +1229,11 @@ has no page for it and only deactivating the whole user ends it.*
   (`POST /auth/refresh`) and checks again. The server ends the old pair, so the new refresh token is written **before** the new access
   token. A refresh the server refuses is "Your key no longer works" (nothing is deleted; sign in again). A refresh that fails because the
   server cannot be reached is "offline", not "key rejected". An API key never refreshes.
+- **"Server and key" screen.** It says which way this phone uses. An API key: "Replace key" and "Remove key" (as before). A login: the title
+  "Email and password login", the revocation note, and **Refresh login** (asks for a new token pair now, tells the owner if the server
+  refused it or could not be reached; nothing is deleted either way), **Sign in again**, **Use an API key instead** and **Sign out**. Sign out
+  removes the tokens from the phone only; its text says the login stays valid on the server until it expires (Sure 0.7.6 cannot end it for
+  one phone). `ConnectionController.usesLogin` and `refreshLoginNow` drive it.
 - **Rate limit.** Sure counts the 100 requests per hour only for API keys (plan section 1, question 4), so a login token is not limited.
 - **Known limits.** If the app and the background check (issue #17) refresh at the very same moment, the second one is refused (the first
   one ended the old pair); the worst case is one "key no longer works" until the next check reads the new tokens. If the answer of a

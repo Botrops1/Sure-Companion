@@ -1198,6 +1198,78 @@ abstract class AppLocalizations {
   /// **'A key is stored on this phone.'**
   String get connectionKeyStored;
 
+  /// No description provided for @connectionLoginSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Email and password login'**
+  String get connectionLoginSection;
+
+  /// No description provided for @connectionLoginStored.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is signed in with email and password. The app keeps only the login the server gave it, not your password.'**
+  String get connectionLoginStored;
+
+  /// No description provided for @connectionLoginNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure 0.7.6 cannot end this login for one phone; signing out here only removes it from this phone. An API key is the safer way.'**
+  String get connectionLoginNote;
+
+  /// No description provided for @connectionRefreshLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh login'**
+  String get connectionRefreshLogin;
+
+  /// No description provided for @connectionRefreshDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Login renewed.'**
+  String get connectionRefreshDone;
+
+  /// No description provided for @connectionRefreshRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The server no longer accepts this login. Sign in again.'**
+  String get connectionRefreshRejected;
+
+  /// No description provided for @connectionRefreshOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is not reachable right now. Nothing was changed.'**
+  String get connectionRefreshOffline;
+
+  /// No description provided for @connectionSignInAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get connectionSignInAgain;
+
+  /// No description provided for @connectionUseKeyInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an API key instead'**
+  String get connectionUseKeyInstead;
+
+  /// No description provided for @connectionSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get connectionSignOut;
+
+  /// No description provided for @connectionSignOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out on this phone?'**
+  String get connectionSignOutTitle;
+
+  /// No description provided for @connectionSignOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app will ask you to sign in or enter a key again. Your server addresses stay. Nothing else is deleted. The login itself stays valid on the server until it expires (up to 30 days); Sure 0.7.6 cannot end it for this phone alone.'**
+  String get connectionSignOutBody;
+
   /// No description provided for @connectionKeyReplace.
   ///
   /// In en, this message translates to:
