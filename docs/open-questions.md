@@ -24,6 +24,9 @@ API keys can be revoked one by one in Settings → API keys.
   MFA code) as an optional later milestone, with a warning about revocation.
 - Blocks: M1.
 - **Decision (2026-11-12):** recommendation accepted.
+- **Update (2026-11-16, issue #15):** the owner asked for the optional second way in. It is built (key screen → "Sign in with email and
+  password instead"), with the revocation warning in plain words, and the **API key stays the recommended way**. See plan section 14,
+  "Email and password login (issue #15)".
 
 ### Q3. Transfers: build them, and how?
 Sure 0.7.6 cannot create transfers through the API. We can send two halves (expense on A, income on B). Sure then

@@ -688,6 +688,144 @@ abstract class AppLocalizations {
   /// **'Continue anyway'**
   String get differentFamilyContinue;
 
+  /// No description provided for @differentFamilyLoginBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This login belongs to a different Sure family than the one this phone was connected to before. Only continue if you really changed servers.'**
+  String get differentFamilyLoginBody;
+
+  /// No description provided for @keyUseLoginInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with email and password instead'**
+  String get keyUseLoginInstead;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with email and password'**
+  String get signInTitle;
+
+  /// No description provided for @signInWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'An API key is the safer way'**
+  String get signInWarningTitle;
+
+  /// No description provided for @signInWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'With an API key you can switch off just this phone in Sure (Settings → API keys). A login with email and password cannot be switched off for one phone: Sure 0.7.6 has no page for it, and the only way to end it is to deactivate your whole Sure user. Use this only if you cannot make an API key.'**
+  String get signInWarning;
+
+  /// No description provided for @signInPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'The app does not store your email or password. It keeps only the login the server returns, in the phone\'s protected storage.'**
+  String get signInPrivacy;
+
+  /// No description provided for @signInEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get signInEmail;
+
+  /// No description provided for @signInPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get signInPassword;
+
+  /// No description provided for @signInShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get signInShowPassword;
+
+  /// No description provided for @signInHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get signInHidePassword;
+
+  /// No description provided for @signInCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Second step'**
+  String get signInCodeTitle;
+
+  /// No description provided for @signInCodeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account asks for a code. Open your authenticator app and type the current 6-digit code.'**
+  String get signInCodeHelp;
+
+  /// No description provided for @signInCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get signInCode;
+
+  /// No description provided for @signInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInButton;
+
+  /// No description provided for @signInChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get signInChecking;
+
+  /// No description provided for @signInChangeDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email or password'**
+  String get signInChangeDetails;
+
+  /// No description provided for @signInErrorFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email and your password.'**
+  String get signInErrorFormat;
+
+  /// No description provided for @signInErrorCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure does not accept this email and password. Nothing was saved.'**
+  String get signInErrorCredentials;
+
+  /// No description provided for @signInErrorCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure does not accept this code. Codes change every 30 seconds, so type the current one. Nothing was saved.'**
+  String get signInErrorCode;
+
+  /// No description provided for @signInErrorDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not allow email and password logins. Use an API key instead.'**
+  String get signInErrorDisabled;
+
+  /// No description provided for @signInErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is not reachable right now. Connect to Tailscale or your home Wi-Fi and try again. Nothing was saved.'**
+  String get signInErrorOffline;
+
+  /// No description provided for @signInErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is busy. Try again in a few minutes.'**
+  String get signInErrorRateLimited;
+
+  /// No description provided for @signInErrorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The server answered, but not the way Sure does. Check the address. Nothing was saved.'**
+  String get signInErrorServer;
+
   /// No description provided for @homeSettingsTooltip.
   ///
   /// In en, this message translates to:

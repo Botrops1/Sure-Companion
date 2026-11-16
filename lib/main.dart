@@ -31,7 +31,7 @@ import 'state/widget_launch_controller.dart';
 import 'state/widget_sync_controller.dart';
 import 'ui/widget_tiles.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   installSafeErrorHandlers(SafeLogger.instance);
   SafeLogger.instance.log(LogEvent.appStart);
@@ -47,10 +47,12 @@ void main() {
     ).start(),
   );
   // The same wiring the background check uses (issue #17).
+  final appInfo = await loadAppInfo();
   final stack = SyncStack(
     api: createAppApiClient(),
     secrets: secrets,
     database: database,
+    appVersion: appInfo.version,
   );
   final accountsRepo = stack.accounts;
   final familyRepo = stack.family;
@@ -122,7 +124,7 @@ void main() {
   unawaited(background.load());
   runApp(
     SureCompanionApp(
-      appInfo: loadAppInfo(),
+      appInfo: Future.value(appInfo),
       connection: connection,
       accounts: accounts,
       entries: entries,

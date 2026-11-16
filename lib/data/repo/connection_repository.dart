@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:uuid/uuid.dart';
+
 import '../../domain/server_address.dart';
 import '../../security/safe_logger.dart';
 import '../../security/secret_store.dart';
@@ -55,7 +57,8 @@ class ConnectionSettings {
 }
 
 /// Keeps the server addresses and the family in the encrypted database
-/// (plan 5.4) and the API key in the phone's secure storage (Android Keystore).
+/// (plan 5.4) and the API key (or a login's tokens) in the phone's secure
+/// storage (Android Keystore).
 ///
 /// M1 kept everything in secure storage. [load] imports those old entries once
 /// (so updating the app keeps the addresses) and then deletes them.
@@ -76,6 +79,12 @@ class ConnectionRepository {
 
   // Entries in secure storage.
   static const _kApiKey = 'api_key';
+
+  // Email and password login (issue #15): the refresh token the server gave,
+  // and the random id this installation uses as its device id. The password and
+  // the email are never stored.
+  static const _kRefreshToken = 'login_refresh_token';
+  static const _kDeviceId = 'device_id';
 
   // Where M1 kept the non-secret settings (secure storage). Read once, then
   // deleted.
@@ -120,14 +129,45 @@ class ConnectionRepository {
 
   /// Stores the key together with the family it belongs to. The family is
   /// written first, so a failure in between never leaves a key whose family
-  /// is unknown.
+  /// is unknown. [refreshToken] is only for a login's access token; storing
+  /// anything else removes an old refresh token.
   Future<void> saveKey({
     required String apiKey,
     required String familyId,
     required String familyName,
+    String? refreshToken,
   }) async {
     await saveFamily(familyId, familyName);
     await _store.write(_kApiKey, apiKey);
+    if (refreshToken != null) {
+      await _store.write(_kRefreshToken, refreshToken);
+    } else {
+      await _store.delete(_kRefreshToken);
+    }
+  }
+
+  Future<String?> readRefreshToken() => _store.read(_kRefreshToken);
+
+  /// Stores the pair a refresh returned. The new refresh token goes first: the
+  /// server ended the old pair, and a refresh token is the only way back in.
+  Future<void> saveRefreshedLogin({
+    required String credential,
+    required String? refreshToken,
+  }) async {
+    if (refreshToken != null) {
+      await _store.write(_kRefreshToken, refreshToken);
+    }
+    await _store.write(_kApiKey, credential);
+  }
+
+  /// A random id, made once per installation, that Sure keeps its login of
+  /// this phone under. Not a secret and not the phone's own id.
+  Future<String> deviceId() async {
+    final existing = await _store.read(_kDeviceId);
+    if (existing != null && existing.isNotEmpty) return existing;
+    final created = const Uuid().v4();
+    await _store.write(_kDeviceId, created);
+    return created;
   }
 
   Future<void> saveFamily(String familyId, String familyName) =>
@@ -135,7 +175,10 @@ class ConnectionRepository {
 
   /// Removes only the key. The family id stays, so entering a key of another
   /// family later is noticed.
-  Future<void> removeKey() => _store.delete(_kApiKey);
+  Future<void> removeKey() async {
+    await _store.delete(_kApiKey);
+    await _store.delete(_kRefreshToken);
+  }
 
   /// Copies the M1 entries into the database (never over something already
   /// there), then deletes them from secure storage. Safe to repeat: if it is

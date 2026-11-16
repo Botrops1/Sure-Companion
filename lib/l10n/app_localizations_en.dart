@@ -345,6 +345,85 @@ class AppLocalizationsEn extends AppLocalizations {
   String get differentFamilyContinue => 'Continue anyway';
 
   @override
+  String get differentFamilyLoginBody =>
+      'This login belongs to a different Sure family than the one this phone was connected to before. Only continue if you really changed servers.';
+
+  @override
+  String get keyUseLoginInstead => 'Sign in with email and password instead';
+
+  @override
+  String get signInTitle => 'Sign in with email and password';
+
+  @override
+  String get signInWarningTitle => 'An API key is the safer way';
+
+  @override
+  String get signInWarning =>
+      'With an API key you can switch off just this phone in Sure (Settings → API keys). A login with email and password cannot be switched off for one phone: Sure 0.7.6 has no page for it, and the only way to end it is to deactivate your whole Sure user. Use this only if you cannot make an API key.';
+
+  @override
+  String get signInPrivacy =>
+      'The app does not store your email or password. It keeps only the login the server returns, in the phone\'s protected storage.';
+
+  @override
+  String get signInEmail => 'Email';
+
+  @override
+  String get signInPassword => 'Password';
+
+  @override
+  String get signInShowPassword => 'Show password';
+
+  @override
+  String get signInHidePassword => 'Hide password';
+
+  @override
+  String get signInCodeTitle => 'Second step';
+
+  @override
+  String get signInCodeHelp =>
+      'Your account asks for a code. Open your authenticator app and type the current 6-digit code.';
+
+  @override
+  String get signInCode => 'Code';
+
+  @override
+  String get signInButton => 'Sign in';
+
+  @override
+  String get signInChecking => 'Signing in…';
+
+  @override
+  String get signInChangeDetails => 'Change email or password';
+
+  @override
+  String get signInErrorFormat => 'Enter your email and your password.';
+
+  @override
+  String get signInErrorCredentials =>
+      'Sure does not accept this email and password. Nothing was saved.';
+
+  @override
+  String get signInErrorCode =>
+      'Sure does not accept this code. Codes change every 30 seconds, so type the current one. Nothing was saved.';
+
+  @override
+  String get signInErrorDisabled =>
+      'This server does not allow email and password logins. Use an API key instead.';
+
+  @override
+  String get signInErrorOffline =>
+      'The server is not reachable right now. Connect to Tailscale or your home Wi-Fi and try again. Nothing was saved.';
+
+  @override
+  String get signInErrorRateLimited =>
+      'The server is busy. Try again in a few minutes.';
+
+  @override
+  String get signInErrorServer =>
+      'The server answered, but not the way Sure does. Check the address. Nothing was saved.';
+
+  @override
   String get homeSettingsTooltip => 'Settings';
 
   @override

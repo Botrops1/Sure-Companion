@@ -32,6 +32,7 @@ class SyncStack {
     required SureApiClient api,
     required SecretStore secrets,
     required DatabaseHolder database,
+    String appVersion = 'unknown',
   }) : accounts = AccountsRepository(database),
        family = FamilySettingsRepository(database),
        categories = CategoriesRepository(database),
@@ -41,7 +42,7 @@ class SyncStack {
     final accountsSync = AccountsSync(api, accounts, family);
     connection = ConnectionController(
       ConnectionRepository(secrets, SettingsRepository(database)),
-      ConnectionService(api),
+      ConnectionService(api, appVersion: appVersion),
       ServerDataSync(
         accountsSync,
         CategoriesSync(api, categories),

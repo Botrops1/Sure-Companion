@@ -8,7 +8,9 @@ import '../domain/server_address.dart';
 import '../security/safe_logger.dart';
 import 'api_account.dart';
 import 'api_budget.dart';
+import 'api_credential.dart';
 import 'api_category.dart';
+import 'api_login.dart';
 import 'api_lookups.dart';
 import 'api_result.dart';
 import 'api_transaction.dart';
@@ -20,8 +22,9 @@ import 'family_settings.dart';
 /// - It accepts only a [ServerAddress], so the HTTPS / private-HTTP rule has
 ///   always been applied.
 /// - Redirects are never followed.
-/// - The API key goes in the `X-Api-Key` header and nowhere else. The health
-///   check `/up` sends no key at all.
+/// - The key goes in one header (`X-Api-Key` for an API key,
+///   `Authorization: Bearer` for a login token) and nowhere else.
+///   The health check `/up` sends no key at all.
 /// - Logging holds the method, a path template, the status and the duration.
 ///   Never a URL, a header or a body.
 class SureApiClient {
@@ -72,6 +75,56 @@ class SureApiClient {
       timeout: requestTimeout,
       apiKey: apiKey,
       parse: (body, _) => FamilySettings.fromJson(jsonDecode(body)),
+    );
+  }
+
+  /// `POST /api/v1/auth/login` (issue #15). The email and password travel only
+  /// in this request body, which is never logged. [otpCode] is the 6-digit code
+  /// of an account with two-factor sign-in; without it such an account answers
+  /// 401 with [ApiFailure.mfaRequired].
+  Future<ApiResult<LoginTokens>> login(
+    ServerAddress address, {
+    required String email,
+    required String password,
+    String? otpCode,
+    required DeviceInfo device,
+  }) {
+    return _send<LoginTokens>(
+      address,
+      method: LogHttpMethod.post,
+      path: '/api/v1/auth/login',
+      pathTemplate: '/auth/login',
+      timeout: requestTimeout,
+      apiKey: null,
+      body: jsonEncode({
+        'email': email,
+        'password': password,
+        'otp_code': ?otpCode,
+        'device': device.toJson(),
+      }),
+      parse: (body, _) => LoginTokens.fromJson(jsonDecode(body)),
+    );
+  }
+
+  /// `POST /api/v1/auth/refresh`: a new token pair for the refresh token. The
+  /// server ends the old pair, so the caller must store the new one at once.
+  Future<ApiResult<LoginTokens>> refreshLogin(
+    ServerAddress address, {
+    required String refreshToken,
+    required DeviceInfo device,
+  }) {
+    return _send<LoginTokens>(
+      address,
+      method: LogHttpMethod.post,
+      path: '/api/v1/auth/refresh',
+      pathTemplate: '/auth/refresh',
+      timeout: requestTimeout,
+      apiKey: null,
+      body: jsonEncode({
+        'refresh_token': refreshToken,
+        'device': device.toJson(),
+      }),
+      parse: (body, _) => LoginTokens.fromJson(jsonDecode(body)),
     );
   }
 
@@ -430,7 +483,7 @@ class SureApiClient {
             )
             ..followRedirects = false
             ..headers['Accept'] = 'application/json';
-      if (apiKey != null) request.headers['X-Api-Key'] = apiKey;
+      if (apiKey != null) request.headers.addAll(_credentialHeaders(apiKey));
       if (body != null) {
         request.headers['Content-Type'] = contentType;
         request.body = body;
@@ -492,6 +545,17 @@ class SureApiClient {
     }
   }
 
+  /// The one place a key becomes a header: `X-Api-Key` for an API key,
+  /// `Authorization: Bearer` for a login's access token ([ApiCredential]).
+  static Map<String, String> _credentialHeaders(String credential) {
+    if (ApiCredential.isLoginToken(credential)) {
+      return {
+        'Authorization': 'Bearer ${ApiCredential.loginTokenOf(credential)}',
+      };
+    }
+    return {'X-Api-Key': credential};
+  }
+
   static ApiFailure _failureFor(http.Response response) {
     final status = response.statusCode;
     if (status >= 300 && status < 400) {
@@ -506,6 +570,7 @@ class SureApiClient {
           ApiFailureKind.unauthorized,
           statusCode: status,
           errorCode: code,
+          mfaRequired: _mfaRequired(response.body),
         );
       case 403:
         return ApiFailure(
@@ -531,6 +596,16 @@ class SureApiClient {
       return ApiFailure(ApiFailureKind.serverError, statusCode: status);
     }
     return ApiFailure(ApiFailureKind.unexpected, statusCode: status);
+  }
+
+  /// `mfa_required: true` in the body of a login's 401 answer.
+  static bool _mfaRequired(String body) {
+    try {
+      final json = jsonDecode(body);
+      return json is Map<String, dynamic> && json['mfa_required'] == true;
+    } on FormatException {
+      return false;
+    }
   }
 
   static final RegExp _errorCodePattern = RegExp(r'^[a-z_]{1,40}$');

@@ -116,6 +116,14 @@ void main() {
       await tester.pumpAndSettle();
       await tapText(tester, 'Server and key');
     },
+    // Issue #15: "Server and key" -> "Replace key" -> the sign-in screen.
+    'sign in with email and password': (tester) async {
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Server and key');
+      await tapText(tester, 'Replace key');
+      await tapText(tester, 'Sign in with email and password instead');
+    },
   };
 
   /// A home screen with something waiting, so the waiting list exists.
