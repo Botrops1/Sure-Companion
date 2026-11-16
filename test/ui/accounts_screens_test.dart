@@ -160,7 +160,7 @@ void main() {
   });
 
   group('M2 step 5: investment accounts are not offered', () {
-    testWidgets('investment, crypto, loan and credit card are not listed', (
+    testWidgets('investment, crypto and loan are not listed; credit cards are', (
       tester,
     ) async {
       await startedApp(tester);
@@ -169,16 +169,15 @@ void main() {
         'Test Depot',
         'Test Coins',
         'Test Loan',
-        'Test Card',
       ]) {
         expect(find.text(hidden), findsNothing, reason: hidden);
       }
-      for (final offered in ['Test Wallet', 'Test Savings', 'Test Cash Box']) {
+      for (final offered in ['Test Wallet', 'Test Savings', 'Test Cash Box', 'Test Card']) {
         expect(find.text(offered), findsOneWidget, reason: offered);
       }
       expect(
         find.text(
-          'Investment, crypto, loan and credit card accounts are not offered.',
+          'Investment, crypto, loan and other liability accounts are not offered.',
         ),
         findsOneWidget,
       );

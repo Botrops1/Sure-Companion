@@ -258,14 +258,13 @@ void main() {
     );
 
     test(
-      'investment, crypto, loans, liabilities and cards are not offered',
+      'investment, crypto, loans and other liabilities are not offered',
       () {
         for (final type in [
           'investment',
           'crypto',
           'loan',
           'other_liability',
-          'credit_card',
         ]) {
           expect(of(type).isOfferable, isFalse, reason: type);
         }
@@ -275,6 +274,7 @@ void main() {
     test('cash-like accounts and unknown future kinds are offered', () {
       for (final type in [
         'depository',
+        'credit_card',
         'other_asset',
         'property',
         'vehicle',
