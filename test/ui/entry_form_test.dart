@@ -57,6 +57,33 @@ void main() {
     });
   });
 
+  group('issue #36: quick category chips', () {
+    testWidgets('a used category shows as a chip; one tap picks it', (
+      tester,
+    ) async {
+      await startedApp(tester);
+      await openForm(tester);
+      // Nothing used yet: no chips.
+      expect(find.widgetWithText(ChoiceChip, 'Food'), findsNothing);
+      await typeAmount(tester, '3');
+      await pickCategory(tester, 'Food');
+      await save(tester);
+      await tester.pumpAndSettle();
+
+      await openForm(tester);
+      expect(find.widgetWithText(ChoiceChip, 'Food'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Food'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Food'))
+            .selected,
+        isTrue,
+      );
+      await finish(tester);
+    });
+  });
+
   group('M3 step 1: add an expense of 12,50 € to account A', () {
     testWidgets('type it, save it: it reaches the server with the right data', (
       tester,

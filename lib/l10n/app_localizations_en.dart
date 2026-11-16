@@ -1335,6 +1335,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryNoteSuggestions => 'Earlier notes';
 
   @override
+  String get entryQuickCategories => 'Most used categories';
+
+  @override
   String get entryStatusTagGone =>
       'A tag of this entry no longer exists on the server, so it is not sent.';
 

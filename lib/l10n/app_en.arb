@@ -438,6 +438,7 @@
   "tagPickerEmpty": "There are no tags yet. Create them in Sure, then pull down on the home screen.",
   "tagPickerDone": "Done",
   "entryNoteSuggestions": "Earlier notes",
+  "entryQuickCategories": "Most used categories",
   "entryStatusTagGone": "A tag of this entry no longer exists on the server, so it is not sent.",
   "entryStatusMerchantGone": "The merchant of this entry no longer exists on the server, so it is not sent.",
   "entryStatusMerchantRejected": "Sure did not accept the new merchant of this entry, so it is not sent.",
