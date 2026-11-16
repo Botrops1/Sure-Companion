@@ -73,7 +73,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLockSubtitle =>
-      'Ask for your fingerprint or screen lock every time the app opens. While it is on, the recent-apps view shows a blank card and screenshots are blocked.';
+      'Ask for your fingerprint or screen lock when the app opens. While it is on, the recent-apps view shows a blank card and screenshots are blocked.';
+
+  @override
+  String get settingsLockGraceTitle => 'Ask again';
+
+  @override
+  String get settingsLockGraceEveryOpen => 'Every time the app opens';
+
+  @override
+  String get settingsLockGraceOneMinute => 'After 1 minute away';
+
+  @override
+  String get settingsLockGraceFiveMinutes => 'After 5 minutes away';
+
+  @override
+  String get settingsLockGraceNote =>
+      'A fresh start of the app always asks. The time away is counted by the phone\'s own clock, so changing the date or time does not unlock.';
 
   @override
   String get settingsLockNoScreenLock =>
@@ -329,6 +345,85 @@ class AppLocalizationsEn extends AppLocalizations {
   String get differentFamilyContinue => 'Continue anyway';
 
   @override
+  String get differentFamilyLoginBody =>
+      'This login belongs to a different Sure family than the one this phone was connected to before. Only continue if you really changed servers.';
+
+  @override
+  String get keyUseLoginInstead => 'Sign in with email and password instead';
+
+  @override
+  String get signInTitle => 'Sign in with email and password';
+
+  @override
+  String get signInWarningTitle => 'An API key is the safer way';
+
+  @override
+  String get signInWarning =>
+      'With an API key you can switch off just this phone in Sure (Settings → API keys). A login with email and password cannot be switched off for one phone: Sure 0.7.6 has no page for it, and the only way to end it is to deactivate your whole Sure user. Use this only if you cannot make an API key.';
+
+  @override
+  String get signInPrivacy =>
+      'The app does not store your email or password. It keeps only the login the server returns, in the phone\'s protected storage.';
+
+  @override
+  String get signInEmail => 'Email';
+
+  @override
+  String get signInPassword => 'Password';
+
+  @override
+  String get signInShowPassword => 'Show password';
+
+  @override
+  String get signInHidePassword => 'Hide password';
+
+  @override
+  String get signInCodeTitle => 'Second step';
+
+  @override
+  String get signInCodeHelp =>
+      'Your account asks for a code. Open your authenticator app and type the current 6-digit code.';
+
+  @override
+  String get signInCode => 'Code';
+
+  @override
+  String get signInButton => 'Sign in';
+
+  @override
+  String get signInChecking => 'Signing in…';
+
+  @override
+  String get signInChangeDetails => 'Change email or password';
+
+  @override
+  String get signInErrorFormat => 'Enter your email and your password.';
+
+  @override
+  String get signInErrorCredentials =>
+      'Sure does not accept this email and password. Nothing was saved.';
+
+  @override
+  String get signInErrorCode =>
+      'Sure does not accept this code. Codes change every 30 seconds, so type the current one. Nothing was saved.';
+
+  @override
+  String get signInErrorDisabled =>
+      'This server does not allow email and password logins. Use an API key instead.';
+
+  @override
+  String get signInErrorOffline =>
+      'The server is not reachable right now. Connect to Tailscale or your home Wi-Fi and try again. Nothing was saved.';
+
+  @override
+  String get signInErrorRateLimited =>
+      'The server is busy. Try again in a few minutes.';
+
+  @override
+  String get signInErrorServer =>
+      'The server answered, but not the way Sure does. Check the address. Nothing was saved.';
+
+  @override
   String get homeSettingsTooltip => 'Settings';
 
   @override
@@ -542,6 +637,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectionKeyStored => 'A key is stored on this phone.';
+
+  @override
+  String get connectionLoginSection => 'Email and password login';
+
+  @override
+  String get connectionLoginStored =>
+      'This phone is signed in with email and password. The app keeps only the login the server gave it, not your password.';
+
+  @override
+  String get connectionLoginNote =>
+      'Sure 0.7.6 cannot end this login for one phone; signing out here only removes it from this phone. An API key is the safer way.';
+
+  @override
+  String get connectionRefreshLogin => 'Refresh login';
+
+  @override
+  String get connectionRefreshDone => 'Login renewed.';
+
+  @override
+  String get connectionRefreshRejected =>
+      'The server no longer accepts this login. Sign in again.';
+
+  @override
+  String get connectionRefreshOffline =>
+      'The server is not reachable right now. Nothing was changed.';
+
+  @override
+  String get connectionSignInAgain => 'Sign in again';
+
+  @override
+  String get connectionUseKeyInstead => 'Use an API key instead';
+
+  @override
+  String get connectionSignOut => 'Sign out';
+
+  @override
+  String get connectionSignOutTitle => 'Sign out on this phone?';
+
+  @override
+  String get connectionSignOutBody =>
+      'The app will ask you to sign in or enter a key again. Your server addresses stay. Nothing else is deleted. The login itself stays valid on the server until it expires (up to 30 days); Sure 0.7.6 cannot end it for this phone alone.';
 
   @override
   String get connectionKeyReplace => 'Replace key';

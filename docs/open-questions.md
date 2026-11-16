@@ -24,6 +24,9 @@ API keys can be revoked one by one in Settings → API keys.
   MFA code) as an optional later milestone, with a warning about revocation.
 - Blocks: M1.
 - **Decision (2026-11-12):** recommendation accepted.
+- **Update (2026-11-16, issue #15):** the owner asked for the optional second way in. It is built (key screen → "Sign in with email and
+  password instead"), with the revocation warning in plain words, and the **API key stays the recommended way**. See plan section 14,
+  "Email and password login (issue #15)".
 
 ### Q3. Transfers: build them, and how?
 Sure 0.7.6 cannot create transfers through the API. We can send two halves (expense on A, income on B). Sure then
@@ -126,6 +129,9 @@ Without your own signing key, every build needs an uninstall first, and that del
 - **Recommendation:** v1 exactly as specified (off / every open). Add an optional "after 1 minute" later only if it annoys you.
 - Blocks: M9.
 - **Decision (2026-11-12):** recommendation accepted.
+- **Update (2026-11-16, issue #16):** the owner asked for the grace period. Settings → App lock → "Ask again": *every time the app
+  opens* (still the default), *after 1 minute away* or *after 5 minutes away*. A cold start always asks; the blank recent-apps card and
+  the fail-closed rules are unchanged. See plan section 14, "App lock grace period (issue #16)".
 
 ### Q15. Editing synced transactions: how far?
 - **Recommendation:** allowed for transactions in the cached month, except splits and transfers created in the web app.

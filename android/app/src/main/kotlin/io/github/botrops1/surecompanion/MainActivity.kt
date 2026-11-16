@@ -2,6 +2,7 @@ package io.github.botrops1.surecompanion
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -96,6 +97,17 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     result.success(null)
                 }
+                else -> result.notImplemented()
+            }
+        }
+        // The app lock's grace period (issue #16) needs a clock that counts the time
+        // the phone slept and that changing the phone's time cannot move.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "io.github.botrops1.surecompanion/boot_clock"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "elapsedRealtime" -> result.success(SystemClock.elapsedRealtime())
                 else -> result.notImplemented()
             }
         }

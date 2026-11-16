@@ -40,6 +40,7 @@ class ApiFailure {
     this.statusCode,
     this.retryAfter,
     this.errorCode,
+    this.mfaRequired = false,
   });
 
   final ApiFailureKind kind;
@@ -52,6 +53,10 @@ class ApiFailure {
 
   /// From the `Retry-After` header (HTTP 429).
   final Duration? retryAfter;
+
+  /// HTTP 401 from the login with `mfa_required: true`: the password was right
+  /// and the account also needs a code from the authenticator app.
+  final bool mfaRequired;
 }
 
 sealed class ApiResult<T> {

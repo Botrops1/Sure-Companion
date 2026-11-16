@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../state/connection_controller.dart';
+import '../sync/connection_service.dart';
 import 'api_key_screen.dart';
+import 'sign_in_screen.dart';
 import 'widgets/address_editor.dart';
 
 /// Addresses and key, reachable from the home screen. (The full settings
@@ -36,11 +38,16 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
   Future<void> _remove() async {
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
+    final login = _controller.usesLogin;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l10n.connectionKeyRemoveTitle),
-        content: Text(l10n.connectionKeyRemoveBody),
+        title: Text(
+          login ? l10n.connectionSignOutTitle : l10n.connectionKeyRemoveTitle,
+        ),
+        content: Text(
+          login ? l10n.connectionSignOutBody : l10n.connectionKeyRemoveBody,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -48,7 +55,9 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.connectionKeyRemove),
+            child: Text(
+              login ? l10n.connectionSignOut : l10n.connectionKeyRemove,
+            ),
           ),
         ],
       ),
@@ -59,10 +68,31 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
     navigator.popUntil((route) => route.isFirst);
   }
 
+  Future<void> _refreshLogin() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final state = await _controller.refreshLoginNow();
+    if (!mounted) return;
+    // A message still showing from before (for example "Connected to …")
+    // would make this one wait for its turn.
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(switch (state) {
+          RefreshState.refreshed => l10n.connectionRefreshDone,
+          RefreshState.rejected => l10n.connectionRefreshRejected,
+          RefreshState.unreachable => l10n.connectionRefreshOffline,
+        }),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final controller = context.watch<ConnectionController>();
+    final login = controller.usesLogin;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         // Addresses changed: look again which one to use.
@@ -75,25 +105,63 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
           children: [
             const AddressEditor(),
             const Divider(height: 40),
-            Text(l10n.connectionKeySection, style: theme.textTheme.titleMedium),
+            Text(
+              login ? l10n.connectionLoginSection : l10n.connectionKeySection,
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: 4),
-            Text(l10n.connectionKeyStored, style: theme.textTheme.bodyMedium),
+            if (controller.hasKey)
+              Text(
+                login ? l10n.connectionLoginStored : l10n.connectionKeyStored,
+                style: theme.textTheme.bodyMedium,
+              ),
+            if (login) ...[
+              const SizedBox(height: 4),
+              Text(l10n.connectionLoginNote, style: theme.textTheme.bodySmall),
+            ],
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               children: [
-                FilledButton.tonal(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ApiKeyScreen(),
-                    ),
+                if (login) ...[
+                  FilledButton.tonal(
+                    onPressed: _refreshLogin,
+                    child: Text(l10n.connectionRefreshLogin),
                   ),
-                  child: Text(l10n.connectionKeyReplace),
-                ),
-                OutlinedButton(
-                  onPressed: _remove,
-                  child: Text(l10n.connectionKeyRemove),
-                ),
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SignInScreen(),
+                      ),
+                    ),
+                    child: Text(l10n.connectionSignInAgain),
+                  ),
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ApiKeyScreen(),
+                      ),
+                    ),
+                    child: Text(l10n.connectionUseKeyInstead),
+                  ),
+                  OutlinedButton(
+                    onPressed: _remove,
+                    child: Text(l10n.connectionSignOut),
+                  ),
+                ] else ...[
+                  FilledButton.tonal(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ApiKeyScreen(),
+                      ),
+                    ),
+                    child: Text(l10n.connectionKeyReplace),
+                  ),
+                  OutlinedButton(
+                    onPressed: _remove,
+                    child: Text(l10n.connectionKeyRemove),
+                  ),
+                ],
               ],
             ),
           ],

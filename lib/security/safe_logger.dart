@@ -23,6 +23,9 @@ enum LogEvent {
   keyStored,
   keyRemoved,
   keyRejected,
+  signedIn,
+  loginRefreshed,
+  loginRefreshFailed,
   familyMismatch,
   storageError,
   databaseReset,
@@ -51,6 +54,7 @@ enum LogEvent {
   lockUnavailable,
   lockEnabled,
   lockDisabled,
+  lockGraceChanged,
   lockSettingUnreadable,
   diagnosticsCopied,
 

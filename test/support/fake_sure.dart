@@ -18,6 +18,124 @@ class FakeSure {
   /// Keys the server accepts.
   final Set<String> validKeys = {testKey};
 
+  // ---- Email and password login (issue #15), like `Api::V1::AuthController` ----
+
+  /// The one user that can sign in. Invented data only.
+  String loginEmail = 'tester@example.test';
+  String loginPassword = 'correct horse';
+
+  /// A two-factor code the user must send; null means the user has no MFA.
+  String? mfaCode;
+
+  /// Answer 403 to every login (a server that only allows single sign-on).
+  bool localLoginDisabled = false;
+
+  /// Access tokens the server accepts as `Authorization: Bearer`.
+  final Set<String> validTokens = {};
+
+  /// Refresh tokens the server accepts.
+  final Set<String> validRefreshTokens = {};
+
+  /// The JSON bodies of the login and refresh calls, in order.
+  final List<Map<String, dynamic>> loginBodies = [];
+  final List<Map<String, dynamic>> refreshBodies = [];
+
+  /// The next `/auth/refresh` calls throw a network error.
+  int failRefreshCalls = 0;
+
+  int _nextToken = 1;
+
+  /// The newest token pair the server handed out.
+  String? lastAccessToken;
+  String? lastRefreshToken;
+
+  /// The access token expired (30 days passed); refresh tokens still work.
+  void expireAccessTokens() => validTokens.clear();
+
+  /// The bearer token of a request, if it has one.
+  static String? _bearer(http.BaseRequest request) {
+    final header = request.headers['Authorization'];
+    if (header == null || !header.startsWith('Bearer ')) return null;
+    return header.substring('Bearer '.length);
+  }
+
+  /// Sure tries `Authorization: Bearer` first, then `X-Api-Key`.
+  bool authorized(http.BaseRequest request) {
+    final bearer = _bearer(request);
+    if (bearer != null && validTokens.contains(bearer)) return true;
+    return validKeys.contains(request.headers['X-Api-Key']);
+  }
+
+  /// A key (or token) that may read but not write.
+  bool readOnlyCredential(http.BaseRequest request) =>
+      readOnlyKeys.contains(request.headers['X-Api-Key']);
+
+  Map<String, dynamic> _tokenPair() {
+    final n = _nextToken++;
+    lastAccessToken = 'access-token-$n';
+    lastRefreshToken = 'refresh-token-$n';
+    validTokens.add(lastAccessToken!);
+    validRefreshTokens.add(lastRefreshToken!);
+    return {
+      'access_token': lastAccessToken,
+      'refresh_token': lastRefreshToken,
+      'token_type': 'Bearer',
+      'expires_in': 2592000,
+      'created_at': 1767225600,
+      'user': {
+        'id': 'user-1',
+        'email': loginEmail,
+        'first_name': 'Test',
+        'last_name': 'User',
+        'ui_layout': 'dashboard',
+        'ai_enabled': false,
+      },
+    };
+  }
+
+  http.Response _login(http.Request request) {
+    final body = jsonDecode(request.body) as Map<String, dynamic>;
+    loginBodies.add(body);
+    if (localLoginDisabled) {
+      return _json({'error': 'Local login is disabled'}, 403);
+    }
+    if (body['email'] != loginEmail || body['password'] != loginPassword) {
+      return _json({'error': 'Invalid email or password'}, 401);
+    }
+    final code = mfaCode;
+    if (code != null) {
+      final sent = body['otp_code'];
+      if (sent == null) {
+        return _json({
+          'error': 'Two-factor authentication required',
+          'mfa_required': true,
+        }, 401);
+      }
+      if (sent != code) return _json({'error': 'Invalid OTP code'}, 401);
+    }
+    // A new login on a device ends that device's earlier tokens.
+    validTokens.clear();
+    validRefreshTokens.clear();
+    return _json(_tokenPair(), 200);
+  }
+
+  http.Response _refresh(http.Request request) {
+    if (failRefreshCalls > 0) {
+      failRefreshCalls--;
+      throw http.ClientException('connection reset');
+    }
+    final body = jsonDecode(request.body) as Map<String, dynamic>;
+    refreshBodies.add(body);
+    final token = body['refresh_token'];
+    if (token is! String || !validRefreshTokens.contains(token)) {
+      return _json({'error': 'Invalid refresh token'}, 401);
+    }
+    // A refresh ends the old pair.
+    validTokens.clear();
+    validRefreshTokens.clear();
+    return _json(_tokenPair(), 200);
+  }
+
   String family = familyId;
   String familyName = 'Test Family';
   String familyLocale = 'de';
@@ -181,10 +299,10 @@ class FakeSure {
   int _nextMerchant = 1;
 
   http.Response _createMerchant(http.Request request) {
-    if (!validKeys.contains(request.headers['X-Api-Key'])) {
+    if (!authorized(request)) {
       return _json({'error': 'unauthorized'}, 401);
     }
-    if (readOnlyKeys.contains(request.headers['X-Api-Key'])) {
+    if (readOnlyCredential(request)) {
       return _json({'error': 'insufficient_scope'}, 403);
     }
     if (merchantCreateStatus != null) {
@@ -301,10 +419,10 @@ class FakeSure {
   int _nextTransaction = 1;
 
   http.Response _create(http.Request request) {
-    if (!validKeys.contains(request.headers['X-Api-Key'])) {
+    if (!authorized(request)) {
       return _json({'error': 'unauthorized'}, 401);
     }
-    if (readOnlyKeys.contains(request.headers['X-Api-Key'])) {
+    if (readOnlyCredential(request)) {
       return _json({
         'error': 'insufficient_scope',
         'message': "This action requires the 'write' scope",
@@ -586,7 +704,7 @@ class FakeSure {
 
   http.Response _list(http.Request request) {
     if (listStatus != null) return _json({'error': 'x'}, listStatus!);
-    if (!validKeys.contains(request.headers['X-Api-Key'])) {
+    if (!authorized(request)) {
       return _json({'error': 'unauthorized'}, 401);
     }
     final query = request.url.queryParametersAll;
@@ -623,7 +741,7 @@ class FakeSure {
   }
 
   http.Response _single(http.Request request, String id) {
-    if (!validKeys.contains(request.headers['X-Api-Key'])) {
+    if (!authorized(request)) {
       return _json({'error': 'unauthorized'}, 401);
     }
     if (getStatus != null) {
@@ -637,10 +755,10 @@ class FakeSure {
   }
 
   http.Response _patch(http.Request request, String id) {
-    if (!validKeys.contains(request.headers['X-Api-Key'])) {
+    if (!authorized(request)) {
       return _json({'error': 'unauthorized'}, 401);
     }
-    if (readOnlyKeys.contains(request.headers['X-Api-Key'])) {
+    if (readOnlyCredential(request)) {
       return _json({'error': 'insufficient_scope'}, 403);
     }
     if (patchStatus != null) {
@@ -733,10 +851,10 @@ class FakeSure {
   }
 
   http.Response _delete(http.Request request, String id) {
-    if (!validKeys.contains(request.headers['X-Api-Key'])) {
+    if (!authorized(request)) {
       return _json({'error': 'unauthorized'}, 401);
     }
-    if (readOnlyKeys.contains(request.headers['X-Api-Key'])) {
+    if (readOnlyCredential(request)) {
       return _json({'error': 'insufficient_scope'}, 403);
     }
     if (deleteStatus != null) {
@@ -816,13 +934,19 @@ class FakeSure {
     }
     final path = request.url.path;
     if (path.endsWith('/up')) return http.Response('OK', 200);
+    if (path.endsWith('/api/v1/auth/login') && request.method == 'POST') {
+      return _login(request);
+    }
+    if (path.endsWith('/api/v1/auth/refresh') && request.method == 'POST') {
+      return _refresh(request);
+    }
     if (path.endsWith('/api/v1/family_settings')) {
       if (failFamilyCalls > 0) {
         failFamilyCalls--;
         throw http.ClientException('connection reset');
       }
       if (familyStatus != null) return http.Response('{}', familyStatus!);
-      if (!validKeys.contains(request.headers['X-Api-Key'])) {
+      if (!authorized(request)) {
         return http.Response('{"error":"unauthorized"}', 401);
       }
       return http.Response(
@@ -848,7 +972,7 @@ class FakeSure {
       if (accountsStatus != null) {
         return http.Response('{}', accountsStatus!);
       }
-      if (!validKeys.contains(request.headers['X-Api-Key'])) {
+      if (!authorized(request)) {
         return http.Response('{"error":"unauthorized"}', 401);
       }
       final asked = int.parse(request.url.queryParameters['per_page'] ?? '25');
@@ -877,7 +1001,7 @@ class FakeSure {
       if (categoriesStatus != null) {
         return http.Response('{}', categoriesStatus!);
       }
-      if (!validKeys.contains(request.headers['X-Api-Key'])) {
+      if (!authorized(request)) {
         return http.Response('{"error":"unauthorized"}', 401);
       }
       final perPage = int.parse(
@@ -904,7 +1028,7 @@ class FakeSure {
     }
     if (path.endsWith('/api/v1/tags')) {
       if (tagsStatus != null) return http.Response('{}', tagsStatus!);
-      if (!validKeys.contains(request.headers['X-Api-Key'])) {
+      if (!authorized(request)) {
         return http.Response('{"error":"unauthorized"}', 401);
       }
       return _json(tags, 200);
@@ -920,7 +1044,7 @@ class FakeSure {
       if (merchantsStatus != null) {
         return http.Response('{}', merchantsStatus!);
       }
-      if (!validKeys.contains(request.headers['X-Api-Key'])) {
+      if (!authorized(request)) {
         return http.Response('{"error":"unauthorized"}', 401);
       }
       return _json(merchants, 200);

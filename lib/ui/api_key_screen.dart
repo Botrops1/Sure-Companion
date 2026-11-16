@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../state/connection_controller.dart';
 import 'l10n_text.dart';
+import 'sign_in_screen.dart';
 
 /// Paste the API key. It is checked against the server first and stored only
 /// if the server accepts it (plan section 13, screen 2).
@@ -140,6 +141,19 @@ class _ApiKeyScreenState extends State<ApiKeyScreen> {
                     ],
                   )
                 : Text(l10n.keyConnect),
+          ),
+          const SizedBox(height: 8),
+          // The second way in (issue #15). Replaces this screen, so after a
+          // login the user lands where they started.
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => Navigator.of(context).pushReplacement(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SignInScreen(),
+                    ),
+                  ),
+            child: Text(l10n.keyUseLoginInstead),
           ),
         ],
       ),

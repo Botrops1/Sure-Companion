@@ -17,6 +17,7 @@ import 'data/repo/background_repository.dart';
 import 'security/app_authenticator.dart';
 import 'security/safe_logger.dart';
 import 'security/home_widgets.dart';
+import 'security/boot_clock.dart';
 import 'security/screen_privacy.dart';
 import 'security/secret_store.dart';
 import 'state/accounts_controller.dart';
@@ -30,7 +31,7 @@ import 'state/widget_launch_controller.dart';
 import 'state/widget_sync_controller.dart';
 import 'ui/widget_tiles.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   installSafeErrorHandlers(SafeLogger.instance);
   SafeLogger.instance.log(LogEvent.appStart);
@@ -46,10 +47,12 @@ void main() {
     ).start(),
   );
   // The same wiring the background check uses (issue #17).
+  final appInfo = await loadAppInfo();
   final stack = SyncStack(
     api: createAppApiClient(),
     secrets: secrets,
     database: database,
+    appVersion: appInfo.version,
   );
   final accountsRepo = stack.accounts;
   final familyRepo = stack.family;
@@ -84,6 +87,7 @@ void main() {
     preferencesRepo,
     LocalAuthAuthenticator(),
     const PlatformScreenPrivacy(),
+    clock: const PlatformBootClock(),
   );
 
   // The optional background check (issue #17): off until the user switches it on.
@@ -120,7 +124,7 @@ void main() {
   unawaited(background.load());
   runApp(
     SureCompanionApp(
-      appInfo: loadAppInfo(),
+      appInfo: Future.value(appInfo),
       connection: connection,
       accounts: accounts,
       entries: entries,

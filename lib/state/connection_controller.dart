@@ -52,6 +52,27 @@ enum KeySubmitResult {
   serverProblem,
 }
 
+/// Result of signing in with email and password (issue #15).
+enum SignInResult {
+  success,
+
+  /// The password was right and the account needs its two-factor code. Ask for
+  /// it and call again with the same email and password.
+  needsCode,
+
+  /// The login worked, but the family is another one than before. Ask the
+  /// user, then call [ConnectionController.confirmPendingSignIn] (or
+  /// [ConnectionController.discardPendingSignIn]).
+  needsFamilyConfirmation,
+  invalidFormat,
+  wrongCredentials,
+  wrongCode,
+  loginDisabled,
+  offline,
+  rateLimited,
+  serverProblem,
+}
+
 /// The result of [ConnectionController.openSession].
 class SessionOpening {
   const SessionOpening(this.phase, [this.session]);
@@ -86,6 +107,7 @@ class ConnectionController extends ChangeNotifier {
   ConnectionPhase _phase = ConnectionPhase.loading;
   ConnectionSettings _settings = const ConnectionSettings();
   bool _hasKey = false;
+  bool _usesLogin = false;
   bool _checking = false;
   bool _checkAgain = false;
   bool _refreshLookupsNext = false;
@@ -93,9 +115,17 @@ class ConnectionController extends ChangeNotifier {
   AddressChoice? _active;
   DateTime? _lastCheckedAt;
 
+  /// A login that worked but waits for the "different family" answer. Kept in
+  /// memory only, so a one-time code is not asked for twice.
+  _PendingSignIn? _pendingSignIn;
+
   ConnectionPhase get phase => _phase;
   ConnectionSettings get settings => _settings;
   bool get hasKey => _hasKey;
+
+  /// The stored credential is an email and password login (issue #15), not an
+  /// API key. Only meaningful while [hasKey].
+  bool get usesLogin => _hasKey && _usesLogin;
 
   /// A check is running right now.
   bool get isChecking => _checking;
@@ -130,7 +160,10 @@ class ConnectionController extends ChangeNotifier {
     notifyListeners();
     try {
       _settings = await _repo.load();
-      _hasKey = await _repo.hasKey();
+      final stored = await _repo.readApiKey();
+      _hasKey = stored != null;
+      _usesLogin =
+          stored != null && ConnectionService.isLoginCredential(stored);
     } catch (e) {
       if (!_isStorageFailure(e)) rethrow;
       _set(_storageFailurePhase(e));
@@ -220,13 +253,33 @@ class ConnectionController extends ChangeNotifier {
   }
 
   Future<void> _checkOnce() async {
-    final key = await _repo.readApiKey();
+    var key = await _repo.readApiKey();
     if (key == null) {
       _hasKey = false;
       _phase = ConnectionPhase.noKey;
       return;
     }
-    final report = await _service.verifyKey(_settings, key);
+    var report = await _service.verifyKey(_settings, key);
+    if (report.outcome == ConnectionOutcome.keyRejected &&
+        report.choice != null &&
+        ConnectionService.isLoginCredential(key)) {
+      // A login's token lasts 30 days (issue #15). Try to get a new one before
+      // telling the user the login ended.
+      final refreshed = await _refreshLogin(report.choice!);
+      switch (refreshed) {
+        case RefreshState.refreshed:
+          key = (await _repo.readApiKey()) ?? key;
+          report = await _service.verifyKey(_settings, key);
+        case RefreshState.unreachable:
+          // Not the token's fault: the server could not be asked.
+          report = ConnectionReport(
+            ConnectionOutcome.offline,
+            choice: report.choice,
+          );
+        case RefreshState.rejected:
+          break;
+      }
+    }
     _lastCheckedAt = _clock();
     _active = report.choice;
     if (report.choice != null) await _rememberWorking(report.choice!);
@@ -352,8 +405,22 @@ class ConnectionController extends ChangeNotifier {
     bool allowFamilyChange = false,
   }) async {
     final key = rawKey.trim();
-    if (!_keyPattern.hasMatch(key)) return KeySubmitResult.invalidFormat;
+    // A string with the login prefix would be sent as a login token. Only the
+    // sign-in code makes those.
+    if (!_keyPattern.hasMatch(key) ||
+        ConnectionService.isLoginCredential(key)) {
+      return KeySubmitResult.invalidFormat;
+    }
+    return _adoptCredential(key, allowFamilyChange: allowFamilyChange);
+  }
 
+  /// Checks [credential] (an API key, or a login's access token) with the
+  /// server and stores it only if it works.
+  Future<KeySubmitResult> _adoptCredential(
+    String key, {
+    String? refreshToken,
+    bool allowFamilyChange = false,
+  }) async {
     final report = await _service.verifyKey(_settings, key);
     if (report.choice != null) await _rememberWorking(report.choice!);
 
@@ -382,6 +449,7 @@ class ConnectionController extends ChangeNotifier {
         apiKey: key,
         familyId: family.id,
         familyName: family.name,
+        refreshToken: refreshToken,
       );
       // The user confirmed a different family: what was downloaded for the
       // old one must not stay (it would show up as "not found on the server").
@@ -399,6 +467,7 @@ class ConnectionController extends ChangeNotifier {
       familyName: () => family.name,
     );
     _hasKey = true;
+    _usesLogin = ConnectionService.isLoginCredential(key);
     _active = report.choice;
     _lastCheckedAt = _clock();
     _set(ConnectionPhase.connected);
@@ -422,6 +491,157 @@ class ConnectionController extends ChangeNotifier {
     return KeySubmitResult.success;
   }
 
+  // ---- email and password (issue #15) --------------------------------------
+
+  /// Signs in with email and password, then handles the token like a key: it
+  /// is checked against the server first and stored only if it works. The email
+  /// and password are used for this one request and never stored; only the
+  /// tokens the server returns are.
+  ///
+  /// [otpCode] is the two-factor code, sent in a second call after
+  /// [SignInResult.needsCode].
+  Future<SignInResult> signIn({
+    required String email,
+    required String password,
+    String? otpCode,
+    bool allowFamilyChange = false,
+  }) async {
+    final trimmedEmail = email.trim();
+    final code = otpCode?.trim();
+    if (trimmedEmail.isEmpty || password.isEmpty) {
+      return SignInResult.invalidFormat;
+    }
+    _pendingSignIn = null;
+
+    final SignInReport report;
+    try {
+      report = await _service.signIn(
+        _settings,
+        email: trimmedEmail,
+        password: password,
+        otpCode: (code == null || code.isEmpty) ? null : code,
+        deviceId: await _repo.deviceId(),
+      );
+    } catch (e) {
+      if (!_isStorageFailure(e)) rethrow;
+      _set(_storageFailurePhase(e));
+      return SignInResult.serverProblem;
+    }
+    if (report.choice != null) await _rememberWorking(report.choice!);
+
+    switch (report.outcome) {
+      case SignInOutcome.signedIn:
+        break;
+      case SignInOutcome.needsCode:
+        return SignInResult.needsCode;
+      case SignInOutcome.wrongCredentials:
+        return SignInResult.wrongCredentials;
+      case SignInOutcome.wrongCode:
+        return SignInResult.wrongCode;
+      case SignInOutcome.loginDisabled:
+        return SignInResult.loginDisabled;
+      case SignInOutcome.offline:
+        return SignInResult.offline;
+      case SignInOutcome.rateLimited:
+        return SignInResult.rateLimited;
+      case SignInOutcome.serverProblem:
+        return SignInResult.serverProblem;
+    }
+
+    final pending = _PendingSignIn(report.credential!, report.refreshToken);
+    return _finishSignIn(pending, allowFamilyChange: allowFamilyChange);
+  }
+
+  Future<SignInResult> _finishSignIn(
+    _PendingSignIn pending, {
+    required bool allowFamilyChange,
+  }) async {
+    final result = await _adoptCredential(
+      pending.credential,
+      refreshToken: pending.refreshToken,
+      allowFamilyChange: allowFamilyChange,
+    );
+    switch (result) {
+      case KeySubmitResult.success:
+        _pendingSignIn = null;
+        _log.log(LogEvent.signedIn);
+        return SignInResult.success;
+      case KeySubmitResult.needsFamilyConfirmation:
+        _pendingSignIn = pending;
+        return SignInResult.needsFamilyConfirmation;
+      case KeySubmitResult.offline:
+        return SignInResult.offline;
+      case KeySubmitResult.rateLimited:
+        return SignInResult.rateLimited;
+      case KeySubmitResult.invalidFormat:
+      case KeySubmitResult.rejected:
+      case KeySubmitResult.forbidden:
+      case KeySubmitResult.serverProblem:
+        // A token the server just handed out was refused: nothing the user can
+        // fix by retyping.
+        return SignInResult.serverProblem;
+    }
+  }
+
+  /// The user agreed to use the other family (after
+  /// [SignInResult.needsFamilyConfirmation]).
+  Future<SignInResult> confirmPendingSignIn() async {
+    final pending = _pendingSignIn;
+    if (pending == null) return SignInResult.serverProblem;
+    return _finishSignIn(pending, allowFamilyChange: true);
+  }
+
+  /// The user said no: the tokens are forgotten.
+  void discardPendingSignIn() => _pendingSignIn = null;
+
+  /// Gets a new token pair for a stored login. The old pair is ended by the
+  /// server, so the new one is stored before anything else uses it.
+  Future<RefreshState> _refreshLogin(AddressChoice choice) async {
+    final String? refreshToken;
+    final String deviceId;
+    try {
+      refreshToken = await _repo.readRefreshToken();
+      if (refreshToken == null) return RefreshState.rejected;
+      deviceId = await _repo.deviceId();
+    } catch (e) {
+      if (!_isStorageFailure(e)) rethrow;
+      return RefreshState.unreachable;
+    }
+    final report = await _service.refreshLogin(
+      choice,
+      refreshToken: refreshToken,
+      deviceId: deviceId,
+    );
+    if (report.state != RefreshState.refreshed) {
+      _log.log(LogEvent.loginRefreshFailed);
+      return report.state;
+    }
+    try {
+      await _repo.saveRefreshedLogin(
+        credential: report.credential!,
+        refreshToken: report.refreshToken,
+      );
+    } catch (e) {
+      if (!_isStorageFailure(e)) rethrow;
+      return RefreshState.unreachable;
+    }
+    _log.log(LogEvent.loginRefreshed);
+    return RefreshState.refreshed;
+  }
+
+  /// "Refresh login" in the settings: asks the server for a new token pair now
+  /// (issue #15), then checks the connection with it. [RefreshState.rejected]
+  /// means the login has ended and the user has to sign in again; nothing is
+  /// deleted either way.
+  Future<RefreshState> refreshLoginNow() async {
+    if (!usesLogin) return RefreshState.rejected;
+    final choice = _active ?? await _service.chooseAddress(_settings);
+    if (choice == null) return RefreshState.unreachable;
+    final state = await _refreshLogin(choice);
+    if (state == RefreshState.refreshed) await checkConnection(force: true);
+    return state;
+  }
+
   /// Removes the key from the phone. Addresses and (later) waiting entries
   /// stay. The family id stays too, so a key of another family is noticed.
   Future<void> removeKey() async {
@@ -434,8 +654,16 @@ class ConnectionController extends ChangeNotifier {
     }
     _log.log(LogEvent.keyRemoved);
     _hasKey = false;
+    _usesLogin = false;
     _active = null;
     _lastCheckedAt = null;
     _set(ConnectionPhase.noKey);
   }
+}
+
+/// A login that worked, held until the user answers the "different family" question.
+class _PendingSignIn {
+  const _PendingSignIn(this.credential, this.refreshToken);
+  final String credential;
+  final String? refreshToken;
 }

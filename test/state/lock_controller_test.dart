@@ -7,6 +7,7 @@ import 'package:sure_companion/data/db/database_holder.dart';
 import 'package:sure_companion/data/db/database_opener.dart';
 import 'package:sure_companion/data/repo/preferences_repository.dart';
 import 'package:sure_companion/data/repo/settings_repository.dart';
+import 'package:sure_companion/domain/lock_grace.dart';
 import 'package:sure_companion/security/app_authenticator.dart';
 import 'package:sure_companion/state/lock_controller.dart';
 
@@ -250,6 +251,236 @@ void main() {
         expect(lock.phase, LockPhase.unlocked);
       },
     );
+  });
+
+  group('grace period (issue #16)', () {
+    const minute = Duration(minutes: 1);
+
+    Future<void> startWith(LockGrace grace) async {
+      await env.preferences.setAppLockEnabled(true);
+      await env.preferences.setAppLockGrace(grace);
+      await lock.load();
+      expect(lock.phase, LockPhase.unlocked);
+      env.authenticator.prompts = 0;
+    }
+
+    test(
+      'the default is "every time": nothing stored, nothing changes',
+      () async {
+        expect(await env.preferences.appLockGrace(), LockGrace.everyOpen);
+        await startWith(LockGrace.everyOpen);
+        lock.appPaused();
+        expect(lock.phase, LockPhase.locked);
+      },
+    );
+
+    test('a short trip inside the grace period asks nothing', () async {
+      await startWith(LockGrace.oneMinute);
+      lock.appPaused();
+      expect(
+        lock.phase,
+        LockPhase.unlocked,
+        reason: 'still open in the pocket',
+      );
+      env.bootClock.advance(const Duration(seconds: 59));
+      await lock.appResumed();
+      expect(lock.phase, LockPhase.unlocked);
+      expect(env.authenticator.prompts, 0);
+    });
+
+    test('exactly at the limit, and longer, it asks', () async {
+      await startWith(LockGrace.oneMinute);
+      lock.appPaused();
+      env.bootClock.advance(minute);
+      await lock.appResumed();
+      expect(env.authenticator.prompts, 1);
+      expect(lock.phase, LockPhase.unlocked);
+
+      lock.appPaused();
+      env.bootClock.advance(const Duration(hours: 8));
+      env.authenticator.answers.add(AuthOutcome.failed);
+      await lock.appResumed();
+      expect(lock.phase, LockPhase.locked);
+      expect(env.authenticator.prompts, 2);
+    });
+
+    test('five minutes: 4 minutes is fine, 5 asks', () async {
+      await startWith(LockGrace.fiveMinutes);
+      lock.appPaused();
+      env.bootClock.advance(const Duration(minutes: 4));
+      await lock.appResumed();
+      expect(env.authenticator.prompts, 0);
+
+      lock.appPaused();
+      env.bootClock.advance(const Duration(minutes: 5));
+      await lock.appResumed();
+      expect(env.authenticator.prompts, 1);
+    });
+
+    test('the time is counted from the last time the app left', () async {
+      await startWith(LockGrace.oneMinute);
+      lock.appPaused();
+      env.bootClock.advance(const Duration(seconds: 40));
+      await lock.appResumed();
+      env.bootClock.advance(const Duration(minutes: 10)); // app was in front
+      lock.appPaused();
+      env.bootClock.advance(const Duration(seconds: 40));
+      await lock.appResumed();
+      expect(env.authenticator.prompts, 0);
+    });
+
+    test('a second "paused" without a resume keeps the first time', () async {
+      await startWith(LockGrace.oneMinute);
+      lock.appPaused();
+      env.bootClock.advance(const Duration(seconds: 50));
+      lock.appPaused();
+      env.bootClock.advance(const Duration(seconds: 50));
+      await lock.appResumed();
+      expect(env.authenticator.prompts, 1);
+    });
+
+    test('while it decides, the content stays hidden', () async {
+      await startWith(LockGrace.oneMinute);
+      lock.appPaused();
+      final phases = <LockPhase>[];
+      lock.addListener(() => phases.add(lock.phase));
+      await lock.appResumed();
+      expect(phases.first, LockPhase.checking);
+      expect(phases.last, LockPhase.unlocked);
+      expect(phases, isNot(contains(LockPhase.locked)));
+    });
+
+    test('a cold start always asks, whatever the grace period', () async {
+      await env.preferences.setAppLockEnabled(true);
+      await env.preferences.setAppLockGrace(LockGrace.fiveMinutes);
+      await lock.load();
+      expect(env.authenticator.prompts, 1);
+      expect(env.screenPrivacy.secure, isTrue);
+    });
+
+    test(
+      'the window stays secure while the app waits in the background',
+      () async {
+        await startWith(LockGrace.oneMinute);
+        lock.appPaused();
+        expect(env.screenPrivacy.secure, isTrue);
+      },
+    );
+
+    test('a clock that cannot be read means "ask"', () async {
+      await startWith(LockGrace.oneMinute);
+      env.bootClock.now = null;
+      lock.appPaused();
+      await lock.appResumed();
+      expect(env.authenticator.prompts, 1);
+    });
+
+    test('a clock that throws means "ask"', () async {
+      await startWith(LockGrace.oneMinute);
+      lock.appPaused();
+      env.bootClock.throws = true;
+      await lock.appResumed();
+      expect(env.authenticator.prompts, 1);
+    });
+
+    test(
+      'a clock that reads only at the end (null before) means "ask"',
+      () async {
+        await startWith(LockGrace.oneMinute);
+        env.bootClock.now = null;
+        lock.appPaused();
+        await Future<void>.delayed(Duration.zero);
+        env.bootClock.now = const Duration(hours: 2);
+        await lock.appResumed();
+        expect(env.authenticator.prompts, 1);
+      },
+    );
+
+    test('a clock that went backwards means "ask"', () async {
+      await startWith(LockGrace.oneMinute);
+      lock.appPaused();
+      env.bootClock.now = const Duration(minutes: 1);
+      await lock.appResumed();
+      expect(env.authenticator.prompts, 1);
+    });
+
+    test('without any clock the grace period never applies', () async {
+      final noClock = LockController(
+        env.preferences,
+        env.authenticator,
+        env.screenPrivacy,
+        logger: env.log,
+      );
+      await env.preferences.setAppLockEnabled(true);
+      await env.preferences.setAppLockGrace(LockGrace.fiveMinutes);
+      await noClock.load();
+      noClock.appPaused();
+      expect(noClock.phase, LockPhase.locked);
+    });
+
+    test('leaving again while it decides locks at once', () async {
+      await startWith(LockGrace.oneMinute);
+      lock.appPaused();
+      final resuming = lock.appResumed();
+      expect(lock.phase, LockPhase.checking);
+      lock.appPaused(); // back to the background before the check ends
+      expect(lock.phase, LockPhase.locked);
+      await resuming;
+      expect(lock.phase, LockPhase.locked, reason: 'the old check gave up');
+      expect(
+        env.authenticator.prompts,
+        0,
+        reason: 'asked only on the way back',
+      );
+      await lock.appResumed();
+      expect(env.authenticator.prompts, 1);
+    });
+
+    test('a refused prompt after the grace period keeps it locked', () async {
+      await startWith(LockGrace.oneMinute);
+      lock.appPaused();
+      env.bootClock.advance(minute);
+      env.authenticator.answers.add(AuthOutcome.failed);
+      await lock.appResumed();
+      expect(lock.phase, LockPhase.locked);
+      expect(lock.lastTryFailed, isTrue);
+    });
+
+    test('switching the lock off clears the timing', () async {
+      await startWith(LockGrace.oneMinute);
+      lock.appPaused();
+      await lock.disable();
+      await lock.appResumed();
+      expect(lock.phase, LockPhase.unlocked);
+      expect(env.authenticator.prompts, 0);
+    });
+
+    test('setGrace stores the choice; it survives a restart', () async {
+      await startWith(LockGrace.everyOpen);
+      await lock.setGrace(LockGrace.fiveMinutes);
+      expect(lock.grace, LockGrace.fiveMinutes);
+      expect(await env.preferences.appLockGrace(), LockGrace.fiveMinutes);
+
+      final restarted = env.newLock();
+      await restarted.load();
+      expect(restarted.grace, LockGrace.fiveMinutes);
+    });
+
+    test('choosing "every time" again removes the stored row', () async {
+      await startWith(LockGrace.oneMinute);
+      await lock.setGrace(LockGrace.everyOpen);
+      expect(
+        await env.settings.get(PreferencesRepository.appLockGraceKey),
+        isNull,
+      );
+    });
+
+    test('a damaged stored value counts as "every time"', () async {
+      await env.settings.set(PreferencesRepository.appLockGraceKey, 'forever');
+      expect(await env.preferences.appLockGrace(), LockGrace.everyOpen);
+      await env.settings.set(PreferencesRepository.appLockGraceKey, '-5');
+      expect(await env.preferences.appLockGrace(), LockGrace.everyOpen);
+    });
   });
 
   group('switching it off', () {

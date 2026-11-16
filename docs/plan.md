@@ -173,9 +173,9 @@ See Q1.
    **Since issue #17** there is an optional background check (Settings, off by default, decision Q24) that sends waiting
    entries every few hours and posts a notification only when something needs the owner. The banner stays as it was.
 7. **"Login works like the official app"** and **"revoking its key is enough"** conflict, because email/password
-   logins cannot be revoked per phone in 0.7.6. v1 uses API keys. Email/password can be added later (Q2).
+   logins cannot be revoked per phone in 0.7.6. v1 uses API keys. Email/password was added later as an optional second way (Q2, issue #15).
 8. **App lock "on every open"**: v1 locks on cold start and every time the app comes back from the
-   background, as you asked. A short grace period (for example 30 s) is a common comfort option for later.
+   background, as you asked. A short grace period is a common comfort option; it was added with issue #16 (off by default).
 
 ---
 
@@ -499,19 +499,20 @@ Recommendation (Q9):
 
 ## 10. Security
 
-- **Secrets storage:** API key and database key live only in `flutter_secure_storage` (Android Keystore).
+- **Secrets storage:** API key (or, with an email and password login, the access and refresh token) and database key live only in `flutter_secure_storage` (Android Keystore). The email and the password are never stored.
   Never in the database, settings or logs. The plugin's default `resetOnError: true` would **wipe** the stored secrets
   when the Keystore reports an error (which would make the encrypted database unreadable from M2 on), so the app sets
   `resetOnError: false`: an error is shown ("secure storage cannot be read, try again") and nothing is deleted.
 - **Encrypted database:** SQLCipher (section 5). The app applies the key with `PRAGMA key` and then checks that SQLCipher is really loaded (`PRAGMA cipher_version`). If it is not, it refuses to open the database instead of writing a plain file. A test proves the file on disk has no readable header or text. `android:allowBackup="false"`, so Google backups do not copy the data.
-- **App lock:** setting `Off` / `On every open`. Uses `local_auth` with the device PIN as fallback (like the official app).
+- **App lock:** setting `Off` / `On` (and, since issue #16, "ask again: every time / after 1 minute / after 5 minutes"). Uses `local_auth` with the device PIN as fallback (like the official app).
   It locks on cold start and whenever the app returns from the background. While locked, the app switcher shows a
   blank screen (`FLAG_SECURE` only while the lock is on). In plain words: the lock is a door in front of the app.
   The data underneath is encrypted with a key Android protects, but the lock itself is not that key.
   Three safety rules (M9): the lock **fails closed** (an error never opens the app), it can only be **switched on after one
   successful unlock** (so a broken prompt cannot lock the owner out), and on a phone **without any screen lock** the app opens
   and says so (nobody can be asked, and whoever holds such a phone can open everything anyway).
-- **Lost phone:** revoke that phone's API key in Sure (Settings → API keys). The app then gets 401 and stops.
+- **Lost phone:** revoke that phone's API key in Sure (Settings → API keys). The app then gets 401 and stops. (A phone signed in with email and
+  password cannot be revoked on its own in Sure 0.7.6; only deactivating the whole user does it. The sign-in screen says so.)
   Data on the phone stays encrypted behind the phone's own screen lock.
 - **Logging rules** (also in `CLAUDE.md`): never log amounts, balances, tokens, API keys, account, category,
   merchant or tag names, notes, server addresses or emails. Only event codes, HTTP method, a path *template*
@@ -536,7 +537,8 @@ Recommendation (Q9):
   download of the next session (`pruneSyncedBefore`).
 - **More languages / currencies / formats**: all text in ARB files from M0 on. All money goes through `Money` +
   `MoneyFormat`, and the locale comes from settings (default: family locale).
-- **Email/password login**: the API layer has an `AuthMethod` with one implementation (API key) in v1.
+- **Email/password login** (built, issue #15): the "key" the whole app passes around is one string; `ApiCredential` (`lib/api/api_credential.dart`)
+  turns it into the right header, so the sync code did not change. See section 14, "Email and password login".
 
 ---
 
@@ -1137,8 +1139,8 @@ a note: no amounts, names or addresses in it.
   settings and About) by one gear. It lists: **Server and key** (the M1 screen with addresses and key, unchanged), **App lock**,
   **Category order** (the same choice as the order menu in the category list), **Number format**, **Copy diagnostics** and **About**
   (moved here from the home screen's top bar).
-- **App lock** (`lib/state/lock_controller.dart`, `lib/ui/lock_gate.dart`, `lib/security/`): off, or on every open (Q14: no grace
-  period). The app locks on a cold start and whenever it goes to the background (Flutter's `paused` state, not `inactive`, because the
+- **App lock** (`lib/state/lock_controller.dart`, `lib/ui/lock_gate.dart`, `lib/security/`): off, or on every open (Q14; a grace period came later, issue #16, see below
+  – the text from here on describes the default, "every time"). The app locks on a cold start and whenever it goes to the background (Flutter's `paused` state, not `inactive`, because the
   system's own prompt also takes the focus), and asks again when it is back in front. `LockGate` sits **above the Navigator**, so while
   locked no screen, dialog or text is visible, tappable or read by a screen reader; the app below is kept (`Offstage`), so a half-typed
   entry is still there after unlocking. Before the setting has been read the screen is blank (never the content). The prompt is
@@ -1183,6 +1185,69 @@ a note: no amounts, names or addresses in it.
   `test/domain/number_format_choice_test.dart`, `test/data/preferences_repository_test.dart`, `test/ui/accessibility_test.dart`,
   `test/ui/empty_states_test.dart`, and the Android guards in `test/repo_rules_test.dart`.
 
+### App lock grace period (issue #16, decision Q14)
+
+Settings → App lock → **Ask again** (shown only while the lock is on): *Every time the app opens* (default), *After 1 minute away*,
+*After 5 minutes away*. **No schema change:** one more key in `settings` (`app_lock_grace`, seconds; no row = every time; an unknown or
+damaged value counts as every time).
+
+- **What stays as it was:** a cold start always asks; the window stays `FLAG_SECURE` while the lock is on (so the recent-apps card is blank
+  during the grace period too); fail closed; prove it before switching on; no screen lock, no lock.
+- **How it works** (`LockController`): with "every time", going to the background locks at once, as before. With a grace period the app
+  stays open when it goes to the background and only notes **when it left**. When it comes back it first hides itself (phase `checking`,
+  a blank screen for a few milliseconds), then compares: away for less than the grace period, open again without a prompt; the same or
+  longer, locked and asked. Leaving again before that check ends locks at once.
+- **The clock** is `SystemClock.elapsedRealtime()` through a new method channel (`…/boot_clock`, `lib/security/boot_clock.dart`,
+  `MainActivity.kt`). It is not the wall clock (changing the phone's date or time does not unlock) and, unlike Dart's `Stopwatch` or Android's
+  uptime clock, it **keeps counting while the phone sleeps** (a phone in a pocket for an hour must not look like 30 seconds). The time is
+  kept in memory only; a restart is a cold start, which asks.
+- **Everything unclear means ask:** a clock that cannot be read (before or after), one that went backwards, or no clock at all.
+- **Tests:** `test/state/lock_controller_test.dart` (group "grace period"), `test/ui/lock_screens_test.dart` (group "issue #16"), the channel
+  guard in `test/repo_rules_test.dart`. **Tested only with fakes:** the real clock (Kotlin is not compiled in the sandbox; the guard test checks
+  that both sides use the same names and that the clock counts sleep).
+
+### Email and password login (issue #15, decision Q2)
+
+An optional second way in, next to the API key. On the key screen: **"Sign in with email and password instead"**. The API key stays the
+recommended way; the sign-in screen starts with a warning box in plain words: *a login cannot be switched off for one phone; Sure 0.7.6
+has no page for it and only deactivating the whole user ends it.*
+
+- **Flow.** `POST /api/v1/auth/login` with `email`, `password` and a `device` object (`device_id`, `device_name` "Sure Companion",
+  `device_type` "android", `os_version` "Android", `app_version`). An account with two-factor sign-in answers 401 with `mfa_required: true`
+  (the password was right): the screen then asks for the 6-digit code and sends the **same call again with `otp_code`**. The answer holds an
+  access token (30 days) and a refresh token. `ConnectionController.signIn` then does exactly what pasting a key does: the token is
+  checked with `GET /family_settings` first and stored **only after the server accepted it**; a different family asks first (the tokens
+  are kept in memory for that one question, so the code is not asked for twice); the old key stays until the new one works.
+- **What is stored, and what is not.** In secure storage: the access token (as the "key", with a prefix, see below), the refresh token
+  (`login_refresh_token`) and a random **device id** (`device_id`, made once per installation, not the phone's own id; Sure keeps one login
+  per device id). **Never stored:** the password and the email. They live in two text fields and in one request body (never logged); the
+  fields are cleared after a successful sign-in. Replacing the login by an API key, or "Remove key", deletes the refresh token too.
+- **One string, two headers.** `ApiCredential`: an API key is sent as `X-Api-Key`; a login's access token is kept as `login-token:<token>`
+  and sent as `Authorization: Bearer <token>`. The prefix is the only difference, so the 80-odd places that pass "the key" did not change.
+  A key typed by hand that starts with the prefix is refused (`invalidFormat`), so only the sign-in code can make one.
+- **The 30 days.** When the check at the start of a sync gets 401 for a login token, `ConnectionController` exchanges the refresh token
+  (`POST /auth/refresh`) and checks again. The server ends the old pair, so the new refresh token is written **before** the new access
+  token. A refresh the server refuses is "Your key no longer works" (nothing is deleted; sign in again). A refresh that fails because the
+  server cannot be reached is "offline", not "key rejected". An API key never refreshes.
+- **"Server and key" screen.** It says which way this phone uses. An API key: "Replace key" and "Remove key" (as before). A login: the title
+  "Email and password login", the revocation note, and **Refresh login** (asks for a new token pair now, tells the owner if the server
+  refused it or could not be reached; nothing is deleted either way), **Sign in again**, **Use an API key instead** and **Sign out**. Sign out
+  removes the tokens from the phone only; its text says the login stays valid on the server until it expires (Sure 0.7.6 cannot end it for
+  one phone). `ConnectionController.usesLogin` and `refreshLoginNow` drive it.
+- **Rate limit.** Sure counts the 100 requests per hour only for API keys (plan section 1, question 4), so a login token is not limited.
+- **Known limits.** If the app and the background check (issue #17) refresh at the very same moment, the second one is refused (the first
+  one ended the old pair); the worst case is one "key no longer works" until the next check reads the new tokens. If the answer of a
+  refresh is lost on the way, the stored refresh token is already ended and the owner signs in again. No SSO, no sign-up. A server that
+  allows only single sign-on answers 403 and the screen points to the API key.
+- **Files.** `lib/api/api_credential.dart`, `lib/api/api_login.dart`, `SureApiClient.login` / `refreshLogin`, `ConnectionService.signIn` /
+  `refreshLogin`, `ConnectionRepository` (refresh token, device id), `ConnectionController.signIn` and the refresh in `_checkOnce`,
+  `lib/ui/sign_in_screen.dart`.
+- **Tests:** `test/state/sign_in_test.dart` (every rule above), `test/api/login_client_test.dart`, `test/ui/sign_in_screens_test.dart`, the
+  accessibility test. **Tested only with fakes:** the fake Sure (`test/support/fake_sure.dart`) answers `/auth/login` and `/auth/refresh` the way
+  `docs/sure-api-findings.md` describes them (answer fields, `mfa_required`, 403 for a server without local login). **Nothing was tried
+  against a real Sure.** Things only a real server can show: whether it accepts the `device` values the app sends, whether it wants a `device`
+  in the refresh call, and whether a wrong code answers 401 the way the fake does.
+
 ### Home-screen widgets (issue #30, after M9)
 Three Android widgets, built as one pack because they share one set-up. Decision Q21 (balance and the app lock) is in
 `docs/open-questions.md`.
@@ -1220,7 +1285,7 @@ Three Android widgets, built as one pack because they share one set-up. Decision
   field and resource names match on both sides.
 
 ### M10 (optional, later)
-LAN HTTPS with certificate pinning (Q9); email/password login (Q2); background check + "sync failed"
+LAN HTTPS with certificate pinning (Q9); email/password login (Q2, **built as issue #15**: see "Email and password login" below); background check + "sync failed"
 notification (Q5, **built as issue #17**: see "Background check" below). (CI contract tests against Sure in Docker: issue #23, see 12.3 point 6. Remaining budget in the entry form and deeper history were
 built separately: issues #18 and #19.)
 

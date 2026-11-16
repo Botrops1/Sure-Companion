@@ -1,4 +1,5 @@
 import 'package:sure_companion/security/app_authenticator.dart';
+import 'package:sure_companion/security/boot_clock.dart';
 import 'package:sure_companion/security/screen_privacy.dart';
 
 /// A phone whose unlock prompt does what the test says. No plugin involved.
@@ -39,4 +40,19 @@ class FakeScreenPrivacy implements ScreenPrivacy {
 
   @override
   Future<void> setSecure(bool secure) async => calls.add(secure);
+}
+
+/// A clock the test sets by hand. [now] is the time since "boot"; null makes
+/// the clock unreadable.
+class FakeBootClock implements BootClock {
+  Duration? now = const Duration(hours: 1);
+  bool throws = false;
+
+  void advance(Duration by) => now = now! + by;
+
+  @override
+  Future<Duration?> elapsed() async {
+    if (throws) throw StateError('clock broken');
+    return now;
+  }
 }

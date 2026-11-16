@@ -1,3 +1,5 @@
+import '../api/api_credential.dart';
+import '../api/api_login.dart';
 import '../api/api_result.dart';
 import '../api/family_settings.dart';
 import '../api/sure_api_client.dart';
@@ -66,12 +68,80 @@ ConnectionOutcome outcomeFor(ApiFailure failure) => switch (failure.kind) {
   _ => ConnectionOutcome.serverProblem,
 };
 
+/// How a sign-in with email and password ended (issue #15).
+enum SignInOutcome {
+  signedIn,
+
+  /// The password was right; the account needs the code from its
+  /// authenticator app. Ask for it and call again with the same password.
+  needsCode,
+  wrongCredentials,
+
+  /// A code was sent and the server did not accept it.
+  wrongCode,
+
+  /// HTTP 403: the server does not allow email and password logins.
+  loginDisabled,
+  offline,
+  rateLimited,
+  serverProblem,
+}
+
+class SignInReport {
+  const SignInReport(
+    this.outcome, {
+    this.choice,
+    this.credential,
+    this.refreshToken,
+  });
+
+  final SignInOutcome outcome;
+
+  /// The address that answered, when one did.
+  final AddressChoice? choice;
+
+  /// Set when [outcome] is [SignInOutcome.signedIn]: the access token as the
+  /// string the app keeps and passes around as "the key" ([ApiCredential]).
+  final String? credential;
+  final String? refreshToken;
+}
+
+/// How asking for a new token pair ended (issue #15).
+enum RefreshState {
+  refreshed,
+
+  /// The server refused the refresh token: the login has ended.
+  rejected,
+
+  /// The server could not be asked (network, timeout, 5xx). Says nothing about
+  /// the token.
+  unreachable,
+}
+
+class RefreshReport {
+  const RefreshReport(this.state, {this.credential, this.refreshToken});
+
+  final RefreshState state;
+  final String? credential;
+  final String? refreshToken;
+}
+
 /// Picks the server address and checks the key (plan 9.1, 6.2 step 2).
 /// Lives in `lib/sync/` because it talks to the server.
 class ConnectionService {
-  ConnectionService(this._client);
+  ConnectionService(this._client, {this.appVersion = 'unknown'});
 
   final SureApiClient _client;
+
+  /// Sent to the server with a login (issue #15), for its list of devices.
+  final String appVersion;
+
+  /// Is [credential] a login's access token rather than an API key?
+  static bool isLoginCredential(String credential) =>
+      ApiCredential.isLoginToken(credential);
+
+  DeviceInfo _device(String deviceId) =>
+      DeviceInfo(deviceId: deviceId, appVersion: appVersion);
 
   /// For the "test" button next to an address.
   Future<bool> probe(ServerAddress address) => _client.probe(address);
@@ -92,6 +162,82 @@ class ConnectionService {
       if (await _client.probe(address)) return AddressChoice(address);
     }
     return null;
+  }
+
+  /// Email and password login (issue #15). Chooses an address, then asks the
+  /// server once. The password is never kept: it only goes into this request.
+  Future<SignInReport> signIn(
+    ConnectionSettings settings, {
+    required String email,
+    required String password,
+    String? otpCode,
+    required String deviceId,
+  }) async {
+    final choice = await chooseAddress(settings);
+    if (choice == null) return const SignInReport(SignInOutcome.offline);
+    final result = await _client.login(
+      choice.address,
+      email: email,
+      password: password,
+      otpCode: otpCode,
+      device: _device(deviceId),
+    );
+    switch (result) {
+      case ApiOk(:final value):
+        return SignInReport(
+          SignInOutcome.signedIn,
+          choice: choice,
+          credential: ApiCredential.forLoginToken(value.accessToken),
+          refreshToken: value.refreshToken,
+        );
+      case ApiErr(:final failure):
+        final outcome = switch (failure.kind) {
+          ApiFailureKind.unauthorized =>
+            otpCode != null
+                // The password was accepted in the step before; only the code
+                // can be wrong now.
+                ? SignInOutcome.wrongCode
+                : (failure.mfaRequired
+                      ? SignInOutcome.needsCode
+                      : SignInOutcome.wrongCredentials),
+          ApiFailureKind.forbidden => SignInOutcome.loginDisabled,
+          ApiFailureKind.rateLimited => SignInOutcome.rateLimited,
+          ApiFailureKind.network ||
+          ApiFailureKind.timeout => SignInOutcome.offline,
+          _ => SignInOutcome.serverProblem,
+        };
+        return SignInReport(outcome, choice: choice);
+    }
+  }
+
+  /// Exchanges a refresh token for a new pair (issue #15). The caller stores
+  /// the new pair at once: the server ended the old one.
+  Future<RefreshReport> refreshLogin(
+    AddressChoice choice, {
+    required String refreshToken,
+    required String deviceId,
+  }) async {
+    final result = await _client.refreshLogin(
+      choice.address,
+      refreshToken: refreshToken,
+      device: _device(deviceId),
+    );
+    switch (result) {
+      case ApiOk(:final value):
+        return RefreshReport(
+          RefreshState.refreshed,
+          credential: ApiCredential.forLoginToken(value.accessToken),
+          refreshToken: value.refreshToken,
+        );
+      case ApiErr(:final failure):
+        final refused =
+            failure.kind == ApiFailureKind.unauthorized ||
+            failure.kind == ApiFailureKind.forbidden ||
+            failure.kind == ApiFailureKind.rejected;
+        return RefreshReport(
+          refused ? RefreshState.rejected : RefreshState.unreachable,
+        );
+    }
   }
 
   /// Chooses an address and asks the server about [apiKey]. If the connection

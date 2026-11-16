@@ -3,33 +3,40 @@
 // like can only be seen on the phone.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/domain/lock_grace.dart';
 import 'package:sure_companion/security/app_authenticator.dart';
 
 import '../support/app_harness.dart';
 import '../support/entry_steps.dart';
 import '../support/memory_secret_store.dart';
 
-/// The app goes to the background and comes back (the calculator trip).
-Future<void> backgroundAndBack(WidgetTester tester) async {
-  // The steps Android really goes through (Flutter rejects shortcuts).
-  const away = [
+/// The steps Android really goes through (Flutter rejects shortcuts).
+Future<void> goAway(WidgetTester tester) async {
+  for (final state in const [
     AppLifecycleState.inactive,
     AppLifecycleState.hidden,
     AppLifecycleState.paused,
-  ];
-  const back = [
-    AppLifecycleState.hidden,
-    AppLifecycleState.inactive,
-    AppLifecycleState.resumed,
-  ];
-  for (final state in away) {
+  ]) {
     tester.binding.handleAppLifecycleStateChanged(state);
   }
   await tester.pump();
-  for (final state in back) {
+}
+
+Future<void> comeBack(WidgetTester tester) async {
+  for (final state in const [
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
     tester.binding.handleAppLifecycleStateChanged(state);
   }
   await tester.pumpAndSettle();
+}
+
+/// The app goes to the background and comes back (the calculator trip).
+Future<void> backgroundAndBack(WidgetTester tester) async {
+  await goAway(tester);
+  await comeBack(tester);
 }
 
 Future<void> turnLockOn(WidgetTester tester) async {
@@ -151,6 +158,69 @@ void main() {
       expect(harness.env.screenPrivacy.secure, isFalse);
       expect(await harness.env.preferences.appLockEnabled(), isFalse);
     });
+  });
+
+  group('issue #16: grace period', () {
+    testWidgets('the choice appears only while the lock is on', (tester) async {
+      await startedApp(tester);
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ask again'), findsNothing);
+
+      await tester.tap(find.widgetWithText(SwitchListTile, 'App lock'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ask again'), findsOneWidget);
+      expect(find.textContaining('Every time the app opens'), findsOneWidget);
+    });
+
+    testWidgets('after 1 minute: a short trip asks nothing, a long one asks', (
+      tester,
+    ) async {
+      final harness = await startedApp(tester);
+      final auth = harness.env.authenticator;
+      await turnLockOn(tester);
+      await tester.tap(find.text('Ask again'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('After 1 minute away'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('After 1 minute away'), findsOneWidget);
+      expect(await harness.env.preferences.appLockGrace(), LockGrace.oneMinute);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      auth.prompts = 0;
+
+      await goAway(tester);
+      harness.env.bootClock.advance(const Duration(seconds: 30));
+      await comeBack(tester);
+      expect(auth.prompts, 0);
+      expect(find.text('Test Wallet'), findsOneWidget);
+
+      await goAway(tester);
+      harness.env.bootClock.advance(const Duration(minutes: 2));
+      await comeBack(tester);
+      expect(auth.prompts, 1);
+      expect(find.text('Test Wallet'), findsOneWidget);
+    });
+
+    testWidgets(
+      'a clock that cannot be read means the app asks, grace period or not',
+      (tester) async {
+        final harness = await startedApp(tester);
+        await harness.env.preferences.setAppLockGrace(LockGrace.fiveMinutes);
+        await turnLockOn(tester);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        // A restart reads the stored grace period.
+        await harness.start(tester);
+        harness.env.authenticator.prompts = 0;
+
+        harness.env.bootClock.now = null;
+        harness.env.authenticator.answers.add(AuthOutcome.failed);
+        await backgroundAndBack(tester);
+        expect(find.text('Sure Companion is locked'), findsOneWidget);
+        expect(find.text('Test Wallet'), findsNothing);
+      },
+    );
   });
 
   group('step 2: cold start', () {

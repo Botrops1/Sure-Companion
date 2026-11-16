@@ -41,7 +41,8 @@ shows a warning and asks you to choose a replacement (or to use it without the m
 
 **Settings, app lock, polish (M9):** the gear icon on the home screen opens the settings: the server addresses and key, the
 **app lock**, the category order, the **number format**, **Copy diagnostics** and About. With the app lock on, the app asks for your
-fingerprint, face or screen lock every time it opens or comes back from the background, and its card in Android's recent-apps view is
+fingerprint, face or screen lock every time it opens or comes back from the background (or, if you choose, only after it was away for
+1 or 5 minutes; a fresh start always asks), and its card in Android's recent-apps view is
 blank. The number format writes amounts the way you like (`€1,234.56` or `1.234,56 €`), whatever your Sure server uses. The app
 is in English only for now.
 
@@ -50,7 +51,9 @@ is in English only for now.
 - A self-hosted **Sure v0.7.6** server you can reach from your phone (for example over Tailscale with HTTPS). Other versions are not
   checked.
 - An **API key with the `read_write` scope** (Sure: Settings, API keys, New). One key per phone, so you can revoke a lost phone's key
-  alone.
+  alone. (If you cannot make a key, the app can also **sign in with email and password**, with the two-factor code if you use one. That login
+  **cannot be revoked for one phone**: in Sure 0.7.6 only deactivating your whole user ends it. The app does not store your password, only
+  what the server returns.)
 - If several people use one family: each person is a user with the **member** role (not guest), and each cash account is shared with
   them with **full control**. Otherwise Sure refuses new entries and the app says so.
 - Plain `http://` is accepted only for home-network addresses (`192.168.x.x`, `10.x.x.x`, ...), only after you switch it on, and
@@ -71,7 +74,7 @@ the same currency). A tap opens the app. With the app lock on, the balance widge
   HTTP methods, path templates, status codes, counts and durations: never an amount, a name, a note, a key or an address.
 - **Widgets** need a small unencrypted file in the app's private folder (shortcut and account names, and balances only while the app
   lock is off). With the lock on no balance is written at all.
-- **Lost phone:** revoke its API key in Sure. The data on the phone stays encrypted behind the phone's own screen lock.
+- **Lost phone:** revoke its API key in Sure (not possible for a phone signed in with email and password, see above). The data on the phone stays encrypted behind the phone's own screen lock.
 
 ## Known limits
 
