@@ -11,6 +11,7 @@ import '../domain/date_period.dart';
 import '../domain/money.dart';
 import '../domain/entry.dart';
 import '../domain/note_suggestions.dart';
+import '../domain/quick_categories.dart';
 import '../domain/shortcut.dart';
 import '../domain/sure_date_format.dart';
 import '../domain/transfer.dart';
@@ -884,6 +885,20 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                   ),
                 ),
               ),
+            // Issue #36: the most used categories, one tap each (new entries).
+            if (!_editing &&
+                !_isTransfer &&
+                !_saving &&
+                entries.categories.isNotEmpty)
+              _QuickCategories(
+                categories: mostUsedCategories(
+                  entries.categories,
+                  lookups.categoryUsage,
+                ),
+                selectedId: _categoryId,
+                label: l10n.entryQuickCategories,
+                onPick: (id) => setState(() => _categoryId = id),
+              ),
             const SizedBox(height: 16),
             Text(l10n.entryDateLabel, style: textTheme.labelLarge),
             const SizedBox(height: 8),
@@ -1021,6 +1036,82 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Chips for the most used categories, at most two lines: as many as fit.
+class _QuickCategories extends StatelessWidget {
+  const _QuickCategories({
+    required this.categories,
+    required this.selectedId,
+    required this.label,
+    required this.onPick,
+  });
+
+  final List<EntryCategory> categories;
+  final String? selectedId;
+  final String label;
+  final ValueChanged<String> onPick;
+
+  static const _spacing = 8.0;
+  static const _maxLines = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    if (categories.isEmpty) return const SizedBox.shrink();
+    final style = Theme.of(context).textTheme.labelLarge;
+    final scale = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth;
+        // A chip: the name plus the chip's own padding (plus a little spare, so
+        // a line never wraps by mistake).
+        final widths = <double>[
+          for (final c in categories)
+            (TextPainter(
+                  text: TextSpan(text: c.name, style: style),
+                  textDirection: Directionality.of(context),
+                  textScaler: scale,
+                  maxLines: 1,
+                )..layout()).width +
+                40,
+        ];
+        final count = chipsThatFit(
+          widths,
+          available: available,
+          spacing: _spacing,
+          maxLines: _maxLines,
+        );
+        if (count == 0) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Semantics(
+            container: true,
+            label: label,
+            child: Wrap(
+              spacing: _spacing,
+              runSpacing: _spacing,
+              children: [
+                for (final c in categories.take(count))
+                  ChoiceChip(
+                    label: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: available - 40),
+                      child: Text(
+                        c.name,
+                        overflow: TextOverflow.ellipsis,
+                        semanticsLabel: c.label,
+                      ),
+                    ),
+                    selected: c.id == selectedId,
+                    showCheckmark: false,
+                    onSelected: (_) => onPick(c.id),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

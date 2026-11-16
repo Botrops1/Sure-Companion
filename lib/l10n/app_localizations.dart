@@ -2332,6 +2332,12 @@ abstract class AppLocalizations {
   /// **'Earlier notes'**
   String get entryNoteSuggestions;
 
+  /// No description provided for @entryQuickCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Most used categories'**
+  String get entryQuickCategories;
+
   /// No description provided for @entryStatusTagGone.
   ///
   /// In en, this message translates to:
