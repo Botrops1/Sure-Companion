@@ -76,7 +76,7 @@ void main() {
 
       final c = env.newAccounts();
       await c.load();
-      expect(c.available.map((a) => a.name), ['Test Cash', 'Test Wallet']);
+      expect(c.available.map((a) => a.name), ['Test Card', 'Test Cash', 'Test Wallet']);
       expect(c.shown.map((a) => a.name), ['Chosen']);
       expect(c.hasDownloadedAccounts, isTrue);
       c.dispose();

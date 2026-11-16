@@ -580,7 +580,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountsHiddenNote =>
-      'Investment, crypto, loan and credit card accounts are not offered.';
+      'Investment, crypto, loan and other liability accounts are not offered.';
 
   @override
   String accountsShow(String name) {

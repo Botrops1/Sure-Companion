@@ -150,9 +150,10 @@ Without your own signing key, every build needs an uninstall first, and that del
 ### Q17. Which accounts are "cash accounts"?
 Sure has no "cash" type. Cash wallets are usually `depository` (or `other_asset`) accounts.
 - **Recommendation:** offer all accounts except investment, crypto, loan and other liabilities, and preselect nothing. You pick.
-  Credit cards: hidden by default too. Say if you want them.
+  Credit cards: hidden by default too (changed by issue #20, see below).
 - Blocks: M2.
 - **Decision (2026-11-12):** recommendation accepted.
+- **Update (issue #20):** the owner wants credit cards offered too. Still hidden: investment, crypto, loan, other liability.
 
 ### Q18. Balance shown: server only, or including waiting entries?
 - **Recommendation:** show the server balance as the main number with "last updated hh:mm". Below it, show a small line

@@ -720,8 +720,8 @@ German format, "last updated", per-currency total.
 - **Accounts the server stops listing** (deleted or disabled; Sure hides everything but `draft` and `active`) are kept with
   `gone_on_server_at` and, if chosen, shown with a red note and their last balance. They are left out of the total. The user decides.
   Accounts from a different family (wrong address) are never stored.
-- **Which accounts are offered** (decision Q17): every kind except `investment`, `crypto`, `loan`, `other_liability` and `credit_card`.
-  That includes `depository`, `other_asset`, `property` and `vehicle`, and kinds Sure may add later. Nothing is preselected.
+- **Which accounts are offered** (decision Q17): every kind except `investment`, `crypto`, `loan`, and `other_liability` (issue #20: credit cards are offered).
+  That includes `depository`, `credit_card`, `other_asset`, `property` and `vehicle`, and kinds Sure may add later. Nothing is preselected.
 - **Home:** the chosen accounts in the chosen order, the balance of each, "Balances updated <time>" (with the date if not today), and one
   total line per currency (gone accounts excluded). It reads only the database, so it is the same offline. A balance is always
   shown in the account's own currency, formatted by `MoneyFormat` from the family's locale (override in M9).

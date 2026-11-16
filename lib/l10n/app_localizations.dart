@@ -1099,7 +1099,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountsHiddenNote.
   ///
   /// In en, this message translates to:
-  /// **'Investment, crypto, loan and credit card accounts are not offered.'**
+  /// **'Investment, crypto, loan and other liability accounts are not offered.'**
   String get accountsHiddenNote;
 
   /// No description provided for @accountsShow.

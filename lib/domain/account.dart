@@ -8,7 +8,6 @@ const Set<String> hiddenAccountTypes = {
   'crypto',
   'loan',
   'other_liability',
-  'credit_card',
 };
 
 /// An account as the screens see it. Built by `AccountsRepository`.

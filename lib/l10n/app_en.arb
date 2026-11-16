@@ -194,7 +194,7 @@
   "accountsNoneLoadedTitle": "No accounts downloaded yet",
   "accountsNoneLoadedBody": "The app needs a connection to your server to download your accounts.",
   "accountsDownload": "Download accounts",
-  "accountsHiddenNote": "Investment, crypto, loan and credit card accounts are not offered.",
+  "accountsHiddenNote": "Investment, crypto, loan and other liability accounts are not offered.",
   "accountsShow": "Show {name} on the home screen",
   "@accountsShow": { "placeholders": { "name": { "type": "String" } } },
   "accountsHide": "Hide {name} from the home screen",
