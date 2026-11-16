@@ -1094,24 +1094,42 @@ class _QuickCategories extends StatelessWidget {
               runSpacing: _spacing,
               children: [
                 for (final c in categories.take(count))
-                  ChoiceChip(
-                    label: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: available - 40),
-                      child: Text(
-                        c.name,
-                        overflow: TextOverflow.ellipsis,
-                        semanticsLabel: c.label,
-                      ),
-                    ),
-                    selected: c.id == selectedId,
-                    showCheckmark: false,
-                    onSelected: (_) => onPick(c.id),
-                  ),
+                  _chip(context, c, available),
               ],
             ),
           ),
         );
       },
+    );
+  }
+
+  /// A chip in the category's own colour: tinted when not picked, solid when
+  /// picked, with the category's icon in front (as in the category list).
+  Widget _chip(BuildContext context, EntryCategory c, double available) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = parseHexColor(c.color);
+    final picked = c.id == selectedId;
+    return ChoiceChip(
+      avatar: CategoryAvatar(c, size: 20),
+      label: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: available - 68),
+        child: Text(
+          c.name,
+          overflow: TextOverflow.ellipsis,
+          semanticsLabel: c.label,
+        ),
+      ),
+      selected: picked,
+      showCheckmark: false,
+      backgroundColor: color == null
+          ? null
+          : Color.alphaBlend(color.withAlpha(48), scheme.surface),
+      selectedColor: color,
+      side: color == null ? null : BorderSide(color: color),
+      labelStyle: picked && color != null
+          ? TextStyle(color: onColor(color), fontWeight: FontWeight.w600)
+          : null,
+      onSelected: (_) => onPick(c.id),
     );
   }
 }
