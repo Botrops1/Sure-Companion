@@ -81,6 +81,7 @@ class AppEnv {
   /// The phone's unlock prompt and the window flag (the app lock, M9).
   final FakeAuthenticator authenticator = FakeAuthenticator();
   final FakeScreenPrivacy screenPrivacy = FakeScreenPrivacy();
+  final FakeBootClock bootClock = FakeBootClock();
 
   late final SettingsRepository settings;
   late final PreferencesRepository preferences;
@@ -224,8 +225,13 @@ class AppEnv {
     logger: log,
   );
 
-  LockController newLock() =>
-      LockController(preferences, authenticator, screenPrivacy, logger: log);
+  LockController newLock() => LockController(
+    preferences,
+    authenticator,
+    screenPrivacy,
+    clock: bootClock,
+    logger: log,
+  );
 
   Future<void> dispose() async {
     sync?.dispose();

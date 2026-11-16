@@ -41,7 +41,8 @@ shows a warning and asks you to choose a replacement (or to use it without the m
 
 **Settings, app lock, polish (M9):** the gear icon on the home screen opens the settings: the server addresses and key, the
 **app lock**, the category order, the **number format**, **Copy diagnostics** and About. With the app lock on, the app asks for your
-fingerprint, face or screen lock every time it opens or comes back from the background, and its card in Android's recent-apps view is
+fingerprint, face or screen lock every time it opens or comes back from the background (or, if you choose, only after it was away for
+1 or 5 minutes; a fresh start always asks), and its card in Android's recent-apps view is
 blank. The number format writes amounts the way you like (`€1,234.56` or `1.234,56 €`), whatever your Sure server uses. The app
 is in English only for now.
 

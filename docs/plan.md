@@ -175,7 +175,7 @@ See Q1.
 7. **"Login works like the official app"** and **"revoking its key is enough"** conflict, because email/password
    logins cannot be revoked per phone in 0.7.6. v1 uses API keys. Email/password can be added later (Q2).
 8. **App lock "on every open"**: v1 locks on cold start and every time the app comes back from the
-   background, as you asked. A short grace period (for example 30 s) is a common comfort option for later.
+   background, as you asked. A short grace period is a common comfort option; it was added with issue #16 (off by default).
 
 ---
 
@@ -504,7 +504,7 @@ Recommendation (Q9):
   when the Keystore reports an error (which would make the encrypted database unreadable from M2 on), so the app sets
   `resetOnError: false`: an error is shown ("secure storage cannot be read, try again") and nothing is deleted.
 - **Encrypted database:** SQLCipher (section 5). The app applies the key with `PRAGMA key` and then checks that SQLCipher is really loaded (`PRAGMA cipher_version`). If it is not, it refuses to open the database instead of writing a plain file. A test proves the file on disk has no readable header or text. `android:allowBackup="false"`, so Google backups do not copy the data.
-- **App lock:** setting `Off` / `On every open`. Uses `local_auth` with the device PIN as fallback (like the official app).
+- **App lock:** setting `Off` / `On` (and, since issue #16, "ask again: every time / after 1 minute / after 5 minutes"). Uses `local_auth` with the device PIN as fallback (like the official app).
   It locks on cold start and whenever the app returns from the background. While locked, the app switcher shows a
   blank screen (`FLAG_SECURE` only while the lock is on). In plain words: the lock is a door in front of the app.
   The data underneath is encrypted with a key Android protects, but the lock itself is not that key.
@@ -1137,8 +1137,8 @@ a note: no amounts, names or addresses in it.
   settings and About) by one gear. It lists: **Server and key** (the M1 screen with addresses and key, unchanged), **App lock**,
   **Category order** (the same choice as the order menu in the category list), **Number format**, **Copy diagnostics** and **About**
   (moved here from the home screen's top bar).
-- **App lock** (`lib/state/lock_controller.dart`, `lib/ui/lock_gate.dart`, `lib/security/`): off, or on every open (Q14: no grace
-  period). The app locks on a cold start and whenever it goes to the background (Flutter's `paused` state, not `inactive`, because the
+- **App lock** (`lib/state/lock_controller.dart`, `lib/ui/lock_gate.dart`, `lib/security/`): off, or on every open (Q14; a grace period came later, issue #16, see below
+  – the text from here on describes the default, "every time"). The app locks on a cold start and whenever it goes to the background (Flutter's `paused` state, not `inactive`, because the
   system's own prompt also takes the focus), and asks again when it is back in front. `LockGate` sits **above the Navigator**, so while
   locked no screen, dialog or text is visible, tappable or read by a screen reader; the app below is kept (`Offstage`), so a half-typed
   entry is still there after unlocking. Before the setting has been read the screen is blank (never the content). The prompt is
@@ -1182,6 +1182,27 @@ a note: no amounts, names or addresses in it.
   `test/ui/settings_screens_test.dart` (steps 4 and 5, category order), `test/domain/diagnostics_report_test.dart`,
   `test/domain/number_format_choice_test.dart`, `test/data/preferences_repository_test.dart`, `test/ui/accessibility_test.dart`,
   `test/ui/empty_states_test.dart`, and the Android guards in `test/repo_rules_test.dart`.
+
+### App lock grace period (issue #16, decision Q14)
+
+Settings → App lock → **Ask again** (shown only while the lock is on): *Every time the app opens* (default), *After 1 minute away*,
+*After 5 minutes away*. **No schema change:** one more key in `settings` (`app_lock_grace`, seconds; no row = every time; an unknown or
+damaged value counts as every time).
+
+- **What stays as it was:** a cold start always asks; the window stays `FLAG_SECURE` while the lock is on (so the recent-apps card is blank
+  during the grace period too); fail closed; prove it before switching on; no screen lock, no lock.
+- **How it works** (`LockController`): with "every time", going to the background locks at once, as before. With a grace period the app
+  stays open when it goes to the background and only notes **when it left**. When it comes back it first hides itself (phase `checking`,
+  a blank screen for a few milliseconds), then compares: away for less than the grace period, open again without a prompt; the same or
+  longer, locked and asked. Leaving again before that check ends locks at once.
+- **The clock** is `SystemClock.elapsedRealtime()` through a new method channel (`…/boot_clock`, `lib/security/boot_clock.dart`,
+  `MainActivity.kt`). It is not the wall clock (changing the phone's date or time does not unlock) and, unlike Dart's `Stopwatch` or Android's
+  uptime clock, it **keeps counting while the phone sleeps** (a phone in a pocket for an hour must not look like 30 seconds). The time is
+  kept in memory only; a restart is a cold start, which asks.
+- **Everything unclear means ask:** a clock that cannot be read (before or after), one that went backwards, or no clock at all.
+- **Tests:** `test/state/lock_controller_test.dart` (group "grace period"), `test/ui/lock_screens_test.dart` (group "issue #16"), the channel
+  guard in `test/repo_rules_test.dart`. **Tested only with fakes:** the real clock (Kotlin is not compiled in the sandbox; the guard test checks
+  that both sides use the same names and that the clock counts sleep).
 
 ### Home-screen widgets (issue #30, after M9)
 Three Android widgets, built as one pack because they share one set-up. Decision Q21 (balance and the app lock) is in

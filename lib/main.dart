@@ -17,6 +17,7 @@ import 'data/repo/background_repository.dart';
 import 'security/app_authenticator.dart';
 import 'security/safe_logger.dart';
 import 'security/home_widgets.dart';
+import 'security/boot_clock.dart';
 import 'security/screen_privacy.dart';
 import 'security/secret_store.dart';
 import 'state/accounts_controller.dart';
@@ -84,6 +85,7 @@ void main() {
     preferencesRepo,
     LocalAuthAuthenticator(),
     const PlatformScreenPrivacy(),
+    clock: const PlatformBootClock(),
   );
 
   // The optional background check (issue #17): off until the user switches it on.

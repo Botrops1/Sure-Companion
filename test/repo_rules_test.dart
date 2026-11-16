@@ -208,6 +208,21 @@ void androidManifestTests() {
     expect(activity, contains('FLAG_SECURE'));
   });
 
+  test('app lock grace period: a boot clock that counts sleep (issue #16)', () {
+    final activity = File(
+      'android/app/src/main/kotlin/io/github/botrops1/surecompanion/MainActivity.kt',
+    ).readAsStringSync();
+    final dart = File('lib/security/boot_clock.dart').readAsStringSync();
+    expect(dart, contains("'io.github.botrops1.surecompanion/boot_clock'"));
+    expect(activity, contains('"io.github.botrops1.surecompanion/boot_clock"'));
+    expect(dart, contains("'elapsedRealtime'"));
+    // elapsedRealtime counts the time the phone slept; uptimeMillis does not.
+    expect(activity, contains('"elapsedRealtime"'));
+    expect(activity, contains('SystemClock.elapsedRealtime()'));
+    expect(activity, isNot(contains('uptimeMillis')));
+    expect(activity, isNot(contains('currentTimeMillis')));
+  });
+
   test(
     'widgets (issue #30): channel, methods and fields match on both sides',
     () {

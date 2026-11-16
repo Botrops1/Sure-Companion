@@ -211,8 +211,38 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLockSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Ask for your fingerprint or screen lock every time the app opens. While it is on, the recent-apps view shows a blank card and screenshots are blocked.'**
+  /// **'Ask for your fingerprint or screen lock when the app opens. While it is on, the recent-apps view shows a blank card and screenshots are blocked.'**
   String get settingsLockSubtitle;
+
+  /// No description provided for @settingsLockGraceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask again'**
+  String get settingsLockGraceTitle;
+
+  /// No description provided for @settingsLockGraceEveryOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Every time the app opens'**
+  String get settingsLockGraceEveryOpen;
+
+  /// No description provided for @settingsLockGraceOneMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'After 1 minute away'**
+  String get settingsLockGraceOneMinute;
+
+  /// No description provided for @settingsLockGraceFiveMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'After 5 minutes away'**
+  String get settingsLockGraceFiveMinutes;
+
+  /// No description provided for @settingsLockGraceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A fresh start of the app always asks. The time away is counted by the phone\'s own clock, so changing the date or time does not unlock.'**
+  String get settingsLockGraceNote;
 
   /// No description provided for @settingsLockNoScreenLock.
   ///

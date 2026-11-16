@@ -51,6 +51,7 @@ enum LogEvent {
   lockUnavailable,
   lockEnabled,
   lockDisabled,
+  lockGraceChanged,
   lockSettingUnreadable,
   diagnosticsCopied,
 

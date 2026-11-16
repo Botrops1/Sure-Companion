@@ -126,6 +126,9 @@ Without your own signing key, every build needs an uninstall first, and that del
 - **Recommendation:** v1 exactly as specified (off / every open). Add an optional "after 1 minute" later only if it annoys you.
 - Blocks: M9.
 - **Decision (2026-11-12):** recommendation accepted.
+- **Update (2026-11-16, issue #16):** the owner asked for the grace period. Settings → App lock → "Ask again": *every time the app
+  opens* (still the default), *after 1 minute away* or *after 5 minutes away*. A cold start always asks; the blank recent-apps card and
+  the fail-closed rules are unchanged. See plan section 14, "App lock grace period (issue #16)".
 
 ### Q15. Editing synced transactions: how far?
 - **Recommendation:** allowed for transactions in the cached month, except splits and transfers created in the web app.

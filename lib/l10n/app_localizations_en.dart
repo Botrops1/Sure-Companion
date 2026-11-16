@@ -73,7 +73,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLockSubtitle =>
-      'Ask for your fingerprint or screen lock every time the app opens. While it is on, the recent-apps view shows a blank card and screenshots are blocked.';
+      'Ask for your fingerprint or screen lock when the app opens. While it is on, the recent-apps view shows a blank card and screenshots are blocked.';
+
+  @override
+  String get settingsLockGraceTitle => 'Ask again';
+
+  @override
+  String get settingsLockGraceEveryOpen => 'Every time the app opens';
+
+  @override
+  String get settingsLockGraceOneMinute => 'After 1 minute away';
+
+  @override
+  String get settingsLockGraceFiveMinutes => 'After 5 minutes away';
+
+  @override
+  String get settingsLockGraceNote =>
+      'A fresh start of the app always asks. The time away is counted by the phone\'s own clock, so changing the date or time does not unlock.';
 
   @override
   String get settingsLockNoScreenLock =>

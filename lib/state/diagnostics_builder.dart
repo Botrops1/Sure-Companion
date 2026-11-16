@@ -50,6 +50,7 @@ DiagnosticsReport buildDiagnostics({
       'entry_errors': counts(errors),
       'history_entries': '${entries.history.length}',
       'app_lock': lock.enabled ? 'on' : 'off',
+      'app_lock_grace_seconds': '${lock.grace.seconds}',
       'number_format': numberFormatOverride ?? 'family',
     },
     events: logger.entries,

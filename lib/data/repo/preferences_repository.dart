@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../domain/lock_grace.dart';
 import 'settings_repository.dart';
 
 /// The user's own display and security choices (plan 5.4, M9). They live in the
@@ -13,6 +14,11 @@ class PreferencesRepository extends ChangeNotifier {
   /// `on` when the app lock is switched on; no row when it is off.
   static const String appLockKey = 'app_lock';
 
+  /// Seconds the app may stay in the background before the lock asks again
+  /// (issue #16); no row means "ask every time". Only meaningful while the lock
+  /// is on.
+  static const String appLockGraceKey = 'app_lock_grace';
+
   /// An `intl` locale name such as `en` or `de` that overrides the family's
   /// locale for numbers; no row means "same as Sure".
   static const String numberFormatKey = 'number_format';
@@ -24,6 +30,15 @@ class PreferencesRepository extends ChangeNotifier {
 
   Future<void> setAppLockEnabled(bool enabled) async {
     await _settings.set(appLockKey, enabled ? 'on' : null);
+    notifyListeners();
+  }
+
+  /// Unknown or damaged values count as [LockGrace.everyOpen] (the strictest).
+  Future<LockGrace> appLockGrace() async =>
+      LockGrace.fromStored(await _settings.get(appLockGraceKey));
+
+  Future<void> setAppLockGrace(LockGrace grace) async {
+    await _settings.set(appLockGraceKey, grace.stored);
     notifyListeners();
   }
 

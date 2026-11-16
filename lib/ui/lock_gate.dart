@@ -69,8 +69,9 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
       fit: StackFit.expand,
       children: [
         Offstage(offstage: !open, child: widget.child),
-        if (lock.phase == LockPhase.loading)
-          // Blank, not a spinner on the app's content: nothing to read yet.
+        if (lock.phase == LockPhase.loading || lock.phase == LockPhase.checking)
+          // Blank, not a spinner on the app's content: nothing to read yet (or
+          // the grace period is being checked, which takes a few milliseconds).
           ColoredBox(color: Theme.of(context).colorScheme.surface)
         else if (!open)
           const LockScreen(),

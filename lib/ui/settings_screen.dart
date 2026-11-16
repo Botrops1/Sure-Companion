@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../app/app_info.dart';
 import '../domain/category_order.dart';
+import '../domain/lock_grace.dart';
 import '../domain/number_format_choice.dart';
 import '../l10n/app_localizations.dart';
 import '../security/safe_logger.dart';
@@ -56,6 +57,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SnackBar(content: Text(l10n.settingsLockEnableFailed)),
         );
     }
+  }
+
+  String _graceName(AppLocalizations l10n, LockGrace grace) => switch (grace) {
+    LockGrace.everyOpen => l10n.settingsLockGraceEveryOpen,
+    LockGrace.oneMinute => l10n.settingsLockGraceOneMinute,
+    LockGrace.fiveMinutes => l10n.settingsLockGraceFiveMinutes,
+  };
+
+  Future<void> _chooseLockGrace() async {
+    final l10n = AppLocalizations.of(context);
+    final lock = context.read<LockController>();
+    final chosen = await showDialog<LockGrace>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(l10n.settingsLockGraceTitle),
+        children: [
+          for (final grace in LockGrace.values)
+            _ChoiceTile(
+              title: _graceName(l10n, grace),
+              selected: lock.grace == grace,
+              onTap: () => Navigator.pop(context, grace),
+            ),
+        ],
+      ),
+    );
+    if (chosen != null) await lock.setGrace(chosen);
   }
 
   Future<void> _toggleBackground(bool wanted) async {
@@ -232,6 +259,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // Not while the system prompt is on screen.
             onChanged: lock.busy ? null : _toggleLock,
           ),
+          if (lock.enabled)
+            ListTile(
+              leading: const Icon(Icons.timer_outlined),
+              title: Text(l10n.settingsLockGraceTitle),
+              subtitle: Text(
+                '${_graceName(l10n, lock.grace)}\n'
+                '${l10n.settingsLockGraceNote}',
+              ),
+              isThreeLine: true,
+              onTap: lock.busy ? null : _chooseLockGrace,
+            ),
           if (lock.enabled && lock.noScreenLock)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
