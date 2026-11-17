@@ -38,8 +38,9 @@ class AppDatabase extends _$AppDatabase {
   /// Version 6 = M8 (shortcuts: amount, currency, transfer account).
   /// Version 7 = issue #18 (budgets cache).
   /// Version 8 = issue #22 (diagnostics events).
+  /// Version 9 = issue #42 (`accounts.show_on_home`).
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -86,6 +87,11 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 8) {
         await m.createTable(diagnosticsTable);
+      }
+      // Every account that was chosen so far was shown on the home screen, so
+      // the new column's default (true) keeps the home screen as it was.
+      if (from < 9) {
+        await m.addColumn(accountsTable, accountsTable.showOnHome);
       }
     },
     beforeOpen: (details) async {

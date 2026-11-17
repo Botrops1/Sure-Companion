@@ -95,8 +95,8 @@ class AccountsRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Shows or hides an account on the home screen. A newly shown account goes
-  /// to the end of the list.
+  /// Adds an account to the app or removes it. A newly added account goes to
+  /// the end of the list and is shown on the home screen (issue #42).
   Future<void> setSelected(String id, bool selected) async {
     final db = await _holder.get();
     await db.transaction(() async {
@@ -111,11 +111,26 @@ class AccountsRepository extends ChangeNotifier {
         ordered.remove(id);
       }
       await (db.update(db.accountsTable)..where((t) => t.id.equals(id))).write(
-        AccountsTableCompanion(selected: Value(selected)),
+        AccountsTableCompanion(
+          selected: Value(selected),
+          // Added again later: it starts out visible, like any new account.
+          showOnHome: selected ? const Value(true) : const Value.absent(),
+        ),
       );
       await _writeOrder(db, ordered);
     });
     notifyListeners();
+  }
+
+  /// Lists an added account on the home screen or not (issue #42). It stays
+  /// added: the entry form and the other screens still offer it.
+  Future<void> setShowOnHome(String id, bool show) async {
+    final db = await _holder.get();
+    final changed =
+        await (db.update(db.accountsTable)
+              ..where((t) => t.id.equals(id) & t.selected.equals(true)))
+            .write(AccountsTableCompanion(showOnHome: Value(show)));
+    if (changed > 0) notifyListeners();
   }
 
   /// Puts the selected accounts in the order of [orderedIds]. Ids that are not
@@ -161,6 +176,7 @@ class AccountsRepository extends ChangeNotifier {
     balanceCents: r.balanceCents,
     fetchedAt: r.fetchedAt,
     selected: r.selected,
+    showOnHome: r.showOnHome,
     sortOrder: r.sortOrder,
     goneOnServerAt: r.goneOnServerAt,
   );

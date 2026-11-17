@@ -48,7 +48,7 @@ void main() {
       expect(c.loaded, isFalse);
       await c.load();
       expect(c.loaded, isTrue);
-      expect(c.shown, isEmpty);
+      expect(c.added, isEmpty);
       expect(c.available, isEmpty);
       expect(c.totals, isEmpty);
       expect(c.updatedAt, isNull);
@@ -58,7 +58,7 @@ void main() {
   );
 
   test(
-    'available: offered kinds only, not chosen, not gone, by name',
+    'available: offered kinds only, not chosen, not gone, by kind then name',
     () async {
       final listed = [
         api('1', 'Test Wallet'),
@@ -76,8 +76,12 @@ void main() {
 
       final c = env.newAccounts();
       await c.load();
-      expect(c.available.map((a) => a.name), ['Test Card', 'Test Cash', 'Test Wallet']);
-      expect(c.shown.map((a) => a.name), ['Chosen']);
+      expect(c.available.map((a) => a.name), [
+        'Test Wallet',
+        'Test Card',
+        'Test Cash',
+      ]);
+      expect(c.added.map((a) => a.name), ['Chosen']);
       expect(c.hasDownloadedAccounts, isTrue);
       c.dispose();
     },
@@ -102,7 +106,7 @@ void main() {
     final c = env.newAccounts();
     await c.load();
     expect(c.totals, [const Money(700, 'EUR'), const Money(2550, 'USD')]);
-    expect(c.shown.map((a) => a.id), [
+    expect(c.added.map((a) => a.id), [
       '1',
       '2',
       '3',
@@ -125,6 +129,66 @@ void main() {
     c.dispose();
   });
 
+  test('available: ordered by kind, then by name (issue #42)', () async {
+    await save([
+      api('1', 'Test House', type: 'property'),
+      api('2', 'Test Savings'),
+      api('3', 'Test Cash', type: 'other_asset'),
+      api('4', 'Test Card', type: 'credit_card'),
+      api('5', 'Test Wallet'),
+      api('6', 'Test Car', type: 'vehicle'),
+      api('7', 'Test Zeta', type: 'future_kind'),
+      api('8', 'Test Alpha', type: 'another_kind'),
+      api('9', 'test bank'),
+    ]);
+    final c = env.newAccounts();
+    await c.load();
+    expect(c.available.map((a) => a.name), [
+      'test bank',
+      'Test Savings',
+      'Test Wallet',
+      'Test Card',
+      'Test Cash',
+      'Test House',
+      'Test Car',
+      'Test Alpha',
+      'Test Zeta',
+    ]);
+    c.dispose();
+  });
+
+  test('onHome is the added accounts the eye is open for (issue #42)', () async {
+    await save([
+      api('1', 'Test Wallet', cents: 100),
+      api('2', 'Test Savings', cents: 200),
+      api('3', 'Test Cash', cents: 400),
+    ]);
+    for (final id in ['1', '2', '3']) {
+      await env.accounts.setSelected(id, true);
+    }
+    final c = env.newAccounts();
+    await c.load();
+    expect(c.onHome.map((a) => a.id), ['1', '2', '3']);
+
+    await c.setOnHome('2', false);
+    await pumpEventQueue();
+    expect(c.added.map((a) => a.id), ['1', '2', '3'], reason: 'still added');
+    expect(c.onHome.map((a) => a.id), ['1', '3']);
+    expect(c.available, isEmpty, reason: 'an added account is not offered');
+    expect(c.groups.single.accounts.map((a) => a.id), ['1', '3']);
+    expect(c.totals, [const Money(500, 'EUR')], reason: 'the home total');
+
+    // The order is shared: dragging among the added accounts also orders home.
+    await c.reorder(2, 0);
+    expect(c.added.map((a) => a.id), ['3', '1', '2']);
+    expect(c.onHome.map((a) => a.id), ['3', '1']);
+
+    await c.setOnHome('2', true);
+    await pumpEventQueue();
+    expect(c.onHome.map((a) => a.id), ['3', '1', '2']);
+    c.dispose();
+  });
+
   test('reloads by itself when the database changes', () async {
     final c = env.newAccounts();
     await c.load();
@@ -136,14 +200,14 @@ void main() {
     expect(c.available.map((a) => a.id), ['1']);
     expect(c.updatedAt!.toUtc(), t1);
 
-    await c.show('1');
+    await c.add('1');
     await pumpEventQueue();
-    expect(c.shown.map((a) => a.id), ['1']);
+    expect(c.added.map((a) => a.id), ['1']);
     expect(c.available, isEmpty);
 
-    await c.hide('1');
+    await c.remove('1');
     await pumpEventQueue();
-    expect(c.shown, isEmpty);
+    expect(c.added, isEmpty);
     expect(notified, greaterThan(2));
     c.dispose();
   });
@@ -166,29 +230,29 @@ void main() {
     }
     final c = env.newAccounts();
     await c.load();
-    expect(c.shown.map((a) => a.id), ['1', '2', '3']);
+    expect(c.added.map((a) => a.id), ['1', '2', '3']);
 
     // Drag A to the end (Flutter's onReorderItem gives the final index).
     final pending = c.reorder(0, 2);
-    expect(c.shown.map((a) => a.id), ['2', '3', '1'], reason: 'no flicker');
+    expect(c.added.map((a) => a.id), ['2', '3', '1'], reason: 'no flicker');
     await pending;
     await pumpEventQueue();
-    expect(c.shown.map((a) => a.id), ['2', '3', '1']);
+    expect(c.added.map((a) => a.id), ['2', '3', '1']);
 
     // A new controller (restart) sees the saved order.
     final again = env.newAccounts();
     await again.load();
-    expect(again.shown.map((a) => a.id), ['2', '3', '1']);
+    expect(again.added.map((a) => a.id), ['2', '3', '1']);
 
     await c.reorder(2, 0);
     await pumpEventQueue();
-    expect(c.shown.map((a) => a.id), ['1', '2', '3']);
+    expect(c.added.map((a) => a.id), ['1', '2', '3']);
 
     // Nonsense positions change nothing.
     await c.reorder(5, 0);
     await c.reorder(1, 1);
     await c.reorder(-1, 0);
-    expect(c.shown.map((a) => a.id), ['1', '2', '3']);
+    expect(c.added.map((a) => a.id), ['1', '2', '3']);
     c.dispose();
     again.dispose();
   });

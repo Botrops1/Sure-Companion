@@ -21,6 +21,7 @@ class Account {
     required this.fetchedAt,
     required this.selected,
     required this.sortOrder,
+    this.showOnHome = true,
     this.subtype,
     this.goneOnServerAt,
   });
@@ -37,8 +38,13 @@ class Account {
   /// When the server last confirmed this balance.
   final DateTime fetchedAt;
 
-  /// Chosen for the home screen (local to this phone).
+  /// Added to the app (local to this phone): offered in the entry form,
+  /// transfers, shortcuts and the history filter.
   final bool selected;
+
+  /// Also listed on the home screen (issue #42). Only meaningful while
+  /// [selected] is true.
+  final bool showOnHome;
   final int sortOrder;
 
   /// Set when the server stopped listing the account.
@@ -47,8 +53,34 @@ class Account {
   Money get balance => Money(balanceCents, currency);
   bool get isGone => goneOnServerAt != null;
 
-  /// May the user pick this account for the home screen?
+  /// May the user add this account to the app?
   bool get isOfferable => !hiddenAccountTypes.contains(accountType);
+}
+
+/// The order of the account kinds in the list of accounts that can still be
+/// added (issue #42). Kinds that are not listed (ones Sure may add later) come
+/// after these, alphabetically.
+const List<String> accountTypeOrder = [
+  'depository',
+  'credit_card',
+  'other_asset',
+  'property',
+  'vehicle',
+];
+
+/// By kind (in [accountTypeOrder]), then by name, ignoring case.
+int compareAccountsByTypeThenName(Account a, Account b) {
+  int rank(Account x) {
+    final i = accountTypeOrder.indexOf(x.accountType);
+    return i < 0 ? accountTypeOrder.length : i;
+  }
+
+  final byKind = rank(a).compareTo(rank(b));
+  if (byKind != 0) return byKind;
+  if (rank(a) == accountTypeOrder.length && a.accountType != b.accountType) {
+    return a.accountType.compareTo(b.accountType);
+  }
+  return a.name.toLowerCase().compareTo(b.name.toLowerCase());
 }
 
 /// All chosen accounts of one currency, in the user's order, with their total

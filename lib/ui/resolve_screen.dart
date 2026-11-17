@@ -366,7 +366,7 @@ class _ResolveScreenState extends State<ResolveScreen> {
     AccountsController accounts,
     Entry entry,
   ) => [
-    for (final a in accounts.shown)
+    for (final a in accounts.added)
       if (!a.isGone &&
           a.id != entry.accountId &&
           a.id !=

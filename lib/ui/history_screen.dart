@@ -90,7 +90,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final accounts = context.watch<AccountsController>();
     final period = entries.historyPeriod;
 
-    final filterAccounts = accounts.shown;
+    final filterAccounts = accounts.added;
     final filter = filterAccounts.any((a) => a.id == _accountFilter)
         ? _accountFilter
         : null;

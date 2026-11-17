@@ -124,14 +124,20 @@ class _AccountsSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        if (accounts.shown.isEmpty)
+        if (accounts.onHome.isEmpty)
           _EmptyAccounts(
-            title: accounts.hasDownloadedAccounts
+            // Three cases: nothing downloaded, nothing added, or accounts
+            // added but none of them listed here (issue #42).
+            title: !accounts.hasDownloadedAccounts
+                ? l10n.homeNoAccountsLoaded
+                : accounts.added.isEmpty
                 ? l10n.homeNoAccountsChosen
-                : l10n.homeNoAccountsLoaded,
-            body: accounts.hasDownloadedAccounts
+                : l10n.homeNoAccountsOnHome,
+            body: !accounts.hasDownloadedAccounts
+                ? l10n.homeNoAccountsLoadedBody
+                : accounts.added.isEmpty
                 ? l10n.homeNoAccountsChosenBody
-                : l10n.homeNoAccountsLoadedBody,
+                : l10n.homeNoAccountsOnHomeBody,
           )
         else
           // One card per currency: its accounts, then the total of that

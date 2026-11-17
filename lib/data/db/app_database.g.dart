@@ -857,6 +857,21 @@ class $AccountsTableTable extends AccountsTable
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _showOnHomeMeta = const VerificationMeta(
+    'showOnHome',
+  );
+  @override
+  late final GeneratedColumn<bool> showOnHome = GeneratedColumn<bool>(
+    'show_on_home',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("show_on_home" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _sortOrderMeta = const VerificationMeta(
     'sortOrder',
   );
@@ -894,6 +909,7 @@ class $AccountsTableTable extends AccountsTable
     cashBalanceCents,
     fetchedAt,
     selected,
+    showOnHome,
     sortOrder,
     goneOnServerAt,
   ];
@@ -998,6 +1014,15 @@ class $AccountsTableTable extends AccountsTable
         selected.isAcceptableOrUnknown(data['selected']!, _selectedMeta),
       );
     }
+    if (data.containsKey('show_on_home')) {
+      context.handle(
+        _showOnHomeMeta,
+        showOnHome.isAcceptableOrUnknown(
+          data['show_on_home']!,
+          _showOnHomeMeta,
+        ),
+      );
+    }
     if (data.containsKey('sort_order')) {
       context.handle(
         _sortOrderMeta,
@@ -1066,6 +1091,10 @@ class $AccountsTableTable extends AccountsTable
         DriftSqlType.bool,
         data['${effectivePrefix}selected'],
       )!,
+      showOnHome: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}show_on_home'],
+      )!,
       sortOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
@@ -1097,8 +1126,13 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
   final int? cashBalanceCents;
   final DateTime fetchedAt;
 
-  /// Shown on the home screen. Local to this phone.
+  /// Added to the app: the entry form, transfers, shortcuts and the history
+  /// filter offer it, and its entries are downloaded. Local to this phone.
   final bool selected;
+
+  /// Also listed on the home screen (issue #42). Only meaningful while
+  /// [selected] is true. Local to this phone.
+  final bool showOnHome;
 
   /// Position among the selected accounts. Local to this phone.
   final int sortOrder;
@@ -1118,6 +1152,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     this.cashBalanceCents,
     required this.fetchedAt,
     required this.selected,
+    required this.showOnHome,
     required this.sortOrder,
     this.goneOnServerAt,
   });
@@ -1141,6 +1176,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     }
     map['fetched_at'] = Variable<DateTime>(fetchedAt);
     map['selected'] = Variable<bool>(selected);
+    map['show_on_home'] = Variable<bool>(showOnHome);
     map['sort_order'] = Variable<int>(sortOrder);
     if (!nullToAbsent || goneOnServerAt != null) {
       map['gone_on_server_at'] = Variable<DateTime>(goneOnServerAt);
@@ -1167,6 +1203,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           : Value(cashBalanceCents),
       fetchedAt: Value(fetchedAt),
       selected: Value(selected),
+      showOnHome: Value(showOnHome),
       sortOrder: Value(sortOrder),
       goneOnServerAt: goneOnServerAt == null && nullToAbsent
           ? const Value.absent()
@@ -1191,6 +1228,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       cashBalanceCents: serializer.fromJson<int?>(json['cashBalanceCents']),
       fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
       selected: serializer.fromJson<bool>(json['selected']),
+      showOnHome: serializer.fromJson<bool>(json['showOnHome']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       goneOnServerAt: serializer.fromJson<DateTime?>(json['goneOnServerAt']),
     );
@@ -1210,6 +1248,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'cashBalanceCents': serializer.toJson<int?>(cashBalanceCents),
       'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
       'selected': serializer.toJson<bool>(selected),
+      'showOnHome': serializer.toJson<bool>(showOnHome),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'goneOnServerAt': serializer.toJson<DateTime?>(goneOnServerAt),
     };
@@ -1227,6 +1266,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     Value<int?> cashBalanceCents = const Value.absent(),
     DateTime? fetchedAt,
     bool? selected,
+    bool? showOnHome,
     int? sortOrder,
     Value<DateTime?> goneOnServerAt = const Value.absent(),
   }) => AccountRow(
@@ -1245,6 +1285,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
         : this.cashBalanceCents,
     fetchedAt: fetchedAt ?? this.fetchedAt,
     selected: selected ?? this.selected,
+    showOnHome: showOnHome ?? this.showOnHome,
     sortOrder: sortOrder ?? this.sortOrder,
     goneOnServerAt: goneOnServerAt.present
         ? goneOnServerAt.value
@@ -1271,6 +1312,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           : this.cashBalanceCents,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
       selected: data.selected.present ? data.selected.value : this.selected,
+      showOnHome: data.showOnHome.present
+          ? data.showOnHome.value
+          : this.showOnHome,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       goneOnServerAt: data.goneOnServerAt.present
           ? data.goneOnServerAt.value
@@ -1292,6 +1336,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('cashBalanceCents: $cashBalanceCents, ')
           ..write('fetchedAt: $fetchedAt, ')
           ..write('selected: $selected, ')
+          ..write('showOnHome: $showOnHome, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('goneOnServerAt: $goneOnServerAt')
           ..write(')'))
@@ -1311,6 +1356,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     cashBalanceCents,
     fetchedAt,
     selected,
+    showOnHome,
     sortOrder,
     goneOnServerAt,
   );
@@ -1329,6 +1375,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.cashBalanceCents == this.cashBalanceCents &&
           other.fetchedAt == this.fetchedAt &&
           other.selected == this.selected &&
+          other.showOnHome == this.showOnHome &&
           other.sortOrder == this.sortOrder &&
           other.goneOnServerAt == this.goneOnServerAt);
 }
@@ -1345,6 +1392,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountRow> {
   final Value<int?> cashBalanceCents;
   final Value<DateTime> fetchedAt;
   final Value<bool> selected;
+  final Value<bool> showOnHome;
   final Value<int> sortOrder;
   final Value<DateTime?> goneOnServerAt;
   final Value<int> rowid;
@@ -1360,6 +1408,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountRow> {
     this.cashBalanceCents = const Value.absent(),
     this.fetchedAt = const Value.absent(),
     this.selected = const Value.absent(),
+    this.showOnHome = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.goneOnServerAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1376,6 +1425,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountRow> {
     this.cashBalanceCents = const Value.absent(),
     required DateTime fetchedAt,
     this.selected = const Value.absent(),
+    this.showOnHome = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.goneOnServerAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1398,6 +1448,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountRow> {
     Expression<int>? cashBalanceCents,
     Expression<DateTime>? fetchedAt,
     Expression<bool>? selected,
+    Expression<bool>? showOnHome,
     Expression<int>? sortOrder,
     Expression<DateTime>? goneOnServerAt,
     Expression<int>? rowid,
@@ -1414,6 +1465,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountRow> {
       if (cashBalanceCents != null) 'cash_balance_cents': cashBalanceCents,
       if (fetchedAt != null) 'fetched_at': fetchedAt,
       if (selected != null) 'selected': selected,
+      if (showOnHome != null) 'show_on_home': showOnHome,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (goneOnServerAt != null) 'gone_on_server_at': goneOnServerAt,
       if (rowid != null) 'rowid': rowid,
@@ -1432,6 +1484,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountRow> {
     Value<int?>? cashBalanceCents,
     Value<DateTime>? fetchedAt,
     Value<bool>? selected,
+    Value<bool>? showOnHome,
     Value<int>? sortOrder,
     Value<DateTime?>? goneOnServerAt,
     Value<int>? rowid,
@@ -1448,6 +1501,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountRow> {
       cashBalanceCents: cashBalanceCents ?? this.cashBalanceCents,
       fetchedAt: fetchedAt ?? this.fetchedAt,
       selected: selected ?? this.selected,
+      showOnHome: showOnHome ?? this.showOnHome,
       sortOrder: sortOrder ?? this.sortOrder,
       goneOnServerAt: goneOnServerAt ?? this.goneOnServerAt,
       rowid: rowid ?? this.rowid,
@@ -1490,6 +1544,9 @@ class AccountsTableCompanion extends UpdateCompanion<AccountRow> {
     if (selected.present) {
       map['selected'] = Variable<bool>(selected.value);
     }
+    if (showOnHome.present) {
+      map['show_on_home'] = Variable<bool>(showOnHome.value);
+    }
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
@@ -1516,6 +1573,7 @@ class AccountsTableCompanion extends UpdateCompanion<AccountRow> {
           ..write('cashBalanceCents: $cashBalanceCents, ')
           ..write('fetchedAt: $fetchedAt, ')
           ..write('selected: $selected, ')
+          ..write('showOnHome: $showOnHome, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('goneOnServerAt: $goneOnServerAt, ')
           ..write('rowid: $rowid')
@@ -7265,6 +7323,7 @@ typedef $$AccountsTableTableCreateCompanionBuilder =
       Value<int?> cashBalanceCents,
       required DateTime fetchedAt,
       Value<bool> selected,
+      Value<bool> showOnHome,
       Value<int> sortOrder,
       Value<DateTime?> goneOnServerAt,
       Value<int> rowid,
@@ -7282,6 +7341,7 @@ typedef $$AccountsTableTableUpdateCompanionBuilder =
       Value<int?> cashBalanceCents,
       Value<DateTime> fetchedAt,
       Value<bool> selected,
+      Value<bool> showOnHome,
       Value<int> sortOrder,
       Value<DateTime?> goneOnServerAt,
       Value<int> rowid,
@@ -7348,6 +7408,11 @@ class $$AccountsTableTableFilterComposer
 
   ColumnFilters<bool> get selected => $composableBuilder(
     column: $table.selected,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get showOnHome => $composableBuilder(
+    column: $table.showOnHome,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7426,6 +7491,11 @@ class $$AccountsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get showOnHome => $composableBuilder(
+    column: $table.showOnHome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
@@ -7487,6 +7557,11 @@ class $$AccountsTableTableAnnotationComposer
   GeneratedColumn<bool> get selected =>
       $composableBuilder(column: $table.selected, builder: (column) => column);
 
+  GeneratedColumn<bool> get showOnHome => $composableBuilder(
+    column: $table.showOnHome,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
 
@@ -7538,6 +7613,7 @@ class $$AccountsTableTableTableManager
                 Value<int?> cashBalanceCents = const Value.absent(),
                 Value<DateTime> fetchedAt = const Value.absent(),
                 Value<bool> selected = const Value.absent(),
+                Value<bool> showOnHome = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime?> goneOnServerAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -7553,6 +7629,7 @@ class $$AccountsTableTableTableManager
                 cashBalanceCents: cashBalanceCents,
                 fetchedAt: fetchedAt,
                 selected: selected,
+                showOnHome: showOnHome,
                 sortOrder: sortOrder,
                 goneOnServerAt: goneOnServerAt,
                 rowid: rowid,
@@ -7570,6 +7647,7 @@ class $$AccountsTableTableTableManager
                 Value<int?> cashBalanceCents = const Value.absent(),
                 required DateTime fetchedAt,
                 Value<bool> selected = const Value.absent(),
+                Value<bool> showOnHome = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime?> goneOnServerAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -7585,6 +7663,7 @@ class $$AccountsTableTableTableManager
                 cashBalanceCents: cashBalanceCents,
                 fetchedAt: fetchedAt,
                 selected: selected,
+                showOnHome: showOnHome,
                 sortOrder: sortOrder,
                 goneOnServerAt: goneOnServerAt,
                 rowid: rowid,

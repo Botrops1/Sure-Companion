@@ -27,7 +27,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, 9);
 
     // Old data is still there.
     expect((await db.select(db.settingsTable).get()).single.value, 'x');
@@ -94,7 +94,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, 9);
 
     final rows = await db.select(db.entriesTable).get();
     expect(rows, hasLength(2));
@@ -137,7 +137,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, 9);
 
     final entry = (await db.select(db.entriesTable).get()).single;
     expect(entry.tagIds, '["tag-1"]');
@@ -206,7 +206,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, 9);
 
     // Nothing of the old data changed.
     expect(
@@ -258,7 +258,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, 9);
 
     final rows = await (db.select(
       db.shortcutsTable,
@@ -310,7 +310,7 @@ void main() {
         "VALUES ('cat-1', 'Food', 1700000000)",
       );
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 7);
+      await verifier.migrateAndValidate(db, 9);
 
       // Old data is still there; the new table starts empty and can be used.
       expect((await db.select(db.settingsTable).get()).single.value, 'x');
@@ -340,7 +340,7 @@ void main() {
       "INSERT INTO settings (key, value) VALUES ('last_used', 'x')",
     );
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
 
     expect((await db.select(db.settingsTable).get()).single.value, 'x');
     expect(await db.select(db.diagnosticsTable).get(), isEmpty);
@@ -360,9 +360,44 @@ void main() {
     await db.close();
   });
 
+  test(
+    'v8 to v9: accounts that were chosen stay on the home screen (issue #42)',
+    () async {
+      final schema = await verifier.schemaAt(8);
+      // A chosen account, a chosen one, and an account that was never chosen.
+      schema.rawDatabase.execute(
+        'INSERT INTO accounts (id, name, account_type, currency, status, '
+        'balance_cents, fetched_at, selected, sort_order) VALUES '
+        "('acc-1', 'Test Wallet', 'depository', 'EUR', 'active', 1250, "
+        "1700000000, 1, 0), "
+        "('acc-2', 'Test Savings', 'depository', 'EUR', 'active', 500, "
+        "1700000000, 1, 1), "
+        "('acc-3', 'Test Card', 'credit_card', 'EUR', 'active', 0, "
+        '1700000000, 0, 0)',
+      );
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 9);
+
+      final rows = {
+        for (final r in await db.select(db.accountsTable).get()) r.id: r,
+      };
+      expect(rows['acc-1']!.selected, isTrue);
+      expect(
+        rows['acc-1']!.showOnHome,
+        isTrue,
+        reason: 'the home is unchanged',
+      );
+      expect(rows['acc-2']!.showOnHome, isTrue);
+      expect(rows['acc-2']!.sortOrder, 1);
+      expect(rows['acc-1']!.balanceCents, 1250);
+      expect(rows['acc-3']!.selected, isFalse);
+      await db.close();
+    },
+  );
+
   test('a fresh install gets the same schema as an upgraded phone', () async {
-    final db = AppDatabase(await verifier.startAt(8));
-    await verifier.migrateAndValidate(db, 8);
+    final db = AppDatabase(await verifier.startAt(9));
+    await verifier.migrateAndValidate(db, 9);
     await db.close();
   });
 }

@@ -54,8 +54,13 @@ class AccountsTable extends Table {
   IntColumn get cashBalanceCents => integer().nullable()();
   DateTimeColumn get fetchedAt => dateTime()();
 
-  /// Shown on the home screen. Local to this phone.
+  /// Added to the app: the entry form, transfers, shortcuts and the history
+  /// filter offer it, and its entries are downloaded. Local to this phone.
   BoolColumn get selected => boolean().withDefault(const Constant(false))();
+
+  /// Also listed on the home screen (issue #42). Only meaningful while
+  /// [selected] is true. Local to this phone.
+  BoolColumn get showOnHome => boolean().withDefault(const Constant(true))();
 
   /// Position among the selected accounts. Local to this phone.
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();

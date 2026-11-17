@@ -545,6 +545,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose the accounts you want to see on this screen.';
 
   @override
+  String get homeNoAccountsOnHome => 'No accounts on the home screen';
+
+  @override
+  String get homeNoAccountsOnHomeBody =>
+      'Tap the eye next to an account in Choose accounts to list it here.';
+
+  @override
   String get homeNoAccountsLoaded => 'No accounts downloaded yet';
 
   @override
@@ -570,13 +577,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountsTitle => 'Choose accounts';
 
   @override
-  String get accountsShownHeading => 'Shown on the home screen';
+  String get accountsAddedHeading => 'Your accounts';
 
   @override
-  String get accountsShownEmpty => 'None yet. Tap an account below to show it.';
+  String get accountsAddedIntro =>
+      'You can add entries and transfers to these accounts. The eye decides whether an account is also listed on the home screen.';
 
   @override
-  String get accountsOtherHeading => 'Other accounts';
+  String get accountsAddedEmpty => 'None yet. Tap an account below to add it.';
+
+  @override
+  String get accountsOtherHeading => 'Other accounts on your Sure server';
 
   @override
   String get accountsOtherEmpty => 'No other accounts to choose from.';
@@ -596,14 +607,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Investment, crypto, loan and other liability accounts are not offered.';
 
   @override
-  String accountsShow(String name) {
+  String accountsAdd(String name) {
+    return 'Add $name to the app';
+  }
+
+  @override
+  String accountsRemove(String name) {
+    return 'Remove $name from the app';
+  }
+
+  @override
+  String accountsShowOnHome(String name) {
     return 'Show $name on the home screen';
   }
 
   @override
-  String accountsHide(String name) {
+  String accountsHideFromHome(String name) {
     return 'Hide $name from the home screen';
   }
+
+  @override
+  String get accountsNotOnHome => 'Not on the home screen';
 
   @override
   String get accountsDragHandle => 'Drag to change the order';
@@ -909,7 +933,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryTransferNoTarget =>
-      'A transfer needs a second account with the same currency. Choose more accounts on the home screen first.';
+      'A transfer needs a second account with the same currency. Add more accounts under Choose accounts first.';
 
   @override
   String get entryTransferNote =>
@@ -990,7 +1014,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryNoAccountsBody =>
-      'Entries are added to one of the accounts you chose for the home screen.';
+      'Entries are added to one of the accounts you added under Choose accounts.';
 
   @override
   String get entryCategoryLabel => 'Category';
@@ -1344,7 +1368,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolveNoAccounts =>
-      'There is no other account with the same currency. Choose accounts on the home screen first.';
+      'There is no other account with the same currency. Add accounts under Choose accounts first.';
 
   @override
   String get resolveSaved =>
@@ -1576,11 +1600,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutProblemAccount =>
-      'Its account is gone from the server, or it is no longer shown on the home screen.';
+      'Its account is gone from the server, or it was removed from your accounts in the app.';
 
   @override
   String get shortcutProblemToAccount =>
-      'The account it moves money to is gone from the server, or it is no longer shown on the home screen.';
+      'The account it moves money to is gone from the server, or it was removed from your accounts in the app.';
 
   @override
   String get shortcutProblemCategory =>

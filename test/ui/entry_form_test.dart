@@ -283,7 +283,7 @@ void main() {
       expect(find.text('Choose your accounts first'), findsOneWidget);
       await tester.tap(find.text('Choose accounts'));
       await tester.pumpAndSettle();
-      expect(find.text('Shown on the home screen'), findsOneWidget);
+      expect(find.text('Your accounts'), findsOneWidget);
     });
 
     testWidgets('no categories downloaded: says so and cannot save', (

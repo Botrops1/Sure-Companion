@@ -128,7 +128,7 @@ class WidgetSyncController {
       locale: _accounts.money.locale,
       lockOn: lockOn,
       shortcuts: _shortcuts.shortcuts,
-      accounts: _accounts.shown,
+      accounts: _accounts.onHome,
       categoryById: (id) => categories[id],
       hasProblem: (Shortcut s) => checkShortcut(s, lookups).any,
       digitsOf: minorUnitDigits,
