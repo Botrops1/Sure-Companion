@@ -24,6 +24,7 @@ import 'l10n_text.dart';
 import 'settings_screen.dart';
 import 'shortcut_checks.dart';
 import 'shortcuts_screen.dart';
+import 'status_tone.dart';
 import 'time_text.dart';
 import 'waiting_screen.dart';
 
@@ -635,12 +636,10 @@ class _StatusView {
     required VoidCallback onAddresses,
   }) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     title = l10n.homeChecking;
     switch (controller.phase) {
       case ConnectionPhase.connected:
         icon = Icons.check_circle_outline;
-        color = scheme.primary;
         title = l10n.homeConnected;
         final name = controller.familyName;
         if (name != null && name.isNotEmpty) lines.add(l10n.homeFamily(name));
@@ -656,7 +655,6 @@ class _StatusView {
         if (name != null && name.isNotEmpty) lines.add(l10n.homeFamily(name));
       case ConnectionPhase.keyRejected:
         icon = Icons.key_off;
-        color = scheme.error;
         title = l10n.homeKeyRejected;
         lines.add(l10n.homeKeyRejectedBody);
         action = FilledButton(
@@ -665,7 +663,6 @@ class _StatusView {
         );
       case ConnectionPhase.forbidden:
         icon = Icons.block;
-        color = scheme.error;
         title = l10n.homeForbidden;
         lines.add(l10n.homeForbiddenBody);
         action = FilledButton(
@@ -674,12 +671,10 @@ class _StatusView {
         );
       case ConnectionPhase.rateLimited:
         icon = Icons.hourglass_bottom;
-        color = scheme.error;
         title = l10n.homeRateLimited;
         lines.add(l10n.homeRateLimitedBody);
       case ConnectionPhase.wrongFamily:
         icon = Icons.warning_amber;
-        color = scheme.error;
         title = l10n.homeWrongFamily;
         lines.add(l10n.homeWrongFamilyBody);
         action = FilledButton(
@@ -688,7 +683,6 @@ class _StatusView {
         );
       case ConnectionPhase.serverProblem:
         icon = Icons.error_outline;
-        color = scheme.error;
         title = l10n.homeServerProblem;
         lines.add(l10n.homeServerProblemBody);
         action = FilledButton(
@@ -709,17 +703,19 @@ class _StatusView {
   }
 
   IconData icon = Icons.sync;
-  Color? color;
   late String title;
   final lines = <String>[];
   Widget? action;
 }
 
-/// The one line at the top of the home screen (issue #29): an icon, "Online"
-/// or "Offline" and when the connection was last checked. A tap opens the full
-/// status card. Any other state (a key that no longer works, ...) shows its
-/// short title in red instead, so a problem is never hidden behind "Online".
-class _StatusLine extends StatelessWidget {
+/// The one line at the top of the home screen (issues #29 and #41): an icon,
+/// "Online" or "Offline", when the connection was last checked (with the day
+/// when that was not today) and how many entries are pending. Green when
+/// online, grey when offline, red when offline with entries waiting. Any other
+/// problem (a key that no longer works, ...) shows its short title in red, so a
+/// problem is never hidden behind "Online". A tap opens the full status in
+/// place, in a box of the same colour; another tap closes it.
+class _StatusLine extends StatefulWidget {
   const _StatusLine({
     required this.controller,
     required this.onEnterKey,
@@ -731,18 +727,35 @@ class _StatusLine extends StatelessWidget {
   final VoidCallback onAddresses;
 
   @override
+  State<_StatusLine> createState() => _StatusLineState();
+}
+
+class _StatusLineState extends State<_StatusLine> {
+  bool _open = false;
+
+  static bool _isSettled(ConnectionPhase phase) =>
+      phase != ConnectionPhase.unchecked && phase != ConnectionPhase.loading;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final controller = widget.controller;
+    final entries = context.watch<EntriesController>();
+    final waiting = entries.waitingCount;
+    final attention = entries.needsAttentionCount;
+    final pending = waiting + attention;
+    final phase = controller.phase;
+    final tone = statusTone(phase, pending);
+    final color = statusColor(context, tone);
     final view = _StatusView(
       context,
       controller,
-      onEnterKey: onEnterKey,
-      onAddresses: onAddresses,
+      onEnterKey: _leaveTo(const ApiKeyScreen()),
+      onAddresses: _leaveTo(const ConnectionSettingsScreen()),
     );
     final last = controller.lastCheckedAt;
-    final phase = controller.phase;
-    final String text;
+    var text = view.title;
     if (phase == ConnectionPhase.connected ||
         phase == ConnectionPhase.offline) {
       final state = phase == ConnectionPhase.connected
@@ -751,22 +764,21 @@ class _StatusLine extends StatelessWidget {
       text = last == null
           ? state
           : l10n.homeStatusUpdated(state, formatWhen(context, last));
-    } else {
-      text = view.title;
+    }
+    if (controller.isChecking && !_isSettled(phase)) {
+      text = l10n.homeChecking;
+    } else if (pending > 0) {
+      text = l10n.homeStatusWithPending(text, l10n.homeStatusPending(pending));
     }
 
-    return Semantics(
+    final line = Semantics(
       button: true,
-      hint: l10n.homeStatusOpenHint,
+      expanded: _open,
+      hint: _open ? l10n.homeStatusCloseHint : l10n.homeStatusOpenHint,
       child: InkWell(
         key: const Key('status-line'),
         borderRadius: BorderRadius.circular(8),
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          showDragHandle: true,
-          builder: (_) => const _StatusSheet(),
-        ),
+        onTap: () => setState(() => _open = !_open),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
@@ -780,15 +792,18 @@ class _StatusLine extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 else
-                  Icon(view.icon, size: 20, color: view.color),
+                  Icon(view.icon, size: 20, color: color),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    controller.isChecking && !_isSettled(phase)
-                        ? l10n.homeChecking
-                        : text,
-                    style: textTheme.titleSmall?.copyWith(color: view.color),
+                    text,
+                    style: textTheme.titleSmall?.copyWith(color: color),
                   ),
+                ),
+                Icon(
+                  _open ? Icons.expand_less : Icons.expand_more,
+                  size: 20,
+                  color: color,
                 ),
               ],
             ),
@@ -796,16 +811,52 @@ class _StatusLine extends StatelessWidget {
         ),
       ),
     );
+    if (!_open) return line;
+
+    return Container(
+      key: const Key('status-box'),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        border: Border.all(color: color.withValues(alpha: 0.6)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          line,
+          _StatusDetails(
+            view: view,
+            color: color,
+            waiting: waiting,
+            attention: attention,
+          ),
+        ],
+      ),
+    );
   }
 
-  static bool _isSettled(ConnectionPhase phase) =>
-      phase != ConnectionPhase.unchecked && phase != ConnectionPhase.loading;
+  /// The buttons in the details open another screen. The details stay as they
+  /// are, so the line is the same when the user comes back.
+  VoidCallback _leaveTo(Widget screen) =>
+      () =>
+          Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => screen));
 }
 
-/// The full status card, in a sheet that opens from the status line. It follows
-/// the connection while it is open (for example while "Check again" runs).
-class _StatusSheet extends StatelessWidget {
-  const _StatusSheet();
+/// The full status, inside the box under the status line. It follows the
+/// connection while it is open (for example while "Check again" runs).
+class _StatusDetails extends StatelessWidget {
+  const _StatusDetails({
+    required this.view,
+    required this.color,
+    required this.waiting,
+    required this.attention,
+  });
+
+  final _StatusView view;
+  final Color color;
+  final int waiting;
+  final int attention;
 
   @override
   Widget build(BuildContext context) {
@@ -813,88 +864,73 @@ class _StatusSheet extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final controller = context.watch<ConnectionController>();
     final accounts = context.watch<AccountsController>();
-    // Buttons that open another screen close the sheet first.
-    void leave(Widget screen) {
-      Navigator.of(context).pop();
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => screen));
-    }
-
-    final view = _StatusView(
-      context,
-      controller,
-      onEnterKey: () => leave(const ApiKeyScreen()),
-      onAddresses: () => leave(const ConnectionSettingsScreen()),
-    );
     final last = controller.lastCheckedAt;
     final balances = accounts.updatedAt;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                if (controller.isChecking)
-                  const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else
-                  Icon(view.icon, color: view.color),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      view.title,
-                      style: textTheme.titleMedium?.copyWith(color: view.color),
-                    ),
-                  ),
-                ),
-              ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              view.title,
+              style: textTheme.titleMedium?.copyWith(color: color),
             ),
-            for (final line in view.lines)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(line, style: textTheme.bodyMedium),
-              ),
-            if (last != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  l10n.homeLastChecked(formatWhen(context, last)),
-                  style: textTheme.bodySmall,
-                ),
-              ),
+          ),
+          for (final line in view.lines)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(line, style: textTheme.bodyMedium),
+            ),
+          if (waiting > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
               child: Text(
-                balances == null
-                    ? l10n.homeBalancesNotUpdated
-                    : l10n.homeBalancesUpdated(formatWhen(context, balances)),
+                l10n.queueWaiting(waiting),
+                style: textTheme.bodyMedium,
+              ),
+            ),
+          if (attention > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                l10n.queueNeedsAttention(attention),
+                style: textTheme.bodyMedium,
+              ),
+            ),
+          if (last != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                l10n.homeLastChecked(formatWhen(context, last)),
                 style: textTheme.bodySmall,
               ),
             ),
-            if (view.action != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: view.action,
-              ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: controller.isChecking
-                    ? null
-                    : () => context.read<SyncController>().refresh(),
-                child: Text(l10n.homeCheckAgain),
-              ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              balances == null
+                  ? l10n.homeBalancesNotUpdated
+                  : l10n.homeBalancesUpdated(formatWhen(context, balances)),
+              style: textTheme.bodySmall,
             ),
-          ],
-        ),
+          ),
+          if (view.action != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: view.action,
+            ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: controller.isChecking
+                  ? null
+                  : () => context.read<SyncController>().refresh(),
+              child: Text(l10n.homeCheckAgain),
+            ),
+          ),
+        ],
       ),
     );
   }

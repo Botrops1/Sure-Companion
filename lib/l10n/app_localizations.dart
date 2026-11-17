@@ -862,11 +862,29 @@ abstract class AppLocalizations {
   /// **'{state}, updated {when}'**
   String homeStatusUpdated(String state, String when);
 
+  /// No description provided for @homeStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pending'**
+  String homeStatusPending(int count);
+
+  /// No description provided for @homeStatusWithPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{status}, {pending}'**
+  String homeStatusWithPending(String status, String pending);
+
   /// No description provided for @homeStatusOpenHint.
   ///
   /// In en, this message translates to:
   /// **'Shows the connection details'**
   String get homeStatusOpenHint;
+
+  /// No description provided for @homeStatusCloseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides the connection details'**
+  String get homeStatusCloseHint;
 
   /// No description provided for @homeFamily.
   ///

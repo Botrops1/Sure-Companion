@@ -631,9 +631,13 @@ personal names out of a community-shared app, and does not look like an official
 
 1. **Welcome / server setup**: add Tailscale and LAN addresses, test each ("reachable ✓").
 2. **Connect**: paste the API key (with a short guide: Sure → Settings → API keys → New → `read_write`, name it after the phone). Validated with `GET /family_settings`.
-3. **Home** (changed by issue #29, 2026-11-15), from the top: one status line ("Online, updated 14:32" / "Offline, updated …",
-   a problem such as a revoked key shows its short title in red instead); a tap opens the full status card (family, current
-   address, last check, **when the balances were last downloaded**, "Check again", the fix-it button). Then the red/amber
+3. **Home** (changed by issues #29 and #41), from the top: one status line, folded, in the form
+   "icon Online/Offline, updated 14:32[, N pending]" (the date is added when the check was not today; "pending" counts
+   waiting entries plus those that need the user). Three looks: **green** online; **grey** offline with nothing pending;
+   **red** offline with pending entries. A problem such as a revoked key shows its short title in red instead. A tap
+   expands the line **in place** into a box of the same colour with the full status (family, current address, last check,
+   **when the balances were last downloaded**, how many entries wait, "Check again", the fix-it button); a second tap folds
+   it again (before #41 this was a bottom sheet). Then the red/amber
    "N waiting" card (only while something waits or has a problem), the shortcut chips, the chosen accounts **grouped by
    currency** (one card per currency: its accounts in the user's order, then the total of that currency), and last the
    "Transaction history" card. Big "+" button. Tap an account → new entry for that account.

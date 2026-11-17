@@ -110,16 +110,16 @@ Future<void> finish(WidgetTester tester) async {
 }
 
 /// Opens the full status card by tapping the one line at the top of home
-/// (issue #29).
+/// (issues #29 and #41).
 Future<void> openStatusCard(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('status-line')));
   await tester.pumpAndSettle();
 }
 
-/// Closes the status card again, as a tap on the dark area above it would (the
-/// sheet can fill the whole screen at the largest text size).
+/// Closes the status card again with another tap on the status line (issue
+/// #41: the card opens in place, not in a sheet).
 Future<void> closeStatusCard(WidgetTester tester) async {
-  Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+  await tester.tap(find.byKey(const Key('status-line')));
   await tester.pumpAndSettle();
 }
 
