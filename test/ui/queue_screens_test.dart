@@ -428,4 +428,88 @@ void main() {
       closeApp(harness);
     });
   });
+
+  group('issue #41: the status line colours and the pending count', () {
+    Color colorOf(WidgetTester tester, String text) =>
+        tester.widget<Text>(find.textContaining(text)).style!.color!;
+
+    testWidgets('online is green and shows no count', (tester) async {
+      final harness = await openApp(tester);
+      await tester.pumpAndSettle();
+      final scheme = Theme.of(
+        tester.element(find.byKey(const Key('status-line'))),
+      ).colorScheme;
+      expect(find.textContaining('Online, updated'), findsOneWidget);
+      expect(find.textContaining('pending'), findsNothing);
+      final green = colorOf(tester, 'Online, updated');
+      expect(green, Colors.green.shade400); // dark theme is the default
+      expect(green, isNot(scheme.error));
+      closeApp(harness);
+    });
+
+    testWidgets('offline with nothing waiting is grey, with entries waiting '
+        'it is red and counts them', (tester) async {
+      final harness = await openApp(tester, offline: true);
+      await tester.pumpAndSettle();
+      final scheme = Theme.of(
+        tester.element(find.byKey(const Key('status-line'))),
+      ).colorScheme;
+      expect(find.textContaining('Offline, updated'), findsOneWidget);
+      expect(find.textContaining('pending'), findsNothing);
+      expect(colorOf(tester, 'Offline, updated'), scheme.onSurfaceVariant);
+
+      await addEntry(tester, '10,00');
+      await addEntry(tester, '12,50');
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.textContaining('Offline, updated'), findsOneWidget);
+      expect(find.textContaining(', 2 pending'), findsOneWidget);
+      expect(colorOf(tester, 'Offline, updated'), scheme.error);
+      closeApp(harness);
+    });
+
+    testWidgets('a tap opens the full status in a box of the same colour, '
+        'a second tap closes it', (tester) async {
+      final harness = await openApp(tester, offline: true);
+      await addEntry(tester, '10,00');
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      final scheme = Theme.of(
+        tester.element(find.byKey(const Key('status-line'))),
+      ).colorScheme;
+      expect(find.byKey(const Key('status-box')), findsNothing);
+
+      await openStatusCard(tester);
+      final box = tester.widget<Container>(find.byKey(const Key('status-box')));
+      final decoration = box.decoration! as BoxDecoration;
+      expect(
+        decoration.color!.toARGB32() & 0x00FFFFFF,
+        scheme.error.toARGB32() & 0x00FFFFFF,
+      );
+      expect(find.text('Offline'), findsOneWidget); // the title in the box
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('status-box')),
+          matching: find.text('1 entry is waiting to be sent to Sure'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Check again'), findsOneWidget);
+
+      await closeStatusCard(tester);
+      expect(find.byKey(const Key('status-box')), findsNothing);
+      expect(find.text('Check again'), findsNothing);
+      closeApp(harness);
+    });
+
+    testWidgets('a day other than today is shown in the line', (tester) async {
+      // The fake clock is a few days before the real one, so the line shows
+      // the date as well as the time.
+      final harness = await openApp(tester, offline: true);
+      await tester.pumpAndSettle();
+      final text = tester
+          .widget<Text>(find.textContaining('Offline, updated'))
+          .data!;
+      expect(text, matches(RegExp(r'updated .*2026.* 9:15 AM')));
+      closeApp(harness);
+    });
+  });
 }

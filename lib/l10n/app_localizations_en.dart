@@ -444,7 +444,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String homeStatusPending(int count) {
+    return '$count pending';
+  }
+
+  @override
+  String homeStatusWithPending(String status, String pending) {
+    return '$status, $pending';
+  }
+
+  @override
   String get homeStatusOpenHint => 'Shows the connection details';
+
+  @override
+  String get homeStatusCloseHint => 'Hides the connection details';
 
   @override
   String homeFamily(String name) {
