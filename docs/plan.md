@@ -1350,3 +1350,89 @@ owner**. Off by default (Settings → Sending → "Check in the background"). Th
   dialog, the notification itself (icon, channel, tap opens the app), and the release (R8) build. The Android build is checked by
   the Actions run only.
 
+### Drafts and payment notifications (decision Q25)
+
+Two features that belong together: **drafts** (unfinished entries that stay on the phone) and **reading payment notifications**
+of chosen apps (Google Wallet, a bank app), which turns each payment message into a draft. Asked by the owner on 2026-11-18. The
+owner chose the "full notification access" way over Samsung Routines (Routines cannot pass the notification text to another app).
+
+#### Drafts
+- **What a draft is.** An entry that is not finished: every field may be empty except the date. A draft lives **only on the phone**:
+  it is never sent, never counted as "waiting", never shown in the history or the balances. It is a row in its own table `drafts`
+  (schema version 10), not a state of `entries`, so the sync code cannot see it by mistake.
+- **Columns of `drafts`:** `id` (UUID), `type` (`expense`, `income`, `transfer_out`), `account_id`, `to_account_id` (transfer only),
+  `amount_cents` + `currency` (integer minor units, both set or both empty, never a double), `date` (`yyyy-MM-dd`, always set),
+  `category_id`, `merchant_id`, `new_merchant_name`, `note`, `tag_ids` (JSON list), `origin` (`form` or `notification`),
+  `source_app` (the package name of the app whose notification made it), `source_text` (the notification's title and text, at most
+  1000 characters; only for `notification` drafts, see below), `capture_id` (unique; the id of the notification capture it was made
+  from, so one capture never makes two drafts), `created_at`, `updated_at`.
+- **Home.** A "Drafts" section **above the shortcuts**, shown only while at least one draft exists. One row per draft, newest first:
+  the amount (or "No amount"), the merchant or note, the date, and a small bell icon when a notification made it. Tap = the entry
+  form, filled with the draft.
+- **Entry form.**
+  - A new entry has a second, quiet button **"Save as draft"** under "Save" (a text button, not a filled one). Nothing is required
+    for a draft; an amount that is typed must still be a valid amount.
+  - A draft opened from home: "Save" makes the real entry (same rules as always) and removes the draft **in the same database
+    transaction** (so there is never both, or neither). "Save as draft" keeps it as a draft with the changes. The bin icon in the bar
+    deletes the draft (after "Delete this draft?").
+  - The amount of a draft is only put in the amount field when the chosen account has the draft's currency (the same rule as for
+    shortcuts: a number is never read in another currency than it was saved in). Otherwise the field stays empty and a line under
+    it says "The draft says 12,50 €".
+  - A notification draft shows its `source_text` in a box at the bottom ("From the notification"), so the user can check what was
+    read. The text is never sent to Sure (the note field is separate).
+  - Editing an entry that already exists has no "Save as draft".
+
+#### Reading payment notifications
+- **Android's rule.** An app can only read other apps' notifications with "Notification access", which the user switches on in
+  Android's settings, and which then hands the app **every** notification. There is no narrower permission. So the app keeps the
+  exposure small itself:
+  1. **Off by default.** Settings → "Payment notifications". While off, the Android part (`PaymentNotificationListener`) is
+     **disabled as a component**: even with access granted, Android does not start it and it receives nothing.
+  2. **App filter first, in native code.** The listener holds the list of watched apps (package names). A notification from any
+     other app is dropped at once: its title and text are not even read. Ongoing notifications (music, downloads) and group summaries
+     are dropped too. (Android 15 additionally hides one-time codes from listeners like this one.)
+  3. **Only title and text** of a watched app's notification are read (the long text if there is one), at most 1000 characters.
+  4. **Encrypted at rest until the app takes it.** The listener cannot open the database (it has no Flutter engine), so it writes
+     each capture as one file in the app's no-backup folder, encrypted with AES-GCM under a key that lives in the Android Keystore
+     and never leaves it. At most 100 files wait; more are dropped (counted in the log). When the app is open, or the next time it
+     is opened, it takes the files, turns them into drafts in **one database transaction**, and only then deletes the files. A
+     crash in between makes no double draft (`capture_id` is unique).
+  5. **The text is kept only on the draft** (`source_text`, inside the encrypted database), and goes away with the draft. It is
+     never logged, never sent. Captures that match no mask and whose app does not want reminder drafts are thrown away right after
+     the check.
+  6. Nothing goes to the network. The only new manifest entries are the listener service (guarded by
+     `BIND_NOTIFICATION_LISTENER_SERVICE`, which only the system holds) and a `<queries>` entry for launcher apps (to list apps to
+     watch), not `QUERY_ALL_PACKAGES`.
+- **Watched apps** (table `notification_apps`, schema 10): `package`, `label` (the app's name when it was added), `reminder_drafts`
+  (when no mask matches: make a draft with only the date and the text; default **on**, so a message is never missed), `created_at`.
+  Added from a list of the phone's apps; removed from the same screen (its masks go with it).
+- **Masks** (table `notification_masks`, schema 10): `id`, `package`, `position`, `title_pattern`, `text_pattern` (each optional,
+  at least one set), `type` (expense or income), `account_id`, `category_id` (both optional; prefilled in the draft).
+  - A pattern is the notification text as it looks, with **placeholders**: `{amount}` (a number with an optional currency sign or
+    code: `12,50 €`, `€12.50`, `EUR 1.234,56`), `{merchant}` (any text) and `*` (any text that is ignored). Upper/lower case and the
+    number of spaces do not matter. A pattern may match a part of the text. Example: title `{merchant}`, text `{amount} with Visa*`.
+  - The masks of an app are tried in their order; the first one where every set pattern matches wins.
+  - **The amount** is read without `double`: the last `.` or `,` followed by one or two digits is the decimal point, other
+    separators are thousands separators; a single separator followed by exactly three digits is a thousands separator. The currency
+    is the sign or code in the text (`€`, `$`, `£`, `zł`, `Kč`, or a three-letter code such as `CHF`), else the mask's account's
+    currency, else the family currency.
+  - The mask editor has a **test box**: type or pick an example (the texts of this app's current drafts are offered) and see what
+    the mask reads, before saving.
+- **Status on the settings screen:** "Notification access: allowed / not allowed" with a button to Android's page. For APKs installed
+  from a file, Android 13+ first greys that switch out; the screen explains: *Settings → Apps → Sure Companion → ⋮ → Allow restricted
+  settings*.
+- **Logging:** only event codes and counts (`notificationCapturesImported` with a count, `notificationCapturesDropped` with a count,
+  `notificationReaderEnabled`, `…Disabled`). Never a package name, text, amount or merchant.
+- **Files.** `lib/domain/draft.dart`, `lib/domain/notification_mask.dart` (the pattern matcher and amount reader, pure),
+  `lib/data/repo/drafts_repository.dart`, `lib/data/repo/notification_rules_repository.dart`, `lib/state/drafts_controller.dart`,
+  `lib/state/notification_reader_controller.dart`, `lib/security/notification_reader.dart` (the method channel),
+  `lib/ui/notification_settings_screen.dart`, `lib/ui/notification_mask_editor_screen.dart`, the drafts section in
+  `home_screen.dart`, the draft buttons in `entry_form_screen.dart`. Android: `PaymentNotificationListener.kt`, `CaptureStore.kt`,
+  the channel in `MainActivity.kt`, the service and `<queries>` in the manifest.
+- **Known limits.** Every app writes its messages differently, and an app update can change the wording: then the mask stops
+  matching and (with reminder drafts on) a date-only draft with the text appears instead. A notification that is posted again with
+  the same text within 10 minutes makes one draft only. English UI only. No notification "draft created" of our own.
+- **Tested only with fakes:** the matcher, the amount reader, the drafts table, the import (with a fake native side), the screens.
+  **Only on the phone:** Android delivering notifications to the listener, the Keystore encryption, the access switch and the
+  "restricted settings" step, the component switching on and off.
+

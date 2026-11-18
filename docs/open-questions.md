@@ -218,3 +218,16 @@ built (2026-11-15), so the answer is "no, build it".
 - **Decision (2026-11-15):** as above. Revisit after a week of use: the interval (3 h), the 24 h limits and whether the daily reminder is
   too much.
 
+### Q25. Drafts and reading payment notifications
+The owner asked (2026-11-18) for the app to read notifications of chosen apps (Google Wallet, a bank app) and turn payments into
+entries to finish later. Samsung Routines was looked at and dropped: it can react to a notification but cannot pass its text on.
+- **Decision (2026-11-18, owner):** full notification access, made as safe as possible; a filter of watched apps; masks the user can
+  edit; **drafts** that stay on the phone (never synced), shown above the shortcuts only when there are any; "Save as draft" in the
+  entry form as a quiet button under "Save".
+- Design points settled while building (change them here if you disagree), details in plan "Drafts and payment notifications":
+  - Drafts are their own table, not a state of entries. Saving a draft as an entry removes it in the same transaction.
+  - Mask syntax: the message text with `{amount}`, `{merchant}` and `*`; separate optional patterns for title and text.
+  - A watched app's message that matches no mask still makes a **date-only reminder draft** (switch per app, default on).
+  - The notification text is kept on the draft (encrypted database) so the user can check it, and is deleted with the draft.
+  - No notification of our own when a draft is made.
+
