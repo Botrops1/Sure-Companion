@@ -395,74 +395,71 @@ void main() {
     },
   );
 
-  test(
-    'v9 to v10 keeps everything and adds empty drafts, watched apps and '
-    'masks (Q25)',
-    () async {
-      final schema = await verifier.schemaAt(9);
-      schema.rawDatabase.execute(
-        'INSERT INTO shortcuts (id, label, position, type, tag_ids, '
-        "created_at, updated_at) VALUES ('s-1', 'Bakery', 0, 'expense', "
-        "'[]', 1700000000, 1700000000)",
-      );
-      final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 10);
+  test('v9 to v10 keeps everything and adds empty drafts, watched apps and '
+      'masks (Q25)', () async {
+    final schema = await verifier.schemaAt(9);
+    schema.rawDatabase.execute(
+      'INSERT INTO shortcuts (id, label, position, type, tag_ids, '
+      "created_at, updated_at) VALUES ('s-1', 'Bakery', 0, 'expense', "
+      "'[]', 1700000000, 1700000000)",
+    );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 10);
 
-      expect((await db.select(db.shortcutsTable).get()).single.label, 'Bakery');
-      expect(await db.select(db.draftsTable).get(), isEmpty);
-      expect(await db.select(db.notificationAppsTable).get(), isEmpty);
-      expect(await db.select(db.notificationMasksTable).get(), isEmpty);
+    expect((await db.select(db.shortcutsTable).get()).single.label, 'Bakery');
+    expect(await db.select(db.draftsTable).get(), isEmpty);
+    expect(await db.select(db.notificationAppsTable).get(), isEmpty);
+    expect(await db.select(db.notificationMasksTable).get(), isEmpty);
 
-      // The new tables work, with their defaults.
-      final now = DateTime.utc(2026, 11, 18);
-      await db
+    // The new tables work, with their defaults.
+    final now = DateTime.utc(2026, 11, 18);
+    await db
+        .into(db.draftsTable)
+        .insert(
+          DraftsTableCompanion.insert(
+            id: 'd-1',
+            date: '2026-11-18',
+            origin: 'notification',
+            captureId: const Value('c-1'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    final draft = (await db.select(db.draftsTable).get()).single;
+    expect(draft.type, 'expense');
+    expect(draft.tagIds, '[]');
+    expect(draft.amountCents, isNull);
+    // One capture never makes two drafts.
+    await expectLater(
+      db
           .into(db.draftsTable)
           .insert(
             DraftsTableCompanion.insert(
-              id: 'd-1',
+              id: 'd-2',
               date: '2026-11-18',
               origin: 'notification',
               captureId: const Value('c-1'),
               createdAt: now,
               updatedAt: now,
             ),
-          );
-      final draft = (await db.select(db.draftsTable).get()).single;
-      expect(draft.type, 'expense');
-      expect(draft.tagIds, '[]');
-      expect(draft.amountCents, isNull);
-      // One capture never makes two drafts.
-      await expectLater(
-        db
-            .into(db.draftsTable)
-            .insert(
-              DraftsTableCompanion.insert(
-                id: 'd-2',
-                date: '2026-11-18',
-                origin: 'notification',
-                captureId: const Value('c-1'),
-                createdAt: now,
-                updatedAt: now,
-              ),
-            ),
-        throwsA(anything),
-      );
-      await db
-          .into(db.notificationAppsTable)
-          .insert(
-            NotificationAppsTableCompanion.insert(
-              package: 'com.example.testbank',
-              label: 'Test Bank',
-              createdAt: now,
-            ),
-          );
-      expect(
-        (await db.select(db.notificationAppsTable).get()).single.reminderDrafts,
-        isTrue,
-      );
-      await db.close();
-    },
-  );
+          ),
+      throwsA(anything),
+    );
+    await db
+        .into(db.notificationAppsTable)
+        .insert(
+          NotificationAppsTableCompanion.insert(
+            package: 'com.example.testbank',
+            label: 'Test Bank',
+            createdAt: now,
+          ),
+        );
+    expect(
+      (await db.select(db.notificationAppsTable).get()).single.reminderDrafts,
+      isTrue,
+    );
+    await db.close();
+  });
 
   test('a fresh install gets the same schema as an upgraded phone', () async {
     final db = AppDatabase(await verifier.startAt(10));

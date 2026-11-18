@@ -67,6 +67,15 @@ enum LogEvent {
   backgroundAlertShown,
   backgroundAlertCleared,
   notificationPermissionDenied,
+
+  // Payment notifications and drafts (decision Q25). Counts go in `count`;
+  // never a package name, text, amount or merchant.
+  notificationReaderEnabled,
+  notificationReaderDisabled,
+  notificationCapturesImported,
+  notificationCapturesDropped,
+  draftSaved,
+  draftDeleted,
 }
 
 enum LogHttpMethod { get, post, patch, put, delete }
