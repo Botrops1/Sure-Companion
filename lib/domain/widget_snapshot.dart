@@ -121,8 +121,9 @@ class WidgetAccount {
 
 /// Builds the snapshot from what the screens already know.
 ///
-/// - Accounts: the ones chosen for the home screen that the server still lists
-///   (the same ones the entry form offers), in the user's order.
+/// - Accounts: the ones listed on the home screen that the server still lists,
+///   in the user's order (issue #42: an account added to the app but not shown
+///   on the home screen stays off the widget too).
 /// - Shortcuts: all, in the user's order. One with something gone gets the
 ///   warning tile; tapping it opens the app, which asks what to do (M8).
 /// - Balances: only when [lockOn] is false.
@@ -138,7 +139,7 @@ WidgetSnapshot buildWidgetSnapshot({
 }) {
   final shownAccounts = [
     for (final a in accounts)
-      if (a.selected && !a.isGone && a.isOfferable)
+      if (a.selected && a.showOnHome && !a.isGone && a.isOfferable)
         WidgetAccount(
           id: a.id,
           name: a.name,

@@ -275,7 +275,7 @@ unsynced entries, so the home screen always shows how many are waiting.
 | Table | Columns (main) | Notes |
 |---|---|---|
 | `family_settings` | `family_id`, currency, locale, date_format, timezone, month_start_day, fetched_at | One row. `family_id` is also used to detect "wrong server". |
-| `accounts` | `id`, name, account_type, subtype, currency, classification, status, balance_cents, cash_balance_cents, fetched_at, **`selected`**, **`sort_order`**, `gone_on_server_at` | `selected` and `sort_order` are your personal choices, local to this phone. |
+| `accounts` | `id`, name, account_type, subtype, currency, classification, status, balance_cents, cash_balance_cents, fetched_at, **`selected`**, **`show_on_home`**, **`sort_order`**, `gone_on_server_at` | `selected` ("added to the app"), `show_on_home` and `sort_order` are your personal choices, local to this phone. **Since issue #42 (schema version 9):** `selected` means the account is added to the app (the entry form, transfers, shortcuts, the history filter and the downloads use it); `show_on_home` (default true) says whether it is also listed on the home screen and the home-screen widget. A phone that upgrades keeps every chosen account on the home screen. Removing an account and adding it again puts it back on the home screen. |
 | `categories` | `id`, name, color, icon, parent_id, parent_name, fetched_at, `gone_on_server_at` | Rows that disappear from the server are flagged, not deleted, while something still uses them. |
 | `tags` | `id`, name, color, fetched_at, `gone_on_server_at` | |
 | `merchants` | `id`, name, type, fetched_at, `gone_on_server_at` | |
@@ -652,7 +652,7 @@ personal names out of a community-shared app, and does not look like an official
    marked with their unsynced time; tap → edit; swipe/delete with confirmation.
 8. **Waiting & problems**: every entry not yet synced, with its state and the error in plain words; "retry now".
 9. **Resolve**: the conflict / missing-reference sheet (section 7, 6.2 step 3).
-10. **Accounts setup**: pick which accounts show and drag to order (investment, crypto, loan accounts hidden).
+10. **Accounts setup** ("Choose accounts"): "Your accounts" = the accounts added to the app, in the user's order, each with an eye (listed on the home screen or not), a red minus in a circle (remove it from the app) and a drag handle; "Other accounts on your Sure server" = the offered accounts not added yet, ordered by kind (cash and bank, credit card, other asset, property, vehicle, then unknown kinds) and then by name; tap one to add it (investment, crypto, loan accounts hidden). *(Issue #42.)*
 11. **Shortcuts**: create, edit, reorder shop buttons.
 12. **Settings**: server addresses, API key (replace / log out), app lock, category order, number format & language,
     copy diagnostics, About (version, build time, licence, source link, "unofficial").
@@ -730,7 +730,7 @@ German format, "last updated", per-currency total.
   total line per currency (gone accounts excluded). It reads only the database, so it is the same offline. A balance is always
   shown in the account's own currency, formatted by `MoneyFormat` from the family's locale (override in M9).
   "Entries waiting on this phone" (Q18) comes with the queue in M4.
-- **Choose accounts:** one screen (plan screen 10): "shown" list with drag handles and a hide button, "other accounts" list (tap to show).
+- **Choose accounts:** one screen (plan screen 10): "shown" list with drag handles and a hide button, "other accounts" list (tap to show). *(Changed by issue #42: see section 13, screen 10, and the `accounts` table in section 5. "Hide" became a red minus that removes the account from the app; the eye now only decides whether the home screen lists it.)*
 - **Test coverage:** all test steps below are covered by widget tests with a fake server (`test/ui/accounts_screens_test.dart`);
   the encryption by `test/data/database_opener_test.dart` (real SQLCipher in the sandbox).
 
@@ -1108,7 +1108,7 @@ warning and asks for a replacement.
   only the button goes).
 - **Gone parts (M8 test step 3):** a shortcut points at an account, category, merchant or tag that the phone no longer has
   or that the server stopped listing (the same rule as for waiting entries, 6.2 step 3: unknown counts as gone). An
-  **account that is no longer shown on the home screen** counts as gone too, because the entry form would not offer it and
+  **account that was removed from the app** (issue #42: not merely taken off the home screen) counts as gone too, because the entry form would not offer it and
   would silently use another account. Such a shortcut gets a red warning on its button and in the list. Tapping the button
   does **not** open the form but asks: "Choose a replacement" (opens the editor, where the missing part is red and the
   shortcut cannot be saved until it is replaced or removed), "Use it without the missing parts" (opens the form with

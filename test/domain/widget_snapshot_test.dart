@@ -15,6 +15,7 @@ Account account(
   int cents = 1250,
   String currency = 'EUR',
   bool selected = true,
+  bool showOnHome = true,
   String type = 'depository',
   DateTime? gone,
 }) => Account(
@@ -25,6 +26,7 @@ Account account(
   balanceCents: cents,
   fetchedAt: DateTime(2026, 11, 15),
   selected: selected,
+  showOnHome: showOnHome,
   sortOrder: 0,
   goneOnServerAt: gone,
 );
@@ -83,6 +85,19 @@ void main() {
         expect([for (final a in snapshot.accounts) a.id], ['a1', 'a5']);
         expect(snapshot.accounts.last.currency, 'USD');
         expect(snapshot.accounts.first.digits, 2);
+      },
+    );
+
+    test(
+      'an account added to the app but not on the home screen is left out',
+      () {
+        final snapshot = build(
+          accounts: [
+            account('a1', 'Test Wallet'),
+            account('a2', 'Test Savings', showOnHome: false),
+          ],
+        );
+        expect([for (final a in snapshot.accounts) a.id], ['a1']);
       },
     );
 

@@ -35,7 +35,8 @@ class AccountsController extends ChangeNotifier {
   bool _again = false;
   bool _disposed = false;
 
-  List<Account> _shown = const [];
+  List<Account> _added = const [];
+  List<Account> _onHome = const [];
   List<Account> _available = const [];
   List<Money> _totals = const [];
   List<AccountGroup> _groups = const [];
@@ -50,18 +51,25 @@ class AccountsController extends ChangeNotifier {
   /// False until the first read of the database has finished.
   bool get loaded => _loaded;
 
-  /// Accounts chosen for the home screen, in the user's order. Includes
-  /// accounts the server stopped listing (the user decides what to do).
-  List<Account> get shown => _shown;
+  /// Accounts added to the app, in the user's order: the ones the entry form,
+  /// transfers, shortcuts and the history filter offer. Includes accounts the
+  /// server stopped listing (the user decides what to do).
+  List<Account> get added => _added;
 
-  /// Accounts the user may still add: offered kinds, not chosen, still on
-  /// the server. Sorted by name.
+  /// The added accounts that are also listed on the home screen (issue #42),
+  /// in the user's order.
+  List<Account> get onHome => _onHome;
+
+  /// Accounts the user may still add: offered kinds, not added, still on the
+  /// server. Sorted by kind, then by name (issue #42).
   List<Account> get available => _available;
 
-  /// Sum of the shown accounts per currency, without accounts that are gone.
+  /// Sum of the accounts on the home screen per currency, without accounts
+  /// that are gone.
   List<Money> get totals => _totals;
 
-  /// The shown accounts grouped by currency, each with its total (issue #29).
+  /// The accounts on the home screen grouped by currency, each with its total
+  /// (issue #29).
   List<AccountGroup> get groups => _groups;
 
   /// When the server last answered with the account list.
@@ -121,14 +129,18 @@ class AccountsController extends ChangeNotifier {
       final updated = await _accounts.lastUpdated();
       if (_disposed) return;
 
-      _shown = [
+      _added = [
         for (final a in all)
           if (a.selected) a,
+      ];
+      _onHome = [
+        for (final a in _added)
+          if (a.showOnHome) a,
       ];
       _available = [
         for (final a in all)
           if (!a.selected && a.isOfferable && !a.isGone) a,
-      ];
+      ]..sort(compareAccountsByTypeThenName);
       _names = {for (final a in all) a.id: a.name};
       _byId = {for (final a in all) a.id: a};
       _updatedAt = updated;
@@ -137,8 +149,8 @@ class AccountsController extends ChangeNotifier {
       _familyLocale = family?.locale;
       _familyCurrency = family?.currency ?? 'EUR';
       _money = MoneyFormat(override ?? family?.locale);
-      _totals = _totalsOf(_shown);
-      _groups = groupAccountsByCurrency(_shown);
+      _totals = _totalsOf(_onHome);
+      _groups = groupAccountsByCurrency(_onHome);
     } catch (e) {
       // A storage failure is reported by the connection controller. The lists
       // stay as they were.
@@ -157,21 +169,32 @@ class AccountsController extends ChangeNotifier {
     return [for (final e in byCurrency.entries) Money(e.value, e.key)];
   }
 
-  Future<void> show(String id) => _accounts.setSelected(id, true);
+  /// Adds an account to the app (it is listed on the home screen at first).
+  Future<void> add(String id) => _accounts.setSelected(id, true);
 
-  Future<void> hide(String id) => _accounts.setSelected(id, false);
+  /// Removes an account from the app. It is offered again in the list of
+  /// accounts that can be added.
+  Future<void> remove(String id) => _accounts.setSelected(id, false);
+
+  /// Lists an added account on the home screen, or not.
+  Future<void> setOnHome(String id, bool show) =>
+      _accounts.setShowOnHome(id, show);
 
   /// For `ReorderableListView.onReorderItem`: [newIndex] is the position the
   /// account ends up at.
   Future<void> reorder(int oldIndex, int newIndex) async {
-    if (oldIndex < 0 || oldIndex >= _shown.length) return;
-    newIndex = newIndex.clamp(0, _shown.length - 1);
+    if (oldIndex < 0 || oldIndex >= _added.length) return;
+    newIndex = newIndex.clamp(0, _added.length - 1);
     if (newIndex == oldIndex) return;
-    final next = [..._shown];
+    final next = [..._added];
     next.insert(newIndex, next.removeAt(oldIndex));
     // Show the new order at once; the database write follows.
-    _shown = next;
-    _groups = groupAccountsByCurrency(next);
+    _added = next;
+    _onHome = [
+      for (final a in next)
+        if (a.showOnHome) a,
+    ];
+    _groups = groupAccountsByCurrency(_onHome);
     notifyListeners();
     await _accounts.reorderSelected([for (final a in next) a.id]);
   }

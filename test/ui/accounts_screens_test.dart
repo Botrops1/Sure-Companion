@@ -61,7 +61,7 @@ Future<void> dragBy(WidgetTester tester, Finder from, Offset total) async {
   await tester.pumpAndSettle();
 }
 
-/// Names of the accounts in the "Shown on the home screen" list, top to bottom.
+/// Names of the accounts in the "Your accounts" list, top to bottom.
 List<String> shownOnSetup(WidgetTester tester) {
   final reorderable = find.byType(ReorderableListView);
   if (reorderable.evaluate().isEmpty) return [];
@@ -87,9 +87,10 @@ void main() {
       await startedApp(tester);
       await openChooser(tester);
 
-      expect(find.text('Shown on the home screen'), findsOneWidget);
+      expect(find.text('Your accounts'), findsOneWidget);
+      expect(find.text('Other accounts on your Sure server'), findsOneWidget);
       expect(
-        find.text('None yet. Tap an account below to show it.'),
+        find.text('None yet. Tap an account below to add it.'),
         findsOneWidget,
       );
 
@@ -141,7 +142,7 @@ void main() {
       expect(savings, lessThan(wallet));
     });
 
-    testWidgets('hide an account: it goes back to the other list', (
+    testWidgets('remove an account: it goes back to the other list', (
       tester,
     ) async {
       await startedApp(tester);
@@ -150,7 +151,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(shownOnSetup(tester), ['Test Wallet']);
 
-      await tester.tap(find.byTooltip('Hide Test Wallet from the home screen'));
+      await tester.tap(find.byTooltip('Remove Test Wallet from the app'));
       await tester.pumpAndSettle();
       expect(shownOnSetup(tester), isEmpty);
       expect(find.text('Test Wallet'), findsOneWidget, reason: 'listed below');
@@ -159,29 +160,154 @@ void main() {
     });
   });
 
-  group('M2 step 5: investment accounts are not offered', () {
-    testWidgets('investment, crypto and loan are not listed; credit cards are', (
+  group('issue #42: added to the app, but not on the home screen', () {
+    testWidgets('the eye takes an account off the home screen only', (
       tester,
     ) async {
       await startedApp(tester);
       await openChooser(tester);
-      for (final hidden in [
-        'Test Depot',
-        'Test Coins',
-        'Test Loan',
-      ]) {
-        expect(find.text(hidden), findsNothing, reason: hidden);
-      }
-      for (final offered in ['Test Wallet', 'Test Savings', 'Test Cash Box', 'Test Card']) {
-        expect(find.text(offered), findsOneWidget, reason: offered);
-      }
+      await tester.tap(find.text('Test Wallet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Test Savings'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Hide Test Wallet from the home screen'));
+      await tester.pumpAndSettle();
+      // Still added: it stays in "Your accounts", marked, with an eye that now
+      // offers to show it again. It is not offered in the other list.
+      expect(shownOnSetup(tester), ['Test Wallet', 'Test Savings']);
+      expect(find.text('Not on the home screen'), findsOneWidget);
       expect(
-        find.text(
-          'Investment, crypto, loan and other liability accounts are not offered.',
-        ),
+        find.byTooltip('Show Test Wallet on the home screen'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Add Test Wallet to the app'), findsNothing);
+
+      await goBack(tester);
+      expect(find.text('Test Wallet'), findsNothing, reason: 'not on home');
+      expect(find.text('Test Savings'), findsOneWidget);
+
+      // The entry form still offers it (the home screen does not show it, so
+      // this text is the form's account).
+      await openForm(tester);
+      expect(find.text('New entry'), findsOneWidget);
+      expect(find.text('Test Wallet'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await openChooser(tester);
+      await tester.tap(find.byTooltip('Show Test Wallet on the home screen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Not on the home screen'), findsNothing);
+      await goBack(tester);
+      expect(find.text('Test Wallet'), findsOneWidget);
+    });
+
+    testWidgets('all added accounts off the home screen: says so', (
+      tester,
+    ) async {
+      await startedApp(tester);
+      await openChooser(tester);
+      await tester.tap(find.text('Test Wallet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Hide Test Wallet from the home screen'));
+      await tester.pumpAndSettle();
+      await goBack(tester);
+      expect(find.text('No accounts on the home screen'), findsOneWidget);
+      expect(find.text('No accounts chosen yet'), findsNothing);
+    });
+
+    testWidgets('the choice of the eye survives restarting the app', (
+      tester,
+    ) async {
+      final harness = await startedApp(tester);
+      await openChooser(tester);
+      await tester.tap(find.text('Test Wallet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Hide Test Wallet from the home screen'));
+      await tester.pumpAndSettle();
+      await goBack(tester);
+
+      await harness.start(tester);
+      expect(find.text('No accounts on the home screen'), findsOneWidget);
+      await openChooser(tester);
+      expect(shownOnSetup(tester), ['Test Wallet']);
+      expect(find.text('Not on the home screen'), findsOneWidget);
+    });
+
+    testWidgets('an account added again is on the home screen again', (
+      tester,
+    ) async {
+      await startedApp(tester);
+      await openChooser(tester);
+      await tester.tap(find.text('Test Wallet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Hide Test Wallet from the home screen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Remove Test Wallet from the app'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Test Wallet'));
+      await tester.pumpAndSettle();
+      expect(find.text('Not on the home screen'), findsNothing);
+      expect(
+        find.byTooltip('Hide Test Wallet from the home screen'),
         findsOneWidget,
       );
     });
+
+    testWidgets('the other list is ordered by kind, then by name', (
+      tester,
+    ) async {
+      final sure = FakeSure()
+        ..upHosts.add('sure.example.ts.net')
+        ..setAccount('p1', 'Test House', type: 'property')
+        ..setAccount('o1', 'Test Cash Box', type: 'other_asset')
+        ..setAccount('c1', 'Test Card', type: 'credit_card')
+        ..setAccount('a2', 'Test Savings')
+        ..setAccount('a1', 'Test Wallet')
+        ..setAccount('v1', 'Test Car', type: 'vehicle');
+      await startedApp(tester, sure: sure);
+      await openChooser(tester);
+      final tops = [
+        for (final name in [
+          'Test Savings',
+          'Test Wallet',
+          'Test Card',
+          'Test Cash Box',
+          'Test House',
+          'Test Car',
+        ])
+          tester.getTopLeft(find.text(name)).dy,
+      ];
+      expect(tops, orderedEquals([...tops]..sort()));
+    });
+  });
+
+  group('M2 step 5: investment accounts are not offered', () {
+    testWidgets(
+      'investment, crypto and loan are not listed; credit cards are',
+      (tester) async {
+        await startedApp(tester);
+        await openChooser(tester);
+        for (final hidden in ['Test Depot', 'Test Coins', 'Test Loan']) {
+          expect(find.text(hidden), findsNothing, reason: hidden);
+        }
+        for (final offered in [
+          'Test Wallet',
+          'Test Savings',
+          'Test Cash Box',
+          'Test Card',
+        ]) {
+          expect(find.text(offered), findsOneWidget, reason: offered);
+        }
+        expect(
+          find.text(
+            'Investment, crypto, loan and other liability accounts are not offered.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   group('M2 step 2: balances in German format', () {
@@ -350,9 +476,7 @@ void main() {
 
       await openChooser(tester);
       expect(find.text('Not found on the server any more'), findsOneWidget);
-      await tester.tap(
-        find.byTooltip('Hide Test Savings from the home screen'),
-      );
+      await tester.tap(find.byTooltip('Remove Test Savings from the app'));
       await tester.pumpAndSettle();
       expect(
         find.text('Test Savings'),

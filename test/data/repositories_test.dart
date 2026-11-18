@@ -241,7 +241,66 @@ void main() {
       await repo.replaceFromServer([api('a', 'A')], t1);
       await repo.setSelected('a', true);
       await repo.reorderSelected(['a']);
-      expect(notified, 3);
+      await repo.setShowOnHome('a', false);
+      expect(notified, 4);
+    });
+
+    group('show on home (issue #42)', () {
+      Future<Account> account(String id) async =>
+          (await repo.loadAll()).firstWhere((a) => a.id == id);
+
+      test('a newly added account is on the home screen', () async {
+        await repo.replaceFromServer([api('a', 'A')], t1);
+        expect((await account('a')).showOnHome, isTrue);
+        await repo.setSelected('a', true);
+        expect((await account('a')).showOnHome, isTrue);
+      });
+
+      test('the eye changes only the home flag, not the order', () async {
+        await repo.replaceFromServer([api('a', 'A'), api('b', 'B')], t1);
+        await repo.setSelected('a', true);
+        await repo.setSelected('b', true);
+        await repo.setShowOnHome('a', false);
+        final all = await repo.loadAll();
+        expect([for (final a in all) a.id], ['a', 'b']);
+        expect(all[0].selected, isTrue);
+        expect(all[0].showOnHome, isFalse);
+        expect(all[1].showOnHome, isTrue);
+        await repo.setShowOnHome('a', true);
+        expect((await account('a')).showOnHome, isTrue);
+      });
+
+      test('an account that is not added is not changed', () async {
+        await repo.replaceFromServer([api('a', 'A')], t1);
+        var notified = 0;
+        repo.addListener(() => notified++);
+        await repo.setShowOnHome('a', false);
+        await repo.setShowOnHome('nope', false);
+        expect((await account('a')).showOnHome, isTrue);
+        expect(notified, 0);
+      });
+
+      test(
+        'removing and adding again puts it back on the home screen',
+        () async {
+          await repo.replaceFromServer([api('a', 'A')], t1);
+          await repo.setSelected('a', true);
+          await repo.setShowOnHome('a', false);
+          await repo.setSelected('a', false);
+          await repo.setSelected('a', true);
+          expect((await account('a')).showOnHome, isTrue);
+        },
+      );
+
+      test('a download keeps the choice of the eye', () async {
+        await repo.replaceFromServer([api('a', 'A')], t1);
+        await repo.setSelected('a', true);
+        await repo.setShowOnHome('a', false);
+        await repo.replaceFromServer([api('a', 'Renamed')], t2);
+        final a = await account('a');
+        expect(a.name, 'Renamed');
+        expect(a.showOnHome, isFalse);
+      });
     });
   });
 
@@ -257,19 +316,11 @@ void main() {
       sortOrder: 0,
     );
 
-    test(
-      'investment, crypto, loans and other liabilities are not offered',
-      () {
-        for (final type in [
-          'investment',
-          'crypto',
-          'loan',
-          'other_liability',
-        ]) {
-          expect(of(type).isOfferable, isFalse, reason: type);
-        }
-      },
-    );
+    test('investment, crypto, loans and other liabilities are not offered', () {
+      for (final type in ['investment', 'crypto', 'loan', 'other_liability']) {
+        expect(of(type).isOfferable, isFalse, reason: type);
+      }
+    });
 
     test('cash-like accounts and unknown future kinds are offered', () {
       for (final type in [

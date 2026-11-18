@@ -301,7 +301,7 @@ class _ShortcutEditorScreenState extends State<ShortcutEditorScreen> {
     final lookups = context.watch<LookupsController>();
     final problems = shortcutProblems(context, _current());
     final usable = [
-      for (final a in accounts.shown)
+      for (final a in accounts.added)
         if (!a.isGone) a,
     ];
     final category = [

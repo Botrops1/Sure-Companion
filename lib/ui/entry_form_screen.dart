@@ -247,12 +247,13 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     return DateTime(now.year, now.month, now.day);
   }
 
-  /// The accounts an entry can go to: the chosen ones the server still has.
+  /// The accounts an entry can go to: the ones added to the app that the
+  /// server still has, whether or not the home screen lists them (issue #42).
   /// An entry that is being changed keeps its own account in the list even when
-  /// the user stopped showing that account on the home screen.
+  /// the user removed that account from the app.
   List<Account> _usable(AccountsController accounts) {
     final list = [
-      for (final a in accounts.shown)
+      for (final a in accounts.added)
         if (!a.isGone) a,
     ];
     final own = _original == null

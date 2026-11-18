@@ -45,7 +45,8 @@ DiagnosticsReport buildDiagnostics({
       // The kind of address (tailscale / homeNetwork / secure), never the text.
       'via': active == null ? 'none' : active.address.kind.name,
       'addresses': '${connection.settings.addresses.length}',
-      'accounts_shown': '${accounts.shown.length}',
+      'accounts_added': '${accounts.added.length}',
+      'accounts_on_home': '${accounts.onHome.length}',
       'entries_not_synced': counts(states),
       'entry_errors': counts(errors),
       'history_entries': '${entries.history.length}',

@@ -1030,6 +1030,18 @@ abstract class AppLocalizations {
   /// **'Choose the accounts you want to see on this screen.'**
   String get homeNoAccountsChosenBody;
 
+  /// No description provided for @homeNoAccountsOnHome.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts on the home screen'**
+  String get homeNoAccountsOnHome;
+
+  /// No description provided for @homeNoAccountsOnHomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the eye next to an account in Choose accounts to list it here.'**
+  String get homeNoAccountsOnHomeBody;
+
   /// No description provided for @homeNoAccountsLoaded.
   ///
   /// In en, this message translates to:
@@ -1072,22 +1084,28 @@ abstract class AppLocalizations {
   /// **'Choose accounts'**
   String get accountsTitle;
 
-  /// No description provided for @accountsShownHeading.
+  /// No description provided for @accountsAddedHeading.
   ///
   /// In en, this message translates to:
-  /// **'Shown on the home screen'**
-  String get accountsShownHeading;
+  /// **'Your accounts'**
+  String get accountsAddedHeading;
 
-  /// No description provided for @accountsShownEmpty.
+  /// No description provided for @accountsAddedIntro.
   ///
   /// In en, this message translates to:
-  /// **'None yet. Tap an account below to show it.'**
-  String get accountsShownEmpty;
+  /// **'You can add entries and transfers to these accounts. The eye decides whether an account is also listed on the home screen.'**
+  String get accountsAddedIntro;
+
+  /// No description provided for @accountsAddedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet. Tap an account below to add it.'**
+  String get accountsAddedEmpty;
 
   /// No description provided for @accountsOtherHeading.
   ///
   /// In en, this message translates to:
-  /// **'Other accounts'**
+  /// **'Other accounts on your Sure server'**
   String get accountsOtherHeading;
 
   /// No description provided for @accountsOtherEmpty.
@@ -1120,17 +1138,35 @@ abstract class AppLocalizations {
   /// **'Investment, crypto, loan and other liability accounts are not offered.'**
   String get accountsHiddenNote;
 
-  /// No description provided for @accountsShow.
+  /// No description provided for @accountsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name} to the app'**
+  String accountsAdd(String name);
+
+  /// No description provided for @accountsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from the app'**
+  String accountsRemove(String name);
+
+  /// No description provided for @accountsShowOnHome.
   ///
   /// In en, this message translates to:
   /// **'Show {name} on the home screen'**
-  String accountsShow(String name);
+  String accountsShowOnHome(String name);
 
-  /// No description provided for @accountsHide.
+  /// No description provided for @accountsHideFromHome.
   ///
   /// In en, this message translates to:
   /// **'Hide {name} from the home screen'**
-  String accountsHide(String name);
+  String accountsHideFromHome(String name);
+
+  /// No description provided for @accountsNotOnHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on the home screen'**
+  String get accountsNotOnHome;
 
   /// No description provided for @accountsDragHandle.
   ///
@@ -1621,7 +1657,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryTransferNoTarget.
   ///
   /// In en, this message translates to:
-  /// **'A transfer needs a second account with the same currency. Choose more accounts on the home screen first.'**
+  /// **'A transfer needs a second account with the same currency. Add more accounts under Choose accounts first.'**
   String get entryTransferNoTarget;
 
   /// No description provided for @entryTransferNote.
@@ -1741,7 +1777,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryNoAccountsBody.
   ///
   /// In en, this message translates to:
-  /// **'Entries are added to one of the accounts you chose for the home screen.'**
+  /// **'Entries are added to one of the accounts you added under Choose accounts.'**
   String get entryNoAccountsBody;
 
   /// No description provided for @entryCategoryLabel.
@@ -2353,7 +2389,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveNoAccounts.
   ///
   /// In en, this message translates to:
-  /// **'There is no other account with the same currency. Choose accounts on the home screen first.'**
+  /// **'There is no other account with the same currency. Add accounts under Choose accounts first.'**
   String get resolveNoAccounts;
 
   /// No description provided for @resolveSaved.
@@ -2749,13 +2785,13 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutProblemAccount.
   ///
   /// In en, this message translates to:
-  /// **'Its account is gone from the server, or it is no longer shown on the home screen.'**
+  /// **'Its account is gone from the server, or it was removed from your accounts in the app.'**
   String get shortcutProblemAccount;
 
   /// No description provided for @shortcutProblemToAccount.
   ///
   /// In en, this message translates to:
-  /// **'The account it moves money to is gone from the server, or it is no longer shown on the home screen.'**
+  /// **'The account it moves money to is gone from the server, or it was removed from your accounts in the app.'**
   String get shortcutProblemToAccount;
 
   /// No description provided for @shortcutProblemCategory.

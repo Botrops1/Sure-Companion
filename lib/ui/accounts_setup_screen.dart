@@ -7,8 +7,9 @@ import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import 'l10n_text.dart';
 
-/// Pick which accounts the home screen shows, and drag them into order
-/// (plan 13, screen 10). Only offered kinds can be picked (decision Q17).
+/// Add accounts to the app, choose which of them the home screen lists (the
+/// eye), remove them (the red minus) and drag them into order (plan 13,
+/// screen 10, issue #42). Only offered kinds can be added (decision Q17).
 class AccountsSetupScreen extends StatelessWidget {
   const AccountsSetupScreen({super.key});
 
@@ -28,12 +29,16 @@ class AccountsSetupScreen extends StatelessWidget {
               connection: context.watch<ConnectionController>(),
             )
           else ...[
-            _Heading(l10n.accountsShownHeading),
-            if (accounts.shown.isEmpty)
+            _Heading(l10n.accountsAddedHeading),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(l10n.accountsAddedIntro, style: textTheme.bodySmall),
+            ),
+            if (accounts.added.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
-                  l10n.accountsShownEmpty,
+                  l10n.accountsAddedEmpty,
                   style: textTheme.bodyMedium,
                 ),
               )
@@ -42,15 +47,17 @@ class AccountsSetupScreen extends StatelessWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 buildDefaultDragHandles: false,
-                itemCount: accounts.shown.length,
+                itemCount: accounts.added.length,
                 onReorderItem: accounts.reorder,
                 itemBuilder: (context, index) {
-                  final account = accounts.shown[index];
-                  return _ShownTile(
+                  final account = accounts.added[index];
+                  return _AddedTile(
                     key: ValueKey(account.id),
                     account: account,
                     index: index,
-                    onHide: () => accounts.hide(account.id),
+                    onToggleHome: () =>
+                        accounts.setOnHome(account.id, !account.showOnHome),
+                    onRemove: () => accounts.remove(account.id),
                   );
                 },
               ),
@@ -68,7 +75,7 @@ class AccountsSetupScreen extends StatelessWidget {
               for (final account in accounts.available)
                 _OtherTile(
                   account: account,
-                  onShow: () => accounts.show(account.id),
+                  onAdd: () => accounts.add(account.id),
                 ),
           ],
           const SizedBox(height: 16),
@@ -101,17 +108,19 @@ String _subtitle(AppLocalizations l10n, Account account) {
       : l10n.accountsSubtitle(account.currency, kind);
 }
 
-class _ShownTile extends StatelessWidget {
-  const _ShownTile({
+class _AddedTile extends StatelessWidget {
+  const _AddedTile({
     super.key,
     required this.account,
     required this.index,
-    required this.onHide,
+    required this.onToggleHome,
+    required this.onRemove,
   });
 
   final Account account;
   final int index;
-  final VoidCallback onHide;
+  final VoidCallback onToggleHome;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -122,14 +131,34 @@ class _ShownTile extends StatelessWidget {
         title: Text(account.name),
         subtitle: account.isGone
             ? Text(l10n.accountsGone, style: TextStyle(color: scheme.error))
-            : Text(_subtitle(l10n, account)),
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_subtitle(l10n, account)),
+                  if (!account.showOnHome) Text(l10n.accountsNotOnHome),
+                ],
+              ),
+        isThreeLine: !account.isGone && !account.showOnHome,
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Open eye: listed on the home screen. Crossed-out eye: added to
+            // the app, but not listed on the home screen.
             IconButton(
-              icon: const Icon(Icons.visibility_off_outlined),
-              tooltip: l10n.accountsHide(account.name),
-              onPressed: onHide,
+              icon: Icon(
+                account.showOnHome
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+              tooltip: account.showOnHome
+                  ? l10n.accountsHideFromHome(account.name)
+                  : l10n.accountsShowOnHome(account.name),
+              onPressed: onToggleHome,
+            ),
+            IconButton(
+              icon: Icon(Icons.remove_circle_outline, color: scheme.error),
+              tooltip: l10n.accountsRemove(account.name),
+              onPressed: onRemove,
             ),
             ReorderableDragStartListener(
               index: index,
@@ -150,21 +179,21 @@ class _ShownTile extends StatelessWidget {
 }
 
 class _OtherTile extends StatelessWidget {
-  const _OtherTile({required this.account, required this.onShow});
+  const _OtherTile({required this.account, required this.onAdd});
 
   final Account account;
-  final VoidCallback onShow;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Card(
       child: Semantics(
-        // Read out as "Show <name> on the home screen", not just the name.
-        label: l10n.accountsShow(account.name),
+        // Read out as "Add <name> to the app", not just the name.
+        label: l10n.accountsAdd(account.name),
         button: true,
         excludeSemantics: true,
-        onTap: onShow,
+        onTap: onAdd,
         child: ListTile(
           title: Text(account.name),
           subtitle: Text(_subtitle(l10n, account)),
@@ -172,7 +201,7 @@ class _OtherTile extends StatelessWidget {
             Icons.add_circle_outline,
             color: Theme.of(context).colorScheme.primary,
           ),
-          onTap: onShow,
+          onTap: onAdd,
         ),
       ),
     );

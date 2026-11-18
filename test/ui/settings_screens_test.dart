@@ -241,7 +241,7 @@ void main() {
         expect(report, contains('via=none'));
         expect(report, contains('app_lock=off'));
         expect(report, contains('number_format=family'));
-        expect(report, contains('accounts_shown=2'));
+        expect(report, contains('accounts_added=2'));
         expect(report, contains('GET /family_settings'));
         expect(report, contains('entrySaved'));
         for (final word in privateWords) {
