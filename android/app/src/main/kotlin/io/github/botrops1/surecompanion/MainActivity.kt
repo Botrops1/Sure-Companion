@@ -1,8 +1,10 @@
 package io.github.botrops1.surecompanion
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -100,6 +102,73 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        // Payment notifications (decision Q25): switching the listener on and off,
+        // the watched apps, and handing over what it caught. Nothing is logged.
+        val reader = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "io.github.botrops1.surecompanion/notification_reader"
+        )
+        NotificationReaderBridge.onCapturesChanged = {
+            reader.invokeMethod("capturesChanged", null)
+        }
+        reader.setMethodCallHandler { call, result ->
+            val c = applicationContext
+            when (call.method) {
+                "status" -> result.success(
+                    mapOf(
+                        "enabled" to NotificationReaderBridge.isEnabled(c),
+                        "accessGranted" to NotificationReaderBridge.accessGranted(c),
+                    )
+                )
+                "setEnabled" -> {
+                    NotificationReaderBridge.setEnabled(c, call.argument<Boolean>("enabled") ?: false)
+                    result.success(null)
+                }
+                "setWatched" -> {
+                    val packages = call.argument<List<String>>("packages") ?: emptyList()
+                    NotificationReaderPrefs.setWatched(c, packages)
+                    result.success(null)
+                }
+                "openAccessSettings" -> {
+                    openSettings(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    result.success(null)
+                }
+                "openAppInfo" -> {
+                    openSettings(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                            .setData(Uri.fromParts("package", packageName, null))
+                    )
+                    result.success(null)
+                }
+                "listApps" -> {
+                    val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    val pm = packageManager
+                    val apps = pm.queryIntentActivities(launcher, 0)
+                        .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+                        .filter { it.first != packageName }
+                        .distinctBy { it.first }
+                        .map { mapOf("package" to it.first, "label" to it.second) }
+                    result.success(apps)
+                }
+                "takeCaptures" -> result.success(
+                    CaptureStore.all(c).map {
+                        mapOf(
+                            "id" to it.id,
+                            "package" to it.packageName,
+                            "postedAt" to it.postedAt,
+                            "title" to it.title,
+                            "text" to it.text,
+                        )
+                    }
+                )
+                "deleteCaptures" -> {
+                    CaptureStore.delete(c, call.argument<List<String>>("ids") ?: emptyList())
+                    result.success(null)
+                }
+                "takeDroppedCount" -> result.success(CaptureStore.takeDropped(c))
+                else -> result.notImplemented()
+            }
+        }
         // The app lock's grace period (issue #16) needs a clock that counts the time
         // the phone slept and that changing the phone's time cannot move.
         MethodChannel(
@@ -111,5 +180,18 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun openSettings(intent: Intent) {
+        try {
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            // No such settings page on this phone: the screen explains the way by hand.
+        }
+    }
+
+    override fun onDestroy() {
+        NotificationReaderBridge.onCapturesChanged = null
+        super.onDestroy()
     }
 }
