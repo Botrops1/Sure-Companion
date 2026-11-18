@@ -369,3 +369,108 @@ class DiagnosticsTable extends Table {
   IntColumn get durationMs => integer().nullable()();
   TextColumn get errorType => text().nullable()();
 }
+
+/// Unfinished entries that stay on this phone (plan "Drafts and payment
+/// notifications", decision Q25). Never sent to the server and never seen by
+/// the sync: a draft is not an entry. Only [date] is always set. Added in schema
+/// version 10.
+@DataClassName('DraftRow')
+class DraftsTable extends Table {
+  @override
+  String get tableName => 'drafts';
+
+  /// UUID made on the phone.
+  TextColumn get id => text()();
+
+  /// `expense`, `income` or `transfer_out` (names of `EntryType`).
+  TextColumn get type => text().withDefault(const Constant('expense'))();
+  TextColumn get accountId => text().nullable()();
+
+  /// The account a transfer goes to (transfer drafts only).
+  TextColumn get toAccountId => text().nullable()();
+
+  /// In minor units of [currency]. Never a double. Both set or both empty.
+  IntColumn get amountCents => integer().nullable()();
+  TextColumn get currency => text().nullable()();
+
+  /// `yyyy-MM-dd`.
+  TextColumn get date => text()();
+  TextColumn get categoryId => text().nullable()();
+  TextColumn get merchantId => text().nullable()();
+  TextColumn get newMerchantName => text().nullable()();
+  TextColumn get note => text().nullable()();
+
+  /// JSON list of tag ids.
+  TextColumn get tagIds => text().withDefault(const Constant('[]'))();
+
+  /// `form` (saved from the entry form) or `notification`.
+  TextColumn get origin => text()();
+
+  /// The package name of the app whose notification made this draft.
+  TextColumn get sourceApp => text().nullable()();
+
+  /// The notification's title and text (at most 1000 characters), so the user
+  /// can check what was read. Never logged, never sent.
+  TextColumn get sourceText => text().nullable()();
+
+  /// The id of the notification capture this draft was made from: one capture
+  /// never makes two drafts.
+  TextColumn get captureId => text().nullable().unique()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Apps whose notifications are read (decision Q25). Added in schema version 10.
+@DataClassName('NotificationAppRow')
+class NotificationAppsTable extends Table {
+  @override
+  String get tableName => 'notification_apps';
+
+  /// Android package name.
+  TextColumn get package => text()();
+
+  /// The app's name when it was added. For display only.
+  TextColumn get label => text()();
+
+  /// When no mask matches: make a draft with only the date and the text.
+  BoolColumn get reminderDrafts =>
+      boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {package};
+}
+
+/// How a watched app's notification is read (decision Q25). Added in schema
+/// version 10.
+@DataClassName('NotificationMaskRow')
+class NotificationMasksTable extends Table {
+  @override
+  String get tableName => 'notification_masks';
+
+  /// UUID made on the phone.
+  TextColumn get id => text()();
+
+  /// The watched app this mask belongs to.
+  TextColumn get package => text()();
+
+  /// Place in the app's order, 0 first (tried first).
+  IntColumn get position => integer().withDefault(const Constant(0))();
+
+  /// Patterns with `{amount}`, `{merchant}` and `*`. At least one is set.
+  TextColumn get titlePattern => text().nullable()();
+  TextColumn get textPattern => text().nullable()();
+
+  /// `expense` or `income`.
+  TextColumn get type => text().withDefault(const Constant('expense'))();
+  TextColumn get accountId => text().nullable()();
+  TextColumn get categoryId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

@@ -6822,6 +6822,1998 @@ class DiagnosticsTableCompanion extends UpdateCompanion<DiagnosticRow> {
   }
 }
 
+class $DraftsTableTable extends DraftsTable
+    with TableInfo<$DraftsTableTable, DraftRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DraftsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('expense'),
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _toAccountIdMeta = const VerificationMeta(
+    'toAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> toAccountId = GeneratedColumn<String>(
+    'to_account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountCentsMeta = const VerificationMeta(
+    'amountCents',
+  );
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+    'amount_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _merchantIdMeta = const VerificationMeta(
+    'merchantId',
+  );
+  @override
+  late final GeneratedColumn<String> merchantId = GeneratedColumn<String>(
+    'merchant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _newMerchantNameMeta = const VerificationMeta(
+    'newMerchantName',
+  );
+  @override
+  late final GeneratedColumn<String> newMerchantName = GeneratedColumn<String>(
+    'new_merchant_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tagIdsMeta = const VerificationMeta('tagIds');
+  @override
+  late final GeneratedColumn<String> tagIds = GeneratedColumn<String>(
+    'tag_ids',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceAppMeta = const VerificationMeta(
+    'sourceApp',
+  );
+  @override
+  late final GeneratedColumn<String> sourceApp = GeneratedColumn<String>(
+    'source_app',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceTextMeta = const VerificationMeta(
+    'sourceText',
+  );
+  @override
+  late final GeneratedColumn<String> sourceText = GeneratedColumn<String>(
+    'source_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _captureIdMeta = const VerificationMeta(
+    'captureId',
+  );
+  @override
+  late final GeneratedColumn<String> captureId = GeneratedColumn<String>(
+    'capture_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    type,
+    accountId,
+    toAccountId,
+    amountCents,
+    currency,
+    date,
+    categoryId,
+    merchantId,
+    newMerchantName,
+    note,
+    tagIds,
+    origin,
+    sourceApp,
+    sourceText,
+    captureId,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'drafts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DraftRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('to_account_id')) {
+      context.handle(
+        _toAccountIdMeta,
+        toAccountId.isAcceptableOrUnknown(
+          data['to_account_id']!,
+          _toAccountIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+        _amountCentsMeta,
+        amountCents.isAcceptableOrUnknown(
+          data['amount_cents']!,
+          _amountCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('merchant_id')) {
+      context.handle(
+        _merchantIdMeta,
+        merchantId.isAcceptableOrUnknown(data['merchant_id']!, _merchantIdMeta),
+      );
+    }
+    if (data.containsKey('new_merchant_name')) {
+      context.handle(
+        _newMerchantNameMeta,
+        newMerchantName.isAcceptableOrUnknown(
+          data['new_merchant_name']!,
+          _newMerchantNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('tag_ids')) {
+      context.handle(
+        _tagIdsMeta,
+        tagIds.isAcceptableOrUnknown(data['tag_ids']!, _tagIdsMeta),
+      );
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_originMeta);
+    }
+    if (data.containsKey('source_app')) {
+      context.handle(
+        _sourceAppMeta,
+        sourceApp.isAcceptableOrUnknown(data['source_app']!, _sourceAppMeta),
+      );
+    }
+    if (data.containsKey('source_text')) {
+      context.handle(
+        _sourceTextMeta,
+        sourceText.isAcceptableOrUnknown(data['source_text']!, _sourceTextMeta),
+      );
+    }
+    if (data.containsKey('capture_id')) {
+      context.handle(
+        _captureIdMeta,
+        captureId.isAcceptableOrUnknown(data['capture_id']!, _captureIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DraftRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DraftRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      toAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_account_id'],
+      ),
+      amountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_cents'],
+      ),
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      ),
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      merchantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merchant_id'],
+      ),
+      newMerchantName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}new_merchant_name'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      tagIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tag_ids'],
+      )!,
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      )!,
+      sourceApp: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_app'],
+      ),
+      sourceText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_text'],
+      ),
+      captureId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}capture_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DraftsTableTable createAlias(String alias) {
+    return $DraftsTableTable(attachedDatabase, alias);
+  }
+}
+
+class DraftRow extends DataClass implements Insertable<DraftRow> {
+  /// UUID made on the phone.
+  final String id;
+
+  /// `expense`, `income` or `transfer_out` (names of `EntryType`).
+  final String type;
+  final String? accountId;
+
+  /// The account a transfer goes to (transfer drafts only).
+  final String? toAccountId;
+
+  /// In minor units of [currency]. Never a double. Both set or both empty.
+  final int? amountCents;
+  final String? currency;
+
+  /// `yyyy-MM-dd`.
+  final String date;
+  final String? categoryId;
+  final String? merchantId;
+  final String? newMerchantName;
+  final String? note;
+
+  /// JSON list of tag ids.
+  final String tagIds;
+
+  /// `form` (saved from the entry form) or `notification`.
+  final String origin;
+
+  /// The package name of the app whose notification made this draft.
+  final String? sourceApp;
+
+  /// The notification's title and text (at most 1000 characters), so the user
+  /// can check what was read. Never logged, never sent.
+  final String? sourceText;
+
+  /// The id of the notification capture this draft was made from: one capture
+  /// never makes two drafts.
+  final String? captureId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const DraftRow({
+    required this.id,
+    required this.type,
+    this.accountId,
+    this.toAccountId,
+    this.amountCents,
+    this.currency,
+    required this.date,
+    this.categoryId,
+    this.merchantId,
+    this.newMerchantName,
+    this.note,
+    required this.tagIds,
+    required this.origin,
+    this.sourceApp,
+    this.sourceText,
+    this.captureId,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['type'] = Variable<String>(type);
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    if (!nullToAbsent || toAccountId != null) {
+      map['to_account_id'] = Variable<String>(toAccountId);
+    }
+    if (!nullToAbsent || amountCents != null) {
+      map['amount_cents'] = Variable<int>(amountCents);
+    }
+    if (!nullToAbsent || currency != null) {
+      map['currency'] = Variable<String>(currency);
+    }
+    map['date'] = Variable<String>(date);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || merchantId != null) {
+      map['merchant_id'] = Variable<String>(merchantId);
+    }
+    if (!nullToAbsent || newMerchantName != null) {
+      map['new_merchant_name'] = Variable<String>(newMerchantName);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['tag_ids'] = Variable<String>(tagIds);
+    map['origin'] = Variable<String>(origin);
+    if (!nullToAbsent || sourceApp != null) {
+      map['source_app'] = Variable<String>(sourceApp);
+    }
+    if (!nullToAbsent || sourceText != null) {
+      map['source_text'] = Variable<String>(sourceText);
+    }
+    if (!nullToAbsent || captureId != null) {
+      map['capture_id'] = Variable<String>(captureId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  DraftsTableCompanion toCompanion(bool nullToAbsent) {
+    return DraftsTableCompanion(
+      id: Value(id),
+      type: Value(type),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      toAccountId: toAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toAccountId),
+      amountCents: amountCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountCents),
+      currency: currency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currency),
+      date: Value(date),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      merchantId: merchantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(merchantId),
+      newMerchantName: newMerchantName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(newMerchantName),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      tagIds: Value(tagIds),
+      origin: Value(origin),
+      sourceApp: sourceApp == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceApp),
+      sourceText: sourceText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceText),
+      captureId: captureId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(captureId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory DraftRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DraftRow(
+      id: serializer.fromJson<String>(json['id']),
+      type: serializer.fromJson<String>(json['type']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      toAccountId: serializer.fromJson<String?>(json['toAccountId']),
+      amountCents: serializer.fromJson<int?>(json['amountCents']),
+      currency: serializer.fromJson<String?>(json['currency']),
+      date: serializer.fromJson<String>(json['date']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      merchantId: serializer.fromJson<String?>(json['merchantId']),
+      newMerchantName: serializer.fromJson<String?>(json['newMerchantName']),
+      note: serializer.fromJson<String?>(json['note']),
+      tagIds: serializer.fromJson<String>(json['tagIds']),
+      origin: serializer.fromJson<String>(json['origin']),
+      sourceApp: serializer.fromJson<String?>(json['sourceApp']),
+      sourceText: serializer.fromJson<String?>(json['sourceText']),
+      captureId: serializer.fromJson<String?>(json['captureId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'type': serializer.toJson<String>(type),
+      'accountId': serializer.toJson<String?>(accountId),
+      'toAccountId': serializer.toJson<String?>(toAccountId),
+      'amountCents': serializer.toJson<int?>(amountCents),
+      'currency': serializer.toJson<String?>(currency),
+      'date': serializer.toJson<String>(date),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'merchantId': serializer.toJson<String?>(merchantId),
+      'newMerchantName': serializer.toJson<String?>(newMerchantName),
+      'note': serializer.toJson<String?>(note),
+      'tagIds': serializer.toJson<String>(tagIds),
+      'origin': serializer.toJson<String>(origin),
+      'sourceApp': serializer.toJson<String?>(sourceApp),
+      'sourceText': serializer.toJson<String?>(sourceText),
+      'captureId': serializer.toJson<String?>(captureId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  DraftRow copyWith({
+    String? id,
+    String? type,
+    Value<String?> accountId = const Value.absent(),
+    Value<String?> toAccountId = const Value.absent(),
+    Value<int?> amountCents = const Value.absent(),
+    Value<String?> currency = const Value.absent(),
+    String? date,
+    Value<String?> categoryId = const Value.absent(),
+    Value<String?> merchantId = const Value.absent(),
+    Value<String?> newMerchantName = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    String? tagIds,
+    String? origin,
+    Value<String?> sourceApp = const Value.absent(),
+    Value<String?> sourceText = const Value.absent(),
+    Value<String?> captureId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => DraftRow(
+    id: id ?? this.id,
+    type: type ?? this.type,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    toAccountId: toAccountId.present ? toAccountId.value : this.toAccountId,
+    amountCents: amountCents.present ? amountCents.value : this.amountCents,
+    currency: currency.present ? currency.value : this.currency,
+    date: date ?? this.date,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    merchantId: merchantId.present ? merchantId.value : this.merchantId,
+    newMerchantName: newMerchantName.present
+        ? newMerchantName.value
+        : this.newMerchantName,
+    note: note.present ? note.value : this.note,
+    tagIds: tagIds ?? this.tagIds,
+    origin: origin ?? this.origin,
+    sourceApp: sourceApp.present ? sourceApp.value : this.sourceApp,
+    sourceText: sourceText.present ? sourceText.value : this.sourceText,
+    captureId: captureId.present ? captureId.value : this.captureId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  DraftRow copyWithCompanion(DraftsTableCompanion data) {
+    return DraftRow(
+      id: data.id.present ? data.id.value : this.id,
+      type: data.type.present ? data.type.value : this.type,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      toAccountId: data.toAccountId.present
+          ? data.toAccountId.value
+          : this.toAccountId,
+      amountCents: data.amountCents.present
+          ? data.amountCents.value
+          : this.amountCents,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      date: data.date.present ? data.date.value : this.date,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      merchantId: data.merchantId.present
+          ? data.merchantId.value
+          : this.merchantId,
+      newMerchantName: data.newMerchantName.present
+          ? data.newMerchantName.value
+          : this.newMerchantName,
+      note: data.note.present ? data.note.value : this.note,
+      tagIds: data.tagIds.present ? data.tagIds.value : this.tagIds,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      sourceApp: data.sourceApp.present ? data.sourceApp.value : this.sourceApp,
+      sourceText: data.sourceText.present
+          ? data.sourceText.value
+          : this.sourceText,
+      captureId: data.captureId.present ? data.captureId.value : this.captureId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DraftRow(')
+          ..write('id: $id, ')
+          ..write('type: $type, ')
+          ..write('accountId: $accountId, ')
+          ..write('toAccountId: $toAccountId, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('currency: $currency, ')
+          ..write('date: $date, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('merchantId: $merchantId, ')
+          ..write('newMerchantName: $newMerchantName, ')
+          ..write('note: $note, ')
+          ..write('tagIds: $tagIds, ')
+          ..write('origin: $origin, ')
+          ..write('sourceApp: $sourceApp, ')
+          ..write('sourceText: $sourceText, ')
+          ..write('captureId: $captureId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    type,
+    accountId,
+    toAccountId,
+    amountCents,
+    currency,
+    date,
+    categoryId,
+    merchantId,
+    newMerchantName,
+    note,
+    tagIds,
+    origin,
+    sourceApp,
+    sourceText,
+    captureId,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DraftRow &&
+          other.id == this.id &&
+          other.type == this.type &&
+          other.accountId == this.accountId &&
+          other.toAccountId == this.toAccountId &&
+          other.amountCents == this.amountCents &&
+          other.currency == this.currency &&
+          other.date == this.date &&
+          other.categoryId == this.categoryId &&
+          other.merchantId == this.merchantId &&
+          other.newMerchantName == this.newMerchantName &&
+          other.note == this.note &&
+          other.tagIds == this.tagIds &&
+          other.origin == this.origin &&
+          other.sourceApp == this.sourceApp &&
+          other.sourceText == this.sourceText &&
+          other.captureId == this.captureId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DraftsTableCompanion extends UpdateCompanion<DraftRow> {
+  final Value<String> id;
+  final Value<String> type;
+  final Value<String?> accountId;
+  final Value<String?> toAccountId;
+  final Value<int?> amountCents;
+  final Value<String?> currency;
+  final Value<String> date;
+  final Value<String?> categoryId;
+  final Value<String?> merchantId;
+  final Value<String?> newMerchantName;
+  final Value<String?> note;
+  final Value<String> tagIds;
+  final Value<String> origin;
+  final Value<String?> sourceApp;
+  final Value<String?> sourceText;
+  final Value<String?> captureId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const DraftsTableCompanion({
+    this.id = const Value.absent(),
+    this.type = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.toAccountId = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.date = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.merchantId = const Value.absent(),
+    this.newMerchantName = const Value.absent(),
+    this.note = const Value.absent(),
+    this.tagIds = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.sourceApp = const Value.absent(),
+    this.sourceText = const Value.absent(),
+    this.captureId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DraftsTableCompanion.insert({
+    required String id,
+    this.type = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.toAccountId = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.currency = const Value.absent(),
+    required String date,
+    this.categoryId = const Value.absent(),
+    this.merchantId = const Value.absent(),
+    this.newMerchantName = const Value.absent(),
+    this.note = const Value.absent(),
+    this.tagIds = const Value.absent(),
+    required String origin,
+    this.sourceApp = const Value.absent(),
+    this.sourceText = const Value.absent(),
+    this.captureId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       date = Value(date),
+       origin = Value(origin),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<DraftRow> custom({
+    Expression<String>? id,
+    Expression<String>? type,
+    Expression<String>? accountId,
+    Expression<String>? toAccountId,
+    Expression<int>? amountCents,
+    Expression<String>? currency,
+    Expression<String>? date,
+    Expression<String>? categoryId,
+    Expression<String>? merchantId,
+    Expression<String>? newMerchantName,
+    Expression<String>? note,
+    Expression<String>? tagIds,
+    Expression<String>? origin,
+    Expression<String>? sourceApp,
+    Expression<String>? sourceText,
+    Expression<String>? captureId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (type != null) 'type': type,
+      if (accountId != null) 'account_id': accountId,
+      if (toAccountId != null) 'to_account_id': toAccountId,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (currency != null) 'currency': currency,
+      if (date != null) 'date': date,
+      if (categoryId != null) 'category_id': categoryId,
+      if (merchantId != null) 'merchant_id': merchantId,
+      if (newMerchantName != null) 'new_merchant_name': newMerchantName,
+      if (note != null) 'note': note,
+      if (tagIds != null) 'tag_ids': tagIds,
+      if (origin != null) 'origin': origin,
+      if (sourceApp != null) 'source_app': sourceApp,
+      if (sourceText != null) 'source_text': sourceText,
+      if (captureId != null) 'capture_id': captureId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DraftsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? type,
+    Value<String?>? accountId,
+    Value<String?>? toAccountId,
+    Value<int?>? amountCents,
+    Value<String?>? currency,
+    Value<String>? date,
+    Value<String?>? categoryId,
+    Value<String?>? merchantId,
+    Value<String?>? newMerchantName,
+    Value<String?>? note,
+    Value<String>? tagIds,
+    Value<String>? origin,
+    Value<String?>? sourceApp,
+    Value<String?>? sourceText,
+    Value<String?>? captureId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return DraftsTableCompanion(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      accountId: accountId ?? this.accountId,
+      toAccountId: toAccountId ?? this.toAccountId,
+      amountCents: amountCents ?? this.amountCents,
+      currency: currency ?? this.currency,
+      date: date ?? this.date,
+      categoryId: categoryId ?? this.categoryId,
+      merchantId: merchantId ?? this.merchantId,
+      newMerchantName: newMerchantName ?? this.newMerchantName,
+      note: note ?? this.note,
+      tagIds: tagIds ?? this.tagIds,
+      origin: origin ?? this.origin,
+      sourceApp: sourceApp ?? this.sourceApp,
+      sourceText: sourceText ?? this.sourceText,
+      captureId: captureId ?? this.captureId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (toAccountId.present) {
+      map['to_account_id'] = Variable<String>(toAccountId.value);
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (merchantId.present) {
+      map['merchant_id'] = Variable<String>(merchantId.value);
+    }
+    if (newMerchantName.present) {
+      map['new_merchant_name'] = Variable<String>(newMerchantName.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (tagIds.present) {
+      map['tag_ids'] = Variable<String>(tagIds.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (sourceApp.present) {
+      map['source_app'] = Variable<String>(sourceApp.value);
+    }
+    if (sourceText.present) {
+      map['source_text'] = Variable<String>(sourceText.value);
+    }
+    if (captureId.present) {
+      map['capture_id'] = Variable<String>(captureId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DraftsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('type: $type, ')
+          ..write('accountId: $accountId, ')
+          ..write('toAccountId: $toAccountId, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('currency: $currency, ')
+          ..write('date: $date, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('merchantId: $merchantId, ')
+          ..write('newMerchantName: $newMerchantName, ')
+          ..write('note: $note, ')
+          ..write('tagIds: $tagIds, ')
+          ..write('origin: $origin, ')
+          ..write('sourceApp: $sourceApp, ')
+          ..write('sourceText: $sourceText, ')
+          ..write('captureId: $captureId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $NotificationAppsTableTable extends NotificationAppsTable
+    with TableInfo<$NotificationAppsTableTable, NotificationAppRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NotificationAppsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _packageMeta = const VerificationMeta(
+    'package',
+  );
+  @override
+  late final GeneratedColumn<String> package = GeneratedColumn<String>(
+    'package',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reminderDraftsMeta = const VerificationMeta(
+    'reminderDrafts',
+  );
+  @override
+  late final GeneratedColumn<bool> reminderDrafts = GeneratedColumn<bool>(
+    'reminder_drafts',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reminder_drafts" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    package,
+    label,
+    reminderDrafts,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'notification_apps';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<NotificationAppRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('package')) {
+      context.handle(
+        _packageMeta,
+        package.isAcceptableOrUnknown(data['package']!, _packageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_packageMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('reminder_drafts')) {
+      context.handle(
+        _reminderDraftsMeta,
+        reminderDrafts.isAcceptableOrUnknown(
+          data['reminder_drafts']!,
+          _reminderDraftsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {package};
+  @override
+  NotificationAppRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NotificationAppRow(
+      package: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      reminderDrafts: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reminder_drafts'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $NotificationAppsTableTable createAlias(String alias) {
+    return $NotificationAppsTableTable(attachedDatabase, alias);
+  }
+}
+
+class NotificationAppRow extends DataClass
+    implements Insertable<NotificationAppRow> {
+  /// Android package name.
+  final String package;
+
+  /// The app's name when it was added. For display only.
+  final String label;
+
+  /// When no mask matches: make a draft with only the date and the text.
+  final bool reminderDrafts;
+  final DateTime createdAt;
+  const NotificationAppRow({
+    required this.package,
+    required this.label,
+    required this.reminderDrafts,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['package'] = Variable<String>(package);
+    map['label'] = Variable<String>(label);
+    map['reminder_drafts'] = Variable<bool>(reminderDrafts);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  NotificationAppsTableCompanion toCompanion(bool nullToAbsent) {
+    return NotificationAppsTableCompanion(
+      package: Value(package),
+      label: Value(label),
+      reminderDrafts: Value(reminderDrafts),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory NotificationAppRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NotificationAppRow(
+      package: serializer.fromJson<String>(json['package']),
+      label: serializer.fromJson<String>(json['label']),
+      reminderDrafts: serializer.fromJson<bool>(json['reminderDrafts']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'package': serializer.toJson<String>(package),
+      'label': serializer.toJson<String>(label),
+      'reminderDrafts': serializer.toJson<bool>(reminderDrafts),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  NotificationAppRow copyWith({
+    String? package,
+    String? label,
+    bool? reminderDrafts,
+    DateTime? createdAt,
+  }) => NotificationAppRow(
+    package: package ?? this.package,
+    label: label ?? this.label,
+    reminderDrafts: reminderDrafts ?? this.reminderDrafts,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  NotificationAppRow copyWithCompanion(NotificationAppsTableCompanion data) {
+    return NotificationAppRow(
+      package: data.package.present ? data.package.value : this.package,
+      label: data.label.present ? data.label.value : this.label,
+      reminderDrafts: data.reminderDrafts.present
+          ? data.reminderDrafts.value
+          : this.reminderDrafts,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NotificationAppRow(')
+          ..write('package: $package, ')
+          ..write('label: $label, ')
+          ..write('reminderDrafts: $reminderDrafts, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(package, label, reminderDrafts, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NotificationAppRow &&
+          other.package == this.package &&
+          other.label == this.label &&
+          other.reminderDrafts == this.reminderDrafts &&
+          other.createdAt == this.createdAt);
+}
+
+class NotificationAppsTableCompanion
+    extends UpdateCompanion<NotificationAppRow> {
+  final Value<String> package;
+  final Value<String> label;
+  final Value<bool> reminderDrafts;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const NotificationAppsTableCompanion({
+    this.package = const Value.absent(),
+    this.label = const Value.absent(),
+    this.reminderDrafts = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NotificationAppsTableCompanion.insert({
+    required String package,
+    required String label,
+    this.reminderDrafts = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : package = Value(package),
+       label = Value(label),
+       createdAt = Value(createdAt);
+  static Insertable<NotificationAppRow> custom({
+    Expression<String>? package,
+    Expression<String>? label,
+    Expression<bool>? reminderDrafts,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (package != null) 'package': package,
+      if (label != null) 'label': label,
+      if (reminderDrafts != null) 'reminder_drafts': reminderDrafts,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NotificationAppsTableCompanion copyWith({
+    Value<String>? package,
+    Value<String>? label,
+    Value<bool>? reminderDrafts,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return NotificationAppsTableCompanion(
+      package: package ?? this.package,
+      label: label ?? this.label,
+      reminderDrafts: reminderDrafts ?? this.reminderDrafts,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (package.present) {
+      map['package'] = Variable<String>(package.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (reminderDrafts.present) {
+      map['reminder_drafts'] = Variable<bool>(reminderDrafts.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NotificationAppsTableCompanion(')
+          ..write('package: $package, ')
+          ..write('label: $label, ')
+          ..write('reminderDrafts: $reminderDrafts, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $NotificationMasksTableTable extends NotificationMasksTable
+    with TableInfo<$NotificationMasksTableTable, NotificationMaskRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NotificationMasksTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _packageMeta = const VerificationMeta(
+    'package',
+  );
+  @override
+  late final GeneratedColumn<String> package = GeneratedColumn<String>(
+    'package',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _titlePatternMeta = const VerificationMeta(
+    'titlePattern',
+  );
+  @override
+  late final GeneratedColumn<String> titlePattern = GeneratedColumn<String>(
+    'title_pattern',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _textPatternMeta = const VerificationMeta(
+    'textPattern',
+  );
+  @override
+  late final GeneratedColumn<String> textPattern = GeneratedColumn<String>(
+    'text_pattern',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('expense'),
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    package,
+    position,
+    titlePattern,
+    textPattern,
+    type,
+    accountId,
+    categoryId,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'notification_masks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<NotificationMaskRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('package')) {
+      context.handle(
+        _packageMeta,
+        package.isAcceptableOrUnknown(data['package']!, _packageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_packageMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    if (data.containsKey('title_pattern')) {
+      context.handle(
+        _titlePatternMeta,
+        titlePattern.isAcceptableOrUnknown(
+          data['title_pattern']!,
+          _titlePatternMeta,
+        ),
+      );
+    }
+    if (data.containsKey('text_pattern')) {
+      context.handle(
+        _textPatternMeta,
+        textPattern.isAcceptableOrUnknown(
+          data['text_pattern']!,
+          _textPatternMeta,
+        ),
+      );
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  NotificationMaskRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NotificationMaskRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      package: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      titlePattern: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title_pattern'],
+      ),
+      textPattern: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text_pattern'],
+      ),
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $NotificationMasksTableTable createAlias(String alias) {
+    return $NotificationMasksTableTable(attachedDatabase, alias);
+  }
+}
+
+class NotificationMaskRow extends DataClass
+    implements Insertable<NotificationMaskRow> {
+  /// UUID made on the phone.
+  final String id;
+
+  /// The watched app this mask belongs to.
+  final String package;
+
+  /// Place in the app's order, 0 first (tried first).
+  final int position;
+
+  /// Patterns with `{amount}`, `{merchant}` and `*`. At least one is set.
+  final String? titlePattern;
+  final String? textPattern;
+
+  /// `expense` or `income`.
+  final String type;
+  final String? accountId;
+  final String? categoryId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const NotificationMaskRow({
+    required this.id,
+    required this.package,
+    required this.position,
+    this.titlePattern,
+    this.textPattern,
+    required this.type,
+    this.accountId,
+    this.categoryId,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['package'] = Variable<String>(package);
+    map['position'] = Variable<int>(position);
+    if (!nullToAbsent || titlePattern != null) {
+      map['title_pattern'] = Variable<String>(titlePattern);
+    }
+    if (!nullToAbsent || textPattern != null) {
+      map['text_pattern'] = Variable<String>(textPattern);
+    }
+    map['type'] = Variable<String>(type);
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  NotificationMasksTableCompanion toCompanion(bool nullToAbsent) {
+    return NotificationMasksTableCompanion(
+      id: Value(id),
+      package: Value(package),
+      position: Value(position),
+      titlePattern: titlePattern == null && nullToAbsent
+          ? const Value.absent()
+          : Value(titlePattern),
+      textPattern: textPattern == null && nullToAbsent
+          ? const Value.absent()
+          : Value(textPattern),
+      type: Value(type),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory NotificationMaskRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NotificationMaskRow(
+      id: serializer.fromJson<String>(json['id']),
+      package: serializer.fromJson<String>(json['package']),
+      position: serializer.fromJson<int>(json['position']),
+      titlePattern: serializer.fromJson<String?>(json['titlePattern']),
+      textPattern: serializer.fromJson<String?>(json['textPattern']),
+      type: serializer.fromJson<String>(json['type']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'package': serializer.toJson<String>(package),
+      'position': serializer.toJson<int>(position),
+      'titlePattern': serializer.toJson<String?>(titlePattern),
+      'textPattern': serializer.toJson<String?>(textPattern),
+      'type': serializer.toJson<String>(type),
+      'accountId': serializer.toJson<String?>(accountId),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  NotificationMaskRow copyWith({
+    String? id,
+    String? package,
+    int? position,
+    Value<String?> titlePattern = const Value.absent(),
+    Value<String?> textPattern = const Value.absent(),
+    String? type,
+    Value<String?> accountId = const Value.absent(),
+    Value<String?> categoryId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => NotificationMaskRow(
+    id: id ?? this.id,
+    package: package ?? this.package,
+    position: position ?? this.position,
+    titlePattern: titlePattern.present ? titlePattern.value : this.titlePattern,
+    textPattern: textPattern.present ? textPattern.value : this.textPattern,
+    type: type ?? this.type,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  NotificationMaskRow copyWithCompanion(NotificationMasksTableCompanion data) {
+    return NotificationMaskRow(
+      id: data.id.present ? data.id.value : this.id,
+      package: data.package.present ? data.package.value : this.package,
+      position: data.position.present ? data.position.value : this.position,
+      titlePattern: data.titlePattern.present
+          ? data.titlePattern.value
+          : this.titlePattern,
+      textPattern: data.textPattern.present
+          ? data.textPattern.value
+          : this.textPattern,
+      type: data.type.present ? data.type.value : this.type,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NotificationMaskRow(')
+          ..write('id: $id, ')
+          ..write('package: $package, ')
+          ..write('position: $position, ')
+          ..write('titlePattern: $titlePattern, ')
+          ..write('textPattern: $textPattern, ')
+          ..write('type: $type, ')
+          ..write('accountId: $accountId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    package,
+    position,
+    titlePattern,
+    textPattern,
+    type,
+    accountId,
+    categoryId,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NotificationMaskRow &&
+          other.id == this.id &&
+          other.package == this.package &&
+          other.position == this.position &&
+          other.titlePattern == this.titlePattern &&
+          other.textPattern == this.textPattern &&
+          other.type == this.type &&
+          other.accountId == this.accountId &&
+          other.categoryId == this.categoryId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class NotificationMasksTableCompanion
+    extends UpdateCompanion<NotificationMaskRow> {
+  final Value<String> id;
+  final Value<String> package;
+  final Value<int> position;
+  final Value<String?> titlePattern;
+  final Value<String?> textPattern;
+  final Value<String> type;
+  final Value<String?> accountId;
+  final Value<String?> categoryId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const NotificationMasksTableCompanion({
+    this.id = const Value.absent(),
+    this.package = const Value.absent(),
+    this.position = const Value.absent(),
+    this.titlePattern = const Value.absent(),
+    this.textPattern = const Value.absent(),
+    this.type = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NotificationMasksTableCompanion.insert({
+    required String id,
+    required String package,
+    this.position = const Value.absent(),
+    this.titlePattern = const Value.absent(),
+    this.textPattern = const Value.absent(),
+    this.type = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       package = Value(package),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<NotificationMaskRow> custom({
+    Expression<String>? id,
+    Expression<String>? package,
+    Expression<int>? position,
+    Expression<String>? titlePattern,
+    Expression<String>? textPattern,
+    Expression<String>? type,
+    Expression<String>? accountId,
+    Expression<String>? categoryId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (package != null) 'package': package,
+      if (position != null) 'position': position,
+      if (titlePattern != null) 'title_pattern': titlePattern,
+      if (textPattern != null) 'text_pattern': textPattern,
+      if (type != null) 'type': type,
+      if (accountId != null) 'account_id': accountId,
+      if (categoryId != null) 'category_id': categoryId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NotificationMasksTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? package,
+    Value<int>? position,
+    Value<String?>? titlePattern,
+    Value<String?>? textPattern,
+    Value<String>? type,
+    Value<String?>? accountId,
+    Value<String?>? categoryId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return NotificationMasksTableCompanion(
+      id: id ?? this.id,
+      package: package ?? this.package,
+      position: position ?? this.position,
+      titlePattern: titlePattern ?? this.titlePattern,
+      textPattern: textPattern ?? this.textPattern,
+      type: type ?? this.type,
+      accountId: accountId ?? this.accountId,
+      categoryId: categoryId ?? this.categoryId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (package.present) {
+      map['package'] = Variable<String>(package.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (titlePattern.present) {
+      map['title_pattern'] = Variable<String>(titlePattern.value);
+    }
+    if (textPattern.present) {
+      map['text_pattern'] = Variable<String>(textPattern.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NotificationMasksTableCompanion(')
+          ..write('id: $id, ')
+          ..write('package: $package, ')
+          ..write('position: $position, ')
+          ..write('titlePattern: $titlePattern, ')
+          ..write('textPattern: $textPattern, ')
+          ..write('type: $type, ')
+          ..write('accountId: $accountId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6845,6 +8837,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DiagnosticsTableTable diagnosticsTable = $DiagnosticsTableTable(
     this,
   );
+  late final $DraftsTableTable draftsTable = $DraftsTableTable(this);
+  late final $NotificationAppsTableTable notificationAppsTable =
+      $NotificationAppsTableTable(this);
+  late final $NotificationMasksTableTable notificationMasksTable =
+      $NotificationMasksTableTable(this);
   late final Index entriesSyncState = Index(
     'entries_sync_state',
     'CREATE INDEX entries_sync_state ON entries (sync_state)',
@@ -6870,6 +8867,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     shortcutsTable,
     budgetsTable,
     diagnosticsTable,
+    draftsTable,
+    notificationAppsTable,
+    notificationMasksTable,
     entriesSyncState,
     entriesDate,
   ];
@@ -10345,6 +12345,1016 @@ typedef $$DiagnosticsTableTableProcessedTableManager =
       DiagnosticRow,
       PrefetchHooks Function()
     >;
+typedef $$DraftsTableTableCreateCompanionBuilder =
+    DraftsTableCompanion Function({
+      required String id,
+      Value<String> type,
+      Value<String?> accountId,
+      Value<String?> toAccountId,
+      Value<int?> amountCents,
+      Value<String?> currency,
+      required String date,
+      Value<String?> categoryId,
+      Value<String?> merchantId,
+      Value<String?> newMerchantName,
+      Value<String?> note,
+      Value<String> tagIds,
+      required String origin,
+      Value<String?> sourceApp,
+      Value<String?> sourceText,
+      Value<String?> captureId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$DraftsTableTableUpdateCompanionBuilder =
+    DraftsTableCompanion Function({
+      Value<String> id,
+      Value<String> type,
+      Value<String?> accountId,
+      Value<String?> toAccountId,
+      Value<int?> amountCents,
+      Value<String?> currency,
+      Value<String> date,
+      Value<String?> categoryId,
+      Value<String?> merchantId,
+      Value<String?> newMerchantName,
+      Value<String?> note,
+      Value<String> tagIds,
+      Value<String> origin,
+      Value<String?> sourceApp,
+      Value<String?> sourceText,
+      Value<String?> captureId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$DraftsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $DraftsTableTable> {
+  $$DraftsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get toAccountId => $composableBuilder(
+    column: $table.toAccountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get merchantId => $composableBuilder(
+    column: $table.merchantId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get newMerchantName => $composableBuilder(
+    column: $table.newMerchantName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tagIds => $composableBuilder(
+    column: $table.tagIds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceApp => $composableBuilder(
+    column: $table.sourceApp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceText => $composableBuilder(
+    column: $table.sourceText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get captureId => $composableBuilder(
+    column: $table.captureId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DraftsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $DraftsTableTable> {
+  $$DraftsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toAccountId => $composableBuilder(
+    column: $table.toAccountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get merchantId => $composableBuilder(
+    column: $table.merchantId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get newMerchantName => $composableBuilder(
+    column: $table.newMerchantName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tagIds => $composableBuilder(
+    column: $table.tagIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceApp => $composableBuilder(
+    column: $table.sourceApp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceText => $composableBuilder(
+    column: $table.sourceText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get captureId => $composableBuilder(
+    column: $table.captureId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DraftsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DraftsTableTable> {
+  $$DraftsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get toAccountId => $composableBuilder(
+    column: $table.toAccountId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get merchantId => $composableBuilder(
+    column: $table.merchantId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get newMerchantName => $composableBuilder(
+    column: $table.newMerchantName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get tagIds =>
+      $composableBuilder(column: $table.tagIds, builder: (column) => column);
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceApp =>
+      $composableBuilder(column: $table.sourceApp, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceText => $composableBuilder(
+    column: $table.sourceText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get captureId =>
+      $composableBuilder(column: $table.captureId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$DraftsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DraftsTableTable,
+          DraftRow,
+          $$DraftsTableTableFilterComposer,
+          $$DraftsTableTableOrderingComposer,
+          $$DraftsTableTableAnnotationComposer,
+          $$DraftsTableTableCreateCompanionBuilder,
+          $$DraftsTableTableUpdateCompanionBuilder,
+          (
+            DraftRow,
+            BaseReferences<_$AppDatabase, $DraftsTableTable, DraftRow>,
+          ),
+          DraftRow,
+          PrefetchHooks Function()
+        > {
+  $$DraftsTableTableTableManager(_$AppDatabase db, $DraftsTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DraftsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DraftsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DraftsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> toAccountId = const Value.absent(),
+                Value<int?> amountCents = const Value.absent(),
+                Value<String?> currency = const Value.absent(),
+                Value<String> date = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> merchantId = const Value.absent(),
+                Value<String?> newMerchantName = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String> tagIds = const Value.absent(),
+                Value<String> origin = const Value.absent(),
+                Value<String?> sourceApp = const Value.absent(),
+                Value<String?> sourceText = const Value.absent(),
+                Value<String?> captureId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DraftsTableCompanion(
+                id: id,
+                type: type,
+                accountId: accountId,
+                toAccountId: toAccountId,
+                amountCents: amountCents,
+                currency: currency,
+                date: date,
+                categoryId: categoryId,
+                merchantId: merchantId,
+                newMerchantName: newMerchantName,
+                note: note,
+                tagIds: tagIds,
+                origin: origin,
+                sourceApp: sourceApp,
+                sourceText: sourceText,
+                captureId: captureId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> type = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> toAccountId = const Value.absent(),
+                Value<int?> amountCents = const Value.absent(),
+                Value<String?> currency = const Value.absent(),
+                required String date,
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> merchantId = const Value.absent(),
+                Value<String?> newMerchantName = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String> tagIds = const Value.absent(),
+                required String origin,
+                Value<String?> sourceApp = const Value.absent(),
+                Value<String?> sourceText = const Value.absent(),
+                Value<String?> captureId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DraftsTableCompanion.insert(
+                id: id,
+                type: type,
+                accountId: accountId,
+                toAccountId: toAccountId,
+                amountCents: amountCents,
+                currency: currency,
+                date: date,
+                categoryId: categoryId,
+                merchantId: merchantId,
+                newMerchantName: newMerchantName,
+                note: note,
+                tagIds: tagIds,
+                origin: origin,
+                sourceApp: sourceApp,
+                sourceText: sourceText,
+                captureId: captureId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DraftsTableTable, DraftRow>(table),
+                  BaseReferences<_$AppDatabase, $DraftsTableTable, DraftRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DraftsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DraftsTableTable,
+      DraftRow,
+      $$DraftsTableTableFilterComposer,
+      $$DraftsTableTableOrderingComposer,
+      $$DraftsTableTableAnnotationComposer,
+      $$DraftsTableTableCreateCompanionBuilder,
+      $$DraftsTableTableUpdateCompanionBuilder,
+      (DraftRow, BaseReferences<_$AppDatabase, $DraftsTableTable, DraftRow>),
+      DraftRow,
+      PrefetchHooks Function()
+    >;
+typedef $$NotificationAppsTableTableCreateCompanionBuilder =
+    NotificationAppsTableCompanion Function({
+      required String package,
+      required String label,
+      Value<bool> reminderDrafts,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$NotificationAppsTableTableUpdateCompanionBuilder =
+    NotificationAppsTableCompanion Function({
+      Value<String> package,
+      Value<String> label,
+      Value<bool> reminderDrafts,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$NotificationAppsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $NotificationAppsTableTable> {
+  $$NotificationAppsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get package => $composableBuilder(
+    column: $table.package,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reminderDrafts => $composableBuilder(
+    column: $table.reminderDrafts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$NotificationAppsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $NotificationAppsTableTable> {
+  $$NotificationAppsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get package => $composableBuilder(
+    column: $table.package,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get reminderDrafts => $composableBuilder(
+    column: $table.reminderDrafts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$NotificationAppsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NotificationAppsTableTable> {
+  $$NotificationAppsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get package =>
+      $composableBuilder(column: $table.package, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<bool> get reminderDrafts => $composableBuilder(
+    column: $table.reminderDrafts,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$NotificationAppsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NotificationAppsTableTable,
+          NotificationAppRow,
+          $$NotificationAppsTableTableFilterComposer,
+          $$NotificationAppsTableTableOrderingComposer,
+          $$NotificationAppsTableTableAnnotationComposer,
+          $$NotificationAppsTableTableCreateCompanionBuilder,
+          $$NotificationAppsTableTableUpdateCompanionBuilder,
+          (
+            NotificationAppRow,
+            BaseReferences<
+              _$AppDatabase,
+              $NotificationAppsTableTable,
+              NotificationAppRow
+            >,
+          ),
+          NotificationAppRow,
+          PrefetchHooks Function()
+        > {
+  $$NotificationAppsTableTableTableManager(
+    _$AppDatabase db,
+    $NotificationAppsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NotificationAppsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$NotificationAppsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$NotificationAppsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> package = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<bool> reminderDrafts = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => NotificationAppsTableCompanion(
+                package: package,
+                label: label,
+                reminderDrafts: reminderDrafts,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String package,
+                required String label,
+                Value<bool> reminderDrafts = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => NotificationAppsTableCompanion.insert(
+                package: package,
+                label: label,
+                reminderDrafts: reminderDrafts,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$NotificationAppsTableTable, NotificationAppRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $NotificationAppsTableTable,
+                    NotificationAppRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$NotificationAppsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NotificationAppsTableTable,
+      NotificationAppRow,
+      $$NotificationAppsTableTableFilterComposer,
+      $$NotificationAppsTableTableOrderingComposer,
+      $$NotificationAppsTableTableAnnotationComposer,
+      $$NotificationAppsTableTableCreateCompanionBuilder,
+      $$NotificationAppsTableTableUpdateCompanionBuilder,
+      (
+        NotificationAppRow,
+        BaseReferences<
+          _$AppDatabase,
+          $NotificationAppsTableTable,
+          NotificationAppRow
+        >,
+      ),
+      NotificationAppRow,
+      PrefetchHooks Function()
+    >;
+typedef $$NotificationMasksTableTableCreateCompanionBuilder =
+    NotificationMasksTableCompanion Function({
+      required String id,
+      required String package,
+      Value<int> position,
+      Value<String?> titlePattern,
+      Value<String?> textPattern,
+      Value<String> type,
+      Value<String?> accountId,
+      Value<String?> categoryId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$NotificationMasksTableTableUpdateCompanionBuilder =
+    NotificationMasksTableCompanion Function({
+      Value<String> id,
+      Value<String> package,
+      Value<int> position,
+      Value<String?> titlePattern,
+      Value<String?> textPattern,
+      Value<String> type,
+      Value<String?> accountId,
+      Value<String?> categoryId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$NotificationMasksTableTableFilterComposer
+    extends Composer<_$AppDatabase, $NotificationMasksTableTable> {
+  $$NotificationMasksTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get package => $composableBuilder(
+    column: $table.package,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titlePattern => $composableBuilder(
+    column: $table.titlePattern,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get textPattern => $composableBuilder(
+    column: $table.textPattern,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$NotificationMasksTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $NotificationMasksTableTable> {
+  $$NotificationMasksTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get package => $composableBuilder(
+    column: $table.package,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titlePattern => $composableBuilder(
+    column: $table.titlePattern,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get textPattern => $composableBuilder(
+    column: $table.textPattern,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$NotificationMasksTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NotificationMasksTableTable> {
+  $$NotificationMasksTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get package =>
+      $composableBuilder(column: $table.package, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get titlePattern => $composableBuilder(
+    column: $table.titlePattern,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get textPattern => $composableBuilder(
+    column: $table.textPattern,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$NotificationMasksTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NotificationMasksTableTable,
+          NotificationMaskRow,
+          $$NotificationMasksTableTableFilterComposer,
+          $$NotificationMasksTableTableOrderingComposer,
+          $$NotificationMasksTableTableAnnotationComposer,
+          $$NotificationMasksTableTableCreateCompanionBuilder,
+          $$NotificationMasksTableTableUpdateCompanionBuilder,
+          (
+            NotificationMaskRow,
+            BaseReferences<
+              _$AppDatabase,
+              $NotificationMasksTableTable,
+              NotificationMaskRow
+            >,
+          ),
+          NotificationMaskRow,
+          PrefetchHooks Function()
+        > {
+  $$NotificationMasksTableTableTableManager(
+    _$AppDatabase db,
+    $NotificationMasksTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NotificationMasksTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$NotificationMasksTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$NotificationMasksTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> package = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String?> titlePattern = const Value.absent(),
+                Value<String?> textPattern = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => NotificationMasksTableCompanion(
+                id: id,
+                package: package,
+                position: position,
+                titlePattern: titlePattern,
+                textPattern: textPattern,
+                type: type,
+                accountId: accountId,
+                categoryId: categoryId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String package,
+                Value<int> position = const Value.absent(),
+                Value<String?> titlePattern = const Value.absent(),
+                Value<String?> textPattern = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => NotificationMasksTableCompanion.insert(
+                id: id,
+                package: package,
+                position: position,
+                titlePattern: titlePattern,
+                textPattern: textPattern,
+                type: type,
+                accountId: accountId,
+                categoryId: categoryId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $NotificationMasksTableTable,
+                    NotificationMaskRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $NotificationMasksTableTable,
+                    NotificationMaskRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$NotificationMasksTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NotificationMasksTableTable,
+      NotificationMaskRow,
+      $$NotificationMasksTableTableFilterComposer,
+      $$NotificationMasksTableTableOrderingComposer,
+      $$NotificationMasksTableTableAnnotationComposer,
+      $$NotificationMasksTableTableCreateCompanionBuilder,
+      $$NotificationMasksTableTableUpdateCompanionBuilder,
+      (
+        NotificationMaskRow,
+        BaseReferences<
+          _$AppDatabase,
+          $NotificationMasksTableTable,
+          NotificationMaskRow
+        >,
+      ),
+      NotificationMaskRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -10373,4 +13383,13 @@ class $AppDatabaseManager {
       $$BudgetsTableTableTableManager(_db, _db.budgetsTable);
   $$DiagnosticsTableTableTableManager get diagnosticsTable =>
       $$DiagnosticsTableTableTableManager(_db, _db.diagnosticsTable);
+  $$DraftsTableTableTableManager get draftsTable =>
+      $$DraftsTableTableTableManager(_db, _db.draftsTable);
+  $$NotificationAppsTableTableTableManager get notificationAppsTable =>
+      $$NotificationAppsTableTableTableManager(_db, _db.notificationAppsTable);
+  $$NotificationMasksTableTableTableManager get notificationMasksTable =>
+      $$NotificationMasksTableTableTableManager(
+        _db,
+        _db.notificationMasksTable,
+      );
 }
