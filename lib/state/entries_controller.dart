@@ -488,16 +488,28 @@ class EntriesController extends ChangeNotifier {
   /// waiting. The returned future completes after the database write, so the
   /// screen may say "Saved" as soon as it returns (plan 6.4 rule 1).
   /// [SavedEntry.sending] reports how the send went.
-  Future<SavedEntry> save(EntryDraft draft) async {
-    final entry = await _entries.createLocal(draft);
+  ///
+  /// With [removeDraftId] the draft the entry was finished from is deleted in
+  /// the same database transaction (decision Q25).
+  Future<SavedEntry> save(EntryDraft draft, {String? removeDraftId}) async {
+    final entry = await _entries.createLocal(
+      draft,
+      removeDraftId: removeDraftId,
+    );
     _log.log(LogEvent.entrySaved, count: 1);
     return SavedEntry(entry.localId, _send(entry.localId));
   }
 
   /// Saves a transfer (its two halves) in the database, then sends what waits.
   /// Like [save]: the returned future completes after the database write.
-  Future<SavedEntry> saveTransfer(TransferDraft draft) async {
-    final transfer = await _entries.createTransferLocal(draft);
+  Future<SavedEntry> saveTransfer(
+    TransferDraft draft, {
+    String? removeDraftId,
+  }) async {
+    final transfer = await _entries.createTransferLocal(
+      draft,
+      removeDraftId: removeDraftId,
+    );
     _log.log(LogEvent.entrySaved, count: 1);
     return SavedEntry(transfer.groupId, _sendTransfer(transfer.groupId));
   }
