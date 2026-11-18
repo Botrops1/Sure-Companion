@@ -3093,6 +3093,426 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A warning when entries have not reached the server for a long time or need your attention.'**
   String get backgroundAlertChannelDescription;
+
+  /// No description provided for @draftsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts'**
+  String get draftsHeading;
+
+  /// No description provided for @draftNoAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'No amount'**
+  String get draftNoAmount;
+
+  /// No description provided for @draftReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment message'**
+  String get draftReminder;
+
+  /// No description provided for @draftFromNotificationTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Made from a notification'**
+  String get draftFromNotificationTooltip;
+
+  /// No description provided for @draftUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get draftUntitled;
+
+  /// No description provided for @entrySaveAsDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as draft'**
+  String get entrySaveAsDraft;
+
+  /// No description provided for @entryDraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish draft'**
+  String get entryDraftTitle;
+
+  /// No description provided for @entryDraftSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as draft. It stays on this phone until you finish it.'**
+  String get entryDraftSaved;
+
+  /// No description provided for @entryDraftSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'The draft could not be saved on this phone. Try again.'**
+  String get entryDraftSaveError;
+
+  /// No description provided for @entryDraftGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This draft was deleted meanwhile.'**
+  String get entryDraftGone;
+
+  /// No description provided for @entryDraftAmountOtherCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'The draft says {amount}. Pick an account in that currency, or type the amount.'**
+  String entryDraftAmountOtherCurrency(String amount);
+
+  /// No description provided for @entryDraftSourceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From the notification'**
+  String get entryDraftSourceTitle;
+
+  /// No description provided for @entryDraftSourceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you see this text. It is never sent to Sure and is deleted with the draft.'**
+  String get entryDraftSourceNote;
+
+  /// No description provided for @draftDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete draft'**
+  String get draftDelete;
+
+  /// No description provided for @draftDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this draft?'**
+  String get draftDeleteConfirmTitle;
+
+  /// No description provided for @draftDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It was never sent to Sure. It is simply removed from this phone.'**
+  String get draftDeleteConfirmBody;
+
+  /// No description provided for @draftDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft deleted.'**
+  String get draftDeleted;
+
+  /// No description provided for @settingsNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment notifications'**
+  String get settingsNotificationsTitle;
+
+  /// No description provided for @settingsNotificationsSubtitleOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On: messages of the apps you chose become drafts'**
+  String get settingsNotificationsSubtitleOn;
+
+  /// No description provided for @settingsNotificationsSubtitleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsNotificationsSubtitleOff;
+
+  /// No description provided for @notificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment notifications'**
+  String get notificationsTitle;
+
+  /// No description provided for @notificationsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure Companion can read the notifications of apps you choose, for example Google Wallet or your bank app, and turn each payment message into a draft for you to finish. Android only offers one permission for this, and it shows the app every notification. So Sure Companion drops the notifications of all other apps at once, without reading them, keeps only the title and text of the apps you chose, stores them encrypted on this phone, and never sends them anywhere.'**
+  String get notificationsIntro;
+
+  /// No description provided for @notificationsSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Read payment notifications'**
+  String get notificationsSwitch;
+
+  /// No description provided for @notificationsAccessGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access: allowed'**
+  String get notificationsAccessGranted;
+
+  /// No description provided for @notificationsAccessMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access: not allowed yet'**
+  String get notificationsAccessMissing;
+
+  /// No description provided for @notificationsAccessHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap \"Open Android settings\" and switch on Sure Companion. If the switch is greyed out (Android does that for apps installed from a file): open \"App info\", tap the menu (⋮) at the top right, choose \"Allow restricted settings\", then try again.'**
+  String get notificationsAccessHelp;
+
+  /// No description provided for @notificationsOpenAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Android settings'**
+  String get notificationsOpenAccess;
+
+  /// No description provided for @notificationsOpenAppInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'App info'**
+  String get notificationsOpenAppInfo;
+
+  /// No description provided for @notificationsOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When you switch this off, also switch Sure Companion off under Android\'s notification access, so Android stops offering it any notification.'**
+  String get notificationsOffHint;
+
+  /// No description provided for @notificationsAppsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps to read'**
+  String get notificationsAppsHeading;
+
+  /// No description provided for @notificationsNoApps.
+  ///
+  /// In en, this message translates to:
+  /// **'No app chosen yet. Add the app that shows your payments.'**
+  String get notificationsNoApps;
+
+  /// No description provided for @notificationsAddApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an app'**
+  String get notificationsAddApp;
+
+  /// No description provided for @notificationsPickAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an app'**
+  String get notificationsPickAppTitle;
+
+  /// No description provided for @notificationsPickAppSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get notificationsPickAppSearch;
+
+  /// No description provided for @notificationsPickAppNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No apps found.'**
+  String get notificationsPickAppNone;
+
+  /// No description provided for @notificationsAppMasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No mask yet} =1{1 mask} other{{count} masks}}'**
+  String notificationsAppMasks(int count);
+
+  /// No description provided for @notificationsAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications of {app}'**
+  String notificationsAppTitle(String app);
+
+  /// No description provided for @notificationsReminderSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft also when no mask matches'**
+  String get notificationsReminderSwitch;
+
+  /// No description provided for @notificationsReminderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A message of this app that no mask can read still becomes a draft with only the date and the text, so you do not miss a payment.'**
+  String get notificationsReminderSubtitle;
+
+  /// No description provided for @notificationsMasksHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Masks'**
+  String get notificationsMasksHeading;
+
+  /// No description provided for @notificationsMasksHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A mask says how a message of this app looks. The first mask that fits is used.'**
+  String get notificationsMasksHelp;
+
+  /// No description provided for @notificationsNoMasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No mask yet. Without one, messages only make date-only drafts (if switched on above).'**
+  String get notificationsNoMasks;
+
+  /// No description provided for @notificationsAddMask.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a mask'**
+  String get notificationsAddMask;
+
+  /// No description provided for @notificationsRemoveApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading this app'**
+  String get notificationsRemoveApp;
+
+  /// No description provided for @notificationsRemoveAppConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading this app? Its masks are deleted. Drafts it made stay.'**
+  String get notificationsRemoveAppConfirm;
+
+  /// No description provided for @notificationsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get notificationsRemove;
+
+  /// No description provided for @notificationsCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get notificationsCancel;
+
+  /// No description provided for @maskEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mask'**
+  String get maskEditorTitle;
+
+  /// No description provided for @maskEditorHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the message as it looks and put {amount} where the amount stands and {merchant} where the shop\'s name stands. A * stands for any text that does not matter. Upper and lower case and extra spaces do not matter. Example: title {merchant}, text {amount} with Visa *'**
+  String maskEditorHelp(String amount, String merchant);
+
+  /// No description provided for @maskTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title pattern (optional)'**
+  String get maskTitleLabel;
+
+  /// No description provided for @maskTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Text pattern (optional)'**
+  String get maskTextLabel;
+
+  /// No description provided for @maskTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes'**
+  String get maskTypeLabel;
+
+  /// No description provided for @maskAccountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Account (optional)'**
+  String get maskAccountLabel;
+
+  /// No description provided for @maskAccountNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No account'**
+  String get maskAccountNone;
+
+  /// No description provided for @maskCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category (optional)'**
+  String get maskCategoryLabel;
+
+  /// No description provided for @maskCategoryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get maskCategoryNone;
+
+  /// No description provided for @maskTestHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it'**
+  String get maskTestHeading;
+
+  /// No description provided for @maskTestTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Example title'**
+  String get maskTestTitleLabel;
+
+  /// No description provided for @maskTestTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Example text'**
+  String get maskTestTextLabel;
+
+  /// No description provided for @maskTestRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent messages of this app:'**
+  String get maskTestRecent;
+
+  /// No description provided for @maskTestNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The mask does not fit this example.'**
+  String get maskTestNoMatch;
+
+  /// No description provided for @maskTestResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Fits. Amount: {amount}. Merchant: {merchant}.'**
+  String maskTestResult(String amount, String merchant);
+
+  /// No description provided for @maskTestNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get maskTestNothing;
+
+  /// No description provided for @maskProblemEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Write at least a title or a text pattern.'**
+  String get maskProblemEmpty;
+
+  /// No description provided for @maskProblemTwoAmounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} may appear only once.'**
+  String maskProblemTwoAmounts(String amount);
+
+  /// No description provided for @maskProblemTwoMerchants.
+  ///
+  /// In en, this message translates to:
+  /// **'{merchant} may appear only once.'**
+  String maskProblemTwoMerchants(String merchant);
+
+  /// No description provided for @maskProblemUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {amount} and {merchant} can stand in curly brackets.'**
+  String maskProblemUnknown(String amount, String merchant);
+
+  /// No description provided for @maskSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save mask'**
+  String get maskSave;
+
+  /// No description provided for @maskDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete mask'**
+  String get maskDelete;
+
+  /// No description provided for @maskSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'The mask could not be saved. Try again.'**
+  String get maskSaveError;
 }
 
 class _AppLocalizationsDelegate

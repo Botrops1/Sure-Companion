@@ -10,6 +10,8 @@ import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/accounts_controller.dart';
 import 'package:sure_companion/state/background_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
+import 'package:sure_companion/state/drafts_controller.dart';
+import 'package:sure_companion/state/notification_reader_controller.dart';
 import 'package:sure_companion/state/entries_controller.dart';
 import 'package:sure_companion/state/lock_controller.dart';
 import 'package:sure_companion/state/lookups_controller.dart';
@@ -61,6 +63,8 @@ class AppHarness {
   late SyncController sync;
   late LockController lock;
   late BackgroundController background;
+  late DraftsController drafts;
+  late NotificationReaderController notificationReader;
 
   /// The kind of every shortcut picture the widget sync drew, in order.
   final List<WidgetTileKind> renderedTiles = [];
@@ -89,6 +93,9 @@ class AppHarness {
     sync = env.sync!;
     lock = env.newLock();
     background = env.newBackground();
+    drafts = env.newDrafts();
+    notificationReader = env.newNotificationReader(accounts);
+    addTearDown(notificationReader.dispose);
     widgetLaunch = WidgetLaunchController(homeWidgets);
     widgetSync = WidgetSyncController(
       homeWidgets,
@@ -117,6 +124,8 @@ class AppHarness {
         lock: lock,
         widgetLaunch: widgetLaunch,
         background: background,
+        drafts: drafts,
+        notificationReader: notificationReader,
         logger: env.log,
       ),
     );
@@ -130,6 +139,8 @@ class AppHarness {
     await entries.load();
     await lookups.load();
     await shortcuts.load();
+    await drafts.load();
+    await notificationReader.start();
     widgetSync.start();
     await widgetLaunch.start();
     await tester.pumpAndSettle();

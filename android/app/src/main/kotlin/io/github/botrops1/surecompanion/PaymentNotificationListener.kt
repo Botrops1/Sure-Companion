@@ -1,9 +1,11 @@
 package io.github.botrops1.surecompanion
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -96,9 +98,13 @@ object NotificationReaderBridge {
 
     /** Whether the user allowed notification access for this app in Android's settings. */
     fun accessGranted(c: Context): Boolean {
+        val mine = component(c)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            val nm = c.getSystemService(NotificationManager::class.java) ?: return false
+            return nm.isNotificationListenerAccessGranted(mine)
+        }
         val flat = Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners")
             ?: return false
-        val mine = component(c)
         return flat.split(":").any { ComponentName.unflattenFromString(it) == mine }
     }
 }

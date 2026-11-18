@@ -8,6 +8,8 @@ import 'app/sync_stack.dart';
 import 'app/app_info.dart';
 import 'data/db/database_holder.dart';
 import 'data/repo/diagnostics_repository.dart';
+import 'data/repo/drafts_repository.dart';
+import 'data/repo/notification_rules_repository.dart';
 import 'data/repo/preferences_repository.dart';
 import 'data/repo/settings_repository.dart';
 import 'data/repo/shortcuts_repository.dart';
@@ -17,15 +19,18 @@ import 'data/repo/background_repository.dart';
 import 'security/app_authenticator.dart';
 import 'security/safe_logger.dart';
 import 'security/home_widgets.dart';
+import 'security/notification_reader.dart';
 import 'security/boot_clock.dart';
 import 'security/screen_privacy.dart';
 import 'security/secret_store.dart';
 import 'state/accounts_controller.dart';
 import 'state/background_controller.dart';
+import 'state/drafts_controller.dart';
 import 'state/diagnostics_persister.dart';
 import 'state/entries_controller.dart';
 import 'state/lock_controller.dart';
 import 'state/lookups_controller.dart';
+import 'state/notification_reader_controller.dart';
 import 'state/shortcuts_controller.dart';
 import 'state/widget_launch_controller.dart';
 import 'state/widget_sync_controller.dart';
@@ -83,6 +88,23 @@ Future<void> main() async {
     database,
   );
 
+  // Drafts and payment notifications (decision Q25). The reader is off until
+  // the user switches it on.
+  final draftsRepo = DraftsRepository(database);
+  final drafts = DraftsController(
+    draftsRepo,
+    database,
+    entriesChanges: entriesRepo,
+  );
+  final notificationReader = NotificationReaderController(
+    PlatformNotificationReader(),
+    NotificationRulesRepository(database),
+    draftsRepo,
+    SettingsRepository(database),
+    currencyOfAccount: (id) => accounts.accountById(id)?.currency,
+    familyCurrency: () => accounts.familyCurrency,
+  );
+
   final lock = LockController(
     preferencesRepo,
     LocalAuthAuthenticator(),
@@ -119,6 +141,8 @@ Future<void> main() async {
   unawaited(entries.load());
   unawaited(lookups.load());
   unawaited(shortcuts.load());
+  unawaited(drafts.load());
+  unawaited(notificationReader.start());
   // Until the lock setting is read, the app shows a blank screen, never content.
   unawaited(lock.load());
   unawaited(background.load());
@@ -134,6 +158,8 @@ Future<void> main() async {
       lock: lock,
       widgetLaunch: widgetLaunch,
       background: background,
+      drafts: drafts,
+      notificationReader: notificationReader,
     ),
   );
 }

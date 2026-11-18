@@ -638,11 +638,12 @@ personal names out of a community-shared app, and does not look like an official
    expands the line **in place** into a box of the same colour with the full status (family, current address, last check,
    **when the balances were last downloaded**, how many entries wait, "Check again", the fix-it button); a second tap folds
    it again (before #41 this was a bottom sheet). Then the red/amber
-   "N waiting" card (only while something waits or has a problem), the shortcut chips, the chosen accounts **grouped by
+   "N waiting" card (only while something waits or has a problem), the **drafts** (only while there are any; decision Q25), the shortcut chips, the chosen accounts **grouped by
    currency** (one card per currency: its accounts in the user's order, then the total of that currency), and last the
    "Transaction history" card. Big "+" button. Tap an account → new entry for that account.
 4. **Entry form** (new/edit): type (expense default / income / transfer), amount with numeric keypad,
    account (default: last used), category, date (today; quick "yesterday"), merchant, note with 3 suggestions, tags. Save.
+   A new entry also has a quiet "Save as draft" under Save; a draft opened from home can be finished, kept or deleted (Q25).
 5. **Category picker**: coloured icon tiles, subcategories under parents, sorted by use (or by name, setting).
 6. **Merchant picker** and **Tag picker** (multi-select chips with tag colours).
 7. **Transaction history** (named "History" before issue #29): current month (family month start), grouped by day, filter by account;
@@ -654,7 +655,7 @@ personal names out of a community-shared app, and does not look like an official
 9. **Resolve**: the conflict / missing-reference sheet (section 7, 6.2 step 3).
 10. **Accounts setup** ("Choose accounts"): "Your accounts" = the accounts added to the app, in the user's order, each with an eye (listed on the home screen or not), a red minus in a circle (remove it from the app) and a drag handle; "Other accounts on your Sure server" = the offered accounts not added yet, ordered by kind (cash and bank, credit card, other asset, property, vehicle, then unknown kinds) and then by name; tap one to add it (investment, crypto, loan accounts hidden). *(Issue #42.)*
 11. **Shortcuts**: create, edit, reorder shop buttons.
-12. **Settings**: server addresses, API key (replace / log out), app lock, category order, number format & language,
+12. **Settings**: server addresses, API key (replace / log out), app lock, payment notifications (watched apps and masks, Q25), category order, number format & language,
     copy diagnostics, About (version, build time, licence, source link, "unofficial").
 13. **Lock screen**.
 

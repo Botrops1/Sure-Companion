@@ -9,6 +9,10 @@ import 'package:sure_companion/data/repo/lookups_repository.dart';
 import 'package:sure_companion/data/repo/preferences_repository.dart';
 import 'package:sure_companion/data/repo/settings_repository.dart';
 import 'package:sure_companion/data/repo/shortcuts_repository.dart';
+import 'package:sure_companion/data/repo/drafts_repository.dart';
+import 'package:sure_companion/data/repo/notification_rules_repository.dart';
+import 'package:sure_companion/state/drafts_controller.dart';
+import 'package:sure_companion/state/notification_reader_controller.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/accounts_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
@@ -35,6 +39,7 @@ import 'package:sure_companion/state/background_controller.dart';
 
 import 'fake_background.dart';
 import 'fake_lock.dart';
+import 'fake_notification_reader.dart';
 import 'fake_sure.dart';
 import 'memory_secret_store.dart';
 import 'test_database.dart';
@@ -62,6 +67,11 @@ class AppEnv {
     lookups = LookupsRepository(this.holder);
     entries = EntriesRepository(this.holder, clock: this.clock);
     shortcuts = ShortcutsRepository(this.holder, clock: this.clock);
+    drafts = DraftsRepository(this.holder, clock: this.clock);
+    notificationRules = NotificationRulesRepository(
+      this.holder,
+      clock: this.clock,
+    );
   }
 
   /// Whether the connection check also does the 90-day read for the "most
@@ -92,6 +102,11 @@ class AppEnv {
   late final LookupsRepository lookups;
   late final EntriesRepository entries;
   late final ShortcutsRepository shortcuts;
+  late final DraftsRepository drafts;
+  late final NotificationRulesRepository notificationRules;
+
+  /// The fake Android notification listener (Q25).
+  final FakeNotificationReader notificationReader = FakeNotificationReader();
 
   ConnectionRepository newConnectionRepository() =>
       ConnectionRepository(store, settings, logger: log);
@@ -214,6 +229,21 @@ class AppEnv {
   LookupsController newLookups() => LookupsController(lookups, holder, entries);
 
   ShortcutsController newShortcuts() => ShortcutsController(shortcuts, holder);
+
+  DraftsController newDrafts() =>
+      DraftsController(drafts, holder, entriesChanges: entries);
+
+  NotificationReaderController newNotificationReader(
+    AccountsController accounts,
+  ) => NotificationReaderController(
+    notificationReader,
+    notificationRules,
+    drafts,
+    settings,
+    currencyOfAccount: (id) => accounts.accountById(id)?.currency,
+    familyCurrency: () => accounts.familyCurrency,
+    log: log,
+  );
 
   AccountsController newAccounts() =>
       AccountsController(accounts, family, holder, preferences: preferences);

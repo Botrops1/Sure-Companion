@@ -1789,4 +1789,251 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backgroundAlertChannelDescription =>
       'A warning when entries have not reached the server for a long time or need your attention.';
+
+  @override
+  String get draftsHeading => 'Drafts';
+
+  @override
+  String get draftNoAmount => 'No amount';
+
+  @override
+  String get draftReminder => 'Payment message';
+
+  @override
+  String get draftFromNotificationTooltip => 'Made from a notification';
+
+  @override
+  String get draftUntitled => 'Draft';
+
+  @override
+  String get entrySaveAsDraft => 'Save as draft';
+
+  @override
+  String get entryDraftTitle => 'Finish draft';
+
+  @override
+  String get entryDraftSaved =>
+      'Saved as draft. It stays on this phone until you finish it.';
+
+  @override
+  String get entryDraftSaveError =>
+      'The draft could not be saved on this phone. Try again.';
+
+  @override
+  String get entryDraftGone => 'This draft was deleted meanwhile.';
+
+  @override
+  String entryDraftAmountOtherCurrency(String amount) {
+    return 'The draft says $amount. Pick an account in that currency, or type the amount.';
+  }
+
+  @override
+  String get entryDraftSourceTitle => 'From the notification';
+
+  @override
+  String get entryDraftSourceNote =>
+      'Only you see this text. It is never sent to Sure and is deleted with the draft.';
+
+  @override
+  String get draftDelete => 'Delete draft';
+
+  @override
+  String get draftDeleteConfirmTitle => 'Delete this draft?';
+
+  @override
+  String get draftDeleteConfirmBody =>
+      'It was never sent to Sure. It is simply removed from this phone.';
+
+  @override
+  String get draftDeleted => 'Draft deleted.';
+
+  @override
+  String get settingsNotificationsTitle => 'Payment notifications';
+
+  @override
+  String get settingsNotificationsSubtitleOn =>
+      'On: messages of the apps you chose become drafts';
+
+  @override
+  String get settingsNotificationsSubtitleOff => 'Off';
+
+  @override
+  String get notificationsTitle => 'Payment notifications';
+
+  @override
+  String get notificationsIntro =>
+      'Sure Companion can read the notifications of apps you choose, for example Google Wallet or your bank app, and turn each payment message into a draft for you to finish. Android only offers one permission for this, and it shows the app every notification. So Sure Companion drops the notifications of all other apps at once, without reading them, keeps only the title and text of the apps you chose, stores them encrypted on this phone, and never sends them anywhere.';
+
+  @override
+  String get notificationsSwitch => 'Read payment notifications';
+
+  @override
+  String get notificationsAccessGranted => 'Notification access: allowed';
+
+  @override
+  String get notificationsAccessMissing =>
+      'Notification access: not allowed yet';
+
+  @override
+  String get notificationsAccessHelp =>
+      'Tap \"Open Android settings\" and switch on Sure Companion. If the switch is greyed out (Android does that for apps installed from a file): open \"App info\", tap the menu (⋮) at the top right, choose \"Allow restricted settings\", then try again.';
+
+  @override
+  String get notificationsOpenAccess => 'Open Android settings';
+
+  @override
+  String get notificationsOpenAppInfo => 'App info';
+
+  @override
+  String get notificationsOffHint =>
+      'When you switch this off, also switch Sure Companion off under Android\'s notification access, so Android stops offering it any notification.';
+
+  @override
+  String get notificationsAppsHeading => 'Apps to read';
+
+  @override
+  String get notificationsNoApps =>
+      'No app chosen yet. Add the app that shows your payments.';
+
+  @override
+  String get notificationsAddApp => 'Add an app';
+
+  @override
+  String get notificationsPickAppTitle => 'Choose an app';
+
+  @override
+  String get notificationsPickAppSearch => 'Search';
+
+  @override
+  String get notificationsPickAppNone => 'No apps found.';
+
+  @override
+  String notificationsAppMasks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count masks',
+      one: '1 mask',
+      zero: 'No mask yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notificationsAppTitle(String app) {
+    return 'Notifications of $app';
+  }
+
+  @override
+  String get notificationsReminderSwitch => 'Draft also when no mask matches';
+
+  @override
+  String get notificationsReminderSubtitle =>
+      'A message of this app that no mask can read still becomes a draft with only the date and the text, so you do not miss a payment.';
+
+  @override
+  String get notificationsMasksHeading => 'Masks';
+
+  @override
+  String get notificationsMasksHelp =>
+      'A mask says how a message of this app looks. The first mask that fits is used.';
+
+  @override
+  String get notificationsNoMasks =>
+      'No mask yet. Without one, messages only make date-only drafts (if switched on above).';
+
+  @override
+  String get notificationsAddMask => 'Add a mask';
+
+  @override
+  String get notificationsRemoveApp => 'Stop reading this app';
+
+  @override
+  String get notificationsRemoveAppConfirm =>
+      'Stop reading this app? Its masks are deleted. Drafts it made stay.';
+
+  @override
+  String get notificationsRemove => 'Remove';
+
+  @override
+  String get notificationsCancel => 'Cancel';
+
+  @override
+  String get maskEditorTitle => 'Mask';
+
+  @override
+  String maskEditorHelp(String amount, String merchant) {
+    return 'Write the message as it looks and put $amount where the amount stands and $merchant where the shop\'s name stands. A * stands for any text that does not matter. Upper and lower case and extra spaces do not matter. Example: title $merchant, text $amount with Visa *';
+  }
+
+  @override
+  String get maskTitleLabel => 'Title pattern (optional)';
+
+  @override
+  String get maskTextLabel => 'Text pattern (optional)';
+
+  @override
+  String get maskTypeLabel => 'Makes';
+
+  @override
+  String get maskAccountLabel => 'Account (optional)';
+
+  @override
+  String get maskAccountNone => 'No account';
+
+  @override
+  String get maskCategoryLabel => 'Category (optional)';
+
+  @override
+  String get maskCategoryNone => 'No category';
+
+  @override
+  String get maskTestHeading => 'Try it';
+
+  @override
+  String get maskTestTitleLabel => 'Example title';
+
+  @override
+  String get maskTestTextLabel => 'Example text';
+
+  @override
+  String get maskTestRecent => 'Recent messages of this app:';
+
+  @override
+  String get maskTestNoMatch => 'The mask does not fit this example.';
+
+  @override
+  String maskTestResult(String amount, String merchant) {
+    return 'Fits. Amount: $amount. Merchant: $merchant.';
+  }
+
+  @override
+  String get maskTestNothing => 'none';
+
+  @override
+  String get maskProblemEmpty => 'Write at least a title or a text pattern.';
+
+  @override
+  String maskProblemTwoAmounts(String amount) {
+    return '$amount may appear only once.';
+  }
+
+  @override
+  String maskProblemTwoMerchants(String merchant) {
+    return '$merchant may appear only once.';
+  }
+
+  @override
+  String maskProblemUnknown(String amount, String merchant) {
+    return 'Only $amount and $merchant can stand in curly brackets.';
+  }
+
+  @override
+  String get maskSave => 'Save mask';
+
+  @override
+  String get maskDelete => 'Delete mask';
+
+  @override
+  String get maskSaveError => 'The mask could not be saved. Try again.';
 }

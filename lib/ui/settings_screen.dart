@@ -15,8 +15,10 @@ import '../state/diagnostics_builder.dart';
 import '../state/entries_controller.dart';
 import '../state/lock_controller.dart';
 import '../state/lookups_controller.dart';
+import '../state/notification_reader_controller.dart';
 import 'about_screen.dart';
 import 'connection_settings_screen.dart';
+import 'notification_settings_screen.dart';
 
 /// Plan 13, screen 12: everything the user can set, in one list. The server
 /// addresses and the key have their own screen (it came with M1); the rest is
@@ -287,6 +289,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             value: background.enabled,
             // Not while the permission dialog is on screen.
             onChanged: background.busy ? null : _toggleBackground,
+          ),
+          // Decision Q25: payment notifications of chosen apps become drafts.
+          ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: Text(l10n.settingsNotificationsTitle),
+            subtitle: Text(
+              context.watch<NotificationReaderController>().enabled
+                  ? l10n.settingsNotificationsSubtitleOn
+                  : l10n.settingsNotificationsSubtitleOff,
+            ),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const NotificationSettingsScreen(),
+              ),
+            ),
           ),
           _SectionHeader(l10n.settingsSectionDisplay),
           ListTile(

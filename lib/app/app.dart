@@ -7,9 +7,11 @@ import '../security/safe_logger.dart';
 import '../state/accounts_controller.dart';
 import '../state/background_controller.dart';
 import '../state/connection_controller.dart';
+import '../state/drafts_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/lock_controller.dart';
 import '../state/lookups_controller.dart';
+import '../state/notification_reader_controller.dart';
 import '../state/shortcuts_controller.dart';
 import '../state/sync_controller.dart';
 import '../state/widget_launch_controller.dart';
@@ -31,6 +33,8 @@ class SureCompanionApp extends StatelessWidget {
     required this.lock,
     required this.widgetLaunch,
     required this.background,
+    required this.drafts,
+    required this.notificationReader,
     this.logger,
   });
 
@@ -66,6 +70,13 @@ class SureCompanionApp extends StatelessWidget {
   /// caller starts `load()`.
   final BackgroundController background;
 
+  /// Created in `main()`. Unfinished entries kept on the phone (Q25).
+  final DraftsController drafts;
+
+  /// Created in `main()`. Payment notifications (Q25); the caller starts
+  /// `start()`.
+  final NotificationReaderController notificationReader;
+
   /// The safe logger whose events "Copy diagnostics" shows. The app-wide one
   /// unless a test hands in its own.
   final SafeLogger? logger;
@@ -79,6 +90,10 @@ class SureCompanionApp extends StatelessWidget {
         ChangeNotifierProvider<EntriesController>.value(value: entries),
         ChangeNotifierProvider<LookupsController>.value(value: lookups),
         ChangeNotifierProvider<ShortcutsController>.value(value: shortcuts),
+        ChangeNotifierProvider<DraftsController>.value(value: drafts),
+        ChangeNotifierProvider<NotificationReaderController>.value(
+          value: notificationReader,
+        ),
         ChangeNotifierProvider<SyncController>.value(value: sync),
         ChangeNotifierProvider<LockController>.value(value: lock),
         ChangeNotifierProvider<BackgroundController>.value(value: background),
