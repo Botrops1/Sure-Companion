@@ -7,12 +7,15 @@ import '../app/app_info.dart';
 import '../l10n/app_localizations.dart';
 import '../domain/account.dart';
 import '../domain/date_period.dart';
+import '../domain/draft.dart';
 import '../domain/sure_date_format.dart';
 import '../domain/money.dart';
 import '../domain/shortcut.dart';
 import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
+import '../state/drafts_controller.dart';
 import '../state/entries_controller.dart';
+import '../state/lookups_controller.dart';
 import '../state/shortcuts_controller.dart';
 import '../state/sync_controller.dart';
 import 'accounts_setup_screen.dart';
@@ -74,6 +77,8 @@ class HomeScreen extends StatelessWidget {
             // Only there while something waits or has a problem, so a red
             // banner is never hidden further down (decision Q5).
             const _QueueCard(),
+            // Decision Q25: only there while drafts exist, above the shortcuts.
+            const _DraftsSection(),
             const _ShortcutsSection(),
             const SizedBox(height: 24),
             _AccountsSection(
@@ -215,6 +220,97 @@ class _ShortcutsSection extends StatelessWidget {
               ],
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Unfinished entries kept on this phone (decision Q25), newest first. Shown
+/// only while there is at least one. A tap opens the entry form with the draft.
+class _DraftsSection extends StatelessWidget {
+  const _DraftsSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final drafts = context.watch<DraftsController>();
+    if (!drafts.loaded || drafts.drafts.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(l10n.draftsHeading, style: textTheme.titleMedium),
+          ),
+          const SizedBox(height: 4),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final draft in drafts.drafts) _DraftTile(draft: draft),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DraftTile extends StatelessWidget {
+  const _DraftTile({required this.draft});
+
+  final Draft draft;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final accounts = context.watch<AccountsController>();
+    final entries = context.watch<EntriesController>();
+    final lookups = context.watch<LookupsController>();
+    final c = draft.content;
+    final cents = c.amountCents;
+    final currency = c.currency;
+    final amount = cents != null && currency != null
+        ? accounts.money.format(Money(cents, currency))
+        : l10n.draftNoAmount;
+    final category = [
+      for (final cat in entries.categories)
+        if (cat.id == c.categoryId) cat.name,
+    ].firstOrNull;
+    final what =
+        c.newMerchantName ??
+        lookups.merchantById(c.merchantId)?.name ??
+        c.note ??
+        category ??
+        (draft.fromNotification ? l10n.draftReminder : l10n.draftUntitled);
+    final day = parseIsoDate(c.date);
+    final date = day == null ? c.date : formatSureDate(day, entries.dateFormat);
+    return ListTile(
+      leading: Icon(
+        draft.fromNotification
+            ? Icons.notifications_outlined
+            : Icons.edit_note_outlined,
+        color: scheme.onSurfaceVariant,
+        semanticLabel: draft.fromNotification
+            ? l10n.draftFromNotificationTooltip
+            : null,
+      ),
+      title: Text(what, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(date),
+      trailing: Text(
+        amount,
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(color: cents == null ? scheme.onSurfaceVariant : null),
+      ),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => EntryFormScreen(draftId: draft.id),
+        ),
       ),
     );
   }

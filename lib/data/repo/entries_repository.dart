@@ -36,11 +36,15 @@ class EntriesRepository extends ChangeNotifier {
   /// was the last used account", in one transaction. Returns only after the
   /// data is in the database: the screen may say "Saved" afterwards, not
   /// before (CLAUDE.md, plan 6.4 rule 1).
-  Future<Entry> createLocal(EntryDraft draft) async {
+  ///
+  /// With [removeDraftId] the draft the entry was made from is deleted in the
+  /// same transaction (decision Q25): there is never both, or neither.
+  Future<Entry> createLocal(EntryDraft draft, {String? removeDraftId}) async {
     final db = await _holder.get();
     final now = _clock();
     final localId = _uuid.v4();
     await db.transaction(() async {
+      await _removeDraft(db, removeDraftId);
       await db
           .into(db.entriesTable)
           .insert(
@@ -79,6 +83,11 @@ class EntriesRepository extends ChangeNotifier {
     });
     notifyListeners();
     return (await byId(localId))!;
+  }
+
+  static Future<void> _removeDraft(AppDatabase db, String? draftId) async {
+    if (draftId == null) return;
+    await (db.delete(db.draftsTable)..where((t) => t.id.equals(draftId))).go();
   }
 
   Future<Entry?> byId(String localId) async {
@@ -579,11 +588,18 @@ class EntriesRepository extends ChangeNotifier {
   /// waiting to be created (plan 6.4 rule 1: the screen says "Saved" only after
   /// this returns). Each half is an entry of its own with its own `external_id`
   /// (its local id), so every send rule of 6.4 holds for each half separately.
-  Future<Transfer> createTransferLocal(TransferDraft draft) async {
+  ///
+  /// With [removeDraftId] the draft it was made from is deleted in the same
+  /// transaction (decision Q25).
+  Future<Transfer> createTransferLocal(
+    TransferDraft draft, {
+    String? removeDraftId,
+  }) async {
     final db = await _holder.get();
     final now = _clock();
     final groupId = _uuid.v4();
     await db.transaction(() async {
+      await _removeDraft(db, removeDraftId);
       for (final out in [true, false]) {
         await db
             .into(db.entriesTable)

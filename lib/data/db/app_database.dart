@@ -24,6 +24,9 @@ part 'app_database.g.dart';
     ShortcutsTable,
     BudgetsTable,
     DiagnosticsTable,
+    DraftsTable,
+    NotificationAppsTable,
+    NotificationMasksTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -39,8 +42,9 @@ class AppDatabase extends _$AppDatabase {
   /// Version 7 = issue #18 (budgets cache).
   /// Version 8 = issue #22 (diagnostics events).
   /// Version 9 = issue #42 (`accounts.show_on_home`).
+  /// Version 10 = Q25 (drafts, watched notification apps and their masks).
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -92,6 +96,11 @@ class AppDatabase extends _$AppDatabase {
       // the new column's default (true) keeps the home screen as it was.
       if (from < 9) {
         await m.addColumn(accountsTable, accountsTable.showOnHome);
+      }
+      if (from < 10) {
+        await m.createTable(draftsTable);
+        await m.createTable(notificationAppsTable);
+        await m.createTable(notificationMasksTable);
       }
     },
     beforeOpen: (details) async {

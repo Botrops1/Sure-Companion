@@ -27,7 +27,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     // Old data is still there.
     expect((await db.select(db.settingsTable).get()).single.value, 'x');
@@ -94,7 +94,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     final rows = await db.select(db.entriesTable).get();
     expect(rows, hasLength(2));
@@ -137,7 +137,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     final entry = (await db.select(db.entriesTable).get()).single;
     expect(entry.tagIds, '["tag-1"]');
@@ -206,7 +206,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     // Nothing of the old data changed.
     expect(
@@ -258,7 +258,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     final rows = await (db.select(
       db.shortcutsTable,
@@ -310,7 +310,7 @@ void main() {
         "VALUES ('cat-1', 'Food', 1700000000)",
       );
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 9);
+      await verifier.migrateAndValidate(db, 10);
 
       // Old data is still there; the new table starts empty and can be used.
       expect((await db.select(db.settingsTable).get()).single.value, 'x');
@@ -340,7 +340,7 @@ void main() {
       "INSERT INTO settings (key, value) VALUES ('last_used', 'x')",
     );
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, 10);
 
     expect((await db.select(db.settingsTable).get()).single.value, 'x');
     expect(await db.select(db.diagnosticsTable).get(), isEmpty);
@@ -376,7 +376,7 @@ void main() {
         '1700000000, 0, 0)',
       );
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 9);
+      await verifier.migrateAndValidate(db, 10);
 
       final rows = {
         for (final r in await db.select(db.accountsTable).get()) r.id: r,
@@ -395,9 +395,75 @@ void main() {
     },
   );
 
+  test('v9 to v10 keeps everything and adds empty drafts, watched apps and '
+      'masks (Q25)', () async {
+    final schema = await verifier.schemaAt(9);
+    schema.rawDatabase.execute(
+      'INSERT INTO shortcuts (id, label, position, type, tag_ids, '
+      "created_at, updated_at) VALUES ('s-1', 'Bakery', 0, 'expense', "
+      "'[]', 1700000000, 1700000000)",
+    );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 10);
+
+    expect((await db.select(db.shortcutsTable).get()).single.label, 'Bakery');
+    expect(await db.select(db.draftsTable).get(), isEmpty);
+    expect(await db.select(db.notificationAppsTable).get(), isEmpty);
+    expect(await db.select(db.notificationMasksTable).get(), isEmpty);
+
+    // The new tables work, with their defaults.
+    final now = DateTime.utc(2026, 11, 18);
+    await db
+        .into(db.draftsTable)
+        .insert(
+          DraftsTableCompanion.insert(
+            id: 'd-1',
+            date: '2026-11-18',
+            origin: 'notification',
+            captureId: const Value('c-1'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    final draft = (await db.select(db.draftsTable).get()).single;
+    expect(draft.type, 'expense');
+    expect(draft.tagIds, '[]');
+    expect(draft.amountCents, isNull);
+    // One capture never makes two drafts.
+    await expectLater(
+      db
+          .into(db.draftsTable)
+          .insert(
+            DraftsTableCompanion.insert(
+              id: 'd-2',
+              date: '2026-11-18',
+              origin: 'notification',
+              captureId: const Value('c-1'),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          ),
+      throwsA(anything),
+    );
+    await db
+        .into(db.notificationAppsTable)
+        .insert(
+          NotificationAppsTableCompanion.insert(
+            package: 'com.example.testbank',
+            label: 'Test Bank',
+            createdAt: now,
+          ),
+        );
+    expect(
+      (await db.select(db.notificationAppsTable).get()).single.reminderDrafts,
+      isTrue,
+    );
+    await db.close();
+  });
+
   test('a fresh install gets the same schema as an upgraded phone', () async {
-    final db = AppDatabase(await verifier.startAt(9));
-    await verifier.migrateAndValidate(db, 9);
+    final db = AppDatabase(await verifier.startAt(10));
+    await verifier.migrateAndValidate(db, 10);
     await db.close();
   });
 }

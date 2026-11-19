@@ -8,8 +8,10 @@ import '../domain/account.dart';
 import '../domain/amount_input.dart';
 import '../domain/category.dart';
 import '../domain/date_period.dart';
+import '../domain/draft.dart';
 import '../domain/money.dart';
 import '../domain/entry.dart';
+import '../domain/merchant.dart';
 import '../domain/note_suggestions.dart';
 import '../domain/quick_categories.dart';
 import '../domain/shortcut.dart';
@@ -18,6 +20,7 @@ import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
 import '../security/safe_logger.dart';
 import '../state/accounts_controller.dart';
+import '../state/drafts_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/lookups_controller.dart';
 import 'accounts_setup_screen.dart';
@@ -44,6 +47,7 @@ class EntryFormScreen extends StatefulWidget {
     this.editLocalId,
     this.fromServerVersion = false,
     this.prefill,
+    this.draftId,
   });
 
   /// Preselects this account (tapped on the home screen). Otherwise the last
@@ -61,6 +65,10 @@ class EntryFormScreen extends StatefulWidget {
   /// checked: nothing points at something that is gone. The cursor is in the
   /// amount field, so only the amount has to be typed.
   final ShortcutPrefill? prefill;
+
+  /// A draft to finish (decision Q25). "Save" makes the entry and removes the
+  /// draft in one database transaction; "Save as draft" keeps it a draft.
+  final String? draftId;
 
   @override
   State<EntryFormScreen> createState() => _EntryFormScreenState();
@@ -88,6 +96,16 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   bool _triedToSave = false;
   bool _saveFailed = false;
 
+  /// "Save as draft" was tapped: a typed amount must be valid.
+  bool _triedDraft = false;
+
+  /// The draft being finished, if any.
+  Draft? _draft;
+
+  /// The draft's amount, kept while the chosen account has another currency
+  /// (it is then shown as a hint, never read in the wrong currency).
+  Money? _draftMoney;
+
   // Editing an existing entry.
   Entry? _original;
 
@@ -114,9 +132,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     super.initState();
     _date = _today();
     _applyPrefill(widget.prefill);
+    _applyDraft(widget.draftId);
     // A fresh field repaints its error text while the user corrects it.
     _amount.addListener(() {
-      if (_triedToSave) setState(() {});
+      if (_triedToSave || _triedDraft || _draftMoney != null) setState(() {});
     });
     // The suggestions under the note follow what is typed.
     _note.addListener(() => setState(() {}));
@@ -147,6 +166,68 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         text: text,
         selection: TextSelection(baseOffset: 0, extentOffset: text.length),
       );
+    }
+  }
+
+  /// What a draft holds (decision Q25). The amount is only put in the field
+  /// when the account has the draft's currency; an account in that currency is
+  /// chosen when the draft names none.
+  void _applyDraft(String? id) {
+    if (id == null || _editing) return;
+    final draft = context.read<DraftsController>().byId(id);
+    if (draft == null) return;
+    _draft = draft;
+    final c = draft.content;
+    final accounts = context.read<AccountsController>();
+    final entries = context.read<EntriesController>();
+    _type = c.type == EntryType.transferIn ? EntryType.transferOut : c.type;
+    _toAccountId = c.toAccountId;
+    _categoryId = c.categoryId;
+    _merchantId = c.merchantId;
+    _newMerchantName = c.newMerchantName;
+    final typed = _newMerchantName;
+    if (_merchantId == null && typed != null) {
+      final known = merchantNamed(
+        context.read<LookupsController>().merchants,
+        typed,
+      );
+      if (known != null) {
+        _merchantId = known.id;
+        _newMerchantName = null;
+      }
+    }
+    _tagIds = {...c.tagIds};
+    _note.text = c.note ?? '';
+    _date = parseIsoDate(c.date) ?? _today();
+
+    final usable = [
+      for (final a in accounts.added)
+        if (!a.isGone) a,
+    ];
+    Account? pick(String? accountId) {
+      for (final a in usable) {
+        if (a.id == accountId) return a;
+      }
+      return null;
+    }
+
+    final cents = c.amountCents;
+    final currency = c.currency;
+    var account = pick(c.accountId);
+    if (account == null && currency != null) {
+      final last = pick(entries.lastUsedAccountId);
+      account = last?.currency == currency
+          ? last
+          : usable.where((a) => a.currency == currency).firstOrNull;
+    }
+    _accountId = account?.id ?? c.accountId;
+    if (cents != null && currency != null) {
+      final money = Money(cents, currency);
+      if (account?.currency == currency) {
+        _amount.text = accounts.money.editable(money);
+      } else {
+        _draftMoney = money;
+      }
     }
   }
 
@@ -332,6 +413,17 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         : l10n.entryBudgetLeft(amount, left.categoryName);
   }
 
+  /// A draft's amount goes into the empty amount field as soon as an account
+  /// in its currency is chosen.
+  void _fillDraftAmount(AccountsController accounts, String? accountId) {
+    final pending = _draftMoney;
+    if (pending == null || accountId == null) return;
+    if (_amount.text.trim().isNotEmpty) return;
+    if (accounts.accountById(accountId)?.currency != pending.currency) return;
+    _amount.text = accounts.money.editable(pending);
+    _draftMoney = null;
+  }
+
   Future<void> _pickCategory() async {
     final picked = await Navigator.of(context).push<String>(
       MaterialPageRoute(
@@ -418,7 +510,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   }
 
   String? _amountError(AppLocalizations l10n, Account? account) {
-    if (!_triedToSave) return null;
+    if (!_triedToSave && !_triedDraft) return null;
     final currency = account?.currency ?? 'EUR';
     final parsed = parseAmount(_amount.text, currency);
     final problem = parsed.problem;
@@ -506,7 +598,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         final result = await entries.saveEdit(widget.editLocalId!, draft);
         return result.saved ? result.sending : null;
       }
-      return (await entries.save(draft)).sending;
+      return (await entries.save(draft, removeDraftId: _draft?.id)).sending;
     });
   }
 
@@ -560,7 +652,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         final result = await entries.saveTransferEdit(transfer.groupId, draft);
         return result.saved ? result.sending : null;
       }
-      return (await entries.saveTransfer(draft)).sending;
+      return (await entries.saveTransfer(
+        draft,
+        removeDraftId: _draft?.id,
+      )).sending;
     });
   }
 
@@ -619,6 +714,103 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           showCloseIcon: !report.isSent,
         ),
       );
+  }
+
+  /// Keeps what is in the form as a draft on this phone (decision Q25).
+  /// Nothing is required; a typed amount must be a valid one.
+  Future<void> _saveAsDraft(Account? account, List<Account> usable) async {
+    setState(() {
+      _triedDraft = true;
+      _saveFailed = false;
+    });
+    int? cents;
+    String? currency;
+    if (_amount.text.trim().isNotEmpty) {
+      if (account == null) return;
+      final parsed = parseAmount(_amount.text, account.currency);
+      if (parsed.cents == null) return;
+      cents = parsed.cents;
+      currency = account.currency;
+    } else if (_draftMoney != null) {
+      // Not typed over: the draft keeps the amount it had.
+      cents = _draftMoney!.cents;
+      currency = _draftMoney!.currency;
+    }
+    final target = _isTransfer && account != null
+        ? _selectedTarget(_targets(usable, account))
+        : null;
+    final note = _note.text.trim();
+    final content = DraftContent(
+      type: _type,
+      date: isoDate(_date),
+      accountId: account?.id,
+      toAccountId: target?.id,
+      amountCents: cents,
+      currency: currency,
+      categoryId: _isTransfer ? null : _categoryId,
+      merchantId: _isTransfer ? null : _merchantId,
+      newMerchantName: _isTransfer ? null : _newMerchantName,
+      note: note.isEmpty ? null : note,
+      tagIds: _isTransfer ? const [] : [..._tagIds],
+    );
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final drafts = context.read<DraftsController>();
+    setState(() => _saving = true);
+    try {
+      final existing = _draft;
+      // A draft deleted meanwhile is made again rather than lost.
+      if (existing == null || !await drafts.update(existing.id, content)) {
+        await drafts.create(content);
+      }
+    } catch (e) {
+      SafeLogger.instance.log(LogEvent.uiError, error: e);
+      if (mounted) {
+        setState(() => _saving = false);
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.entryDraftSaveError)));
+      }
+      return;
+    }
+    SafeLogger.instance.log(LogEvent.draftSaved, count: 1);
+    navigator.pop();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.entryDraftSaved)));
+  }
+
+  Future<void> _deleteDraft() async {
+    final draft = _draft;
+    if (draft == null) return;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.draftDeleteConfirmTitle),
+        content: Text(l10n.draftDeleteConfirmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.notificationsCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.draftDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    await context.read<DraftsController>().delete(draft.id);
+    SafeLogger.instance.log(LogEvent.draftDeleted, count: 1);
+    navigator.pop();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.draftDeleted)));
   }
 
   Future<void> _delete() async {
@@ -710,9 +902,15 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               ? (_isTransfer
                     ? l10n.entryTransferEditTitle
                     : l10n.entryEditTitle)
-              : l10n.entryTitle,
+              : (_draft != null ? l10n.entryDraftTitle : l10n.entryTitle),
         ),
         actions: [
+          if (_draft != null)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: l10n.draftDelete,
+              onPressed: _saving ? null : _deleteDraft,
+            ),
           if (_editing && _original != null)
             IconButton(
               icon: const Icon(Icons.delete_outline),
@@ -774,6 +972,15 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 suffixText: money.symbolFor(currency),
                 errorText: _amountError(l10n, account),
                 errorMaxLines: 3,
+                helperText:
+                    _draftMoney != null &&
+                        _draftMoney!.currency != currency &&
+                        _amount.text.trim().isEmpty
+                    ? l10n.entryDraftAmountOtherCurrency(
+                        money.format(_draftMoney!),
+                      )
+                    : null,
+                helperMaxLines: 3,
               ),
             ),
             const SizedBox(height: 16),
@@ -795,7 +1002,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               ],
               onChanged: _saving
                   ? null
-                  : (value) => setState(() => _accountId = value),
+                  : (value) => setState(() {
+                      _accountId = value;
+                      _fillDraftAmount(accounts, value);
+                    }),
             ),
             if (_isTransfer) ...[
               const SizedBox(height: 16),
@@ -1034,6 +1244,22 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 child: Text(_saving ? l10n.entrySaving : l10n.entrySave),
               ),
             ),
+            // Decision Q25: a quiet second way out, under the real one.
+            if (!_editing) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: _saving ? null : () => _saveAsDraft(account, usable),
+                child: Text(l10n.entrySaveAsDraft),
+              ),
+            ],
+            if (_draft?.sourceText case final source?) ...[
+              const SizedBox(height: 16),
+              _DraftSource(
+                title: l10n.entryDraftSourceTitle,
+                text: source,
+                note: l10n.entryDraftSourceNote,
+              ),
+            ],
           ],
         ),
       ),
@@ -1153,6 +1379,47 @@ class _NoCategories extends StatelessWidget {
             Text(title, style: textTheme.titleSmall),
             const SizedBox(height: 4),
             Text(body, style: textTheme.bodyMedium),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The notification a draft was made from, so the user can check what was
+/// read (decision Q25). Never sent anywhere.
+class _DraftSource extends StatelessWidget {
+  const _DraftSource({
+    required this.title,
+    required this.text,
+    required this.note,
+  });
+
+  final String title;
+  final String text;
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      color: scheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: textTheme.titleSmall),
+            const SizedBox(height: 8),
+            SelectableText(text, style: textTheme.bodyMedium),
+            const SizedBox(height: 8),
+            Text(
+              note,
+              style: textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),

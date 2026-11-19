@@ -26,4 +26,6 @@
     <string name="pick_accounts_done">Add widget</string>
     <string name="pick_accounts_cancel">Cancel</string>
     <string name="pick_accounts_same_currency">Only accounts in the same currency can be added together (%1$s).</string>
+
+    <string name="notification_reader_name">Sure Companion: payment notifications</string>
 </resources>
