@@ -3100,6 +3100,30 @@ abstract class AppLocalizations {
   /// **'Drafts'**
   String get draftsHeading;
 
+  /// No description provided for @draftsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{(1 item)} other{({count} items)}}'**
+  String draftsCount(int count);
+
+  /// No description provided for @draftsCountShown.
+  ///
+  /// In en, this message translates to:
+  /// **'(1 item shown and {more} more)'**
+  String draftsCountShown(int more);
+
+  /// No description provided for @draftsShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get draftsShowAll;
+
+  /// No description provided for @draftsShowFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get draftsShowFewer;
+
   /// No description provided for @draftNoAmount.
   ///
   /// In en, this message translates to:
