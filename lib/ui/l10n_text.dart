@@ -55,6 +55,8 @@ String keySubmitErrorText(AppLocalizations l10n, KeySubmitResult result) {
       return l10n.keyErrorOffline;
     case KeySubmitResult.certificateProblem:
       return l10n.keyErrorCertificate;
+    case KeySubmitResult.insecureAddress:
+      return l10n.keyErrorInsecureAddress;
     case KeySubmitResult.rejected:
       return l10n.keyErrorRejected;
     case KeySubmitResult.forbidden:
@@ -228,6 +230,8 @@ String? queueProblemText(
       return l10n.queueProblemServer;
     case ConnectionPhase.certificateProblem:
       return l10n.queueProblemCertificate;
+    case ConnectionPhase.insecureAddress:
+      return l10n.queueProblemInsecureAddress;
     default:
       return entries.hasSendProblem ? l10n.queueProblemLastTry : null;
   }

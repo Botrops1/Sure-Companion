@@ -194,6 +194,17 @@ void main() {
     );
   });
 
+  test('one client per address; a new pin replaces it', () {
+    final transport = IoServerTransport();
+    final plain = ServerAddress.parse('https://192.168.1.20').address!;
+    final pinned = plain.withPin(home.fingerprint);
+    final first = transport.clientFor(plain);
+    expect(transport.clientFor(plain), same(first));
+    final second = transport.clientFor(pinned);
+    expect(second, isNot(same(first)));
+    expect(transport.clientFor(pinned), same(second));
+  });
+
   test('nothing listening: unreachable, not a certificate problem', () async {
     final server = await _Server.start(home);
     final address = server.address();

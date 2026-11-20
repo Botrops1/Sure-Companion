@@ -49,11 +49,19 @@ class IoServerTransport implements ServerTransport {
   /// Connect timeout (plan 6.3).
   final Duration connectionTimeout;
 
-  final Map<ServerAddress, http.Client> _clients = {};
+  /// One client per address text, with the pin it was made for.
+  final Map<String, (ServerAddress, http.Client)> _clients = {};
 
   @override
-  http.Client clientFor(ServerAddress address) =>
-      _clients.putIfAbsent(address, () => IOClient(_httpClient(address)));
+  http.Client clientFor(ServerAddress address) {
+    final existing = _clients[address.text];
+    if (existing != null && existing.$1 == address) return existing.$2;
+    // A new pin (or none any more): the old connection is closed for good.
+    existing?.$2.close();
+    final client = IOClient(_httpClient(address));
+    _clients[address.text] = (address, client);
+    return client;
+  }
 
   @override
   ProbeConnection openProbe(ServerAddress address) {

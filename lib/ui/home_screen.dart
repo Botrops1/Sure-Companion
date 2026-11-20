@@ -852,6 +852,14 @@ class _StatusView {
           onPressed: onAddresses,
           child: Text(l10n.homeServerAddresses),
         );
+      case ConnectionPhase.insecureAddress:
+        icon = Icons.lock_open;
+        title = l10n.homeInsecureAddress;
+        lines.add(l10n.homeInsecureAddressBody);
+        action = FilledButton(
+          onPressed: onAddresses,
+          child: Text(l10n.homeServerAddresses),
+        );
       case ConnectionPhase.serverProblem:
         icon = Icons.error_outline;
         title = l10n.homeServerProblem;

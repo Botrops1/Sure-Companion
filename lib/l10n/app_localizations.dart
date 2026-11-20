@@ -676,6 +676,12 @@ abstract class AppLocalizations {
   /// **'The server is not reachable right now. Connect to your home Wi-Fi and try again. The key was not saved.'**
   String get keyErrorOffline;
 
+  /// No description provided for @keyErrorInsecureAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an old http:// address is saved, which is no longer used. Go back, add the https:// address and try again. The key was not saved.'**
+  String get keyErrorInsecureAddress;
+
   /// No description provided for @keyErrorCertificate.
   ///
   /// In en, this message translates to:
@@ -849,6 +855,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server is not reachable right now. Connect to your home Wi-Fi and try again. Nothing was saved.'**
   String get signInErrorOffline;
+
+  /// No description provided for @signInErrorInsecureAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an old http:// address is saved, which is no longer used. Go back and add the https:// address. Nothing was sent.'**
+  String get signInErrorInsecureAddress;
 
   /// No description provided for @signInErrorCertificate.
   ///
@@ -1053,6 +1065,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server\'s certificate is not trusted. Nothing was sent.'**
   String get queueProblemCertificate;
+
+  /// No description provided for @homeInsecureAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server address needs https://'**
+  String get homeInsecureAddress;
+
+  /// No description provided for @homeInsecureAddressBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Unencrypted http:// addresses are no longer used, so nothing was sent. Open the server addresses, add your server\'s https:// address and remove the old one.'**
+  String get homeInsecureAddressBody;
+
+  /// No description provided for @queueProblemInsecureAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an old http:// address is saved. Add the https:// address.'**
+  String get queueProblemInsecureAddress;
 
   /// No description provided for @homeServerProblem.
   ///

@@ -127,6 +127,24 @@ void main() {
       expect((await c.testAddress(0)).isReachable, isFalse);
       expect(sure.requests, isEmpty);
     });
+
+    test('updating with only an http address says it needs https', () async {
+      await env.settings.set(
+        'server_addresses',
+        '["http://192.168.1.20:3000"]',
+      );
+      store.values['api_key'] = testKey;
+      sure.upHosts.add('192.168.1.20');
+      final c = newController();
+      await c.load();
+      expect(c.phase, ConnectionPhase.insecureAddress);
+      expect(sure.requests, isEmpty);
+      expect(store.values['api_key'], testKey, reason: 'nothing is deleted');
+
+      await c.addAddress('https://sure.example.ts.net');
+      await c.checkConnection(force: true);
+      expect(c.phase, ConnectionPhase.connected);
+    });
   });
 
   group('trusting the server certificate (plan 9.2)', () {

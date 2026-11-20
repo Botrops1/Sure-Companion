@@ -33,10 +33,14 @@ class UntrustedCertificate {
 /// answered. Otherwise [untrusted] tells if one of them was refused for its
 /// certificate (the first such address).
 class AddressSearch {
-  const AddressSearch({this.choice, this.untrusted});
+  const AddressSearch({this.choice, this.untrusted, this.onlyInsecure = false});
 
   final AddressChoice? choice;
   final UntrustedCertificate? untrusted;
+
+  /// Nothing was tried: every saved address is an old `http://` one, which is
+  /// no longer used (plan 9.2).
+  final bool onlyInsecure;
 }
 
 /// What the sync layer needs to talk to the server for one run: the address
@@ -58,6 +62,10 @@ enum ConnectionOutcome {
   /// No address could be used, and at least one showed a certificate the app
   /// does not trust (new, or changed). Nothing was sent (plan 9.2).
   certificateProblem,
+
+  /// Every saved address is an old `http://` one, which is no longer used.
+  /// Nothing was tried; the user has to add the `https://` address.
+  insecureAddress,
 
   /// HTTP 401. Keep everything and ask for a new key (plan 6.3).
   keyRejected,
@@ -120,6 +128,9 @@ enum SignInOutcome {
 
   /// See [ConnectionOutcome.certificateProblem]. Nothing was sent.
   certificateProblem,
+
+  /// See [ConnectionOutcome.insecureAddress]. Nothing was sent.
+  insecureAddress,
   rateLimited,
   serverProblem,
 }
@@ -190,6 +201,9 @@ class ConnectionService {
       for (final check in settings.checks)
         if (check.address != null) check.address!,
     ];
+    if (usable.isEmpty && settings.addresses.isNotEmpty) {
+      return const AddressSearch(onlyInsecure: true);
+    }
     final last = settings.lastWorkingAddress;
     final ordered = <ServerAddress>[
       ...usable.where((a) => a.text == last),
@@ -221,7 +235,9 @@ class ConnectionService {
     final choice = search.choice;
     if (choice == null) {
       return SignInReport(
-        search.untrusted != null
+        search.onlyInsecure
+            ? SignInOutcome.insecureAddress
+            : search.untrusted != null
             ? SignInOutcome.certificateProblem
             : SignInOutcome.offline,
       );
@@ -302,6 +318,9 @@ class ConnectionService {
       final search = await chooseAddress(settings);
       final choice = search.choice;
       if (choice == null) {
+        if (search.onlyInsecure) {
+          return const ConnectionReport(ConnectionOutcome.insecureAddress);
+        }
         final untrusted = search.untrusted;
         return untrusted != null
             ? ConnectionReport(

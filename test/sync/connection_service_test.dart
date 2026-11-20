@@ -60,8 +60,22 @@ void main() {
   test('an old http address is never contacted', () async {
     sure.upHosts.addAll(['192.168.1.20']);
     const old = ConnectionSettings(addresses: ['http://192.168.1.20:3000']);
-    expect((await service.chooseAddress(old)).choice, isNull);
+    final search = await service.chooseAddress(old);
+    expect(search.choice, isNull);
+    expect(search.onlyInsecure, isTrue);
+    final report = await service.verifyKey(old, testKey);
+    expect(report.outcome, ConnectionOutcome.insecureAddress);
     expect(sure.requests, isEmpty);
+  });
+
+  test('an old http address next to an https one is just skipped', () async {
+    sure.upHosts.add('three.example.org');
+    const mixed = ConnectionSettings(
+      addresses: ['http://192.168.1.20:3000', 'https://three.example.org'],
+    );
+    final report = await service.verifyKey(mixed, testKey);
+    expect(report.outcome, ConnectionOutcome.connected);
+    expect(sure.hostsAsked, isNot(contains('192.168.1.20')));
   });
 
   group('server certificates (plan 9.2)', () {

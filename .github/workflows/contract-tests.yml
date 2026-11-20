@@ -11,6 +11,8 @@ on:
   push:
     paths:
       - 'lib/api/**'
+      - 'lib/domain/server_address.dart'
+      - 'lib/domain/probe_result.dart'
       - 'test/contract/**'
       - 'tool/contract/**'
       - '.github/workflows/contract-tests.yml'

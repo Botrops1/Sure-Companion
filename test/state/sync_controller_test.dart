@@ -128,4 +128,18 @@ void main() {
       SyncState.pendingCreate,
     );
   });
+
+  test('a certificate or http-address problem marks entries as not sent '
+      '(nothing was sent), not as a server problem', () {
+    for (final phase in [
+      ConnectionPhase.certificateProblem,
+      ConnectionPhase.insecureAddress,
+    ]) {
+      expect(
+        SyncController.notConnectedCode(phase),
+        EntryError.offline,
+        reason: phase.name,
+      );
+    }
+  });
 }

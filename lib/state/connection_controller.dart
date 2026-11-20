@@ -33,6 +33,10 @@ enum ConnectionPhase {
   /// [ConnectionController.untrustedCertificate].
   certificateProblem,
 
+  /// Every saved address is an old `http://` one, which is no longer used.
+  /// Nothing was sent; the user has to add the `https://` address.
+  insecureAddress,
+
   /// HTTP 401. The key stays stored until the user replaces or removes it.
   keyRejected,
   forbidden,
@@ -55,6 +59,9 @@ enum KeySubmitResult {
 
   /// The server's certificate is not trusted (yet). Nothing was sent.
   certificateProblem,
+
+  /// Only old `http://` addresses are saved. Nothing was sent.
+  insecureAddress,
   rejected,
   forbidden,
   rateLimited,
@@ -81,6 +88,9 @@ enum SignInResult {
 
   /// The server's certificate is not trusted (yet). Nothing was sent.
   certificateProblem,
+
+  /// Only old `http://` addresses are saved. Nothing was sent.
+  insecureAddress,
   rateLimited,
   serverProblem,
 }
@@ -336,6 +346,8 @@ class ConnectionController extends ChangeNotifier {
         return ConnectionPhase.offline;
       case ConnectionOutcome.certificateProblem:
         return ConnectionPhase.certificateProblem;
+      case ConnectionOutcome.insecureAddress:
+        return ConnectionPhase.insecureAddress;
       case ConnectionOutcome.keyRejected:
         _log.log(LogEvent.keyRejected);
         return ConnectionPhase.keyRejected;
@@ -463,6 +475,8 @@ class ConnectionController extends ChangeNotifier {
         return KeySubmitResult.offline;
       case ConnectionOutcome.certificateProblem:
         return KeySubmitResult.certificateProblem;
+      case ConnectionOutcome.insecureAddress:
+        return KeySubmitResult.insecureAddress;
       case ConnectionOutcome.keyRejected:
         return KeySubmitResult.rejected;
       case ConnectionOutcome.forbidden:
@@ -580,6 +594,8 @@ class ConnectionController extends ChangeNotifier {
         return SignInResult.offline;
       case SignInOutcome.certificateProblem:
         return SignInResult.certificateProblem;
+      case SignInOutcome.insecureAddress:
+        return SignInResult.insecureAddress;
       case SignInOutcome.rateLimited:
         return SignInResult.rateLimited;
       case SignInOutcome.serverProblem:
@@ -611,6 +627,8 @@ class ConnectionController extends ChangeNotifier {
         return SignInResult.offline;
       case KeySubmitResult.certificateProblem:
         return SignInResult.certificateProblem;
+      case KeySubmitResult.insecureAddress:
+        return SignInResult.insecureAddress;
       case KeySubmitResult.rateLimited:
         return SignInResult.rateLimited;
       case KeySubmitResult.invalidFormat:

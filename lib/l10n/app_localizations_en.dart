@@ -334,6 +334,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The server is not reachable right now. Connect to your home Wi-Fi and try again. The key was not saved.';
 
   @override
+  String get keyErrorInsecureAddress =>
+      'Only an old http:// address is saved, which is no longer used. Go back, add the https:// address and try again. The key was not saved.';
+
+  @override
   String get keyErrorCertificate =>
       'The server\'s certificate is not trusted yet, so nothing was sent. Go back, tap “Test” next to the address and trust the certificate first. The key was not saved.';
 
@@ -433,6 +437,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get signInErrorOffline =>
       'The server is not reachable right now. Connect to your home Wi-Fi and try again. Nothing was saved.';
+
+  @override
+  String get signInErrorInsecureAddress =>
+      'Only an old http:// address is saved, which is no longer used. Go back and add the https:// address. Nothing was sent.';
 
   @override
   String get signInErrorCertificate =>
@@ -558,6 +566,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get queueProblemCertificate =>
       'The server\'s certificate is not trusted. Nothing was sent.';
+
+  @override
+  String get homeInsecureAddress => 'Your server address needs https://';
+
+  @override
+  String get homeInsecureAddressBody =>
+      'Unencrypted http:// addresses are no longer used, so nothing was sent. Open the server addresses, add your server\'s https:// address and remove the old one.';
+
+  @override
+  String get queueProblemInsecureAddress =>
+      'Only an old http:// address is saved. Add the https:// address.';
 
   @override
   String get homeServerProblem => 'The server did not answer as expected';
