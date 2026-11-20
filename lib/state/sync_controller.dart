@@ -232,6 +232,7 @@ class SyncController extends ChangeNotifier {
         // again (no retry timer for a download alone).
         await _connection.checkConnection(force: true);
       case ConnectionOutcome.connected:
+      case ConnectionOutcome.certificateProblem:
       case ConnectionOutcome.rateLimited:
       case ConnectionOutcome.serverProblem:
         break;
@@ -268,6 +269,7 @@ class SyncController extends ChangeNotifier {
           await _connection.checkConnection(force: true);
           return OlderResult.problem;
         case ConnectionOutcome.connected:
+        case ConnectionOutcome.certificateProblem:
         case ConnectionOutcome.rateLimited:
         case ConnectionOutcome.serverProblem:
           return OlderResult.problem;
@@ -343,6 +345,7 @@ class SyncController extends ChangeNotifier {
       case ConnectionPhase.rateLimited:
         return EntryError.rateLimited;
       case ConnectionPhase.serverProblem:
+      case ConnectionPhase.certificateProblem:
       case ConnectionPhase.loading:
       case ConnectionPhase.unchecked:
       case ConnectionPhase.connected:

@@ -11,7 +11,7 @@ import 'settings_repository.dart';
 class ConnectionSettings {
   const ConnectionSettings({
     this.addresses = const [],
-    this.allowUnencrypted = false,
+    this.pins = const {},
     this.lastWorkingAddress,
     this.familyId,
     this.familyName,
@@ -21,8 +21,10 @@ class ConnectionSettings {
   /// order. Kept as text; every use goes through [ServerAddress.parse].
   final List<String> addresses;
 
-  /// "Allow unencrypted connection on my home network" (plan 9.2).
-  final bool allowUnencrypted;
+  /// Trusted certificate fingerprints by address text (plan 9.2): the user
+  /// compared and trusted these. Not secret, but they decide whom the key is
+  /// sent to, so they live in the encrypted database.
+  final Map<String, String> pins;
 
   /// Tried first at the next start (plan 9.1).
   final String? lastWorkingAddress;
@@ -31,23 +33,27 @@ class ConnectionSettings {
   final String? familyId;
   final String? familyName;
 
-  /// Each stored address checked against the rule with the current opt-in.
-  /// An address that no longer passes (opt-in switched off) is listed but
-  /// never used.
-  List<AddressCheck> get checks => [
-    for (final a in addresses)
-      ServerAddress.parse(a, allowUnencrypted: allowUnencrypted),
-  ];
+  /// Each stored address checked against the rule, with its trusted
+  /// certificate attached. An address that no longer passes (an `http://`
+  /// address from before HTTPS-only) is listed but never used.
+  List<AddressCheck> get checks => [for (final a in addresses) _check(a)];
+
+  AddressCheck _check(String text) {
+    final check = ServerAddress.parse(text);
+    final address = check.address;
+    if (address == null) return check;
+    return AddressCheck.ok(address.withPin(pins[text]));
+  }
 
   ConnectionSettings copyWith({
     List<String>? addresses,
-    bool? allowUnencrypted,
+    Map<String, String>? pins,
     String? Function()? lastWorkingAddress,
     String? Function()? familyId,
     String? Function()? familyName,
   }) => ConnectionSettings(
     addresses: addresses ?? this.addresses,
-    allowUnencrypted: allowUnencrypted ?? this.allowUnencrypted,
+    pins: pins ?? this.pins,
     lastWorkingAddress: lastWorkingAddress != null
         ? lastWorkingAddress()
         : this.lastWorkingAddress,
@@ -72,6 +78,9 @@ class ConnectionRepository {
 
   // Keys in the `settings` table.
   static const _kAddresses = 'server_addresses';
+  static const _kPins = 'server_certificates';
+
+  /// The old "allow unencrypted" switch. No longer read; deleted on save.
   static const _kAllowUnencrypted = 'allow_unencrypted';
   static const _kLastWorking = 'last_working_address';
   static const _kFamilyId = 'family_id';
@@ -108,18 +117,39 @@ class ConnectionRepository {
     } on FormatException {
       // A damaged entry counts as empty; it is replaced when the user saves.
     }
+    final pins = <String, String>{};
+    try {
+      final decoded = jsonDecode(values[_kPins] ?? '{}');
+      if (decoded is Map) {
+        for (final entry in decoded.entries) {
+          final pin = ServerAddress.normalisePin(
+            entry.value is String ? entry.value as String : null,
+          );
+          if (entry.key is String && pin != null) pins[entry.key] = pin;
+        }
+      }
+    } on FormatException {
+      // Damaged: no certificate is trusted. The app asks again, it never
+      // trusts more than before.
+    }
     return ConnectionSettings(
       addresses: addresses,
-      allowUnencrypted: values[_kAllowUnencrypted] == 'true',
+      pins: pins,
       lastWorkingAddress: values[_kLastWorking],
       familyId: values[_kFamilyId],
       familyName: values[_kFamilyName],
     );
   }
 
+  /// Pins of addresses no longer in the list are dropped, so adding the same
+  /// address again asks again.
   Future<void> saveSettings(ConnectionSettings s) => _settings.setAll({
     _kAddresses: jsonEncode(s.addresses),
-    _kAllowUnencrypted: s.allowUnencrypted ? 'true' : 'false',
+    _kPins: jsonEncode({
+      for (final entry in s.pins.entries)
+        if (s.addresses.contains(entry.key)) entry.key: entry.value,
+    }),
+    _kAllowUnencrypted: null,
     _kLastWorking: s.lastWorkingAddress,
   });
 
@@ -204,12 +234,6 @@ class ConnectionRepository {
           for (final a in addresses)
             if (a is String) a,
         ]),
-      );
-    }
-    if (old.containsKey('allowUnencrypted')) {
-      keep(
-        _kAllowUnencrypted,
-        old['allowUnencrypted'] == true ? 'true' : 'false',
       );
     }
     keep(_kLastWorking, old['lastWorking'] as String?);

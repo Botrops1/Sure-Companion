@@ -27,6 +27,11 @@ enum LogEvent {
   loginRefreshed,
   loginRefreshFailed,
   familyMismatch,
+
+  /// The server showed a certificate the app does not trust (plan 9.2). The
+  /// fingerprint is never logged.
+  certificateRefused,
+  certificateTrusted,
   storageError,
   databaseReset,
   databaseError,

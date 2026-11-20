@@ -1,4 +1,4 @@
-/// Server addresses and the HTTPS / private-HTTP rule (plan section 9.2).
+/// Server addresses and the HTTPS-only rule (plan section 9.2).
 ///
 /// A [ServerAddress] can only be created through [ServerAddress.parse], which
 /// applies the rule. The API client accepts nothing else, so the API key can
@@ -13,11 +13,8 @@ enum AddressRejection {
   credentialsInUrl,
   queryOrFragment,
 
-  /// `http://` with a host that is not a home-network address.
-  httpNeedsPrivateAddress,
-
-  /// `http://` with a home-network address, but the opt-in is switched off.
-  httpNotAllowed,
+  /// `http://`: unencrypted connections are not supported (plan 9.2).
+  httpNotSupported,
 
   /// Reasons that belong to the list, not to the text. Set by the controller.
   duplicate,
@@ -38,12 +35,25 @@ class AddressCheck {
 }
 
 /// How an address is described to the user on the home screen.
-enum AddressKind { tailscale, homeNetwork, secure }
+enum AddressKind {
+  /// The app trusts the server's own certificate by its fingerprint (the home
+  /// server, plan 9.2).
+  ownCertificate,
+
+  /// A certificate the phone already trusts (a public certificate authority).
+  secure,
+}
 
 class ServerAddress {
-  const ServerAddress._(this._uri);
+  const ServerAddress._(this._uri, [this.pin]);
 
   final Uri _uri;
+
+  /// The SHA-256 fingerprint of the server certificate the user trusted for
+  /// this address, as [normalisePin] writes it. When set, the connection
+  /// trusts exactly this certificate and nothing else (plan 9.2). `null`: the
+  /// phone's usual certificate authorities.
+  final String? pin;
 
   /// Longest list of addresses the settings keep (plan section 9.1).
   static const int maxAddresses = 3;
@@ -51,9 +61,9 @@ class ServerAddress {
   /// Checks [input] against the rule and normalises it (scheme and host in
   /// lower case, no trailing slash). Typing no scheme means `https://`.
   ///
-  /// The rule: `https://` is always fine. `http://` is only accepted for a
-  /// private address **and** when [allowUnencrypted] (the opt-in) is on.
-  static AddressCheck parse(String input, {required bool allowUnencrypted}) {
+  /// The rule: only `https://`. Plain `http://` would send the key and the
+  /// amounts readable over the Wi-Fi, so it is refused (plan 9.2).
+  static AddressCheck parse(String input) {
     var text = input.trim();
     if (text.isEmpty) {
       return const AddressCheck.rejected(AddressRejection.empty);
@@ -86,14 +96,7 @@ class ServerAddress {
       return const AddressCheck.rejected(AddressRejection.invalidUrl);
     }
     if (scheme == 'http') {
-      if (!isPrivateHost(host)) {
-        return const AddressCheck.rejected(
-          AddressRejection.httpNeedsPrivateAddress,
-        );
-      }
-      if (!allowUnencrypted) {
-        return const AddressCheck.rejected(AddressRejection.httpNotAllowed);
-      }
+      return const AddressCheck.rejected(AddressRejection.httpNotSupported);
     }
 
     var path = uri.path;
@@ -109,15 +112,30 @@ class ServerAddress {
     return AddressCheck.ok(ServerAddress._(normalised));
   }
 
-  /// Normalised text, for storing and showing.
+  /// The same address, trusting only the certificate with [fingerprint]
+  /// (`null`: the usual certificate authorities again). A fingerprint that is
+  /// not a SHA-256 fingerprint counts as none.
+  ServerAddress withPin(String? fingerprint) =>
+      ServerAddress._(_uri, normalisePin(fingerprint));
+
+  /// Normalised text, for storing and showing. Never contains the pin.
   String get text => _uri.toString();
 
-  bool get isHttps => _uri.scheme == 'https';
+  /// The host as the connection sees it, and the port (443 when none typed).
+  String get host => _uri.host;
+  int get port => _uri.port;
 
-  AddressKind get kind {
-    if (_uri.host.endsWith('.ts.net')) return AddressKind.tailscale;
-    if (!isHttps) return AddressKind.homeNetwork;
-    return AddressKind.secure;
+  AddressKind get kind =>
+      pin != null ? AddressKind.ownCertificate : AddressKind.secure;
+
+  /// A SHA-256 fingerprint as `AB:CD:…` (32 pairs, upper case), the way
+  /// `openssl x509 -fingerprint -sha256` prints it. Accepts lower case and no
+  /// colons. `null` for anything else.
+  static String? normalisePin(String? fingerprint) {
+    if (fingerprint == null) return null;
+    final hex = fingerprint.replaceAll(':', '').toUpperCase();
+    if (!RegExp(r'^[0-9A-F]{64}$').hasMatch(hex)) return null;
+    return [for (var i = 0; i < 64; i += 2) hex.substring(i, i + 2)].join(':');
   }
 
   /// The full URL for a path below the server root, for example `/up` or
@@ -134,55 +152,18 @@ class ServerAddress {
 
   @override
   bool operator ==(Object other) =>
-      other is ServerAddress && other._uri == _uri;
+      other is ServerAddress && other._uri == _uri && other.pin == pin;
 
   @override
-  int get hashCode => _uri.hashCode;
+  int get hashCode => Object.hash(_uri, pin);
 
   // Never print the address by accident: it is private (CLAUDE.md).
   @override
   String toString() => 'ServerAddress(<hidden>)';
 
-  /// Home-network hosts that may use plain `http://` (plan 9.2):
-  /// `10.*`, `172.16–31.*`, `192.168.*`, `100.64–127.*`, `*.local`,
-  /// `*.home.arpa`.
-  ///
-  /// Only the canonical dotted form of an IPv4 address counts. Shortcuts such
-  /// as `0xC0A80001`, `3232235777` or `010.0.0.1` are refused, because some
-  /// systems read them differently from what the user sees. IPv6 is refused.
-  static bool isPrivateHost(String host) {
-    final ip = _parseIpv4(host);
-    if (ip != null) {
-      final a = ip[0];
-      final b = ip[1];
-      return a == 10 ||
-          (a == 172 && b >= 16 && b <= 31) ||
-          (a == 192 && b == 168) ||
-          (a == 100 && b >= 64 && b <= 127);
-    }
-    return _hasLabelBefore(host, '.local') ||
-        _hasLabelBefore(host, '.home.arpa');
-  }
-
   /// Letters, digits, hyphens and dots (no empty labels), or an IPv6 literal.
   static bool _looksLikeHost(String host) {
     if (host.contains(':')) return RegExp(r'^[0-9a-f:.]+$').hasMatch(host);
     return RegExp(r'^([a-z0-9-]+\.)*[a-z0-9-]+$').hasMatch(host);
-  }
-
-  static bool _hasLabelBefore(String host, String suffix) =>
-      host.length > suffix.length && host.endsWith(suffix);
-
-  static List<int>? _parseIpv4(String host) {
-    final parts = host.split('.');
-    if (parts.length != 4) return null;
-    final result = <int>[];
-    for (final part in parts) {
-      if (!RegExp(r'^(0|[1-9][0-9]{0,2})$').hasMatch(part)) return null;
-      final value = int.parse(part);
-      if (value > 255) return null;
-      result.add(value);
-    }
-    return result;
   }
 }

@@ -1,11 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/data/repo/connection_repository.dart';
 import 'package:sure_companion/data/repo/settings_repository.dart';
+import 'package:sure_companion/domain/server_address.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/security/secret_store.dart';
 
 import '../support/app_env.dart';
 import '../support/memory_secret_store.dart';
+
+const _pin =
+    'D4:2B:8C:A6:3F:FD:80:A3:32:A7:91:4F:2B:65:54:EC:'
+    '32:8F:2B:7C:77:E0:9C:15:DC:7D:E0:60:F7:AB:0C:F2';
 
 void main() {
   late AppEnv env;
@@ -21,7 +26,7 @@ void main() {
   test('empty storage gives empty settings and no key', () async {
     final s = await repo.load();
     expect(s.addresses, isEmpty);
-    expect(s.allowUnencrypted, isFalse);
+    expect(s.pins, isEmpty);
     expect(s.familyId, isNull);
     expect(await repo.hasKey(), isFalse);
   });
@@ -31,9 +36,9 @@ void main() {
     () async {
       await repo.saveSettings(
         const ConnectionSettings(
-          addresses: ['https://a.example.ts.net', 'http://192.168.1.2:3000'],
-          allowUnencrypted: true,
-          lastWorkingAddress: 'http://192.168.1.2:3000',
+          addresses: ['https://a.example.org', 'https://192.168.1.2'],
+          pins: {'https://192.168.1.2': _pin},
+          lastWorkingAddress: 'https://192.168.1.2',
         ),
       );
       await repo.saveKey(
@@ -44,12 +49,11 @@ void main() {
 
       final again = env.newConnectionRepository();
       final s = await again.load();
-      expect(s.addresses, [
-        'https://a.example.ts.net',
-        'http://192.168.1.2:3000',
-      ]);
-      expect(s.allowUnencrypted, isTrue);
-      expect(s.lastWorkingAddress, 'http://192.168.1.2:3000');
+      expect(s.addresses, ['https://a.example.org', 'https://192.168.1.2']);
+      expect(s.pins, {'https://192.168.1.2': _pin});
+      expect(s.checks[1].address!.pin, _pin);
+      expect(s.checks[0].address!.pin, isNull);
+      expect(s.lastWorkingAddress, 'https://192.168.1.2');
       expect(s.familyId, 'f1');
       expect(s.familyName, 'Test Family');
       expect(await again.readApiKey(), 'k');
@@ -127,8 +131,12 @@ void main() {
           'https://a.example.ts.net',
           'http://192.168.1.2:3000',
         ]);
-        expect(s.allowUnencrypted, isTrue);
         expect(s.lastWorkingAddress, 'http://192.168.1.2:3000');
+        expect(
+          s.checks[1].isOk,
+          isFalse,
+          reason: 'an http address is kept in the list but never used',
+        );
         expect(s.familyId, 'f1');
         expect(s.familyName, 'Test Family');
 
@@ -194,13 +202,49 @@ void main() {
     expect(repo.load(), throwsA(isA<SecretStoreException>()));
   });
 
-  test('stored http addresses are re-checked against the rule on use', () {
+  test('stored http addresses (from before HTTPS-only) are never used', () {
     const s = ConnectionSettings(
       addresses: ['https://a.example.org', 'http://192.168.1.2'],
-      allowUnencrypted: false,
+      pins: {'http://192.168.1.2': _pin},
     );
     expect(s.checks[0].isOk, isTrue);
-    expect(s.checks[1].isOk, isFalse, reason: 'opt-in is off');
-    expect(s.copyWith(allowUnencrypted: true).checks[1].isOk, isTrue);
+    expect(s.checks[1].rejection, AddressRejection.httpNotSupported);
+  });
+
+  group('trusted certificates (plan 9.2)', () {
+    test('pins of removed addresses are not stored', () async {
+      await repo.saveSettings(
+        const ConnectionSettings(
+          addresses: ['https://192.168.1.2'],
+          pins: {'https://192.168.1.2': _pin, 'https://192.168.1.9': _pin},
+        ),
+      );
+      final s = await env.newConnectionRepository().load();
+      expect(s.pins, {'https://192.168.1.2': _pin});
+    });
+
+    test('a damaged or invalid stored pin trusts nothing', () async {
+      await env.settings.setAll({
+        'server_addresses': '["https://192.168.1.2","https://192.168.1.3"]',
+        'server_certificates':
+            '{"https://192.168.1.2":"AB:CD","https://192.168.1.3":7}',
+      });
+      var s = await repo.load();
+      expect(s.pins, isEmpty);
+      expect(s.checks.every((c) => c.address!.pin == null), isTrue);
+
+      await env.settings.set('server_certificates', '{not json');
+      s = await repo.load();
+      expect(s.pins, isEmpty);
+    });
+
+    test('the old "allow unencrypted" setting is deleted on save', () async {
+      await env.settings.set('allow_unencrypted', 'true');
+      await repo.saveSettings(
+        const ConnectionSettings(addresses: ['https://192.168.1.2']),
+      );
+      final all = await SettingsRepository(env.holder).getAll();
+      expect(all.containsKey('allow_unencrypted'), isFalse);
+    });
   });
 }
