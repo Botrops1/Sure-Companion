@@ -18,13 +18,25 @@ Decision: Q9 revised on 2026-11-20 (see `docs/open-questions.md`).
 ## Phase 1: server setup (owner, manual)
 
 Nothing that works today breaks in Phase 1: port 3000 and Tailscale stay as they are until Phase 3.
-The examples use `192.168.1.20`. Replace it everywhere with your server's real LAN address.
+> **Replace `YOUR_PC_IP` everywhere below** (certificate, Caddyfile, test commands, phone) with the fixed LAN IP
+> of the PC that runs Docker (`ipconfig` on Windows, "IPv4 Address"). If you paste a command without replacing
+> it, it fails, which is on purpose. When reporting results in chat or on GitHub, write `YOUR_PC_IP` instead of
+> the real address.
+
 **Do not paste your real address, fingerprint or files into GitHub or chat.** The fingerprint is not secret, but
-this repo is public.
+this repo is public. Run all commands on the PC that runs Docker, in the folder with Sure's `compose.yml`
+(`docker compose ls` shows it).
 
 ### Step 1: give the server a fixed LAN address
 In your router, add a "DHCP reservation" (sometimes "static lease" or "always assign this IP") for the server.
 Reason: the certificate is made for one address. If the address changes, the certificate no longer fits.
+Docker containers have no address of their own on the home network: you fix the address of **the PC that runs
+Docker**.
+
+Fritz!Box: **Heimnetz → Netzwerk → Netzwerkverbindungen**, pencil icon at the PC, tick **"Diesem Netzwerkgerät
+immer die gleiche IPv4-Adresse zuweisen"**, OK. The Fritz!Box fills in the MAC itself. Cable and Wi-Fi have
+different MACs (and so different IPs): use one of them at home. On Wi-Fi, turn off "random hardware addresses"
+(Windows) / "private Wi-Fi address" (macOS) for the home network.
 
 ### Step 2: make the certificate (on the server, in the folder with Sure's `compose.yml`)
 Needs OpenSSL 1.1.1 or newer (`openssl version`).
@@ -33,7 +45,7 @@ Needs OpenSSL 1.1.1 or newer (`openssl version`).
 mkdir -p certs
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -sha256 -days 3650 -nodes \
   -keyout certs/key.pem -out certs/cert.pem -subj "/CN=Sure LAN" \
-  -addext "subjectAltName=IP:192.168.1.20" \
+  -addext "subjectAltName=IP:YOUR_PC_IP" \
   -addext "basicConstraints=critical,CA:FALSE" \
   -addext "extendedKeyUsage=serverAuth"
 chmod 600 certs/key.pem
@@ -41,23 +53,36 @@ openssl x509 -in certs/cert.pem -noout -fingerprint -sha256 -enddate -ext subjec
 ```
 
 The last command prints `sha256 Fingerprint=AB:CD:…` (write it down, you compare it in the app later),
-the end date (in 10 years) and `IP Address:192.168.1.20`.
+the end date (in 10 years) and `IP Address:YOUR_PC_IP`.
 `certs/key.pem` is the secret half: keep it only on the server, include it in your backups, never share it.
+
+**Windows, or no `openssl`:** let Docker make it instead (PowerShell, one line):
+
+```
+docker run --rm -v "${PWD}/certs:/certs" alpine sh -c "apk add -q openssl && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -sha256 -days 3650 -nodes -keyout /certs/key.pem -out /certs/cert.pem -subj '/CN=Sure LAN' -addext 'subjectAltName=IP:YOUR_PC_IP' -addext 'basicConstraints=critical,CA:FALSE' -addext 'extendedKeyUsage=serverAuth' && openssl x509 -in /certs/cert.pem -noout -fingerprint -sha256 -enddate -ext subjectAltName"
+```
+
+Made it with the wrong IP? Run it again (it overwrites the files), note the new fingerprint, and restart Caddy
+(`docker compose up -d --force-recreate caddy`).
 
 ### Step 3: the Caddy configuration
 Create a file `Caddyfile` next to `compose.yml`:
 
 ```
 {
-	default_sni 192.168.1.20
+	default_sni YOUR_PC_IP
 	auto_https disable_redirects
 }
 
-https://192.168.1.20 {
+https://YOUR_PC_IP {
 	tls /certs/cert.pem /certs/key.pem
 	reverse_proxy web:3000
 }
 ```
+
+**Windows:** Notepad saves `Caddyfile.txt` and hides the `.txt`. `dir` must show `Caddyfile` with no extension. If
+Docker cannot find the file, it creates an empty folder named `Caddyfile` instead: delete it and create the file
+again.
 
 - `default_sni`: phones connecting to an IP address do not say which name they want, so this tells Caddy which
   certificate to use anyway.
@@ -93,28 +118,42 @@ And add the two volumes to the `volumes:` section at the bottom of the file:
 
 Then start it: `docker compose up -d` and look at `docker compose logs caddy` (no `error` lines expected).
 If the server has a firewall (for example `ufw`), allow port 443 from the home network.
+**Windows:** the home network must be a "Private network" (Settings → Network & Internet → your network), and
+Docker Desktop must be allowed in Windows Defender Firewall for private networks. Otherwise the phone cannot reach
+the PC.
 
-### Step 5: checks from another computer on the home Wi-Fi (not the server itself)
-These are exactly the checks the app will do later.
+### Step 5: checks that Caddy serves your certificate
+These are exactly the checks the app will do later. **On the Docker PC itself** (PowerShell, no `openssl` needed):
+
+```
+docker run --rm -v "${PWD}/certs:/certs:ro" alpine sh -c "apk add -q openssl curl && echo | openssl s_client -connect YOUR_PC_IP:443 2>/dev/null | openssl x509 -noout -fingerprint -sha256 && curl -sS --cacert /certs/cert.pem https://YOUR_PC_IP/up"
+```
+
+Or from another computer with `openssl` and `curl`:
 
 ```bash
 # a) The certificate Caddy serves is yours (must print the same fingerprint as step 2):
-openssl s_client -connect 192.168.1.20:443 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256
+openssl s_client -connect YOUR_PC_IP:443 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256
 
 # b) HTTPS works end to end when trusting only your certificate (copy certs/cert.pem over; it is not secret):
-curl --cacert cert.pem https://192.168.1.20/up
+curl --cacert cert.pem https://YOUR_PC_IP/up
 ```
 
-Expected: a) the same fingerprint; b) a short HTML page (Sure's green "up" page), no certificate error.
+Expected: a) the same fingerprint as step 2; b) a short HTML page (Sure's green "up" page), no certificate error.
 
 ### Step 6: check from the phone
-On the phone, on the home Wi-Fi, open `https://192.168.1.20/up` in the browser.
+On the phone, on the home Wi-Fi, open `https://YOUR_PC_IP/up` in the browser.
 Expected: a warning "connection is not private" (normal: the browser does not know your certificate). Tap
 "Advanced" → "Proceed". You should see Sure's page. This proves the phone can reach port 443.
 
+If it fails, check on the PC: `docker compose ps` (caddy running, `0.0.0.0:443->443/tcp`),
+`docker compose logs caddy --tail 30`, `Test-NetConnection YOUR_PC_IP -Port 443` (`TcpTestSucceeded : True`),
+`curl.exe -k https://YOUR_PC_IP/up` (HTML expected). And on the phone `http://YOUR_PC_IP:3000/up`: if that fails
+too, the problem is the network or firewall, not Caddy.
+
 ### Report back
 Send "Phase 1: step 5a ok / 5b ok / 6 ok", or for a problem "Phase 1 step <n>: expected …, saw …",
-plus the output of `docker compose logs caddy --tail 30` **with your IP address replaced by `192.168.1.20`**.
+plus the output of `docker compose logs caddy --tail 30` **with your IP address replaced by `YOUR_PC_IP`**.
 
 ## Phase 2: app changes (Claude, after Phase 1 passes)
 
@@ -141,12 +180,12 @@ One issue and one pull request, with automated tests, then phone tests.
 
 ## Phase 3: clean-up on the server (owner, after the new app works on the phone)
 
-1. In the app, switch to the `https://192.168.1.20` address and remove the old ones.
+1. In the app, switch to the `https://YOUR_PC_IP` address and remove the old ones.
 2. In `compose.yml`, change the `web` port from `- ${PORT:-3000}:3000` to `- "127.0.0.1:3000:3000"`, so plain
    HTTP is only reachable on the server itself, not over Wi-Fi. `docker compose up -d`.
-   Check from another computer: `curl http://192.168.1.20:3000/up` now fails.
+   Check from another computer: `curl http://YOUR_PC_IP:3000/up` now fails.
 3. Remove Tailscale from the phones and stop `tailscale serve` on the server, if you no longer need it elsewhere.
-4. Web UI in a laptop browser: use `https://192.168.1.20` (accept the warning once, or import `cert.pem` into
+4. Web UI in a laptop browser: use `https://YOUR_PC_IP` (accept the warning once, or import `cert.pem` into
    the laptop's trusted certificates).
 
 ## Renewing or replacing the certificate (rare)
