@@ -1978,11 +1978,311 @@ abstract class AppLocalizations {
   /// **'{from} to {to}'**
   String historyOpenBody(String from, String to);
 
-  /// No description provided for @historyAllAccounts.
+  /// No description provided for @historySearchHint.
   ///
   /// In en, this message translates to:
-  /// **'All accounts'**
-  String get historyAllAccounts;
+  /// **'Search the history'**
+  String get historySearchHint;
+
+  /// No description provided for @historySearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get historySearchClear;
+
+  /// No description provided for @historyFilterButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get historyFilterButton;
+
+  /// No description provided for @historyFilterButtonCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters, {count} on'**
+  String historyFilterButtonCount(int count);
+
+  /// No description provided for @historySortButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get historySortButton;
+
+  /// No description provided for @historySortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Date, newest first'**
+  String get historySortNewest;
+
+  /// No description provided for @historySortOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Date, oldest first'**
+  String get historySortOldest;
+
+  /// No description provided for @historySortLargest.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount, largest first'**
+  String get historySortLargest;
+
+  /// No description provided for @historySortSmallest.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount, smallest first'**
+  String get historySortSmallest;
+
+  /// No description provided for @historyFilterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get historyFilterTitle;
+
+  /// No description provided for @historyFilterReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get historyFilterReset;
+
+  /// No description provided for @historyFilterShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show entries'**
+  String get historyFilterShow;
+
+  /// No description provided for @historyFilterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters look at the months this screen has loaded. Use \"Load one older month\" to search further back.'**
+  String get historyFilterNote;
+
+  /// No description provided for @historyFilterAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get historyFilterAccounts;
+
+  /// No description provided for @historyFilterCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get historyFilterCategories;
+
+  /// No description provided for @historyFilterMerchants.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchants'**
+  String get historyFilterMerchants;
+
+  /// No description provided for @historyFilterTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get historyFilterTags;
+
+  /// No description provided for @historyFilterSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String historyFilterSelected(int count);
+
+  /// No description provided for @historyFilterNothingToChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to choose from yet'**
+  String get historyFilterNothingToChoose;
+
+  /// No description provided for @historyFilterType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get historyFilterType;
+
+  /// No description provided for @historyFilterTypeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get historyFilterTypeAll;
+
+  /// No description provided for @historyFilterTypeExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get historyFilterTypeExpense;
+
+  /// No description provided for @historyFilterTypeIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get historyFilterTypeIncome;
+
+  /// No description provided for @historyFilterTypeTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get historyFilterTypeTransfer;
+
+  /// No description provided for @historyFilterPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get historyFilterPeriod;
+
+  /// No description provided for @historyPeriodAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any date'**
+  String get historyPeriodAny;
+
+  /// No description provided for @historyPeriodLast7.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get historyPeriodLast7;
+
+  /// No description provided for @historyPeriodLast30.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get historyPeriodLast30;
+
+  /// No description provided for @historyPeriodThis.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get historyPeriodThis;
+
+  /// No description provided for @historyPeriodLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get historyPeriodLast;
+
+  /// No description provided for @historyPeriodCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get historyPeriodCustom;
+
+  /// No description provided for @historyPeriodFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get historyPeriodFrom;
+
+  /// No description provided for @historyPeriodTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get historyPeriodTo;
+
+  /// No description provided for @historyPeriodNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get historyPeriodNotSet;
+
+  /// No description provided for @historyPeriodClearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear this date'**
+  String get historyPeriodClearDate;
+
+  /// No description provided for @historyFilterAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get historyFilterAmount;
+
+  /// No description provided for @historyFilterAmountMin.
+  ///
+  /// In en, this message translates to:
+  /// **'At least'**
+  String get historyFilterAmountMin;
+
+  /// No description provided for @historyFilterAmountMax.
+  ///
+  /// In en, this message translates to:
+  /// **'At most'**
+  String get historyFilterAmountMax;
+
+  /// No description provided for @historyFilterAmountProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Not an amount'**
+  String get historyFilterAmountProblem;
+
+  /// No description provided for @historyFilterAmountRange.
+  ///
+  /// In en, this message translates to:
+  /// **'The first amount is larger than the second'**
+  String get historyFilterAmountRange;
+
+  /// No description provided for @historyChipAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts: {count}'**
+  String historyChipAccounts(int count);
+
+  /// No description provided for @historyChipCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories: {count}'**
+  String historyChipCategories(int count);
+
+  /// No description provided for @historyChipMerchants.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchants: {count}'**
+  String historyChipMerchants(int count);
+
+  /// No description provided for @historyChipTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags: {count}'**
+  String historyChipTags(int count);
+
+  /// No description provided for @historyChipFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'from {amount}'**
+  String historyChipFrom(String amount);
+
+  /// No description provided for @historyChipUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'up to {amount}'**
+  String historyChipUpTo(String amount);
+
+  /// No description provided for @historyChipBetween.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} to {max}'**
+  String historyChipBetween(String min, String max);
+
+  /// No description provided for @historyChipRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove filter: {name}'**
+  String historyChipRemove(String name);
+
+  /// No description provided for @historyClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all filters'**
+  String get historyClearFilters;
+
+  /// No description provided for @historyNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries match'**
+  String get historyNoMatch;
+
+  /// No description provided for @historyNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in the months shown fits your filters. Change them, or load an older month.'**
+  String get historyNoMatchBody;
 
   /// No description provided for @historyEmpty.
   ///

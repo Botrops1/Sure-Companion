@@ -231,3 +231,16 @@ entries to finish later. Samsung Routines was looked at and dropped: it can reac
   - The notification text is kept on the draft (encrypted database) so the user can check it, and is deleted with the draft.
   - No notification of our own when a draft is made.
 
+### Q26. Filters, search and sorting in the history (issue #50)
+The owner asked (2026-11-19) for filters in the transaction history: accounts, tags, categories and merchants as drop-downs with several
+choices, the type (income or expense), a period with a few ready-made choices, free text search, an amount (above, below, range) and a sort
+button by date or amount.
+- **Decision (2026-11-20, built as asked; the points below were settled while building, change them here if you disagree):**
+  - Everything works on the months already on the phone. Looking further back would mean asking the server from a filter, which breaks
+    the "screens read only the local database" rule; the existing "Load one older month" button stays for that.
+  - The old account chips are replaced by the account choice in the filters (they were the same thing with one choice only).
+  - "Type" also has **Transfer**, because transfers are lines of the list and would otherwise vanish from "expense" without a way to see them.
+  - Choosing a parent category includes its subcategories.
+  - The filters are not remembered after leaving the screen.
+  - Amounts are compared by size (without sign) in minor units; there is no currency conversion.
+

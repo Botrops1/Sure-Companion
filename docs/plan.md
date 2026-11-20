@@ -646,7 +646,8 @@ personal names out of a community-shared app, and does not look like an official
    A new entry also has a quiet "Save as draft" under Save; a draft opened from home can be finished, kept or deleted (Q25).
 5. **Category picker**: coloured icon tiles, subcategories under parents, sorted by use (or by name, setting).
 6. **Merchant picker** and **Tag picker** (multi-select chips with tag colours).
-7. **Transaction history** (named "History" before issue #29): current month (family month start), grouped by day, filter by account;
+7. **Transaction history** (named "History" before issue #29): current month (family month start), grouped by day; **search, filters and
+   sorting since issue #50** (see "History filters" below);
    amounts are white for expenses, green for income and blue for transfers; each entry starts with its category's round
    colour-and-icon tile (a blue two-arrows tile for a transfer; the tiles are left out at the largest text sizes, where they
    would squeeze the description; the category is still named in the second line); waiting entries
@@ -877,7 +878,7 @@ and resolve screen, missing-reference prompts, read-only reasons.
 - **Three server errors** in a row on a change or delete stop it like on a create (6.3), with codes that remember what "try
   again" has to do (`server_error_update`, `server_error_delete`). A 422 on a change keeps the entry (`needs_attention`, the
   server's code), and "try again" sends it as a change.
-- **History** (plan screen 7): the family's current month (`month_start_day`), newest day first, account filter (chips), pull
+- **History** (plan screen 7): the family's current month (`month_start_day`), newest day first, account filter (chips; since issue #50 a multi-select in the filters), pull
   down downloads again, entries not on the server are marked with how long they have waited, entries that need a decision say
   so. It also shows every entry that is not on the server in its final form whatever its date, so nothing waiting is ever hidden.
   Tap = edit (or the resolve screen); swipe = delete, always after "sure?"; the swipe is also offered as a screen-reader action.
@@ -1441,3 +1442,26 @@ owner chose the "full notification access" way over Samsung Routines (Routines c
   **Only on the phone:** Android delivering notifications to the listener, the Keystore encryption, the access switch and the
   "restricted settings" step, the component switching on and off.
 
+### History filters (issue #50, decision Q26)
+The history (screen 7) has a search box, a filters button and a sort button. Everything works on the entries the phone already holds (the
+current month plus the older months loaded with "Load one older month"): nothing is sent to the server, nothing is stored, no schema change.
+The choice is kept only while the screen is open.
+- **Search box** (always visible): free text, any case; every word has to be found somewhere on the line: the note, the category (with its
+  parent), the merchant (also one not created yet), the tags and the account names. Works at once while typing.
+- **Filters screen** (button with a badge showing how many are on): accounts, categories, merchants and tags are closed lists that open to
+  checkboxes (several choices each); **type** (all, expense, income, transfer); **period** (any date, last 7 days, last 30 days, this month,
+  last month, or own dates with a calendar, either end may stay open); **amount** (at least, at most, or both; the size without sign, typed
+  like in the entry form, empty or 0 means no limit). Choices of different kinds are combined with AND, several choices of one kind with OR.
+  Categories, merchants and tags offer only what the loaded entries use (a category's parent too). Choosing a parent category also finds
+  its subcategories. A transfer has no category, merchant or tag, so it is left out as soon as one of those filters is on; it matches an
+  account filter by either of its two accounts. "Reset" empties the screen; "Show entries" applies it (a typo in an amount stays on the screen).
+- **Chips** under the search box show each filter that is on; the x removes it, a tap reopens the screen, "Clear all filters" removes all.
+  When nothing fits, the list says "No entries match" with a button to clear.
+- **Sort button** (app bar): date newest first (default), date oldest first, amount largest first, amount smallest first. Date sorts keep the
+  day headers. Amount sorts show one flat list and write the date in each line. The same amount: the newer date first.
+- **The account chips** of earlier versions are gone; accounts are now one of the filters.
+- **Known limits (on purpose):** filters only see the months that are loaded (the screen says so; "Load one older month" still works with
+  filters on and the new month is filtered at once). The amount is compared as a number of minor units, whatever the currency (a family with
+  several currencies should add an account filter). Searching does not look at amounts.
+- **Tests:** `test/domain/history_filter_test.dart` (every rule), `test/ui/history_filter_screens_test.dart` (search, each filter, sorting,
+  small phone with large text), the account test of `test/ui/transfer_screens_test.dart`. **Nothing here was tried on a real phone yet.**
