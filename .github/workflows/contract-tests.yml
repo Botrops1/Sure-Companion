@@ -46,6 +46,18 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Make the HTTPS certificate (like docs/lan-https-setup.md step 2)
+        run: |
+          mkdir -p tool/contract/certs
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -sha256 -days 2 -nodes \
+            -keyout tool/contract/certs/key.pem -out tool/contract/certs/cert.pem -subj "/CN=Sure LAN" \
+            -addext "subjectAltName=IP:127.0.0.1" \
+            -addext "basicConstraints=critical,CA:FALSE" \
+            -addext "extendedKeyUsage=serverAuth"
+          chmod 644 tool/contract/certs/key.pem
+          PIN="$(openssl x509 -in tool/contract/certs/cert.pem -noout -fingerprint -sha256 | cut -d= -f2)"
+          echo "SURE_CONTRACT_PIN=$PIN" >> "$GITHUB_ENV"
+
       - name: Start Sure
         run: docker compose -f tool/contract/compose.yml up -d
 
@@ -72,18 +84,20 @@ jobs:
           fi
           echo "::add-mask::$KEY"
           echo "SURE_CONTRACT_KEY=$KEY" >> "$GITHUB_ENV"
-          # The app only talks plain http to a private address, and 127.0.0.1 is
-          # not one, so use the container's address on Docker's private network.
-          CID="$(docker compose -f tool/contract/compose.yml ps -q web)"
-          IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$CID")"
-          echo "SURE_CONTRACT_URL=http://${IP}:3000" >> "$GITHUB_ENV"
+          # The app only talks HTTPS: through Caddy, which the tests trust by
+          # the certificate's fingerprint (SURE_CONTRACT_PIN).
+          echo "SURE_CONTRACT_URL=https://127.0.0.1:8443" >> "$GITHUB_ENV"
+
+      - name: Caddy answers with the made certificate
+        run: |
+          curl -fsS --cacert tool/contract/certs/cert.pem https://127.0.0.1:8443/up >/dev/null
 
       - name: Contract tests
         run: flutter test test/contract
 
       - name: Sure logs (only if something failed)
         if: failure()
-        run: docker compose -f tool/contract/compose.yml logs --tail 150 web
+        run: docker compose -f tool/contract/compose.yml logs --tail 150 web caddy
 
       - name: Stop Sure
         if: always()

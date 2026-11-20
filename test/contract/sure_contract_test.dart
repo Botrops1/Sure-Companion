@@ -3,16 +3,18 @@
 // throw-away Sure v0.7.6 in Docker and sets the two variables below. In a normal
 // `flutter test` they are skipped, so they cannot touch any server by accident.
 //
-//   SURE_CONTRACT_URL  e.g. http://172.17.0.3:3000 (the container, a private address)
+//   SURE_CONTRACT_URL  https://127.0.0.1:8443: Caddy in front of Sure, set up like
+//                      docs/lan-https-setup.md (its own certificate, made in CI)
+//   SURE_CONTRACT_PIN  that certificate's SHA-256 fingerprint (openssl output)
 //   SURE_CONTRACT_KEY  a read_write API key of the throw-away user
 //
 // All data is invented. Nothing here may ever be pointed at a real server.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 import 'package:sure_companion/api/api_result.dart';
 import 'package:sure_companion/api/api_transaction.dart';
+import 'package:sure_companion/api/server_transport.dart';
 import 'package:sure_companion/api/sure_api_client.dart';
 import 'package:sure_companion/domain/server_address.dart';
 
@@ -22,11 +24,19 @@ const _categoryName = 'Contract Food';
 void main() {
   final url = Platform.environment['SURE_CONTRACT_URL'];
   final key = Platform.environment['SURE_CONTRACT_KEY'];
+  final pin = ServerAddress.normalisePin(
+    Platform.environment['SURE_CONTRACT_PIN'],
+  );
   final enabled =
-      url != null && url.isNotEmpty && key != null && key.isNotEmpty;
+      url != null &&
+      url.isNotEmpty &&
+      key != null &&
+      key.isNotEmpty &&
+      pin != null;
   final skip = enabled
       ? null
-      : 'Set SURE_CONTRACT_URL and SURE_CONTRACT_KEY (see the Contract tests workflow).';
+      : 'Set SURE_CONTRACT_URL, SURE_CONTRACT_PIN and SURE_CONTRACT_KEY '
+            '(see the Contract tests workflow).';
 
   late ServerAddress address;
   late SureApiClient client;
@@ -48,14 +58,11 @@ void main() {
 
   setUpAll(() async {
     if (!enabled) return;
-    final check = ServerAddress.parse(url, allowUnencrypted: true);
-    expect(
-      check.isOk,
-      isTrue,
-      reason: 'SURE_CONTRACT_URL must be a private-address http(s) URL',
-    );
-    address = check.address!;
-    client = SureApiClient(httpClient: http.Client());
+    final check = ServerAddress.parse(url);
+    expect(check.isOk, isTrue, reason: 'SURE_CONTRACT_URL must be https');
+    // The real connection code of the app, trusting only the CI certificate.
+    address = check.address!.withPin(pin);
+    client = SureApiClient(transport: IoServerTransport());
     final accounts = ok(await client.fetchAccounts(address, key));
     accountId = accounts.firstWhere((a) => a.name == _accountName).id;
     final categories = ok(await client.fetchCategories(address, key));
@@ -78,7 +85,27 @@ void main() {
   );
 
   test('health check answers without a key', () async {
-    expect(await client.probe(address), isTrue);
+    expect((await client.probe(address)).isReachable, isTrue);
+  }, skip: skip);
+
+  // The home-server setup of docs/lan-https-setup.md, through real Caddy.
+  test(
+    'without the pin, the certificate is refused with its fingerprint',
+    () async {
+      final result = await client.probe(address.withPin(null));
+      expect(result.outcome, ProbeOutcome.untrustedCertificate);
+      expect(result.fingerprint, pin, reason: 'same as openssl prints');
+    },
+    skip: skip,
+  );
+
+  test('a wrong pin is refused, and no key is sent through it', () async {
+    final wrong = address.withPin('00' * 32);
+    final result = await client.probe(wrong);
+    expect(result.outcome, ProbeOutcome.untrustedCertificate);
+    expect(result.fingerprint, pin);
+    final family = await client.fetchFamilySettings(wrong, key!);
+    expect((family as ApiErr).failure.kind, ApiFailureKind.network);
   }, skip: skip);
 
   test('a wrong key is unauthorized', () async {
@@ -200,14 +227,17 @@ void main() {
     () async {
       // Sure answers 422 "Source requires external_id". The app always sends both;
       // this pins the rule the plan relies on (6.4).
-      final response = await http.post(
-        Uri.parse('$url/api/v1/transactions'),
-        headers: {'X-Api-Key': key!, 'Content-Type': 'application/json'},
-        body:
-            '{"transaction":{"account_id":"$accountId","date":"2026-11-01",'
-            '"amount":"1.00","currency":"EUR","nature":"expense",'
-            '"name":"Contract test entry","source":"sure_companion"}}',
-      );
+      // A raw request, through the same pinned connection as the app.
+      final response = await IoServerTransport()
+          .clientFor(address)
+          .post(
+            address.resolve('/api/v1/transactions'),
+            headers: {'X-Api-Key': key!, 'Content-Type': 'application/json'},
+            body:
+                '{"transaction":{"account_id":"$accountId","date":"2026-11-01",'
+                '"amount":"1.00","currency":"EUR","nature":"expense",'
+                '"name":"Contract test entry","source":"sure_companion"}}',
+          );
       expect(response.statusCode, 422);
     },
     skip: skip,
