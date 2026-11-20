@@ -90,7 +90,7 @@ void main() {
       await tapText(tester, 'Transaction history');
     },
     'waiting list': (tester) async {
-      await tapText(tester, 'Show list');
+      await openWaitingList(tester);
     },
     'shortcuts': (tester) async {
       await tapText(tester, 'Manage');

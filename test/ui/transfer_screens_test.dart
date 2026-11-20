@@ -155,6 +155,9 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
 
+      // Folded: the count is in the one status line; the sentence is in the box.
+      expect(find.textContaining(', 1 pending'), findsOneWidget);
+      await openStatusCard(tester);
       expect(
         find.text('1 entry is waiting to be sent to Sure'),
         findsOneWidget,
@@ -166,13 +169,12 @@ void main() {
       );
       expect(find.textContaining('waiting on this phone'), findsNWidgets(2));
 
-      await tester.ensureVisible(find.text('Show list'));
-      await tester.tap(find.text('Show list'));
-      await tester.pumpAndSettle();
+      await openWaitingList(tester);
       expect(find.text('Transfer: Test Wallet → Test Savings'), findsOneWidget);
       expect(find.text(money('50,00')), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
+      await closeStatusCard(tester);
 
       await openHistory(tester);
       expect(find.text('Transfer: Test Wallet → Test Savings'), findsOneWidget);
@@ -373,9 +375,7 @@ void main() {
       await h.env.entries.createTransferLocal(_draft());
       await h.sync.syncNow();
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Show list'));
-      await tester.tap(find.text('Show list'));
-      await tester.pumpAndSettle();
+      await openWaitingList(tester);
       expect(find.text('Transfer: Test Wallet → Test Savings'), findsOneWidget);
       expect(find.textContaining('→ ?'), findsNothing);
       // Complete, so a tap opens the transfer, not the "only half" dialog.
@@ -428,9 +428,7 @@ void main() {
         server,
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Show list'));
-      await tester.tap(find.text('Show list'));
-      await tester.pumpAndSettle();
+      await openWaitingList(tester);
       await tester.tap(find.textContaining('Transfer: Test Wallet'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Edit…'));
@@ -454,9 +452,7 @@ void main() {
       await h.sync.syncNow();
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Show list'));
-      await tester.tap(find.text('Show list'));
-      await tester.pumpAndSettle();
+      await openWaitingList(tester);
       await tester.tap(find.text('Transfer: Test Wallet → Test Savings'));
       await tester.pumpAndSettle();
       expect(find.textContaining('one half of a transfer'), findsOneWidget);

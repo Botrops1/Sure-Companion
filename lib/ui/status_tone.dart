@@ -16,13 +16,21 @@ enum StatusTone {
 }
 
 /// Picks the look from the connection phase and how many entries are not on the
-/// server yet (waiting plus those that need the user).
-StatusTone statusTone(ConnectionPhase phase, int pending) {
+/// server yet (waiting plus those that need the user). [hasProblem] is true when
+/// an entry needs the user (Sure rejected it, its account is gone, ...) or the
+/// last try to send one failed: that is a real problem, so the line is red even
+/// when online and folded (issue #46: the separate red card is gone, so nothing
+/// may hide behind a green line).
+StatusTone statusTone(
+  ConnectionPhase phase,
+  int pending, {
+  bool hasProblem = false,
+}) {
   switch (phase) {
     case ConnectionPhase.connected:
-      return StatusTone.online;
+      return hasProblem ? StatusTone.alert : StatusTone.online;
     case ConnectionPhase.offline:
-      return pending > 0 ? StatusTone.alert : StatusTone.offline;
+      return pending > 0 || hasProblem ? StatusTone.alert : StatusTone.offline;
     case ConnectionPhase.keyRejected:
     case ConnectionPhase.forbidden:
     case ConnectionPhase.rateLimited:
