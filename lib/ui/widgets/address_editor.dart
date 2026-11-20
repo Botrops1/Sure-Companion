@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../api/sure_api_client.dart';
 import '../../domain/server_address.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/connection_controller.dart';
 import '../l10n_text.dart';
 
-enum _TestState { testing, reachable, notReachable }
+enum _TestState { testing, reachable, notReachable, untrusted }
 
-/// The list of server addresses (add, test, reorder, remove) and the opt-in
-/// for unencrypted home-network addresses. Used on the first-run screen and in
-/// the connection settings.
+/// The list of server addresses (add, test, reorder, remove). "Test" also
+/// offers to trust a server's own certificate after the user compared its
+/// fingerprint (plan 9.2). Used on the first-run screen and in the connection
+/// settings.
 class AddressEditor extends StatefulWidget {
   const AddressEditor({super.key});
 
@@ -44,11 +46,38 @@ class _AddressEditorState extends State<AddressEditor> {
   Future<void> _test(ConnectionController controller, int index) async {
     final text = controller.settings.addresses[index];
     setState(() => _tests[text] = _TestState.testing);
-    final ok = await controller.testAddress(index);
+    final result = await controller.testAddress(index);
     if (!mounted) return;
     setState(
-      () => _tests[text] = ok ? _TestState.reachable : _TestState.notReachable,
+      () => _tests[text] = switch (result.outcome) {
+        ProbeOutcome.reachable => _TestState.reachable,
+        ProbeOutcome.unreachable => _TestState.notReachable,
+        ProbeOutcome.untrustedCertificate => _TestState.untrusted,
+      },
     );
+    final fingerprint = result.fingerprint;
+    if (fingerprint == null) return;
+
+    final changed = controller.settings.pins.containsKey(text);
+    final trust = await showDialog<bool>(
+      context: context,
+      builder: (context) =>
+          _TrustDialog(fingerprint: fingerprint, changed: changed),
+    );
+    if (trust != true || !mounted) return;
+    // The list may have changed while the dialog was open.
+    final now = controller.settings.addresses.indexOf(text);
+    if (now < 0) return;
+    await controller.trustCertificate(now, fingerprint);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).certificateTrusted),
+        ),
+      );
+    await _test(controller, now);
   }
 
   @override
@@ -114,17 +143,6 @@ class _AddressEditorState extends State<AddressEditor> {
               ),
             ],
           ),
-        const SizedBox(height: 16),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.allowUnencryptedTitle),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(l10n.allowUnencryptedWarning),
-          ),
-          value: settings.allowUnencrypted,
-          onChanged: controller.setAllowUnencrypted,
-        ),
       ],
     );
   }
@@ -146,7 +164,7 @@ class _AddressCard extends StatelessWidget {
   final int index;
   final String text;
 
-  /// `null` when the address no longer passes the rule (opt-in switched off).
+  /// `null` when the address no longer passes the rule (an old `http://` one).
   final ServerAddress? address;
   final bool isFirst;
   final bool isLast;
@@ -175,6 +193,9 @@ class _AddressCard extends StatelessWidget {
           statusColor = theme.colorScheme.primary;
         case _TestState.notReachable:
           status = l10n.addressNotReachable;
+          statusColor = theme.colorScheme.error;
+        case _TestState.untrusted:
+          status = l10n.addressCertificateUntrusted;
           statusColor = theme.colorScheme.error;
         case null:
           status = addressKindLabel(l10n, address!.kind);
@@ -223,6 +244,73 @@ class _AddressCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Shows a server certificate's fingerprint and asks whether to trust it.
+/// Pops `true` for "trust".
+class _TrustDialog extends StatelessWidget {
+  const _TrustDialog({required this.fingerprint, required this.changed});
+
+  final String fingerprint;
+
+  /// Another certificate was trusted for this address before.
+  final bool changed;
+
+  /// Four lines of eight pairs, easier to compare than one long line.
+  String get _grouped {
+    final pairs = fingerprint.split(':');
+    return [
+      for (var i = 0; i < pairs.length; i += 8)
+        pairs.sublist(i, (i + 8).clamp(0, pairs.length)).join(':'),
+    ].join('\n');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(
+        changed ? l10n.certificateChangedTitle : l10n.certificateTrustTitle,
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              changed ? l10n.certificateChangedBody : l10n.certificateTrustBody,
+            ),
+            const SizedBox(height: 12),
+            Text(l10n.certificateCompare, style: theme.textTheme.labelLarge),
+            const SizedBox(height: 4),
+            SelectableText(
+              _grouped,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontFamily: 'monospace',
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.commonCancel),
+        ),
+        changed
+            ? OutlinedButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l10n.certificateTrustNew),
+              )
+            : FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l10n.certificateTrust),
+              ),
+      ],
     );
   }
 }

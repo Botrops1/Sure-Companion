@@ -105,6 +105,7 @@ class _SignInScreenState extends State<SignInScreen> {
       case SignInResult.wrongCode:
       case SignInResult.loginDisabled:
       case SignInResult.offline:
+      case SignInResult.certificateProblem:
       case SignInResult.rateLimited:
       case SignInResult.serverProblem:
       case SignInResult.needsFamilyConfirmation:
@@ -122,6 +123,7 @@ class _SignInScreenState extends State<SignInScreen> {
         SignInResult.wrongCode => l10n.signInErrorCode,
         SignInResult.loginDisabled => l10n.signInErrorDisabled,
         SignInResult.offline => l10n.signInErrorOffline,
+        SignInResult.certificateProblem => l10n.signInErrorCertificate,
         SignInResult.rateLimited => l10n.signInErrorRateLimited,
         SignInResult.serverProblem ||
         SignInResult.needsFamilyConfirmation ||

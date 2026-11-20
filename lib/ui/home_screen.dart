@@ -840,6 +840,18 @@ class _StatusView {
           onPressed: onAddresses,
           child: Text(l10n.homeServerAddresses),
         );
+      case ConnectionPhase.certificateProblem:
+        icon = Icons.gpp_maybe_outlined;
+        title = l10n.homeCertificateProblem;
+        lines.add(
+          controller.untrustedCertificate?.changed ?? false
+              ? l10n.homeCertificateChangedBody
+              : l10n.homeCertificateProblemBody,
+        );
+        action = FilledButton(
+          onPressed: onAddresses,
+          child: Text(l10n.homeServerAddresses),
+        );
       case ConnectionPhase.serverProblem:
         icon = Icons.error_outline;
         title = l10n.homeServerProblem;

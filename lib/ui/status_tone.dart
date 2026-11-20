@@ -28,6 +28,7 @@ StatusTone statusTone(ConnectionPhase phase, int pending) {
     case ConnectionPhase.rateLimited:
     case ConnectionPhase.wrongFamily:
     case ConnectionPhase.serverProblem:
+    case ConnectionPhase.certificateProblem:
       return StatusTone.alert;
     case ConnectionPhase.unchecked:
     case ConnectionPhase.loading:

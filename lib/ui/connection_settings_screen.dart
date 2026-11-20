@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -21,18 +22,18 @@ class ConnectionSettingsScreen extends StatefulWidget {
 class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
   late final ConnectionController _controller;
   late final List<String> _addressesAtOpen;
-  late final bool _allowAtOpen;
+  late final Map<String, String> _pinsAtOpen;
 
   @override
   void initState() {
     super.initState();
     _controller = context.read<ConnectionController>();
     _addressesAtOpen = [..._controller.settings.addresses];
-    _allowAtOpen = _controller.settings.allowUnencrypted;
+    _pinsAtOpen = {..._controller.settings.pins};
   }
 
   bool get _changed =>
-      _allowAtOpen != _controller.settings.allowUnencrypted ||
+      !mapEquals(_pinsAtOpen, _controller.settings.pins) ||
       _addressesAtOpen.join('\n') != _controller.settings.addresses.join('\n');
 
   Future<void> _remove() async {
