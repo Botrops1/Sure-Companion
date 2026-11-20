@@ -2,6 +2,7 @@
 // with a fake server and a fake Android notification listener.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/domain/draft.dart';
 import 'package:sure_companion/domain/entry.dart';
 import 'package:sure_companion/domain/notification_mask.dart';
 import 'package:sure_companion/security/notification_reader.dart';
@@ -119,6 +120,90 @@ void main() {
     expect(find.text('Drafts'), findsNothing);
     expect(await h.env.drafts.loadAll(), isEmpty);
     expect(find.textContaining('decimals'), findsWidgets);
+  });
+
+  /// Makes a draft with a note, as if saved at [at]; returns after it shows.
+  Future<void> noteDraft(
+    AppHarness h,
+    WidgetTester tester,
+    String note,
+    DateTime at,
+  ) async {
+    now = at;
+    await h.env.drafts.create(
+      DraftContent(type: EntryType.expense, date: '2026-11-18', note: note),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Finder draftsCount() => find.byKey(const Key('drafts-count'));
+  Finder draftsToggle() => find.byKey(const Key('drafts-toggle'));
+
+  draftTest('one draft: "(1 item)" and no button (issue #47)', (tester) async {
+    final h = await openApp(tester);
+    await noteDraft(h, tester, 'First', DateTime(2026, 11, 18, 9));
+
+    expect(find.text('First'), findsOneWidget);
+    expect(tester.widget<Text>(draftsCount()).data, '(1 item)');
+    expect(draftsToggle(), findsNothing);
+  });
+
+  draftTest('several drafts: only the oldest is shown, with the count; '
+      '"Show all" opens the list and "Show fewer" closes it (issue #47)', (
+    tester,
+  ) async {
+    final h = await openApp(tester);
+    // Saved out of order on purpose: the oldest is by time, not by position.
+    await noteDraft(h, tester, 'Second', DateTime(2026, 11, 18, 10));
+    await noteDraft(h, tester, 'First', DateTime(2026, 11, 18, 9));
+    await noteDraft(h, tester, 'Third', DateTime(2026, 11, 18, 11));
+
+    expect(find.text('First'), findsOneWidget);
+    expect(find.text('Second'), findsNothing);
+    expect(find.text('Third'), findsNothing);
+    expect(
+      tester.widget<Text>(draftsCount()).data,
+      '(1 item shown and 2 more)',
+    );
+    expect(find.text('Show all'), findsOneWidget);
+    // The count belongs to the heading (beside it, or under it when the line is
+    // too narrow, as in the wide test font); the button is on the right.
+    final heading = tester.getRect(find.text('Drafts'));
+    final count = tester.getRect(draftsCount());
+    expect(count.left >= heading.right || count.top >= heading.bottom, isTrue);
+    expect(tester.getRect(draftsToggle()).left, greaterThan(heading.right));
+
+    await tester.tap(draftsToggle());
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(draftsCount()).data, '(3 items)');
+    // Oldest first, also in the full list.
+    final first = tester.getTopLeft(find.text('First')).dy;
+    final second = tester.getTopLeft(find.text('Second')).dy;
+    final third = tester.getTopLeft(find.text('Third')).dy;
+    expect(first, lessThan(second));
+    expect(second, lessThan(third));
+    expect(find.text('Show fewer'), findsOneWidget);
+
+    await tester.tap(draftsToggle());
+    await tester.pumpAndSettle();
+    expect(find.text('Second'), findsNothing);
+    expect(find.text('Show all'), findsOneWidget);
+  });
+
+  draftTest('when the shown draft goes, the next oldest comes into view', (
+    tester,
+  ) async {
+    final h = await openApp(tester);
+    await noteDraft(h, tester, 'First', DateTime(2026, 11, 18, 9));
+    await noteDraft(h, tester, 'Second', DateTime(2026, 11, 18, 10));
+
+    final firstId = (await h.env.drafts.loadAll()).last.id;
+    await h.env.drafts.delete(firstId);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Second'), findsOneWidget);
+    expect(tester.widget<Text>(draftsCount()).data, '(1 item)');
+    expect(draftsToggle(), findsNothing);
   });
 
   draftTest('finishing a draft makes the entry and removes the draft', (

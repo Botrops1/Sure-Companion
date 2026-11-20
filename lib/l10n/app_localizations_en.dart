@@ -1794,6 +1794,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get draftsHeading => 'Drafts';
 
   @override
+  String draftsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '($count items)',
+      one: '(1 item)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String draftsCountShown(int more) {
+    return '(1 item shown and $more more)';
+  }
+
+  @override
+  String get draftsShowAll => 'Show all';
+
+  @override
+  String get draftsShowFewer => 'Show fewer';
+
+  @override
   String get draftNoAmount => 'No amount';
 
   @override

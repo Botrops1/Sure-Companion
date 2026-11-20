@@ -225,33 +225,84 @@ class _ShortcutsSection extends StatelessWidget {
   }
 }
 
-/// Unfinished entries kept on this phone (decision Q25), newest first. Shown
-/// only while there is at least one. A tap opens the entry form with the draft.
-class _DraftsSection extends StatelessWidget {
+/// Unfinished entries kept on this phone (decision Q25). Shown only while there
+/// is at least one. Closed, it shows only the oldest draft and says how many
+/// more there are; "Show all" opens the whole list (issue #47). A tap on a
+/// draft opens the entry form with it.
+class _DraftsSection extends StatefulWidget {
   const _DraftsSection();
+
+  @override
+  State<_DraftsSection> createState() => _DraftsSectionState();
+}
+
+class _DraftsSectionState extends State<_DraftsSection> {
+  bool _showAll = false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     final drafts = context.watch<DraftsController>();
     if (!drafts.loaded || drafts.drafts.isEmpty) return const SizedBox.shrink();
+    // The controller lists the newest first; here the oldest comes first, so
+    // the draft that has waited longest is the one that stays in view.
+    final oldestFirst = drafts.drafts.reversed.toList();
+    final total = oldestFirst.length;
+    final canExpand = total > 1;
+    final expanded = canExpand && _showAll;
+    final shown = expanded ? oldestFirst : oldestFirst.take(1).toList();
+    final count = expanded || !canExpand
+        ? l10n.draftsCount(total)
+        : l10n.draftsCountShown(total - 1);
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            child: Text(l10n.draftsHeading, style: textTheme.titleMedium),
+          // The heading with its small count, and the button on the right. The
+          // heading and count are a Wrap, so with the largest text size the
+          // count moves to a second line instead of overflowing.
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.draftsHeading,
+                        style: textTheme.titleMedium,
+                      ),
+                    ),
+                    Text(
+                      count,
+                      key: const Key('drafts-count'),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (canExpand)
+                TextButton(
+                  key: const Key('drafts-toggle'),
+                  onPressed: () => setState(() => _showAll = !_showAll),
+                  child: Text(
+                    expanded ? l10n.draftsShowFewer : l10n.draftsShowAll,
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 4),
           Card(
             margin: EdgeInsets.zero,
             child: Column(
-              children: [
-                for (final draft in drafts.drafts) _DraftTile(draft: draft),
-              ],
+              children: [for (final draft in shown) _DraftTile(draft: draft)],
             ),
           ),
         ],

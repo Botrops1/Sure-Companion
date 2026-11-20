@@ -1367,9 +1367,13 @@ owner chose the "full notification access" way over Samsung Routines (Routines c
   `source_app` (the package name of the app whose notification made it), `source_text` (the notification's title and text, at most
   1000 characters; only for `notification` drafts, see below), `capture_id` (unique; the id of the notification capture it was made
   from, so one capture never makes two drafts), `created_at`, `updated_at`.
-- **Home.** A "Drafts" section **above the shortcuts**, shown only while at least one draft exists. One row per draft, newest first:
-  the amount (or "No amount"), the merchant or note, the date, and a small bell icon when a notification made it. Tap = the entry
-  form, filled with the draft.
+- **Home.** A "Drafts" section **above the shortcuts**, shown only while at least one draft exists. One row per draft: the amount
+  (or "No amount"), the merchant or note, the date, and a small bell icon when a notification made it. Tap = the entry form, filled
+  with the draft. (Issue #47) **Closed, the section shows only the oldest draft**, so a long list never pushes the shortcuts and
+  accounts down; the draft that has waited longest is the one in view. Next to the heading a small count: "(1 item)" when there is
+  one, "(1 item shown and 2 more)" when others are hidden. On the right of the heading a button "Show all" opens the whole list,
+  **oldest first**; it then reads "Show fewer" and closes it again. With one draft there is no button. The section starts closed
+  each time the app opens (not remembered).
 - **Entry form.**
   - A new entry has a second, quiet button **"Save as draft"** under "Save" (a text button, not a filled one). Nothing is required
     for a draft; an amount that is typed must still be a valid amount.
