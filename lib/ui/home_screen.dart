@@ -74,9 +74,6 @@ class HomeScreen extends StatelessWidget {
               onAddresses: () =>
                   _open(context, const ConnectionSettingsScreen()),
             ),
-            // Only there while something waits or has a problem, so a red
-            // banner is never hidden further down (decision Q5).
-            const _QueueCard(),
             // Decision Q25: only there while drafts exist, above the shortcuts.
             const _DraftsSection(),
             const _ShortcutsSection(),
@@ -427,127 +424,6 @@ class _HistoryCard extends StatelessWidget {
   }
 }
 
-/// Entries that are on the phone but not (yet) on the server (plan 13, screen
-/// 3): how many, how long the oldest has been waiting, and a red banner when
-/// something went wrong (decision Q5). It stays until the entries are sent.
-class _QueueCard extends StatelessWidget {
-  const _QueueCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final entries = context.watch<EntriesController>();
-    final sync = context.watch<SyncController>();
-    final phase = context.watch<ConnectionController>().phase;
-    final waiting = entries.waitingCount;
-    final attention = entries.needsAttentionCount;
-    if (waiting + attention == 0) return const SizedBox.shrink();
-
-    final problem = queueProblemText(l10n, phase, entries);
-    final isRed = problem != null || attention > 0;
-    final foreground = isRed ? scheme.onErrorContainer : null;
-    final since = entries.oldestUnsyncedSince;
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Card(
-        color: isRed ? scheme.errorContainer : null,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    isRed ? Icons.error_outline : Icons.schedule,
-                    color: foreground,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (waiting > 0)
-                          Text(
-                            l10n.queueWaiting(waiting),
-                            style: textTheme.titleSmall?.copyWith(
-                              color: foreground,
-                            ),
-                          ),
-                        if (attention > 0)
-                          Text(
-                            l10n.queueNeedsAttention(attention),
-                            style: textTheme.titleSmall?.copyWith(
-                              color: foreground,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              if (since != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: ElapsedText(
-                    since: since,
-                    now: entries.now,
-                    builder: (duration) =>
-                        l10n.queueUnsyncedFor(durationText(l10n, duration)),
-                    style: textTheme.bodyMedium?.copyWith(color: foreground),
-                  ),
-                ),
-              if (problem != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    problem,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: foreground,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  l10n.queueSafe,
-                  style: textTheme.bodySmall?.copyWith(color: foreground),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Wrap(
-                  spacing: 8,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const WaitingScreen(),
-                        ),
-                      ),
-                      child: Text(l10n.queueShowList),
-                    ),
-                    TextButton(
-                      onPressed: sync.isSyncing ? null : sync.syncNow,
-                      child: Text(
-                        sync.isSyncing ? l10n.queueSending : l10n.queueTryNow,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// A line of text that depends on how long ago [since] was, and counts up by
 /// itself (every 30 seconds) while it is on screen.
 class ElapsedText extends StatefulWidget {
@@ -808,12 +684,14 @@ class _StatusView {
         }
       case ConnectionPhase.offline:
         icon = Icons.cloud_off;
+        explainsQueueProblem = true;
         title = l10n.homeOffline;
         lines.add(l10n.homeOfflineBody);
         final name = controller.familyName;
         if (name != null && name.isNotEmpty) lines.add(l10n.homeFamily(name));
       case ConnectionPhase.keyRejected:
         icon = Icons.key_off;
+        explainsQueueProblem = true;
         title = l10n.homeKeyRejected;
         lines.add(l10n.homeKeyRejectedBody);
         action = FilledButton(
@@ -822,6 +700,7 @@ class _StatusView {
         );
       case ConnectionPhase.forbidden:
         icon = Icons.block;
+        explainsQueueProblem = true;
         title = l10n.homeForbidden;
         lines.add(l10n.homeForbiddenBody);
         action = FilledButton(
@@ -834,6 +713,7 @@ class _StatusView {
         lines.add(l10n.homeRateLimitedBody);
       case ConnectionPhase.wrongFamily:
         icon = Icons.warning_amber;
+        explainsQueueProblem = true;
         title = l10n.homeWrongFamily;
         lines.add(l10n.homeWrongFamilyBody);
         action = FilledButton(
@@ -842,6 +722,7 @@ class _StatusView {
         );
       case ConnectionPhase.serverProblem:
         icon = Icons.error_outline;
+        explainsQueueProblem = true;
         title = l10n.homeServerProblem;
         lines.add(l10n.homeServerProblemBody);
         action = FilledButton(
@@ -865,6 +746,11 @@ class _StatusView {
   late String title;
   final lines = <String>[];
   Widget? action;
+
+  /// True when [lines] already say why entries cannot be sent (no connection, a
+  /// key that does not work, ...), so the queue part of the box does not say it
+  /// a second time.
+  bool explainsQueueProblem = false;
 }
 
 /// The one line at the top of the home screen (issues #29 and #41): an icon,
@@ -873,7 +759,10 @@ class _StatusView {
 /// online, grey when offline, red when offline with entries waiting. Any other
 /// problem (a key that no longer works, ...) shows its short title in red, so a
 /// problem is never hidden behind "Online". A tap opens the full status in
-/// place, in a box of the same colour; another tap closes it.
+/// place, in a box of the same colour; another tap closes it. The box also holds
+/// what the red "waiting" card used to show (issue #46): how many entries wait,
+/// how long the oldest has waited, why nothing is sent, "Show list" and "Try now"
+/// (decision Q5: the red line is the banner that stays until everything is sent).
 class _StatusLine extends StatefulWidget {
   const _StatusLine({
     required this.controller,
@@ -905,7 +794,7 @@ class _StatusLineState extends State<_StatusLine> {
     final attention = entries.needsAttentionCount;
     final pending = waiting + attention;
     final phase = controller.phase;
-    final tone = statusTone(phase, pending);
+    final tone = statusTone(phase, pending, hasProblem: entries.hasSendProblem);
     final color = statusColor(context, tone);
     final view = _StatusView(
       context,
@@ -1023,8 +912,15 @@ class _StatusDetails extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final controller = context.watch<ConnectionController>();
     final accounts = context.watch<AccountsController>();
+    final entries = context.watch<EntriesController>();
+    final sync = context.watch<SyncController>();
     final last = controller.lastCheckedAt;
     final balances = accounts.updatedAt;
+    final pending = waiting + attention;
+    final since = pending > 0 ? entries.oldestUnsyncedSince : null;
+    final problem = pending > 0 && !view.explainsQueueProblem
+        ? queueProblemText(l10n, controller.phase, entries)
+        : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
@@ -1058,6 +954,32 @@ class _StatusDetails extends StatelessWidget {
                 style: textTheme.bodyMedium,
               ),
             ),
+          if (since != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ElapsedText(
+                since: since,
+                now: entries.now,
+                builder: (duration) =>
+                    l10n.queueUnsyncedFor(durationText(l10n, duration)),
+                style: textTheme.bodyMedium,
+              ),
+            ),
+          if (problem != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                problem,
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          if (pending > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(l10n.queueSafe, style: textTheme.bodySmall),
+            ),
           if (last != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -1080,13 +1002,37 @@ class _StatusDetails extends StatelessWidget {
               padding: const EdgeInsets.only(top: 12),
               child: view.action,
             ),
+          // A Wrap, not a Row: at the largest text size the buttons go on a
+          // second line instead of overflowing.
           Align(
             alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: controller.isChecking
-                  ? null
-                  : () => context.read<SyncController>().refresh(),
-              child: Text(l10n.homeCheckAgain),
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              children: [
+                if (pending > 0) ...[
+                  TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const WaitingScreen(),
+                      ),
+                    ),
+                    child: Text(l10n.queueShowList),
+                  ),
+                  TextButton(
+                    onPressed: sync.isSyncing ? null : sync.syncNow,
+                    child: Text(
+                      sync.isSyncing ? l10n.queueSending : l10n.queueTryNow,
+                    ),
+                  ),
+                ],
+                TextButton(
+                  onPressed: controller.isChecking
+                      ? null
+                      : () => context.read<SyncController>().refresh(),
+                  child: Text(l10n.homeCheckAgain),
+                ),
+              ],
             ),
           ),
         ],

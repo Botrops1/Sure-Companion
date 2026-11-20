@@ -109,18 +109,50 @@ Future<void> finish(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Taps the status line; the list may be scrolled (for example after coming
+/// back from another screen), so the line is brought into view first.
+Future<void> _tapStatusLine(WidgetTester tester) async {
+  final line = find.byKey(const Key('status-line'));
+  await tester.ensureVisible(line);
+  await tester.pumpAndSettle();
+  await tester.tap(line);
+}
+
 /// Opens the full status card by tapping the one line at the top of home
 /// (issues #29 and #41).
 Future<void> openStatusCard(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('status-line')));
+  await _tapStatusLine(tester);
   await tester.pumpAndSettle();
+}
+
+/// Opens the status card unless it is open already (issue #46: the sentences
+/// about waiting entries and entries that need the user are inside it).
+Future<void> ensureStatusCardOpen(WidgetTester tester) async {
+  if (find.byKey(const Key('status-box')).evaluate().isEmpty) {
+    await openStatusCard(tester);
+  }
 }
 
 /// Closes the status card again with another tap on the status line (issue
 /// #41: the card opens in place, not in a sheet).
 Future<void> closeStatusCard(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('status-line')));
+  await _tapStatusLine(tester);
   await tester.pumpAndSettle();
+}
+
+/// Opens the waiting-and-problems screen from home. "Show list" is inside the
+/// status box (issue #46: the separate red card is gone), so the box is opened
+/// first when it is folded.
+Future<void> openWaitingList(WidgetTester tester) async {
+  await ensureStatusCardOpen(tester);
+  // Scroll it to the upper third, clear of the big "+" on a small screen.
+  await Scrollable.ensureVisible(
+    tester.element(find.text('Show list')),
+    alignment: 0.3,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Show list'));
+  await tester.pumpAndSettle(const Duration(seconds: 1));
 }
 
 /// Scrolls the home screen to the "Transaction history" card (now at the

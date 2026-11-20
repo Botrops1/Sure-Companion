@@ -438,10 +438,12 @@ void main() {
       await h.sync.refresh();
       await tester.pumpAndSettle();
       expect(sure.createCalls, isEmpty);
+      await ensureStatusCardOpen(tester);
       expect(
         find.textContaining('1 entry needs your attention'),
         findsOneWidget,
       );
+      await closeStatusCard(tester);
 
       await tester.tap(find.text('Transaction history'));
       await tester.pumpAndSettle();

@@ -38,40 +38,63 @@ void main() {
     await tester.pump(const Duration(seconds: 12));
   }
 
-  /// What a user sees about waiting entries on the home screen.
+  /// What a user sees about waiting entries on the home screen: it is inside
+  /// the status box, which opens with a tap on the status line (issue #46).
   Finder waiting(int n) => find.textContaining(
     n == 1
         ? '1 entry is waiting to be sent to Sure'
         : '$n entries are waiting to be sent to Sure',
   );
 
+  Color colorOfLine(WidgetTester tester, String text) =>
+      tester.widget<Text>(find.textContaining(text)).style!.color!;
+
   /// The app is closed: its timers are gone with it.
   void closeApp(AppHarness harness) => harness.sync.appPaused();
 
   group('M4 step 1: airplane mode, add 3 entries', () {
-    testWidgets('home shows 3 waiting, "unsynced for …" counts up, the '
-        'account shows what is waiting, the banner is red', (tester) async {
+    testWidgets('home shows 3 pending, the box has "unsynced for …" which '
+        'counts up, the account shows what is waiting, the line is red', (
+      tester,
+    ) async {
       final harness = await openApp(tester, offline: true);
       await addEntry(tester, '10,00');
       await addEntry(tester, '12,50');
       await addEntry(tester, '11,00');
       await tester.pumpAndSettle(const Duration(seconds: 1));
 
+      // Folded: only the one line, red, with the count (issue #46).
+      final scheme = Theme.of(
+        tester.element(find.byKey(const Key('status-line'))),
+      ).colorScheme;
+      expect(find.textContaining(', 3 pending'), findsOneWidget);
+      expect(waiting(3), findsNothing);
+      expect(find.text('Show list'), findsNothing);
+      expect(find.byType(Card), findsWidgets); // the accounts, not a red card
+      await openStatusCard(tester);
       expect(waiting(3), findsOneWidget);
       expect(
         find.text('Oldest entry: unsynced for less than 1 min'),
         findsOneWidget,
       );
+      // The box says why nothing is sent (decision Q5), once.
       expect(
-        find.text('The server cannot be reached right now.'),
+        find.text(
+          'The server is not reachable right now. The app keeps working '
+          'without a connection.',
+        ),
         findsOneWidget,
       );
-      // The red card (decision Q5).
-      final card = tester.widget<Card>(
-        find.ancestor(of: waiting(3), matching: find.byType(Card)),
+      expect(
+        find.text('The server cannot be reached right now.'),
+        findsNothing,
       );
-      final theme = Theme.of(tester.element(find.byType(Scaffold).first));
-      expect(card.color, theme.colorScheme.errorContainer);
+      final box = tester.widget<Container>(find.byKey(const Key('status-box')));
+      expect(
+        ((box.decoration! as BoxDecoration).color!.toARGB32()) & 0x00FFFFFF,
+        scheme.error.toARGB32() & 0x00FFFFFF,
+        reason: 'red while the server cannot be reached',
+      );
       // Next to the server balance, never added to it (decision Q18).
       expect(find.text('-33,50$nbsp€ waiting on this phone'), findsOneWidget);
       expect(find.text('1.234,56$nbsp€'), findsOneWidget);
@@ -112,6 +135,8 @@ void main() {
       now = now.add(const Duration(minutes: 5));
       await harness.start(tester, size: const Size(400, 1400));
       await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.textContaining(', 3 pending'), findsOneWidget);
+      await openStatusCard(tester);
       expect(waiting(3), findsOneWidget);
       expect(
         find.text('Oldest entry: unsynced for 5 min'),
@@ -125,6 +150,7 @@ void main() {
       sure.upHosts.add('sure.example.ts.net');
       await harness.start(tester, size: const Size(400, 1400));
       await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.textContaining('pending'), findsNothing);
       expect(waiting(3), findsNothing);
       expect(find.textContaining('waiting on this phone'), findsNothing);
       expect(sure.transactions, hasLength(3));
@@ -147,8 +173,13 @@ void main() {
       sure.upHosts.clear(); // docker stop …
       await addEntry(tester, '12,50');
       await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.textContaining(', 1 pending'), findsOneWidget);
+      await openStatusCard(tester);
       expect(waiting(1), findsOneWidget);
-      final banner = find.text('The server cannot be reached right now.');
+      final banner = find.text(
+        'The server is not reachable right now. The app keeps working '
+        'without a connection.',
+      );
       expect(banner, findsOneWidget);
       closeApp(harness);
 
@@ -156,6 +187,7 @@ void main() {
       await harness.start(tester, size: const Size(400, 1400));
       await tester.pumpAndSettle(const Duration(seconds: 1));
       expect(banner, findsNothing);
+      expect(find.textContaining('pending'), findsNothing);
       expect(waiting(1), findsNothing);
       expect(sure.transactions, hasLength(1));
       await finish(tester);
@@ -167,6 +199,14 @@ void main() {
       harness.sure.unwritableAccounts.add('a1');
       await addEntry(tester, '12,50');
       await tester.pumpAndSettle(const Duration(seconds: 1));
+      // Online, but the line is red: a failed try is a problem (decision Q5),
+      // so it cannot hide behind a folded green line.
+      final scheme = Theme.of(
+        tester.element(find.byKey(const Key('status-line'))),
+      ).colorScheme;
+      expect(find.textContaining('Online, updated'), findsOneWidget);
+      expect(colorOfLine(tester, 'Online, updated'), scheme.error);
+      await openStatusCard(tester);
       expect(waiting(1), findsOneWidget);
       expect(
         find.text('The last try did not work. Open the list to see why.'),
@@ -189,12 +229,12 @@ void main() {
       await save(tester);
       await tester.pumpAndSettle(const Duration(seconds: 1));
       expect(sure.transactions, hasLength(1));
-      expect(waiting(1), findsOneWidget);
+      expect(find.textContaining(', 1 pending'), findsOneWidget);
       closeApp(harness); // before any retry
 
       await harness.start(tester, size: const Size(400, 1400));
       await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(waiting(1), findsNothing);
+      expect(find.textContaining('pending'), findsNothing);
       expect(sure.transactions, hasLength(1), reason: 'still exactly one');
       expect(sure.createCalls, hasLength(2));
       expect(sure.createdBodies[0]['external_id'], isNotEmpty);
@@ -211,7 +251,11 @@ void main() {
       final sure = harness.sure;
       sure.loseCreateResponses = 1;
       await addEntry(tester, '12,50'); // includes 12 s of waiting
-      expect(waiting(1), findsNothing, reason: 'the retry has synced it');
+      expect(
+        find.textContaining('pending'),
+        findsNothing,
+        reason: 'the retry has synced it',
+      );
       expect(sure.transactions, hasLength(1));
       expect(sure.createCalls, hasLength(2));
       expect(await harness.env.entries.countNotSynced(), 0);
@@ -228,14 +272,14 @@ void main() {
     ) async {
       final harness = await openApp(tester, offline: true);
       await addEntry(tester, '12,50');
-      expect(waiting(1), findsOneWidget);
+      expect(find.textContaining(', 1 pending'), findsOneWidget);
       harness.sure.upHosts.add('sure.example.ts.net');
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       now = now.add(const Duration(minutes: 2)); // past the 60 s rule
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(waiting(1), findsNothing);
+      expect(find.textContaining('pending'), findsNothing);
       expect(harness.sure.transactions, hasLength(1));
       await finish(tester);
     });
@@ -264,12 +308,15 @@ void main() {
       harness.sure.validKeys.clear(); // revoked in Sure
       await addEntry(tester, '12,50');
       await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.textContaining(', 1 pending'), findsOneWidget);
+      await openStatusCard(tester);
       expect(waiting(1), findsOneWidget);
+      // The box says it once: the key's own explanation, not a second line.
+      expect(find.textContaining('key'), findsWidgets);
       expect(
         find.text('Your key does not work, so nothing can be sent.'),
-        findsOneWidget,
+        findsNothing,
       );
-      await openStatusCard(tester);
       expect(find.text('Enter a new key'), findsOneWidget);
       expect(await harness.env.entries.countNotSynced(), 1);
       await finish(tester);
@@ -277,11 +324,7 @@ void main() {
   });
 
   group('the waiting-and-problems screen', () {
-    Future<void> openList(WidgetTester tester) async {
-      await tester.ensureVisible(find.text('Show list'));
-      await tester.tap(find.text('Show list'));
-      await tester.pumpAndSettle(const Duration(seconds: 1));
-    }
+    Future<void> openList(WidgetTester tester) => openWaitingList(tester);
 
     testWidgets('lists every waiting entry with its state in plain words', (
       tester,
@@ -331,6 +374,7 @@ void main() {
       await harness.sync.syncNow();
       await tester.pumpAndSettle(const Duration(seconds: 1));
 
+      await openStatusCard(tester);
       expect(find.text('1 entry needs your attention'), findsOneWidget);
       await openList(tester);
       expect(
@@ -364,6 +408,7 @@ void main() {
       );
       await harness.sync.syncNow();
       await tester.pumpAndSettle(const Duration(seconds: 1));
+      await openStatusCard(tester);
       expect(find.text('1 entry needs your attention'), findsOneWidget);
       await openList(tester);
       expect(
@@ -401,9 +446,8 @@ void main() {
   });
 
   group('small screen, largest text', () {
-    testWidgets('the queue card and the waiting screen do not overflow', (
-      tester,
-    ) async {
+    testWidgets('the status box with the queue and the waiting screen do not '
+        'overflow', (tester) async {
       final harness = await openApp(
         tester,
         offline: true,
@@ -414,15 +458,11 @@ void main() {
       await addEntry(tester, '12,50');
       await tester.pumpAndSettle(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);
-      await tester.scrollUntilVisible(
-        find.text('Show list'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.ensureVisible(find.text('Show list')); // clear of the +
-      await tester.pumpAndSettle(const Duration(seconds: 1));
-      await tester.tap(find.text('Show list'));
-      await tester.pumpAndSettle(const Duration(seconds: 1));
+      await openStatusCard(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Show list'), findsOneWidget);
+      expect(find.text('Try now'), findsOneWidget);
+      await openWaitingList(tester);
       expect(tester.takeException(), isNull);
       expect(find.text('Waiting and problems'), findsOneWidget);
       closeApp(harness);
@@ -510,6 +550,83 @@ void main() {
           .data!;
       expect(text, matches(RegExp(r'updated .*2026.* 9:15 AM')));
       closeApp(harness);
+    });
+  });
+
+  group('issue #46: the waiting entries are part of the status line', () {
+    testWidgets('folded by default: no separate card, no buttons; a tap shows '
+        'the queue with "Show list" and "Try now", a second tap folds it', (
+      tester,
+    ) async {
+      final harness = await openApp(tester, offline: true);
+      await addEntry(tester, '10,00');
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.textContaining(', 1 pending'), findsOneWidget);
+      expect(find.byKey(const Key('status-box')), findsNothing);
+      expect(waiting(1), findsNothing);
+      expect(
+        find.text('Oldest entry: unsynced for less than 1 min'),
+        findsNothing,
+      );
+      expect(find.text('Show list'), findsNothing);
+      expect(find.text('Try now'), findsNothing);
+
+      await openStatusCard(tester);
+      expect(waiting(1), findsOneWidget);
+      expect(find.textContaining('Nothing is lost'), findsOneWidget);
+      expect(find.text('Show list'), findsOneWidget);
+      expect(find.text('Try now'), findsOneWidget);
+
+      await closeStatusCard(tester);
+      expect(waiting(1), findsNothing);
+      expect(find.text('Show list'), findsNothing);
+      closeApp(harness);
+    });
+
+    testWidgets('"Try now" in the box sends what waits', (tester) async {
+      final harness = await openApp(tester, offline: true);
+      await addEntry(tester, '10,00');
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      await openStatusCard(tester);
+      harness.sure.upHosts.add('sure.example.ts.net');
+      await tester.tap(find.text('Try now'));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(harness.sure.transactions, hasLength(1));
+      expect(find.textContaining('pending'), findsNothing);
+      expect(waiting(1), findsNothing, reason: 'the queue part is gone');
+      expect(find.text('Show list'), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('nothing pending: the box has no queue part at all', (
+      tester,
+    ) async {
+      final harness = await openApp(tester);
+      await tester.pumpAndSettle();
+      await openStatusCard(tester);
+      expect(find.text('Check again'), findsOneWidget);
+      expect(find.text('Show list'), findsNothing);
+      expect(find.text('Try now'), findsNothing);
+      expect(find.textContaining('Nothing is lost'), findsNothing);
+      closeApp(harness);
+    });
+
+    testWidgets('an entry that needs the user turns an online line red, so '
+        'it is not hidden when the box is folded', (tester) async {
+      final harness = await openApp(tester);
+      harness.sure.unwritableAccounts.add('a1');
+      await addEntry(tester, '12,50');
+      await harness.sync.syncNow();
+      await harness.sync.syncNow();
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      final scheme = Theme.of(
+        tester.element(find.byKey(const Key('status-line'))),
+      ).colorScheme;
+      expect(find.textContaining('Online, updated'), findsOneWidget);
+      expect(find.textContaining(', 1 pending'), findsOneWidget);
+      expect(colorOfLine(tester, 'Online, updated'), scheme.error);
+      expect(find.byKey(const Key('status-box')), findsNothing);
+      await finish(tester);
     });
   });
 }

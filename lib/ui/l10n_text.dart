@@ -213,7 +213,7 @@ String entryStatusText(AppLocalizations l10n, Entry entry) {
   }
 }
 
-/// The one-line reason on the home screen's red banner, or null when the
+/// The one-line reason in the queue part of the home status box (issue #46), or null when the
 /// waiting entries have no problem.
 String? queueProblemText(
   AppLocalizations l10n,

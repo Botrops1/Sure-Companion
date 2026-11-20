@@ -589,6 +589,7 @@ void main() {
       // Still listed on the waiting screen until it is done.
       await tester.pageBack();
       await tester.pumpAndSettle();
+      await ensureStatusCardOpen(tester);
       expect(
         find.textContaining('1 entry is waiting to be sent to Sure'),
         findsOneWidget,
@@ -697,10 +698,12 @@ void main() {
       await h.sync.refresh();
       await tester.pumpAndSettle();
       expect(sure.createCalls, isEmpty);
+      await ensureStatusCardOpen(tester);
       expect(
         find.textContaining('1 entry needs your attention'),
         findsOneWidget,
       );
+      await closeStatusCard(tester);
 
       await openHistory(tester);
       expect(find.text('Needs your attention'), findsOneWidget);
@@ -801,8 +804,7 @@ void main() {
       await h.env.entries.requestDelete(b.localId);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Show list'));
-      await tester.pumpAndSettle();
+      await openWaitingList(tester);
       expect(find.text('Bread'), findsOneWidget);
       expect(find.text('Milk'), findsOneWidget);
       expect(find.text('Your change is waiting to be sent.'), findsOneWidget);

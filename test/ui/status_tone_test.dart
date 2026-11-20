@@ -10,6 +10,25 @@ void main() {
       expect(statusTone(ConnectionPhase.connected, 3), StatusTone.online);
     });
 
+    test(
+      'a problem with an entry makes even an online line red (issue #46)',
+      () {
+        expect(
+          statusTone(ConnectionPhase.connected, 1, hasProblem: true),
+          StatusTone.alert,
+        );
+        expect(
+          statusTone(ConnectionPhase.offline, 0, hasProblem: true),
+          StatusTone.alert,
+        );
+        expect(
+          statusTone(ConnectionPhase.connected, 0),
+          StatusTone.online,
+          reason: 'no problem: still green',
+        );
+      },
+    );
+
     test('offline is grey when nothing is pending, red when something is', () {
       expect(statusTone(ConnectionPhase.offline, 0), StatusTone.offline);
       expect(statusTone(ConnectionPhase.offline, 1), StatusTone.alert);

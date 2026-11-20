@@ -373,6 +373,7 @@ void main() {
       final waiting = await harness.env.entries.loadNotSynced();
       expect(waiting.single.amountCents, 1250);
       expect(waiting.single.syncState, SyncState.pendingCreate);
+      await ensureStatusCardOpen(tester);
       expect(
         find.textContaining('1 entry is waiting to be sent to Sure'),
         findsOneWidget,
@@ -403,6 +404,7 @@ void main() {
         findsOneWidget,
       );
       expect(harness.sure.createCalls, isEmpty);
+      await ensureStatusCardOpen(tester);
       expect(
         find.textContaining('1 entry is waiting to be sent to Sure'),
         findsOneWidget,
