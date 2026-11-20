@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../api/sure_api_client.dart';
+import '../../domain/probe_result.dart';
 import '../../domain/server_address.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/connection_controller.dart';

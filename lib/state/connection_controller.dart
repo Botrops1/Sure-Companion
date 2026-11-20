@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/db/database_opener.dart';
 import '../data/repo/connection_repository.dart';
-import '../api/sure_api_client.dart';
+import '../domain/probe_result.dart';
 import '../domain/server_address.dart';
 import '../security/safe_logger.dart';
 import '../security/secret_store.dart';

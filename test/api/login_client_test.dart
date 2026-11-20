@@ -15,7 +15,7 @@ import 'package:sure_companion/security/safe_logger.dart';
 const device = DeviceInfo(deviceId: 'device-1', appVersion: '0.9.0');
 
 ServerAddress address() =>
-    ServerAddress.parse('https://sure.example.org').address!;
+    ServerAddress.parse('https://sure.example.ts.net').address!;
 
 void main() {
   late List<http.Request> seen;
