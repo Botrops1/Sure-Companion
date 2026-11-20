@@ -324,7 +324,7 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
 
 | Table | Purpose |
 |---|---|
-| `settings` | Key/value: server addresses, category sort mode, number-format override (`number_format`, an `intl` locale, no row = same as Sure), lock on/off (`app_lock` = `on`, no row = off; **since M9**), last sync time, last error. **M1** kept the server addresses, the "allow unencrypted" switch, the last working address and the family id/name in the Keystore-backed secure storage. **Since M2** they are in this table (keys `server_addresses`, `allow_unencrypted`, `last_working_address`, `family_id`, `family_name`). The first start after the update imports the old secure-storage entries once and deletes them. Only the API key and the database key stay in secure storage. |
+| `settings` | Key/value: server addresses, category sort mode, number-format override (`number_format`, an `intl` locale, no row = same as Sure), lock on/off (`app_lock` = `on`, no row = off; **since M9**), last sync time, last error. **M1** kept the server addresses, the "allow unencrypted" switch, the last working address and the family id/name in the Keystore-backed secure storage. **Since M2** they are in this table (keys `server_addresses`, `last_working_address`, `family_id`, `family_name`; `allow_unencrypted` existed until the HTTPS-only change and is deleted on the next save; **since then** also `server_certificates`, the trusted certificate fingerprint per address, see 9.2). The first start after the update imports the old secure-storage entries once and deletes them. Only the API key and the database key stay in secure storage. |
 | `shortcuts` | **Since M8 (schema versions 5 and 6):** `id` (UUID), `label`, `position`, `type` (`expense`, `income` or `transfer_out` for a transfer), `account_id` (for a transfer: the account the money leaves), `to_account_id` (transfer only), `category_id`, `merchant_id`, `new_merchant_name`, `note`, `amount_cents` + `currency` (an optional amount in the currency of the account it was typed for; integer minor units, never a double), `tag_ids` (JSON list), `created_at`, `updated_at`. Only `label` and `type` are always set; the rest is optional (what is empty is not prefilled). A transfer shortcut has no category, merchant or tags. Local to the phone, never sent to Sure. The ids are not checked by the database: a shortcut whose account, category, merchant or tag is gone on the server is flagged on screen and keeps its id until the user replaces or removes it. |
 | `note_history` | text, use_count, last_used_at. Fed by the notes you type (not a name that is only the category's or merchant's name) and by the 90-day read. |
 | `category_usage` | category_id, use_count_90d. **Since M6:** not recomputed from `entries` (the phone only keeps the current month). It is replaced by the 90-day read (6.2 step 6) and raised by one for every entry saved on the phone (in the same database transaction as the entry). |
@@ -460,40 +460,45 @@ only uploads.
 
 ---
 
-## 9. Server addresses: Tailscale first, home LAN as fallback
+## 9. Server addresses: HTTPS on the home network
+
+**Changed on 2026-11-20 (Q9 revised):** Tailscale and plain `http://` were dropped. The app talks only HTTPS, and
+the home server is trusted by its own certificate's fingerprint. Server setup: `docs/lan-https-setup.md`.
 
 ### 9.1 How the app chooses
 
-- Settings hold up to three addresses, in your preferred order, for example
-  1. `https://laptop.tailXXXX.ts.net` (Tailscale)
-  2. `http://192.168.1.20:3000` (home LAN)
+- Settings hold up to three addresses, in your preferred order, normally just one: `https://192.168.1.20` (the
+  home server's fixed LAN address, behind Caddy).
 - At the start of each sync, the app tries the **last address that worked first**, then the others. The test is
   `GET /up` (Sure's health check: no key is sent, it is not counted, 3 s timeout). The first one that answers is used
   for the whole run. If a request fails mid-run with a network error, it re-chooses once.
-- Step 2 of the sync then checks the `family_id`, so a stranger's device at the same LAN address would be
-  noticed. It is noticed only *after* the key was sent once, though. See 9.2.
-- The home screen shows which address is in use ("via Tailscale" / "via home network").
+- Sync happens only where the server can be reached (in practice the home Wi-Fi). Away from home the app is
+  offline and entries wait (offline-first).
+- The home screen shows which address is in use ("Using your home server" / "Using your secure address").
 
-### 9.2 HTTPS or plain HTTP?
+### 9.2 HTTPS only, and the home server's own certificate
 
-Android blocks unencrypted HTTP by default. In plain words:
-
-- **Over Tailscale**, traffic is already encrypted by Tailscale itself, even if the address starts with
-  `http://100.x.y.z`. Best: run `tailscale serve` (or `tailscale cert`) on the server. You get a real
-  `https://<name>.ts.net` certificate and Android is happy with no exceptions.
-- **On the home LAN without Tailscale**, plain `http://` sends your API key and amounts unencrypted over Wi-Fi.
-  Anyone on your Wi-Fi could read them. Worse, at a café whose network uses the same `192.168.1.x` numbers, the app
-  could send your key to a stranger's device.
-
-Recommendation (Q9):
-1. **Now:** Tailscale address with HTTPS as the main one. Family phones also run Tailscale (free).
-2. **LAN fallback, allowed but off by default:** an `http://` address is only accepted if it is a private
-   address (`10.*`, `172.16–31.*`, `192.168.*`, `100.64–127.*`, `*.local`, `*.home.arpa`) **and** you tick
-   "Allow unencrypted connection on my home network". Technically, the app permits cleartext in Android's
-   network security config, and our own code enforces this narrower rule.
-3. **When the server moves to the home server:** put a small reverse proxy (Caddy) in front of Sure with its
-   own certificate. The app then remembers that certificate's fingerprint on first connect ("pinning"),
-   so the LAN address is encrypted and cannot be faked. Planned as an optional milestone (M10).
+- **Only `https://` addresses are accepted.** `http://` is refused everywhere: on the Wi-Fi it would send the API
+  key and amounts readable by anyone on that network. Android's network security config also blocks cleartext.
+  An `http://` address saved by an older version stays in the list, marked "not used", and is never contacted.
+- **The home server** runs Caddy in front of Sure with a self-made 10-year certificate for its LAN IP. Android does not
+  know that certificate, so the app trusts it **by its SHA-256 fingerprint** ("pinning"):
+  1. "Test" next to the address finds a certificate the app does not trust and shows its fingerprint, four lines of
+     eight pairs, written like `openssl x509 -noout -fingerprint -sha256` writes it.
+  2. The user compares it with the fingerprint noted at server setup and taps "Trust". Nothing (no key, no
+     password) is sent to an address before its certificate is trusted.
+  3. From then on, that address trusts **only** this certificate: the connection uses no certificate authority at
+     all, and accepts the server certificate only if its fingerprint is exactly the trusted one
+     (`lib/api/server_transport.dart`). The address written inside the certificate and its expiry do not matter;
+     the fingerprint decides.
+- **Certificate changed** (new certificate on the server, or another device pretending to be the server, for
+  example at the same `192.168.x.x` address on another Wi-Fi): the app refuses to connect, sends nothing, and the
+  home screen says "Server certificate not trusted" (with "changed" wording). "Test" shows the new fingerprint with
+  a warning; the user trusts it only if they made a new certificate.
+- An address without a trusted fingerprint uses the phone's usual certificate authorities, so a server with a public
+  certificate (for example a hosted Sure) works with no extra step.
+- The trusted fingerprints are stored in the encrypted database (`settings` key `server_certificates`, one per
+  address). Removing an address forgets its fingerprint, so adding it again asks again.
 
 ---
 
@@ -629,7 +634,8 @@ personal names out of a community-shared app, and does not look like an official
 
 ## 13. Screens
 
-1. **Welcome / server setup**: add Tailscale and LAN addresses, test each ("reachable ✓").
+1. **Welcome / server setup**: add the server's `https://` address, test it ("reachable ✓"; for the home server
+   first compare and trust its certificate, see 9.2).
 2. **Connect**: paste the API key (with a short guide: Sure → Settings → API keys → New → `read_write`, name it after the phone). Validated with `GET /family_settings`.
 3. **Home** (changed by issues #29 and #41), from the top: one status line, folded, in the form
    "icon Online/Offline, updated 14:32[, N pending]" (the date is added when the check was not today; "pending" counts
@@ -703,6 +709,9 @@ API-key entry and check, secure storage, app opens offline without asking again.
   network at all), `allowBackup="false"`, and a network security config that trusts only system CAs and allows cleartext at the OS
   level (Android cannot say "private addresses only"; our own code enforces that).
 - Settings live in secure storage in M1 (see 5.4); M2 moves them to the database.
+- **Changed later (2026-11-20, HTTPS-only, section 9.2):** `http://` is refused for every address and the opt-in switch is
+  gone; the network security config blocks cleartext; the home server is trusted by its certificate fingerprint. The private-
+  address rule above no longer exists. Address kinds are now "home server" (trusted certificate) and "secure address".
 
 **Test (phone):** 1) Enter your Tailscale address and LAN address, tap "test". Both show reachable (when the phone can
 reach them). 2) Paste the test key, see your family name. 3) Turn on airplane mode, close and reopen the app.
@@ -1291,7 +1300,8 @@ Three Android widgets, built as one pack because they share one set-up. Decision
   field and resource names match on both sides.
 
 ### M10 (optional, later)
-LAN HTTPS with certificate pinning (Q9); email/password login (Q2, **built as issue #15**: see "Email and password login" below); background check + "sync failed"
+LAN HTTPS with certificate pinning (Q9, **built on 2026-11-20** together with dropping Tailscale and `http://`: see 9.2 and
+`docs/lan-https-setup.md`); email/password login (Q2, **built as issue #15**: see "Email and password login" below); background check + "sync failed"
 notification (Q5, **built as issue #17**: see "Background check" below). (CI contract tests against Sure in Docker: issue #23, see 12.3 point 6. Remaining budget in the entry form and deeper history were
 built separately: issues #18 and #19.)
 

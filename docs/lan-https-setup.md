@@ -1,6 +1,7 @@
 # HTTPS on the home network (LAN), without Tailscale
 
-Status: **Phase 1 (server) to do by the owner.** Phase 2 (app) starts only after Phase 1 passes its checks.
+Status: **Phase 1 (server) done by the owner (2026-11-20). Phase 2 (app) built**, waiting for the phone test.
+Phase 3 (clean-up) after that.
 Decision: Q9 revised on 2026-11-20 (see `docs/open-questions.md`).
 
 ## The idea in plain words
@@ -161,7 +162,7 @@ too, the problem is the network or firewall, not Caddy.
 Send "Phase 1: step 5a ok / 5b ok / 6 ok", or for a problem "Phase 1 step <n>: expected …, saw …",
 plus the output of `docker compose logs caddy --tail 30` **with your IP address replaced by `YOUR_PC_IP`**.
 
-## Phase 2: app changes (Claude, after Phase 1 passes)
+## Phase 2: app changes (built; design in `docs/plan.md` section 9.2)
 
 One issue and one pull request, with automated tests, then phone tests.
 
