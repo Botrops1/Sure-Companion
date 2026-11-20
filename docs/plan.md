@@ -631,14 +631,18 @@ personal names out of a community-shared app, and does not look like an official
 
 1. **Welcome / server setup**: add Tailscale and LAN addresses, test each ("reachable ✓").
 2. **Connect**: paste the API key (with a short guide: Sure → Settings → API keys → New → `read_write`, name it after the phone). Validated with `GET /family_settings`.
-3. **Home** (changed by issues #29 and #41), from the top: one status line, folded, in the form
+3. **Home** (changed by issues #29, #41 and #46), from the top: one status line, folded, in the form
    "icon Online/Offline, updated 14:32[, N pending]" (the date is added when the check was not today; "pending" counts
    waiting entries plus those that need the user). Three looks: **green** online; **grey** offline with nothing pending;
-   **red** offline with pending entries. A problem such as a revoked key shows its short title in red instead. A tap
-   expands the line **in place** into a box of the same colour with the full status (family, current address, last check,
-   **when the balances were last downloaded**, how many entries wait, "Check again", the fix-it button); a second tap folds
-   it again (before #41 this was a bottom sheet). Then the red/amber
-   "N waiting" card (only while something waits or has a problem), the **drafts** (only while there are any; decision Q25), the shortcut chips, the chosen accounts **grouped by
+   **red** offline with pending entries, and **red also while online** when an entry needs the user or the last try to send
+   one failed (a problem must not hide behind a folded green line; decision Q5, issue #46). A problem such as a revoked key
+   shows its short title in red instead. A tap expands the line **in place** into a box of the same colour with the full
+   status (family, current address, last check, **when the balances were last downloaded**, the fix-it button, "Check
+   again") **and, since #46, the queue**: how many entries wait or need the user, "Oldest entry: unsynced for ...", the
+   reason nothing is sent (said once: the connection text of the box, or "the last try did not work"), "Nothing is lost ...",
+   "Show list" (the waiting-and-problems screen) and "Try now". The queue part is only there while something is pending. A
+   second tap folds the box again (before #41 this was a bottom sheet; before #46 the queue was a separate red/amber
+   "N waiting" card under the line, which is gone). Then the **drafts** (only while there are any; decision Q25), the shortcut chips, the chosen accounts **grouped by
    currency** (one card per currency: its accounts in the user's order, then the total of that currency), and last the
    "Transaction history" card. Big "+" button. Tap an account → new entry for that account.
 4. **Entry form** (new/edit): type (expense default / income / transfer), amount with numeric keypad,
@@ -809,8 +813,9 @@ handling, error banner, waiting & problems screen, 401/403 handling.
   create of rule 3 comes with editing in M5).
 - **Reference check (6.2 step 3):** accounts and categories only (tags and merchants arrive in M6). Gone or unknown means
   `needs_attention` (`account_gone`, `category_gone`), nothing sent, nothing deleted. Resolving ("pick a replacement") is M5.
-- **Home screen:** the queue card (number waiting, number needing attention, "Oldest entry: unsynced for 2 h 14 min", which
-  counts up while the app is open) is **red** when the server cannot be reached, when the key does not work, when the last try
+- **Home screen:** the queue (number waiting, number needing attention, "Oldest entry: unsynced for 2 h 14 min", which
+  counts up while the app is open; **since issue #46 it sits inside the expandable status line, not in a card of its
+  own**) is **red** when the server cannot be reached, when the key does not work, when the last try
   of an entry failed, or when an entry needs attention (decision Q5). Under each account: "−23,50 € waiting on this phone"
   (decision Q18; only entries the server does not have, never added to the server balance). "Show list" opens the waiting-and-
   problems screen (plan screen 8); "Try now" sends at once.
