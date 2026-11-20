@@ -119,8 +119,14 @@ And add the two volumes to the `volumes:` section at the bottom of the file:
 Then start it: `docker compose up -d` and look at `docker compose logs caddy` (no `error` lines expected).
 If the server has a firewall (for example `ufw`), allow port 443 from the home network.
 **Windows:** the home network must be a "Private network" (Settings → Network & Internet → your network), and
-Docker Desktop must be allowed in Windows Defender Firewall for private networks. Otherwise the phone cannot reach
-the PC.
+the Windows Firewall must allow port 443. In PowerShell **as administrator**:
+
+```
+New-NetFirewallRule -DisplayName "Sure HTTPS (Caddy)" -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -Profile Private
+```
+
+Without it, step 5 still passes (it runs inside Docker and never goes through the Windows Firewall) but the phone
+cannot reach `https://YOUR_PC_IP`.
 
 ### Step 5: checks that Caddy serves your certificate
 These are exactly the checks the app will do later. **On the Docker PC itself** (PowerShell, no `openssl` needed):
@@ -184,6 +190,8 @@ One issue and one pull request, with automated tests, then phone tests.
 2. In `compose.yml`, change the `web` port from `- ${PORT:-3000}:3000` to `- "127.0.0.1:3000:3000"`, so plain
    HTTP is only reachable on the server itself, not over Wi-Fi. `docker compose up -d`.
    Check from another computer: `curl http://YOUR_PC_IP:3000/up` now fails.
+   On Windows, also remove the old firewall rule for port 3000. To find it:
+   `Get-NetFirewallPortFilter | Where-Object LocalPort -eq 3000 | Get-NetFirewallRule`.
 3. Remove Tailscale from the phones and stop `tailscale serve` on the server, if you no longer need it elsewhere.
 4. Web UI in a laptop browser: use `https://YOUR_PC_IP` (accept the warning once, or import `cert.pem` into
    the laptop's trusted certificates).
