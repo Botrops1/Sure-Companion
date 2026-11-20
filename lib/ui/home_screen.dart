@@ -746,8 +746,14 @@ class _AmountRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: (bold ? textTheme.titleMedium : textTheme.bodyLarge)
-                      ?.copyWith(color: color),
+                  // An account name looks like its balance: same font, size
+                  // and weight (issue #49). The Total row keeps its own style.
+                  style: bold
+                      ? textTheme.titleMedium?.copyWith(color: color)
+                      : textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: color,
+                        ),
                 ),
               ),
               const SizedBox(width: 12),
