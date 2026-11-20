@@ -152,15 +152,8 @@ void main() {
         reason: 'newest day first',
       );
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Test Savings'));
-      await tester.pumpAndSettle();
-      expect(find.text('Jar top-up'), findsOneWidget);
-      expect(find.text('Web shop'), findsNothing);
-      expect(find.text('Coffee'), findsNothing);
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'All accounts'));
-      await tester.pumpAndSettle();
-      expect(find.text('Web shop'), findsOneWidget);
+      // The account filter moved into the filters (issue #50); its own tests
+      // are in history_filter_screens_test.dart.
     });
 
     uiTest('a waiting entry is marked with how long it has waited', (

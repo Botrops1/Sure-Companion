@@ -1136,7 +1136,180 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get historyAllAccounts => 'All accounts';
+  String get historySearchHint => 'Search the history';
+
+  @override
+  String get historySearchClear => 'Clear search';
+
+  @override
+  String get historyFilterButton => 'Filters';
+
+  @override
+  String historyFilterButtonCount(int count) {
+    return 'Filters, $count on';
+  }
+
+  @override
+  String get historySortButton => 'Sort';
+
+  @override
+  String get historySortNewest => 'Date, newest first';
+
+  @override
+  String get historySortOldest => 'Date, oldest first';
+
+  @override
+  String get historySortLargest => 'Amount, largest first';
+
+  @override
+  String get historySortSmallest => 'Amount, smallest first';
+
+  @override
+  String get historyFilterTitle => 'Filters';
+
+  @override
+  String get historyFilterReset => 'Reset';
+
+  @override
+  String get historyFilterShow => 'Show entries';
+
+  @override
+  String get historyFilterNote =>
+      'Filters look at the months this screen has loaded. Use \"Load one older month\" to search further back.';
+
+  @override
+  String get historyFilterAccounts => 'Accounts';
+
+  @override
+  String get historyFilterCategories => 'Categories';
+
+  @override
+  String get historyFilterMerchants => 'Merchants';
+
+  @override
+  String get historyFilterTags => 'Tags';
+
+  @override
+  String historyFilterSelected(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get historyFilterNothingToChoose => 'Nothing to choose from yet';
+
+  @override
+  String get historyFilterType => 'Type';
+
+  @override
+  String get historyFilterTypeAll => 'All';
+
+  @override
+  String get historyFilterTypeExpense => 'Expense';
+
+  @override
+  String get historyFilterTypeIncome => 'Income';
+
+  @override
+  String get historyFilterTypeTransfer => 'Transfer';
+
+  @override
+  String get historyFilterPeriod => 'Period';
+
+  @override
+  String get historyPeriodAny => 'Any date';
+
+  @override
+  String get historyPeriodLast7 => 'Last 7 days';
+
+  @override
+  String get historyPeriodLast30 => 'Last 30 days';
+
+  @override
+  String get historyPeriodThis => 'This month';
+
+  @override
+  String get historyPeriodLast => 'Last month';
+
+  @override
+  String get historyPeriodCustom => 'Choose dates';
+
+  @override
+  String get historyPeriodFrom => 'From';
+
+  @override
+  String get historyPeriodTo => 'To';
+
+  @override
+  String get historyPeriodNotSet => 'Not set';
+
+  @override
+  String get historyPeriodClearDate => 'Clear this date';
+
+  @override
+  String get historyFilterAmount => 'Amount';
+
+  @override
+  String get historyFilterAmountMin => 'At least';
+
+  @override
+  String get historyFilterAmountMax => 'At most';
+
+  @override
+  String get historyFilterAmountProblem => 'Not an amount';
+
+  @override
+  String get historyFilterAmountRange =>
+      'The first amount is larger than the second';
+
+  @override
+  String historyChipAccounts(int count) {
+    return 'Accounts: $count';
+  }
+
+  @override
+  String historyChipCategories(int count) {
+    return 'Categories: $count';
+  }
+
+  @override
+  String historyChipMerchants(int count) {
+    return 'Merchants: $count';
+  }
+
+  @override
+  String historyChipTags(int count) {
+    return 'Tags: $count';
+  }
+
+  @override
+  String historyChipFrom(String amount) {
+    return 'from $amount';
+  }
+
+  @override
+  String historyChipUpTo(String amount) {
+    return 'up to $amount';
+  }
+
+  @override
+  String historyChipBetween(String min, String max) {
+    return '$min to $max';
+  }
+
+  @override
+  String historyChipRemove(String name) {
+    return 'Remove filter: $name';
+  }
+
+  @override
+  String get historyClearFilters => 'Clear all filters';
+
+  @override
+  String get historyNoMatch => 'No entries match';
+
+  @override
+  String get historyNoMatchBody =>
+      'Nothing in the months shown fits your filters. Change them, or load an older month.';
 
   @override
   String get historyEmpty => 'No entries in this period';

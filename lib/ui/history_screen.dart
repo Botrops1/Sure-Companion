@@ -6,21 +6,26 @@ import 'package:provider/provider.dart';
 
 import '../domain/date_period.dart';
 import '../domain/entry.dart';
+import '../domain/history_filter.dart';
 import '../domain/money.dart';
 import '../domain/sure_date_format.dart';
 import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
+import '../state/history_names.dart';
+import '../state/lookups_controller.dart';
 import '../state/sync_controller.dart' show OlderResult;
 import 'amount_colors.dart';
 import 'entry_actions.dart';
+import 'history_filter_screen.dart';
 import 'home_screen.dart' show ElapsedText;
 import 'l10n_text.dart';
 import 'widgets/category_avatar.dart';
 
 /// Plan 13, screen 7: the current month (the family's month start day), newest
-/// day first, filtered by account. Entries that are not on the server yet say
+/// day first. Search, filters and sorting (issue #50, decision Q26) work on the
+/// months loaded. Entries that are not on the server yet say
 /// so and how long they have been waiting. Tap an entry to change it, swipe it
 /// away to delete it (both ask or confirm first).
 ///
@@ -34,8 +39,10 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  /// The account chosen in the filter, or null for all.
-  String? _accountFilter;
+  /// What the user filtered by (issue #50). Kept while the screen is open only.
+  HistoryFilter _filter = HistoryFilter.none;
+  HistorySort _sort = HistorySort.newest;
+  final _search = TextEditingController();
 
   /// Entries the user just swiped away. They are hidden at once; the list
   /// catches up when the database has been read again.
@@ -43,6 +50,52 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   /// "Load older" is running.
   bool _loadingOlder = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _setFilter(HistoryFilter filter) {
+    setState(() => _filter = filter);
+    if (_search.text != filter.text) _search.text = filter.text;
+  }
+
+  Future<void> _openFilters() async {
+    final entries = context.read<EntriesController>();
+    final accounts = context.read<AccountsController>();
+    final names = ScreenHistoryNames(
+      accounts,
+      entries,
+      context.read<LookupsController>(),
+    );
+    final choices = historyChoices(entries.historyItems, names);
+    final currency = entries.historyItems.isNotEmpty
+        ? (entries.historyItems.first.entry ??
+                  entries.historyItems.first.transfer!.first)
+              .currency
+        : (accounts.added.firstOrNull?.currency ?? 'EUR');
+    final result = await Navigator.of(context).push<HistoryFilter>(
+      MaterialPageRoute(
+        builder: (_) => HistoryFilterScreen(
+          initial: _filter,
+          options: HistoryFilterOptions(
+            accounts: [
+              for (final a in accounts.added) HistoryChoice(a.id, a.name),
+            ],
+            categories: choices.categories,
+            merchants: choices.merchants,
+            tags: choices.tags,
+            currency: currency,
+            money: accounts.money,
+            dateFormat: entries.dateFormat,
+          ),
+        ),
+      ),
+    );
+    if (result != null && mounted) _setFilter(result);
+  }
 
   Future<void> _loadOlder() async {
     final entries = context.read<EntriesController>();
@@ -90,22 +143,50 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final accounts = context.watch<AccountsController>();
     final period = entries.historyPeriod;
 
-    final filterAccounts = accounts.added;
-    final filter = filterAccounts.any((a) => a.id == _accountFilter)
-        ? _accountFilter
-        : null;
+    final names = ScreenHistoryNames(
+      accounts,
+      entries,
+      context.watch<LookupsController>(),
+    );
+    final filtered = _filter.apply(
+      entries.historyItems,
+      names,
+      today: entries.now(),
+      current: period,
+    );
     final visible = [
-      for (final item in entries.historyItems)
-        if (!item.localIds.any(_dismissed.contains) &&
-            (filter == null ||
-                (item.entry ?? item.transfer!.first).accountId == filter ||
-                (item.transfer?.halves.any((h) => h.accountId == filter) ??
-                    false)))
-          item,
+      for (final item in sortHistory(filtered, _sort))
+        if (!item.localIds.any(_dismissed.contains)) item,
     ];
+    final anyEntries = entries.historyItems.isNotEmpty;
+    final byDay = _sort == HistorySort.newest || _sort == HistorySort.oldest;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.historyTitle)),
+      appBar: AppBar(
+        title: Text(l10n.historyTitle),
+        actions: [
+          PopupMenuButton<HistorySort>(
+            key: const ValueKey('history-sort'),
+            icon: const Icon(Icons.sort),
+            tooltip: l10n.historySortButton,
+            initialValue: _sort,
+            onSelected: (sort) => setState(() => _sort = sort),
+            itemBuilder: (_) => [
+              for (final (sort, label) in [
+                (HistorySort.newest, l10n.historySortNewest),
+                (HistorySort.oldest, l10n.historySortOldest),
+                (HistorySort.largest, l10n.historySortLargest),
+                (HistorySort.smallest, l10n.historySortSmallest),
+              ])
+                CheckedPopupMenuItem(
+                  value: sort,
+                  checked: _sort == sort,
+                  child: Text(label),
+                ),
+            ],
+          ),
+        ],
+      ),
       body: Column(
         children: [
           // In the body, not in the app bar: with large text it grows.
@@ -122,32 +203,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             ),
           ),
-          if (filterAccounts.length > 1)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              // A Wrap, not a sideways list: every account is visible at once,
-              // and with large text the chips move to another line.
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: Text(l10n.historyAllAccounts),
-                      selected: filter == null,
-                      onSelected: (_) => setState(() => _accountFilter = null),
-                    ),
-                    for (final account in filterAccounts)
-                      ChoiceChip(
-                        label: Text(account.name),
-                        selected: filter == account.id,
-                        onSelected: (_) =>
-                            setState(() => _accountFilter = account.id),
-                      ),
-                  ],
-                ),
-              ),
-            ),
+          _searchRow(context),
+          _activeChips(context, accounts, names),
           Expanded(
             child: RefreshIndicator(
               onRefresh: entries.refresh,
@@ -164,20 +221,36 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          l10n.historyEmpty,
+                          anyEntries && _filter.isActive
+                              ? l10n.historyNoMatch
+                              : l10n.historyEmpty,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          l10n.historyEmptyBody,
+                          anyEntries && _filter.isActive
+                              ? l10n.historyNoMatchBody
+                              : l10n.historyEmptyBody,
                           textAlign: TextAlign.center,
                         ),
+                        if (anyEntries && _filter.isActive)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Center(
+                              child: TextButton(
+                                key: const ValueKey('history-clear-filters'),
+                                onPressed: () => _setFilter(HistoryFilter.none),
+                                child: Text(l10n.historyClearFilters),
+                              ),
+                            ),
+                          ),
                         _loadOlderButton(context, entries),
                       ],
                     )
                   : _EntryList(
                       items: visible,
+                      byDay: byDay,
                       onDeleted: (ids) =>
                           setState(() => _dismissed.addAll(ids)),
                       footer: _loadOlderButton(context, entries),
@@ -187,6 +260,159 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ],
       ),
     );
+  }
+
+  Widget _searchRow(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final count = _filter.activeCount - (_filter.hasText ? 1 : 0);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('history-search'),
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: l10n.historySearchHint,
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _filter.hasText
+                    ? IconButton(
+                        tooltip: l10n.historySearchClear,
+                        icon: const Icon(Icons.close),
+                        onPressed: () => _setFilter(_filter.copyWith(text: '')),
+                      )
+                    : null,
+              ),
+              onChanged: (text) =>
+                  setState(() => _filter = _filter.copyWith(text: text)),
+            ),
+          ),
+          IconButton(
+            key: const ValueKey('history-filters'),
+            tooltip: count == 0
+                ? l10n.historyFilterButton
+                : l10n.historyFilterButtonCount(count),
+            icon: Badge(
+              isLabelVisible: count > 0,
+              label: Text('$count'),
+              child: const Icon(Icons.filter_list),
+            ),
+            onPressed: _openFilters,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One removable chip per restriction that is on (the search box shows its
+  /// own text), and a way to clear them all.
+  Widget _activeChips(
+    BuildContext context,
+    AccountsController accounts,
+    HistoryNames names,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final entries = context.read<EntriesController>();
+    final f = _filter;
+    final currency = entries.historyItems.isEmpty
+        ? (accounts.added.firstOrNull?.currency ?? 'EUR')
+        : (entries.historyItems.first.entry ??
+                  entries.historyItems.first.transfer!.first)
+              .currency;
+    String cents(int value) => accounts.money.format(Money(value, currency));
+    final chips = <(String, HistoryFilter)>[
+      if (f.accountIds.isNotEmpty)
+        (
+          l10n.historyChipAccounts(f.accountIds.length),
+          f.copyWith(accountIds: <String>{}),
+        ),
+      if (f.categoryIds.isNotEmpty)
+        (
+          l10n.historyChipCategories(f.categoryIds.length),
+          f.copyWith(categoryIds: <String>{}),
+        ),
+      if (f.merchantIds.isNotEmpty)
+        (
+          l10n.historyChipMerchants(f.merchantIds.length),
+          f.copyWith(merchantIds: <String>{}),
+        ),
+      if (f.tagIds.isNotEmpty)
+        (l10n.historyChipTags(f.tagIds.length), f.copyWith(tagIds: <String>{})),
+      if (f.kind != null)
+        (
+          switch (f.kind!) {
+            HistoryKind.expense => l10n.historyFilterTypeExpense,
+            HistoryKind.income => l10n.historyFilterTypeIncome,
+            HistoryKind.transfer => l10n.historyFilterTypeTransfer,
+          },
+          f.copyWith(kind: null),
+        ),
+      if (f.hasDates)
+        (
+          _periodLabel(l10n, f, entries.dateFormat),
+          f.copyWith(dates: DatePreset.any, customStart: null, customEnd: null),
+        ),
+      if (f.hasAmount)
+        (
+          f.minCents != null && f.maxCents != null
+              ? l10n.historyChipBetween(cents(f.minCents!), cents(f.maxCents!))
+              : f.minCents != null
+              ? l10n.historyChipFrom(cents(f.minCents!))
+              : l10n.historyChipUpTo(cents(f.maxCents!)),
+          f.copyWith(minCents: null, maxCents: null),
+        ),
+    ];
+    if (chips.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Wrap(
+          spacing: 8,
+          children: [
+            for (final (label, without) in chips)
+              InputChip(
+                label: Text(label),
+                deleteButtonTooltipMessage: l10n.historyChipRemove(label),
+                onPressed: _openFilters,
+                onDeleted: () => _setFilter(without),
+              ),
+            TextButton(
+              key: const ValueKey('history-clear-chips'),
+              onPressed: () => _setFilter(HistoryFilter.none),
+              child: Text(l10n.historyClearFilters),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _periodLabel(
+    AppLocalizations l10n,
+    HistoryFilter f,
+    String pattern,
+  ) {
+    switch (f.dates) {
+      case DatePreset.any:
+        return l10n.historyPeriodAny;
+      case DatePreset.last7:
+        return l10n.historyPeriodLast7;
+      case DatePreset.last30:
+        return l10n.historyPeriodLast30;
+      case DatePreset.thisPeriod:
+        return l10n.historyPeriodThis;
+      case DatePreset.lastPeriod:
+        return l10n.historyPeriodLast;
+      case DatePreset.custom:
+        final from = f.customStart == null
+            ? '…'
+            : _day(f.customStart!, pattern);
+        final to = f.customEnd == null ? '…' : _day(f.customEnd!, pattern);
+        return '$from – $to';
+    }
   }
 
   /// A stored `yyyy-MM-dd` in the family's date format.
@@ -200,11 +426,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
 class _EntryList extends StatelessWidget {
   const _EntryList({
     required this.items,
+    required this.byDay,
     required this.onDeleted,
     required this.footer,
   });
 
   final List<ListItem> items;
+
+  /// Days as headers (sorted by date). Sorted by amount the list is flat and
+  /// each line says its own date.
+  final bool byDay;
 
   /// Under the last entry: the "Load older" button.
   final Widget footer;
@@ -219,7 +450,7 @@ class _EntryList extends StatelessWidget {
     final rows = <Object>[];
     String? currentDay;
     for (final item in items) {
-      if (item.date != currentDay) {
+      if (byDay && item.date != currentDay) {
         currentDay = item.date;
         rows.add(currentDay);
       }
@@ -251,17 +482,32 @@ class _EntryList extends StatelessWidget {
         final item = row as ListItem;
         final transfer = item.transfer;
         return transfer != null
-            ? _TransferTile(transfer: transfer, onDeleted: onDeleted)
-            : _EntryTile(entry: item.entry!, onDeleted: onDeleted);
+            ? _TransferTile(
+                transfer: transfer,
+                onDeleted: onDeleted,
+                showDate: !byDay,
+              )
+            : _EntryTile(
+                entry: item.entry!,
+                onDeleted: onDeleted,
+                showDate: !byDay,
+              );
       },
     );
   }
 }
 
 class _EntryTile extends StatelessWidget {
-  const _EntryTile({required this.entry, required this.onDeleted});
+  const _EntryTile({
+    required this.entry,
+    required this.onDeleted,
+    this.showDate = false,
+  });
 
   final Entry entry;
+
+  /// The date is written in the line (when the list has no day headers).
+  final bool showDate;
   final void Function(Iterable<String> localIds) onDeleted;
 
   Future<bool> _confirm(BuildContext context) async {
@@ -344,7 +590,11 @@ class _EntryTile extends StatelessWidget {
                     children: [
                       Text(entry.name, style: textTheme.bodyLarge),
                       Text(
-                        '$accountName · $categoryName',
+                        [
+                          if (showDate) _dayOf(entry.date, entries.dateFormat),
+                          accountName,
+                          categoryName,
+                        ].join(' · '),
                         style: textTheme.bodySmall,
                       ),
                       ?status,
@@ -413,9 +663,14 @@ class _EntryTile extends StatelessWidget {
 /// A transfer: its two halves in one line (M7). Tap to change it, swipe to
 /// delete both halves.
 class _TransferTile extends StatelessWidget {
-  const _TransferTile({required this.transfer, required this.onDeleted});
+  const _TransferTile({
+    required this.transfer,
+    required this.onDeleted,
+    this.showDate = false,
+  });
 
   final Transfer transfer;
+  final bool showDate;
   final void Function(Iterable<String> localIds) onDeleted;
 
   Future<bool> _confirm(BuildContext context) async {
@@ -495,6 +750,11 @@ class _TransferTile extends StatelessWidget {
                         excludeSemantics: true,
                         child: Text(title, style: textTheme.bodyLarge),
                       ),
+                      if (showDate)
+                        Text(
+                          _dayOf(transfer.date, entries.dateFormat),
+                          style: textTheme.bodySmall,
+                        ),
                       if (note != null) Text(note, style: textTheme.bodySmall),
                       ?status,
                     ],
@@ -551,6 +811,12 @@ class _TransferTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A stored `yyyy-MM-dd` in the family's date format.
+String _dayOf(String iso, String pattern) {
+  final date = parseIsoDate(iso);
+  return date == null ? iso : formatSureDate(date, pattern);
 }
 
 /// The size of the round tile in front of an entry.

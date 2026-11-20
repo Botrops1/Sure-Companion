@@ -197,12 +197,34 @@ void main() {
       // Not green or red, no sign.
       expect(find.text(money('50,00')), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Test Savings'));
-      await tester.pumpAndSettle();
+      // The filters (issue #50): by either account, and by the type.
+      Future<void> filterBy(String account) async {
+        await tester.tap(find.byKey(const ValueKey('history-filters')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Reset'));
+        await tester.pump();
+        await tester.tap(find.text('Accounts'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(account));
+        await tester.pump();
+        await tester.tap(find.text('Show entries'));
+        await tester.pumpAndSettle();
+      }
+
+      await filterBy('Test Savings');
       expect(find.text('Transfer: Test Wallet → Test Savings'), findsOneWidget);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Test Wallet'));
-      await tester.pumpAndSettle();
+      await filterBy('Test Wallet');
       expect(find.text('Transfer: Test Wallet → Test Savings'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('history-filters')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Expense'));
+      await tester.pump();
+      await tester.tap(find.text('Show entries'));
+      await tester.pumpAndSettle();
+      expect(find.text('Transfer: Test Wallet → Test Savings'), findsNothing);
     });
   });
 
