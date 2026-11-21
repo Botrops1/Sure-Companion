@@ -7,6 +7,18 @@
 # the version the app targets). No worker container: the API calls under test
 # do not need background jobs.
 services:
+  # HTTPS in front of Sure, set up like docs/lan-https-setup.md: Caddy with a
+  # self-made certificate that the workflow creates in ./certs (never committed).
+  caddy:
+    image: caddy:2.10.2
+    ports:
+      - "127.0.0.1:8443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+    depends_on:
+      - web
+
   web:
     image: ghcr.io/we-promise/sure:${SURE_IMAGE_TAG}
     ports:

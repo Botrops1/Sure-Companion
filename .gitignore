@@ -52,3 +52,6 @@ app.*.map.json
 key.properties
 .env
 .env.*
+
+# Certificate made by the Contract tests workflow (never committed)
+/tool/contract/certs/

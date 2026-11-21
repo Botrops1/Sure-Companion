@@ -7,10 +7,8 @@ import 'package:sure_companion/security/safe_logger.dart';
 import '../support/fake_sure.dart';
 import '../support/log_text.dart';
 
-ServerAddress get address => ServerAddress.parse(
-  'https://sure.example.ts.net',
-  allowUnencrypted: false,
-).address!;
+ServerAddress get address =>
+    ServerAddress.parse('https://sure.example.ts.net').address!;
 
 ApiFailure failureOf(ApiResult<Object?> result) => (result as ApiErr).failure;
 

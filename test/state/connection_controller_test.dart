@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/api/sure_api_client.dart';
 import 'package:sure_companion/domain/server_address.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/connection_controller.dart';
@@ -62,46 +63,29 @@ void main() {
       final c = newController();
       await c.load();
       expect(await c.addAddress('SURE.example.ts.net/'), isNull);
-      await c.setAllowUnencrypted(true);
-      expect(await c.addAddress('http://192.168.1.20:3000'), isNull);
+      expect(await c.addAddress('192.168.1.20'), isNull);
       expect(c.settings.addresses, [
         'https://sure.example.ts.net',
-        'http://192.168.1.20:3000',
+        'https://192.168.1.20',
       ]);
       await c.moveAddress(1, -1);
-      expect(c.settings.addresses.first, 'http://192.168.1.20:3000');
+      expect(c.settings.addresses.first, 'https://192.168.1.20');
 
       final again = newController();
       await again.load();
       expect(again.settings.addresses, c.settings.addresses);
-      expect(again.settings.allowUnencrypted, isTrue);
     });
 
-    test(
-      'http with a public address is refused, with or without opt-in',
-      () async {
-        final c = newController();
-        await c.load();
-        expect(
-          await c.addAddress('http://finance.example.org'),
-          AddressRejection.httpNeedsPrivateAddress,
-        );
-        await c.setAllowUnencrypted(true);
-        expect(
-          await c.addAddress('http://finance.example.org'),
-          AddressRejection.httpNeedsPrivateAddress,
-        );
-        expect(c.settings.addresses, isEmpty);
-      },
-    );
-
-    test('http on the home network needs the opt-in', () async {
+    test('http is refused, on the home network too (plan 9.2)', () async {
       final c = newController();
       await c.load();
-      expect(
-        await c.addAddress('http://192.168.1.20:3000'),
-        AddressRejection.httpNotAllowed,
-      );
+      for (final text in [
+        'http://finance.example.org',
+        'http://192.168.1.20:3000',
+      ]) {
+        expect(await c.addAddress(text), AddressRejection.httpNotSupported);
+      }
+      expect(c.settings.addresses, isEmpty);
     });
 
     test('at most three, no duplicates', () async {
@@ -126,20 +110,132 @@ void main() {
       await c.load();
       await c.addAddress('https://sure.example.ts.net');
       await c.addAddress('https://down.example.org');
-      expect(await c.testAddress(0), isTrue);
-      expect(await c.testAddress(1), isFalse);
+      expect((await c.testAddress(0)).isReachable, isTrue);
+      expect((await c.testAddress(1)).isReachable, isFalse);
     });
 
-    test('switching the opt-in off blocks stored http addresses', () async {
+    test('an old http address is listed but never contacted', () async {
+      await env.settings.set(
+        'server_addresses',
+        '["http://192.168.1.20:3000"]',
+      );
+      sure.upHosts.add('192.168.1.20');
       final c = newController();
       await c.load();
-      await c.setAllowUnencrypted(true);
-      await c.addAddress('http://192.168.1.20:3000');
-      sure.upHosts.add('192.168.1.20');
-      await c.setAllowUnencrypted(false);
       expect(c.settings.addresses, ['http://192.168.1.20:3000']);
-      expect(await c.testAddress(0), isFalse);
-      expect(sure.hostsAsked, isNot(contains('192.168.1.20')));
+      expect(c.settings.checks.single.isOk, isFalse);
+      expect((await c.testAddress(0)).isReachable, isFalse);
+      expect(sure.requests, isEmpty);
+    });
+
+    test('updating with only an http address says it needs https', () async {
+      await env.settings.set(
+        'server_addresses',
+        '["http://192.168.1.20:3000"]',
+      );
+      store.values['api_key'] = testKey;
+      sure.upHosts.add('192.168.1.20');
+      final c = newController();
+      await c.load();
+      expect(c.phase, ConnectionPhase.insecureAddress);
+      expect(sure.requests, isEmpty);
+      expect(store.values['api_key'], testKey, reason: 'nothing is deleted');
+
+      await c.addAddress('https://sure.example.ts.net');
+      await c.checkConnection(force: true);
+      expect(c.phase, ConnectionPhase.connected);
+    });
+  });
+
+  group('trusting the server certificate (plan 9.2)', () {
+    setUp(() {
+      sure.upHosts.add('192.168.1.20');
+      sure.ownCertificates['192.168.1.20'] = homeCertificate;
+    });
+
+    test(
+      'test shows the fingerprint; trusting it makes it reachable',
+      () async {
+        final c = newController();
+        await c.load();
+        await c.addAddress('https://192.168.1.20');
+        final first = await c.testAddress(0);
+        expect(first.outcome, ProbeOutcome.untrustedCertificate);
+        expect(first.fingerprint, homeCertificate);
+
+        await c.trustCertificate(0, first.fingerprint!);
+        expect(c.settings.pins, {'https://192.168.1.20': homeCertificate});
+        expect((await c.testAddress(0)).isReachable, isTrue);
+        expect(
+          log.entries.map((e) => e.event),
+          contains(LogEvent.certificateTrusted),
+        );
+
+        // Survives a restart.
+        final again = newController();
+        await again.load();
+        expect(again.settings.checks.single.address!.pin, homeCertificate);
+      },
+    );
+
+    test('the key is refused before trusting, and works after', () async {
+      final c = newController();
+      await c.load();
+      await c.addAddress('https://192.168.1.20');
+      expect(await c.submitKey(testKey), KeySubmitResult.certificateProblem);
+      expect(store.values.containsKey('api_key'), isFalse);
+      expect(sure.requests, isEmpty, reason: 'the key never left the phone');
+
+      await c.trustCertificate(0, homeCertificate);
+      expect(await c.submitKey(testKey), KeySubmitResult.success);
+      expect(c.activeAddress!.address.kind, AddressKind.ownCertificate);
+    });
+
+    test('a changed certificate stops the sync and says so', () async {
+      final c = newController();
+      await c.load();
+      await c.addAddress('https://192.168.1.20');
+      await c.trustCertificate(0, homeCertificate);
+      expect(await c.submitKey(testKey), KeySubmitResult.success);
+
+      sure.ownCertificates['192.168.1.20'] = otherCertificate;
+      final sent = sure.requests.length;
+      await c.checkConnection(force: true);
+      expect(c.phase, ConnectionPhase.certificateProblem);
+      expect(c.untrustedCertificate!.changed, isTrue);
+      expect(c.untrustedCertificate!.fingerprint, otherCertificate);
+      expect(sure.requests.length, sent, reason: 'nothing was sent');
+      expect(store.values['api_key'], testKey, reason: 'nothing is deleted');
+
+      // The user made a new certificate and trusts it.
+      await c.trustCertificate(0, otherCertificate);
+      await c.checkConnection(force: true);
+      expect(c.phase, ConnectionPhase.connected);
+      expect(c.untrustedCertificate, isNull);
+    });
+
+    test('removing the address forgets its certificate', () async {
+      final c = newController();
+      await c.load();
+      await c.addAddress('https://192.168.1.20');
+      await c.trustCertificate(0, homeCertificate);
+      await c.removeAddress(0);
+      expect(c.settings.pins, isEmpty);
+      await c.addAddress('https://192.168.1.20');
+      expect(
+        (await c.testAddress(0)).outcome,
+        ProbeOutcome.untrustedCertificate,
+        reason: 'adding it again asks again',
+      );
+    });
+
+    test('an invalid fingerprint is never stored', () async {
+      final c = newController();
+      await c.load();
+      await c.addAddress('https://192.168.1.20');
+      await c.trustCertificate(0, 'AB:CD');
+      await c.trustCertificate(5, homeCertificate);
+      expect(c.settings.pins, isEmpty);
     });
   });
 
@@ -150,7 +246,7 @@ void main() {
       expect(c.hasKey, isTrue);
       expect(c.familyName, 'Test Family');
       expect(store.values['api_key'], testKey);
-      expect(c.activeAddress!.address.kind, AddressKind.tailscale);
+      expect(c.activeAddress!.address.kind, AddressKind.secure);
     });
 
     test('a wrong key is refused and NOT stored', () async {

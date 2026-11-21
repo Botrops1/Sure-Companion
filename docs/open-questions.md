@@ -94,6 +94,10 @@ unencrypted. Away from home, a network that happens to use the same address coul
   now, off by default, with a warning. (c) when the server moves to the home server (M10).
 - Blocks: M1.
 - **Decision (2026-11-12):** recommendation accepted.
+- **Revised decision (2026-11-20):** (c) without a domain: HTTPS on the LAN only, through Caddy with a self-made
+  10-year certificate for the server's LAN IP, remembered (pinned) by the app on first connect. Plain HTTP and
+  Tailscale are dropped; sync happens only on the home Wi-Fi. Server setup first, app change after it passes:
+  see `docs/lan-https-setup.md`. `docs/plan.md` section 9 is updated with the app change.
 
 ### Q10. Final package name
 - **Recommendation:** `io.github.botrops1.surecompanion` (app label "Sure Companion"). It is based on a domain you control,

@@ -36,6 +36,8 @@ StatusTone statusTone(
     case ConnectionPhase.rateLimited:
     case ConnectionPhase.wrongFamily:
     case ConnectionPhase.serverProblem:
+    case ConnectionPhase.certificateProblem:
+    case ConnectionPhase.insecureAddress:
       return StatusTone.alert;
     case ConnectionPhase.unchecked:
     case ConnectionPhase.loading:

@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../domain/probe_result.dart';
 import '../domain/server_address.dart';
 import '../security/safe_logger.dart';
 import 'api_account.dart';
@@ -15,12 +16,16 @@ import 'api_lookups.dart';
 import 'api_result.dart';
 import 'api_transaction.dart';
 import 'family_settings.dart';
+import 'server_transport.dart';
+
+export '../domain/probe_result.dart';
 
 /// The only code that builds HTTP requests to a Sure server.
 ///
 /// Rules it keeps (CLAUDE.md, plan sections 6.3 and 10):
-/// - It accepts only a [ServerAddress], so the HTTPS / private-HTTP rule has
-///   always been applied.
+/// - It accepts only a [ServerAddress], so the HTTPS-only rule has always been
+///   applied, and the connection trusts only that address's certificate
+///   ([ServerTransport]).
 /// - Redirects are never followed.
 /// - The key goes in one header (`X-Api-Key` for an API key,
 ///   `Authorization: Bearer` for a login token) and nowhere else.
@@ -28,15 +33,19 @@ import 'family_settings.dart';
 /// - Logging holds the method, a path template, the status and the duration.
 ///   Never a URL, a header or a body.
 class SureApiClient {
+  /// Give either [transport] (the real app) or [httpClient] (one fake client
+  /// for every address, in tests).
   SureApiClient({
-    required http.Client httpClient,
+    http.Client? httpClient,
+    ServerTransport? transport,
     SafeLogger? logger,
     this.probeTimeout = const Duration(seconds: 3),
     this.requestTimeout = const Duration(seconds: 20),
-  }) : _http = httpClient,
+  }) : assert((httpClient == null) != (transport == null)),
+       _transport = transport ?? FixedClientTransport(httpClient!),
        _log = logger ?? SafeLogger.instance;
 
-  final http.Client _http;
+  final ServerTransport _transport;
   final SafeLogger _log;
 
   /// `/up` must answer within this time (plan 9.1).
@@ -46,18 +55,31 @@ class SureApiClient {
   final Duration requestTimeout;
 
   /// Health check `GET /up`: no key, not counted by Sure's rate limit.
-  /// `true` only for a 2xx answer.
-  Future<bool> probe(ServerAddress address) async {
-    final result = await _send<bool>(
-      address,
-      method: LogHttpMethod.get,
-      path: '/up',
-      pathTemplate: '/up',
-      timeout: probeTimeout,
-      apiKey: null,
-      parse: (_, _) => true,
-    );
-    return result is ApiOk<bool>;
+  /// Reachable only for a 2xx answer. Tells when the server's certificate was
+  /// refused, with its fingerprint, so the user can compare and trust it.
+  Future<ProbeResult> probe(ServerAddress address) async {
+    final connection = _transport.openProbe(address);
+    try {
+      final result = await _send<bool>(
+        address,
+        method: LogHttpMethod.get,
+        path: '/up',
+        pathTemplate: '/up',
+        timeout: probeTimeout,
+        apiKey: null,
+        parse: (_, _) => true,
+        via: connection.client,
+      );
+      if (result is ApiOk<bool>) return ProbeResult.reachable;
+      final refused = connection.refusedCertificate;
+      if (refused != null) {
+        _log.log(LogEvent.certificateRefused);
+        return ProbeResult.untrusted(refused);
+      }
+      return ProbeResult.unreachable;
+    } finally {
+      connection.close();
+    }
   }
 
   /// `GET /api/v1/family_settings`. Used to check a key and to recognise the
@@ -471,6 +493,7 @@ class SureApiClient {
     List<int>? bodyBytes,
     String contentType = 'application/json; charset=utf-8',
     required T? Function(String body, int status) parse,
+    http.Client? via,
   }) async {
     final started = DateTime.now();
     Duration elapsed() => DateTime.now().difference(started);
@@ -493,7 +516,8 @@ class SureApiClient {
       }
 
       final response = await (() async {
-        final streamed = await _http.send(request);
+        final client = via ?? _transport.clientFor(address);
+        final streamed = await client.send(request);
         return http.Response.fromStream(streamed);
       })().timeout(timeout);
 

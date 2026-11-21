@@ -403,7 +403,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupIntro.
   ///
   /// In en, this message translates to:
-  /// **'Sure Companion needs the address of your Sure server. Add the address you use when you are away from home first (for example your Tailscale address), then a home-network address as a fallback. The app tries them in this order.'**
+  /// **'Sure Companion needs the address of your Sure server, for example https://192.168.1.20 for a server at home. Add it, then tap “Test”. If the server uses its own certificate, the app shows its fingerprint so you can compare and trust it.'**
   String get setupIntro;
 
   /// No description provided for @setupContinue.
@@ -475,7 +475,7 @@ abstract class AppLocalizations {
   /// No description provided for @addressBlocked.
   ///
   /// In en, this message translates to:
-  /// **'Not used: unencrypted connections are switched off'**
+  /// **'Not used: unencrypted http:// is no longer possible. Remove it and add the https:// address.'**
   String get addressBlocked;
 
   /// No description provided for @addressMoveUp.
@@ -496,17 +496,11 @@ abstract class AppLocalizations {
   /// **'Remove address'**
   String get addressRemove;
 
-  /// No description provided for @addressKindTailscale.
+  /// No description provided for @addressKindOwnCertificate.
   ///
   /// In en, this message translates to:
-  /// **'Tailscale address'**
-  String get addressKindTailscale;
-
-  /// No description provided for @addressKindHomeNetwork.
-  ///
-  /// In en, this message translates to:
-  /// **'Home network address'**
-  String get addressKindHomeNetwork;
+  /// **'Home server (its own certificate is trusted)'**
+  String get addressKindOwnCertificate;
 
   /// No description provided for @addressKindSecure.
   ///
@@ -529,7 +523,7 @@ abstract class AppLocalizations {
   /// No description provided for @addressErrorScheme.
   ///
   /// In en, this message translates to:
-  /// **'Only https:// and http:// addresses are possible.'**
+  /// **'Only https:// addresses are possible.'**
   String get addressErrorScheme;
 
   /// No description provided for @addressErrorCredentials.
@@ -544,17 +538,11 @@ abstract class AppLocalizations {
   /// **'Leave out everything after the address (no ? or #).'**
   String get addressErrorQuery;
 
-  /// No description provided for @addressErrorHttpPublic.
+  /// No description provided for @addressErrorHttp.
   ///
   /// In en, this message translates to:
-  /// **'Unencrypted http:// is only possible for home-network addresses such as 192.168.x.x. Use https:// for this address.'**
-  String get addressErrorHttpPublic;
-
-  /// No description provided for @addressErrorHttpNotAllowed.
-  ///
-  /// In en, this message translates to:
-  /// **'This address is not encrypted (http). To use it, switch on “Allow unencrypted connection on my home network” below first.'**
-  String get addressErrorHttpNotAllowed;
+  /// **'Unencrypted http:// is not possible: your key and amounts would travel readable over the Wi-Fi. Use the https:// address of your server.'**
+  String get addressErrorHttp;
 
   /// No description provided for @addressErrorDuplicate.
   ///
@@ -568,17 +556,59 @@ abstract class AppLocalizations {
   /// **'The list is full. Remove an address first.'**
   String get addressErrorTooMany;
 
-  /// No description provided for @allowUnencryptedTitle.
+  /// No description provided for @addressCertificateUntrusted.
   ///
   /// In en, this message translates to:
-  /// **'Allow unencrypted connection on my home network'**
-  String get allowUnencryptedTitle;
+  /// **'Certificate not trusted yet. Tap “Test” to check it.'**
+  String get addressCertificateUntrusted;
 
-  /// No description provided for @allowUnencryptedWarning.
+  /// No description provided for @certificateTrustTitle.
   ///
   /// In en, this message translates to:
-  /// **'Without https, your key and your amounts travel unencrypted over the Wi-Fi, and anyone on that network could read them. This only works for addresses such as 192.168.x.x. A Tailscale https address is safer.'**
-  String get allowUnencryptedWarning;
+  /// **'Trust this server certificate?'**
+  String get certificateTrustTitle;
+
+  /// No description provided for @certificateTrustBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The server uses its own certificate. Compare this fingerprint with the one you wrote down when you made the certificate (step 2 of the server setup). Trust it only if every character is the same.'**
+  String get certificateTrustBody;
+
+  /// No description provided for @certificateChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The server certificate has changed'**
+  String get certificateChangedTitle;
+
+  /// No description provided for @certificateChangedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This address shows a different certificate than the one you trusted. If you did not make a new certificate on your server, do not trust it: another device may be pretending to be your server. Nothing was sent to it.\n\nNew fingerprint:'**
+  String get certificateChangedBody;
+
+  /// No description provided for @certificateCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare all 32 pairs:'**
+  String get certificateCompare;
+
+  /// No description provided for @certificateTrust.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust'**
+  String get certificateTrust;
+
+  /// No description provided for @certificateTrustNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust the new one'**
+  String get certificateTrustNew;
+
+  /// No description provided for @certificateTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate trusted. Testing again…'**
+  String get certificateTrusted;
 
   /// No description provided for @keyTitle.
   ///
@@ -643,8 +673,20 @@ abstract class AppLocalizations {
   /// No description provided for @keyErrorOffline.
   ///
   /// In en, this message translates to:
-  /// **'The server is not reachable right now. Connect to Tailscale or your home Wi-Fi and try again. The key was not saved.'**
+  /// **'The server is not reachable right now. Connect to your home Wi-Fi and try again. The key was not saved.'**
   String get keyErrorOffline;
+
+  /// No description provided for @keyErrorInsecureAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an old http:// address is saved, which is no longer used. Go back, add the https:// address and try again. The key was not saved.'**
+  String get keyErrorInsecureAddress;
+
+  /// No description provided for @keyErrorCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s certificate is not trusted yet, so nothing was sent. Go back, tap “Test” next to the address and trust the certificate first. The key was not saved.'**
+  String get keyErrorCertificate;
 
   /// No description provided for @keyErrorRejected.
   ///
@@ -811,8 +853,20 @@ abstract class AppLocalizations {
   /// No description provided for @signInErrorOffline.
   ///
   /// In en, this message translates to:
-  /// **'The server is not reachable right now. Connect to Tailscale or your home Wi-Fi and try again. Nothing was saved.'**
+  /// **'The server is not reachable right now. Connect to your home Wi-Fi and try again. Nothing was saved.'**
   String get signInErrorOffline;
+
+  /// No description provided for @signInErrorInsecureAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an old http:// address is saved, which is no longer used. Go back and add the https:// address. Nothing was sent.'**
+  String get signInErrorInsecureAddress;
+
+  /// No description provided for @signInErrorCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s certificate is not trusted yet, so nothing was sent. Go back, tap “Test” next to the address and trust the certificate first.'**
+  String get signInErrorCertificate;
 
   /// No description provided for @signInErrorRateLimited.
   ///
@@ -898,17 +952,11 @@ abstract class AppLocalizations {
   /// **'Using your {kind}'**
   String homeVia(String kind);
 
-  /// No description provided for @homeViaTailscale.
+  /// No description provided for @homeViaOwnCertificate.
   ///
   /// In en, this message translates to:
-  /// **'Tailscale address'**
-  String get homeViaTailscale;
-
-  /// No description provided for @homeViaHomeNetwork.
-  ///
-  /// In en, this message translates to:
-  /// **'home network address'**
-  String get homeViaHomeNetwork;
+  /// **'home server'**
+  String get homeViaOwnCertificate;
 
   /// No description provided for @homeViaSecure.
   ///
@@ -993,6 +1041,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Server addresses'**
   String get homeServerAddresses;
+
+  /// No description provided for @homeCertificateProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Server certificate not trusted'**
+  String get homeCertificateProblem;
+
+  /// No description provided for @homeCertificateProblemBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The server showed a certificate the app does not trust (a new one, or a changed one). Nothing was sent. Open the server addresses and tap “Test” to check it.'**
+  String get homeCertificateProblemBody;
+
+  /// No description provided for @homeCertificateChangedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s certificate has changed since you trusted it. Nothing was sent. If you did not make a new certificate, someone may be pretending to be your server. Open the server addresses and tap “Test” to check it.'**
+  String get homeCertificateChangedBody;
+
+  /// No description provided for @queueProblemCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s certificate is not trusted. Nothing was sent.'**
+  String get queueProblemCertificate;
+
+  /// No description provided for @homeInsecureAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server address needs https://'**
+  String get homeInsecureAddress;
+
+  /// No description provided for @homeInsecureAddressBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Unencrypted http:// addresses are no longer used, so nothing was sent. Open the server addresses, add your server\'s https:// address and remove the old one.'**
+  String get homeInsecureAddressBody;
+
+  /// No description provided for @queueProblemInsecureAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an old http:// address is saved. Add the https:// address.'**
+  String get queueProblemInsecureAddress;
 
   /// No description provided for @homeServerProblem.
   ///

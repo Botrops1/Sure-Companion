@@ -19,10 +19,8 @@ String addressRejectionText(AppLocalizations l10n, AddressRejection reason) {
       return l10n.addressErrorCredentials;
     case AddressRejection.queryOrFragment:
       return l10n.addressErrorQuery;
-    case AddressRejection.httpNeedsPrivateAddress:
-      return l10n.addressErrorHttpPublic;
-    case AddressRejection.httpNotAllowed:
-      return l10n.addressErrorHttpNotAllowed;
+    case AddressRejection.httpNotSupported:
+      return l10n.addressErrorHttp;
     case AddressRejection.duplicate:
       return l10n.addressErrorDuplicate;
     case AddressRejection.tooMany:
@@ -32,10 +30,8 @@ String addressRejectionText(AppLocalizations l10n, AddressRejection reason) {
 
 String addressKindLabel(AppLocalizations l10n, AddressKind kind) {
   switch (kind) {
-    case AddressKind.tailscale:
-      return l10n.addressKindTailscale;
-    case AddressKind.homeNetwork:
-      return l10n.addressKindHomeNetwork;
+    case AddressKind.ownCertificate:
+      return l10n.addressKindOwnCertificate;
     case AddressKind.secure:
       return l10n.addressKindSecure;
   }
@@ -44,10 +40,8 @@ String addressKindLabel(AppLocalizations l10n, AddressKind kind) {
 /// Used in "Using your …" on the home screen.
 String addressKindVia(AppLocalizations l10n, AddressKind kind) {
   switch (kind) {
-    case AddressKind.tailscale:
-      return l10n.homeViaTailscale;
-    case AddressKind.homeNetwork:
-      return l10n.homeViaHomeNetwork;
+    case AddressKind.ownCertificate:
+      return l10n.homeViaOwnCertificate;
     case AddressKind.secure:
       return l10n.homeViaSecure;
   }
@@ -59,6 +53,10 @@ String keySubmitErrorText(AppLocalizations l10n, KeySubmitResult result) {
       return l10n.keyErrorFormat;
     case KeySubmitResult.offline:
       return l10n.keyErrorOffline;
+    case KeySubmitResult.certificateProblem:
+      return l10n.keyErrorCertificate;
+    case KeySubmitResult.insecureAddress:
+      return l10n.keyErrorInsecureAddress;
     case KeySubmitResult.rejected:
       return l10n.keyErrorRejected;
     case KeySubmitResult.forbidden:
@@ -230,6 +228,10 @@ String? queueProblemText(
     case ConnectionPhase.serverProblem:
     case ConnectionPhase.wrongFamily:
       return l10n.queueProblemServer;
+    case ConnectionPhase.certificateProblem:
+      return l10n.queueProblemCertificate;
+    case ConnectionPhase.insecureAddress:
+      return l10n.queueProblemInsecureAddress;
     default:
       return entries.hasSendProblem ? l10n.queueProblemLastTry : null;
   }

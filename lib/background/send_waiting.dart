@@ -32,6 +32,8 @@ bool isKeyProblem(ConnectionPhase phase, QueueStop stop) {
     case ConnectionPhase.unchecked:
     case ConnectionPhase.connected:
     case ConnectionPhase.offline:
+    case ConnectionPhase.certificateProblem:
+    case ConnectionPhase.insecureAddress:
     case ConnectionPhase.rateLimited:
     case ConnectionPhase.serverProblem:
       break;

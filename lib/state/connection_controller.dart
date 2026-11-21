@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/db/database_opener.dart';
 import '../data/repo/connection_repository.dart';
+import '../domain/probe_result.dart';
 import '../domain/server_address.dart';
 import '../security/safe_logger.dart';
 import '../security/secret_store.dart';
@@ -27,6 +28,15 @@ enum ConnectionPhase {
   connected,
   offline,
 
+  /// No address could be used, and one showed a certificate the app does not
+  /// trust (new, or changed). Nothing was sent. See
+  /// [ConnectionController.untrustedCertificate].
+  certificateProblem,
+
+  /// Every saved address is an old `http://` one, which is no longer used.
+  /// Nothing was sent; the user has to add the `https://` address.
+  insecureAddress,
+
   /// HTTP 401. The key stays stored until the user replaces or removes it.
   keyRejected,
   forbidden,
@@ -46,6 +56,12 @@ enum KeySubmitResult {
   needsFamilyConfirmation,
   invalidFormat,
   offline,
+
+  /// The server's certificate is not trusted (yet). Nothing was sent.
+  certificateProblem,
+
+  /// Only old `http://` addresses are saved. Nothing was sent.
+  insecureAddress,
   rejected,
   forbidden,
   rateLimited,
@@ -69,6 +85,12 @@ enum SignInResult {
   wrongCode,
   loginDisabled,
   offline,
+
+  /// The server's certificate is not trusted (yet). Nothing was sent.
+  certificateProblem,
+
+  /// Only old `http://` addresses are saved. Nothing was sent.
+  insecureAddress,
   rateLimited,
   serverProblem,
 }
@@ -113,6 +135,7 @@ class ConnectionController extends ChangeNotifier {
   bool _refreshLookupsNext = false;
   Future<void>? _running;
   AddressChoice? _active;
+  UntrustedCertificate? _untrusted;
   DateTime? _lastCheckedAt;
 
   /// A login that worked but waits for the "different family" answer. Kept in
@@ -132,6 +155,10 @@ class ConnectionController extends ChangeNotifier {
 
   /// The address in use, when the server answered at the last check.
   AddressChoice? get activeAddress => _active;
+
+  /// The certificate refused at the last check, for
+  /// [ConnectionPhase.certificateProblem].
+  UntrustedCertificate? get untrustedCertificate => _untrusted;
   DateTime? get lastCheckedAt => _lastCheckedAt;
 
   /// Family name for display only. Never logged.
@@ -282,6 +309,7 @@ class ConnectionController extends ChangeNotifier {
     }
     _lastCheckedAt = _clock();
     _active = report.choice;
+    _untrusted = report.untrusted;
     if (report.choice != null) await _rememberWorking(report.choice!);
 
     if (report.outcome != ConnectionOutcome.connected) {
@@ -316,6 +344,10 @@ class ConnectionController extends ChangeNotifier {
         return ConnectionPhase.connected;
       case ConnectionOutcome.offline:
         return ConnectionPhase.offline;
+      case ConnectionOutcome.certificateProblem:
+        return ConnectionPhase.certificateProblem;
+      case ConnectionOutcome.insecureAddress:
+        return ConnectionPhase.insecureAddress;
       case ConnectionOutcome.keyRejected:
         _log.log(LogEvent.keyRejected);
         return ConnectionPhase.keyRejected;
@@ -342,10 +374,7 @@ class ConnectionController extends ChangeNotifier {
     if (_settings.addresses.length >= ServerAddress.maxAddresses) {
       return AddressRejection.tooMany;
     }
-    final check = ServerAddress.parse(
-      text,
-      allowUnencrypted: _settings.allowUnencrypted,
-    );
+    final check = ServerAddress.parse(text);
     if (check.rejection != null) return check.rejection;
     final normalised = check.address!.text;
     if (_settings.addresses.contains(normalised)) {
@@ -357,9 +386,13 @@ class ConnectionController extends ChangeNotifier {
     return null;
   }
 
+  /// Removes the address and the certificate trusted for it, so adding it
+  /// again asks again.
   Future<void> removeAddress(int index) async {
-    final list = [..._settings.addresses]..removeAt(index);
-    await _saveSettings(_settings.copyWith(addresses: list));
+    final list = [..._settings.addresses];
+    final removed = list.removeAt(index);
+    final pins = {..._settings.pins}..remove(removed);
+    await _saveSettings(_settings.copyWith(addresses: list, pins: pins));
   }
 
   /// Moves an address up (`-1`) or down (`+1`) in the preferred order.
@@ -371,14 +404,27 @@ class ConnectionController extends ChangeNotifier {
     await _saveSettings(_settings.copyWith(addresses: list));
   }
 
-  Future<void> setAllowUnencrypted(bool value) =>
-      _saveSettings(_settings.copyWith(allowUnencrypted: value));
-
-  /// The "test" button: is `/up` answered at this address?
-  Future<bool> testAddress(int index) async {
+  /// The "test" button: is `/up` answered at this address? Also tells when
+  /// its certificate is not trusted, so the user can compare and trust it.
+  Future<ProbeResult> testAddress(int index) async {
     final address = _settings.checks[index].address;
-    if (address == null) return false;
+    if (address == null) return ProbeResult.unreachable;
     return _service.probe(address);
+  }
+
+  /// The user compared [fingerprint] with the one from their server setup and
+  /// trusts it for the address at [index] (plan 9.2). Replaces a certificate
+  /// trusted before. Only this exact certificate is trusted from now on.
+  Future<void> trustCertificate(int index, String fingerprint) async {
+    final pin = ServerAddress.normalisePin(fingerprint);
+    if (pin == null || index < 0 || index >= _settings.addresses.length) {
+      return;
+    }
+    final text = _settings.addresses[index];
+    await _saveSettings(
+      _settings.copyWith(pins: {..._settings.pins, text: pin}),
+    );
+    _log.log(LogEvent.certificateTrusted);
   }
 
   Future<void> _saveSettings(ConnectionSettings next) async {
@@ -427,6 +473,10 @@ class ConnectionController extends ChangeNotifier {
     switch (report.outcome) {
       case ConnectionOutcome.offline:
         return KeySubmitResult.offline;
+      case ConnectionOutcome.certificateProblem:
+        return KeySubmitResult.certificateProblem;
+      case ConnectionOutcome.insecureAddress:
+        return KeySubmitResult.insecureAddress;
       case ConnectionOutcome.keyRejected:
         return KeySubmitResult.rejected;
       case ConnectionOutcome.forbidden:
@@ -542,6 +592,10 @@ class ConnectionController extends ChangeNotifier {
         return SignInResult.loginDisabled;
       case SignInOutcome.offline:
         return SignInResult.offline;
+      case SignInOutcome.certificateProblem:
+        return SignInResult.certificateProblem;
+      case SignInOutcome.insecureAddress:
+        return SignInResult.insecureAddress;
       case SignInOutcome.rateLimited:
         return SignInResult.rateLimited;
       case SignInOutcome.serverProblem:
@@ -571,6 +625,10 @@ class ConnectionController extends ChangeNotifier {
         return SignInResult.needsFamilyConfirmation;
       case KeySubmitResult.offline:
         return SignInResult.offline;
+      case KeySubmitResult.certificateProblem:
+        return SignInResult.certificateProblem;
+      case KeySubmitResult.insecureAddress:
+        return SignInResult.insecureAddress;
       case KeySubmitResult.rateLimited:
         return SignInResult.rateLimited;
       case KeySubmitResult.invalidFormat:
@@ -635,7 +693,7 @@ class ConnectionController extends ChangeNotifier {
   /// deleted either way.
   Future<RefreshState> refreshLoginNow() async {
     if (!usesLogin) return RefreshState.rejected;
-    final choice = _active ?? await _service.chooseAddress(_settings);
+    final choice = _active ?? (await _service.chooseAddress(_settings)).choice;
     if (choice == null) return RefreshState.unreachable;
     final state = await _refreshLogin(choice);
     if (state == RefreshState.refreshed) await checkConnection(force: true);
@@ -656,6 +714,7 @@ class ConnectionController extends ChangeNotifier {
     _hasKey = false;
     _usesLogin = false;
     _active = null;
+    _untrusted = null;
     _lastCheckedAt = null;
     _set(ConnectionPhase.noKey);
   }

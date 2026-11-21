@@ -232,6 +232,8 @@ class SyncController extends ChangeNotifier {
         // again (no retry timer for a download alone).
         await _connection.checkConnection(force: true);
       case ConnectionOutcome.connected:
+      case ConnectionOutcome.certificateProblem:
+      case ConnectionOutcome.insecureAddress:
       case ConnectionOutcome.rateLimited:
       case ConnectionOutcome.serverProblem:
         break;
@@ -268,6 +270,8 @@ class SyncController extends ChangeNotifier {
           await _connection.checkConnection(force: true);
           return OlderResult.problem;
         case ConnectionOutcome.connected:
+        case ConnectionOutcome.certificateProblem:
+        case ConnectionOutcome.insecureAddress:
         case ConnectionOutcome.rateLimited:
         case ConnectionOutcome.serverProblem:
           return OlderResult.problem;
@@ -333,6 +337,9 @@ class SyncController extends ChangeNotifier {
   static String notConnectedCode(ConnectionPhase phase) {
     switch (phase) {
       case ConnectionPhase.offline:
+      // Nothing was sent, and it is sent once the address works again.
+      case ConnectionPhase.certificateProblem:
+      case ConnectionPhase.insecureAddress:
         return EntryError.offline;
       case ConnectionPhase.noKey:
       case ConnectionPhase.keyRejected:

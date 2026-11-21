@@ -13,6 +13,36 @@ class AddressChoice {
   String get text => address.text;
 }
 
+/// A server certificate the app refused at an address (plan 9.2). Nothing was
+/// sent to that address.
+class UntrustedCertificate {
+  const UntrustedCertificate(this.address, this.fingerprint);
+
+  final ServerAddress address;
+
+  /// SHA-256 fingerprint of the certificate the server showed. For the user
+  /// to compare; never logged.
+  final String fingerprint;
+
+  /// The address had a trusted certificate, and the server now shows another
+  /// one. (Otherwise the certificate is simply not trusted yet.)
+  bool get changed => address.pin != null;
+}
+
+/// The result of looking for an address that answers: [choice] when one
+/// answered. Otherwise [untrusted] tells if one of them was refused for its
+/// certificate (the first such address).
+class AddressSearch {
+  const AddressSearch({this.choice, this.untrusted, this.onlyInsecure = false});
+
+  final AddressChoice? choice;
+  final UntrustedCertificate? untrusted;
+
+  /// Nothing was tried: every saved address is an old `http://` one, which is
+  /// no longer used (plan 9.2).
+  final bool onlyInsecure;
+}
+
 /// What the sync layer needs to talk to the server for one run: the address
 /// that was checked (family included) and the key. Held in memory for the
 /// duration of the run only.
@@ -28,6 +58,14 @@ enum ConnectionOutcome {
 
   /// No address answered `/up` (or the connection broke twice in a row).
   offline,
+
+  /// No address could be used, and at least one showed a certificate the app
+  /// does not trust (new, or changed). Nothing was sent (plan 9.2).
+  certificateProblem,
+
+  /// Every saved address is an old `http://` one, which is no longer used.
+  /// Nothing was tried; the user has to add the `https://` address.
+  insecureAddress,
 
   /// HTTP 401. Keep everything and ask for a new key (plan 6.3).
   keyRejected,
@@ -48,9 +86,13 @@ class ConnectionReport {
     this.choice,
     this.family,
     this.failure,
+    this.untrusted,
   });
 
   final ConnectionOutcome outcome;
+
+  /// Set for [ConnectionOutcome.certificateProblem].
+  final UntrustedCertificate? untrusted;
 
   /// The address that answered. Set whenever one answered, even if the key was
   /// then refused.
@@ -83,6 +125,12 @@ enum SignInOutcome {
   /// HTTP 403: the server does not allow email and password logins.
   loginDisabled,
   offline,
+
+  /// See [ConnectionOutcome.certificateProblem]. Nothing was sent.
+  certificateProblem,
+
+  /// See [ConnectionOutcome.insecureAddress]. Nothing was sent.
+  insecureAddress,
   rateLimited,
   serverProblem,
 }
@@ -144,24 +192,34 @@ class ConnectionService {
       DeviceInfo(deviceId: deviceId, appVersion: appVersion);
 
   /// For the "test" button next to an address.
-  Future<bool> probe(ServerAddress address) => _client.probe(address);
+  Future<ProbeResult> probe(ServerAddress address) => _client.probe(address);
 
   /// Tries the last address that worked first, then the others in the user's
-  /// order. The first one whose `/up` answers is used. `null`: none answered.
-  Future<AddressChoice?> chooseAddress(ConnectionSettings settings) async {
+  /// order. The first one whose `/up` answers is used.
+  Future<AddressSearch> chooseAddress(ConnectionSettings settings) async {
     final usable = <ServerAddress>[
       for (final check in settings.checks)
         if (check.address != null) check.address!,
     ];
+    if (usable.isEmpty && settings.addresses.isNotEmpty) {
+      return const AddressSearch(onlyInsecure: true);
+    }
     final last = settings.lastWorkingAddress;
     final ordered = <ServerAddress>[
       ...usable.where((a) => a.text == last),
       ...usable.where((a) => a.text != last),
     ];
+    UntrustedCertificate? untrusted;
     for (final address in ordered) {
-      if (await _client.probe(address)) return AddressChoice(address);
+      final result = await _client.probe(address);
+      if (result.isReachable) {
+        return AddressSearch(choice: AddressChoice(address));
+      }
+      if (result.outcome == ProbeOutcome.untrustedCertificate) {
+        untrusted ??= UntrustedCertificate(address, result.fingerprint!);
+      }
     }
-    return null;
+    return AddressSearch(untrusted: untrusted);
   }
 
   /// Email and password login (issue #15). Chooses an address, then asks the
@@ -173,8 +231,17 @@ class ConnectionService {
     String? otpCode,
     required String deviceId,
   }) async {
-    final choice = await chooseAddress(settings);
-    if (choice == null) return const SignInReport(SignInOutcome.offline);
+    final search = await chooseAddress(settings);
+    final choice = search.choice;
+    if (choice == null) {
+      return SignInReport(
+        search.onlyInsecure
+            ? SignInOutcome.insecureAddress
+            : search.untrusted != null
+            ? SignInOutcome.certificateProblem
+            : SignInOutcome.offline,
+      );
+    }
     final result = await _client.login(
       choice.address,
       email: email,
@@ -248,9 +315,19 @@ class ConnectionService {
   ) async {
     ConnectionReport? last;
     for (var attempt = 0; attempt < 2; attempt++) {
-      final choice = await chooseAddress(settings);
+      final search = await chooseAddress(settings);
+      final choice = search.choice;
       if (choice == null) {
-        return const ConnectionReport(ConnectionOutcome.offline);
+        if (search.onlyInsecure) {
+          return const ConnectionReport(ConnectionOutcome.insecureAddress);
+        }
+        final untrusted = search.untrusted;
+        return untrusted != null
+            ? ConnectionReport(
+                ConnectionOutcome.certificateProblem,
+                untrusted: untrusted,
+              )
+            : const ConnectionReport(ConnectionOutcome.offline);
       }
 
       final result = await _client.fetchFamilySettings(choice.address, apiKey);

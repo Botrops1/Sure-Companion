@@ -3,17 +3,52 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:sure_companion/api/server_transport.dart';
 import 'package:sure_companion/api/sure_api_client.dart';
+import 'package:sure_companion/domain/server_address.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 
 const testKey = 'test-key-0123456789abcdef0123456789abcdef';
 const otherKey = 'other-key-fedcba9876543210fedcba9876543210';
 const familyId = '11111111-2222-3333-4444-555555555555';
 
+/// Invented certificate fingerprints for the pretend servers.
+const homeCertificate =
+    'D4:2B:8C:A6:3F:FD:80:A3:32:A7:91:4F:2B:65:54:EC:'
+    '32:8F:2B:7C:77:E0:9C:15:DC:7D:E0:60:F7:AB:0C:F2';
+const otherCertificate =
+    'CE:3D:01:AE:DF:90:11:22:33:44:55:66:77:88:99:AA:'
+    'BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA';
+
+/// What a host with a certificate from a public authority shows a pinned
+/// connection (which trusts no authority).
+const publicCertificate =
+    'AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:'
+    'AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA';
+
 /// A pretend Sure v0.7.6 server for tests. Invented data only.
 class FakeSure {
   /// Hosts that answer. Any other host fails like an unreachable server.
   final Set<String> upHosts = {};
+
+  /// Hosts with their own certificate (plan 9.2): host → fingerprint. Hosts
+  /// not listed have a certificate from a public authority. A connection
+  /// that does not trust the host's certificate fails like a refused TLS
+  /// handshake: the request never reaches [handle].
+  final Map<String, String> ownCertificates = {};
+
+  /// Hosts whose certificate was refused, in order. Nothing was sent to them.
+  final List<String> refusedHosts = [];
+
+  /// Does a connection to [address] trust the certificate its host shows?
+  /// `null`: trusted. Otherwise the fingerprint of the refused certificate.
+  String? refusedCertificate(ServerAddress address) {
+    final own = ownCertificates[address.host];
+    final pin = address.pin;
+    if (pin == null) return own; // public authorities only
+    final shown = own ?? publicCertificate;
+    return shown == pin ? null : shown;
+  }
 
   /// Keys the server accepts.
   final Set<String> validKeys = {testKey};
@@ -1119,7 +1154,36 @@ class FakeSure {
   }
 
   SureApiClient client({SafeLogger? logger}) => SureApiClient(
-    httpClient: MockClient(handle),
+    transport: _FakeTransport(this),
     logger: logger ?? SafeLogger(),
   );
+}
+
+/// Like [IoServerTransport], with [FakeSure.ownCertificates] in place of real
+/// TLS.
+class _FakeTransport implements ServerTransport {
+  _FakeTransport(this._sure);
+
+  final FakeSure _sure;
+
+  http.Client _client(ServerAddress address, void Function(String) onRefused) =>
+      MockClient((request) async {
+        final refused = _sure.refusedCertificate(address);
+        if (refused != null) {
+          _sure.refusedHosts.add(address.host);
+          onRefused(refused);
+          throw http.ClientException('certificate refused');
+        }
+        return _sure.handle(request);
+      });
+
+  @override
+  http.Client clientFor(ServerAddress address) => _client(address, (_) {});
+
+  @override
+  ProbeConnection openProbe(ServerAddress address) {
+    String? refused;
+    final client = _client(address, (fingerprint) => refused = fingerprint);
+    return ProbeConnection(client, () => refused, () {});
+  }
 }

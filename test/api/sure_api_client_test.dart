@@ -72,7 +72,7 @@ Map<String, dynamic> accountsPage(
 const secretKey = 'test-key-0123456789abcdef0123456789abcdef';
 
 ServerAddress address([String text = 'https://sure.example.org']) =>
-    ServerAddress.parse(text, allowUnencrypted: false).address!;
+    ServerAddress.parse(text).address!;
 
 http.Response json(Object body, [int status = 200]) => http.Response(
   jsonEncode(body),
@@ -102,7 +102,7 @@ void main() {
         seen = r;
         return http.Response('OK', 200);
       });
-      expect(await client.probe(address()), isTrue);
+      expect((await client.probe(address())).isReachable, isTrue);
       expect(seen.method, 'GET');
       expect(seen.url.toString(), 'https://sure.example.org/up');
       expect(
@@ -118,13 +118,17 @@ void main() {
     test('500, 404 and redirects are not "reachable"', () async {
       for (final status in [500, 502, 404, 301, 302]) {
         final client = clientFor((_) async => http.Response('', status));
-        expect(await client.probe(address()), isFalse, reason: '$status');
+        expect(
+          (await client.probe(address())).isReachable,
+          isFalse,
+          reason: '$status',
+        );
       }
     });
 
     test('a network error is not reachable (and does not throw)', () async {
       final client = clientFor((_) async => throw http.ClientException('boom'));
-      expect(await client.probe(address()), isFalse);
+      expect((await client.probe(address())).isReachable, isFalse);
     });
 
     test('a slow server is cut off after the probe timeout', () async {
@@ -132,7 +136,7 @@ void main() {
         (_) => Completer<http.Response>().future, // never answers
         probeTimeout: const Duration(milliseconds: 30),
       );
-      expect(await client.probe(address()), isFalse);
+      expect((await client.probe(address())).isReachable, isFalse);
     });
 
     test('a path prefix in the address is kept', () async {

@@ -1,0 +1,12 @@
+# The same shape as step 3 of docs/lan-https-setup.md, with 127.0.0.1 in place
+# of the home server's IP (the runner reaches Caddy through Docker's port
+# 8443 -> 443, so Caddy sees no SNI and a container address, like at home).
+{
+	default_sni 127.0.0.1
+	auto_https disable_redirects
+}
+
+https://127.0.0.1 {
+	tls /certs/cert.pem /certs/key.pem
+	reverse_proxy web:3000
+}

@@ -180,7 +180,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupIntro =>
-      'Sure Companion needs the address of your Sure server. Add the address you use when you are away from home first (for example your Tailscale address), then a home-network address as a fallback. The app tries them in this order.';
+      'Sure Companion needs the address of your Sure server, for example https://192.168.1.20 for a server at home. Add it, then tap “Test”. If the server uses its own certificate, the app shows its fingerprint so you can compare and trust it.';
 
   @override
   String get setupContinue => 'Continue';
@@ -219,7 +219,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addressBlocked =>
-      'Not used: unencrypted connections are switched off';
+      'Not used: unencrypted http:// is no longer possible. Remove it and add the https:// address.';
 
   @override
   String get addressMoveUp => 'Move up';
@@ -231,10 +231,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addressRemove => 'Remove address';
 
   @override
-  String get addressKindTailscale => 'Tailscale address';
-
-  @override
-  String get addressKindHomeNetwork => 'Home network address';
+  String get addressKindOwnCertificate =>
+      'Home server (its own certificate is trusted)';
 
   @override
   String get addressKindSecure => 'Secure address';
@@ -246,8 +244,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addressErrorInvalid => 'This does not look like a server address.';
 
   @override
-  String get addressErrorScheme =>
-      'Only https:// and http:// addresses are possible.';
+  String get addressErrorScheme => 'Only https:// addresses are possible.';
 
   @override
   String get addressErrorCredentials =>
@@ -258,12 +255,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Leave out everything after the address (no ? or #).';
 
   @override
-  String get addressErrorHttpPublic =>
-      'Unencrypted http:// is only possible for home-network addresses such as 192.168.x.x. Use https:// for this address.';
-
-  @override
-  String get addressErrorHttpNotAllowed =>
-      'This address is not encrypted (http). To use it, switch on “Allow unencrypted connection on my home network” below first.';
+  String get addressErrorHttp =>
+      'Unencrypted http:// is not possible: your key and amounts would travel readable over the Wi-Fi. Use the https:// address of your server.';
 
   @override
   String get addressErrorDuplicate => 'This address is already in the list.';
@@ -273,12 +266,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'The list is full. Remove an address first.';
 
   @override
-  String get allowUnencryptedTitle =>
-      'Allow unencrypted connection on my home network';
+  String get addressCertificateUntrusted =>
+      'Certificate not trusted yet. Tap “Test” to check it.';
 
   @override
-  String get allowUnencryptedWarning =>
-      'Without https, your key and your amounts travel unencrypted over the Wi-Fi, and anyone on that network could read them. This only works for addresses such as 192.168.x.x. A Tailscale https address is safer.';
+  String get certificateTrustTitle => 'Trust this server certificate?';
+
+  @override
+  String get certificateTrustBody =>
+      'The server uses its own certificate. Compare this fingerprint with the one you wrote down when you made the certificate (step 2 of the server setup). Trust it only if every character is the same.';
+
+  @override
+  String get certificateChangedTitle => 'The server certificate has changed';
+
+  @override
+  String get certificateChangedBody =>
+      'This address shows a different certificate than the one you trusted. If you did not make a new certificate on your server, do not trust it: another device may be pretending to be your server. Nothing was sent to it.\n\nNew fingerprint:';
+
+  @override
+  String get certificateCompare => 'Compare all 32 pairs:';
+
+  @override
+  String get certificateTrust => 'Trust';
+
+  @override
+  String get certificateTrustNew => 'Trust the new one';
+
+  @override
+  String get certificateTrusted => 'Certificate trusted. Testing again…';
 
   @override
   String get keyTitle => 'API key';
@@ -316,7 +331,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keyErrorOffline =>
-      'The server is not reachable right now. Connect to Tailscale or your home Wi-Fi and try again. The key was not saved.';
+      'The server is not reachable right now. Connect to your home Wi-Fi and try again. The key was not saved.';
+
+  @override
+  String get keyErrorInsecureAddress =>
+      'Only an old http:// address is saved, which is no longer used. Go back, add the https:// address and try again. The key was not saved.';
+
+  @override
+  String get keyErrorCertificate =>
+      'The server\'s certificate is not trusted yet, so nothing was sent. Go back, tap “Test” next to the address and trust the certificate first. The key was not saved.';
 
   @override
   String get keyErrorRejected =>
@@ -413,7 +436,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInErrorOffline =>
-      'The server is not reachable right now. Connect to Tailscale or your home Wi-Fi and try again. Nothing was saved.';
+      'The server is not reachable right now. Connect to your home Wi-Fi and try again. Nothing was saved.';
+
+  @override
+  String get signInErrorInsecureAddress =>
+      'Only an old http:// address is saved, which is no longer used. Go back and add the https:// address. Nothing was sent.';
+
+  @override
+  String get signInErrorCertificate =>
+      'The server\'s certificate is not trusted yet, so nothing was sent. Go back, tap “Test” next to the address and trust the certificate first.';
 
   @override
   String get signInErrorRateLimited =>
@@ -470,10 +501,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeViaTailscale => 'Tailscale address';
-
-  @override
-  String get homeViaHomeNetwork => 'home network address';
+  String get homeViaOwnCertificate => 'home server';
 
   @override
   String get homeViaSecure => 'secure address';
@@ -523,6 +551,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeServerAddresses => 'Server addresses';
+
+  @override
+  String get homeCertificateProblem => 'Server certificate not trusted';
+
+  @override
+  String get homeCertificateProblemBody =>
+      'The server showed a certificate the app does not trust (a new one, or a changed one). Nothing was sent. Open the server addresses and tap “Test” to check it.';
+
+  @override
+  String get homeCertificateChangedBody =>
+      'The server\'s certificate has changed since you trusted it. Nothing was sent. If you did not make a new certificate, someone may be pretending to be your server. Open the server addresses and tap “Test” to check it.';
+
+  @override
+  String get queueProblemCertificate =>
+      'The server\'s certificate is not trusted. Nothing was sent.';
+
+  @override
+  String get homeInsecureAddress => 'Your server address needs https://';
+
+  @override
+  String get homeInsecureAddressBody =>
+      'Unencrypted http:// addresses are no longer used, so nothing was sent. Open the server addresses, add your server\'s https:// address and remove the old one.';
+
+  @override
+  String get queueProblemInsecureAddress =>
+      'Only an old http:// address is saved. Add the https:// address.';
 
   @override
   String get homeServerProblem => 'The server did not answer as expected';

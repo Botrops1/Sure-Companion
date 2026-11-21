@@ -42,7 +42,7 @@ DiagnosticsReport buildDiagnostics({
     buildTime: info.buildTime,
     facts: {
       'connection': connection.phase.name,
-      // The kind of address (tailscale / homeNetwork / secure), never the text.
+      // The kind of address (ownCertificate / secure), never the text.
       'via': active == null ? 'none' : active.address.kind.name,
       'addresses': '${connection.settings.addresses.length}',
       'accounts_added': '${accounts.added.length}',

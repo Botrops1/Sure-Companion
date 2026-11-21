@@ -43,7 +43,7 @@ void main() {
         'Add',
       );
       expect(find.text('1.  https://sure.example.ts.net'), findsOneWidget);
-      expect(find.text('Tailscale address'), findsOneWidget);
+      expect(find.text('Secure address'), findsOneWidget);
 
       await tester.tap(find.text('Test'));
       await tester.pumpAndSettle();
@@ -60,7 +60,7 @@ void main() {
       expect(find.textContaining('Online, updated'), findsOneWidget);
       await openStatusCard(tester);
       expect(find.text('Family: Test Family'), findsOneWidget);
-      expect(find.text('Using your Tailscale address'), findsOneWidget);
+      expect(find.text('Using your secure address'), findsOneWidget);
       expect(harness.store.values['api_key'], testKey);
     });
 
@@ -77,67 +77,89 @@ void main() {
       expect(find.text('Not reachable from here right now'), findsOneWidget);
     });
 
-    testWidgets('http with a public address is refused (M1 step 6)', (
+    testWidgets('http is refused, also on the home network (plan 9.2)', (
       tester,
     ) async {
       final harness = AppHarness();
       await harness.start(tester);
-      await typeAndTap(
-        tester,
-        'Server address',
+      for (final text in [
         'http://finance.example.org',
-        'Add',
-      );
-      expect(
-        find.textContaining('only possible for home-network addresses'),
-        findsOneWidget,
-      );
+        'http://192.168.1.20:3000',
+      ]) {
+        await typeAndTap(tester, 'Server address', text, 'Add');
+        expect(
+          find.textContaining('Unencrypted http:// is not possible'),
+          findsOneWidget,
+        );
+      }
       expect(harness.controller.settings.addresses, isEmpty);
-
-      // Even with the opt-in on.
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-      await typeAndTap(
-        tester,
-        'Server address',
-        'http://finance.example.org',
-        'Add',
-      );
-      expect(
-        find.textContaining('only possible for home-network addresses'),
-        findsOneWidget,
-      );
-      expect(harness.controller.settings.addresses, isEmpty);
+      expect(find.byType(Switch), findsNothing, reason: 'no http opt-in');
     });
 
-    testWidgets('a home-network http address needs the switch first', (
+    testWidgets('home server: test, compare, trust, connect', (tester) async {
+      final harness = AppHarness();
+      harness.sure.upHosts.add('192.168.1.20');
+      harness.sure.ownCertificates['192.168.1.20'] = homeCertificate;
+      await harness.start(tester);
+
+      await typeAndTap(tester, 'Server address', '192.168.1.20', 'Add');
+      expect(find.text('1.  https://192.168.1.20'), findsOneWidget);
+
+      // Cancel first: nothing is trusted.
+      await tester.tap(find.text('Test'));
+      await tester.pumpAndSettle();
+      expect(find.text('Trust this server certificate?'), findsOneWidget);
+      // Four lines of eight pairs.
+      expect(
+        find.text(
+          'D4:2B:8C:A6:3F:FD:80:A3\n32:A7:91:4F:2B:65:54:EC\n'
+          '32:8F:2B:7C:77:E0:9C:15\nDC:7D:E0:60:F7:AB:0C:F2',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(harness.controller.settings.pins, isEmpty);
+      expect(
+        find.text('Certificate not trusted yet. Tap “Test” to check it.'),
+        findsOneWidget,
+      );
+
+      // Then trust it.
+      await tester.tap(find.text('Test'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Trust'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reachable ✓'), findsOneWidget);
+      expect(harness.controller.settings.pins, {
+        'https://192.168.1.20': homeCertificate,
+      });
+
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await typeAndTap(tester, 'API key', testKey, 'Connect');
+      expect(find.textContaining('Online, updated'), findsOneWidget);
+      await openStatusCard(tester);
+      expect(find.text('Using your home server'), findsOneWidget);
+    });
+
+    testWidgets('a key before trusting the certificate is not sent', (
       tester,
     ) async {
       final harness = AppHarness();
+      harness.sure.upHosts.add('192.168.1.20');
+      harness.sure.ownCertificates['192.168.1.20'] = homeCertificate;
       await harness.start(tester);
-
-      await typeAndTap(
-        tester,
-        'Server address',
-        'http://192.168.1.20:3000',
-        'Add',
-      );
+      await typeAndTap(tester, 'Server address', '192.168.1.20', 'Add');
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await typeAndTap(tester, 'API key', testKey, 'Connect');
       expect(
-        find.textContaining('switch on “Allow unencrypted'),
+        find.textContaining('certificate is not trusted yet'),
         findsOneWidget,
       );
-      expect(harness.controller.settings.addresses, isEmpty);
-
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-      await typeAndTap(
-        tester,
-        'Server address',
-        'http://192.168.1.20:3000',
-        'Add',
-      );
-      expect(find.text('1.  http://192.168.1.20:3000'), findsOneWidget);
-      expect(find.text('Home network address'), findsOneWidget);
+      expect(harness.sure.requests, isEmpty);
+      expect(harness.store.values.containsKey('api_key'), isFalse);
     });
 
     testWidgets('addresses can be reordered and removed', (tester) async {

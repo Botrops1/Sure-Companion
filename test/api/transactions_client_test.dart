@@ -8,10 +8,8 @@ import 'package:sure_companion/security/safe_logger.dart';
 
 import '../support/fake_sure.dart';
 
-ServerAddress get address => ServerAddress.parse(
-  'https://sure.example.ts.net',
-  allowUnencrypted: false,
-).address!;
+ServerAddress get address =>
+    ServerAddress.parse('https://sure.example.ts.net').address!;
 
 NewTransactionRequest request({
   String id = 'aaaaaaaa-0000-4000-8000-000000000001',
