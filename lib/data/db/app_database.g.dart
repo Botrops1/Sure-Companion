@@ -2393,6 +2393,32 @@ class $EntriesTableTable extends EntriesTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _splitLinesMeta = const VerificationMeta(
+    'splitLines',
+  );
+  @override
+  late final GeneratedColumn<String> splitLines = GeneratedColumn<String>(
+    'split_lines',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _splitSentMeta = const VerificationMeta(
+    'splitSent',
+  );
+  @override
+  late final GeneratedColumn<bool> splitSent = GeneratedColumn<bool>(
+    'split_sent',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("split_sent" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2443,6 +2469,8 @@ class $EntriesTableTable extends EntriesTable
     nextAttemptAt,
     lastError,
     readOnlyReason,
+    splitLines,
+    splitSent,
     createdAt,
     updatedAt,
   ];
@@ -2662,6 +2690,18 @@ class $EntriesTableTable extends EntriesTable
         ),
       );
     }
+    if (data.containsKey('split_lines')) {
+      context.handle(
+        _splitLinesMeta,
+        splitLines.isAcceptableOrUnknown(data['split_lines']!, _splitLinesMeta),
+      );
+    }
+    if (data.containsKey('split_sent')) {
+      context.handle(
+        _splitSentMeta,
+        splitSent.isAcceptableOrUnknown(data['split_sent']!, _splitSentMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2791,6 +2831,14 @@ class $EntriesTableTable extends EntriesTable
         DriftSqlType.string,
         data['${effectivePrefix}read_only_reason'],
       ),
+      splitLines: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}split_lines'],
+      ),
+      splitSent: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}split_sent'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2880,6 +2928,18 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
 
   /// `split`, `web_transfer`, ... or null.
   final String? readOnlyReason;
+
+  /// A split made on the phone (plan 14, "Split entries"): JSON list of
+  /// `{category_id, amount_cents}` lines that add up to [amountCents], two or
+  /// more. Null for an entry that is not split. [categoryId] holds the first
+  /// line's category, so every screen that knows only one category keeps
+  /// working. After the split reached the server each line also holds the
+  /// `server_id` of its part. Added in schema version 11.
+  final String? splitLines;
+
+  /// True once the server holds this split (Sure's `POST .../split` worked, or
+  /// a repeat of it found the same split already there). Added in version 11.
+  final bool splitSent;
   final DateTime createdAt;
   final DateTime updatedAt;
   const EntryRow({
@@ -2909,6 +2969,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     this.nextAttemptAt,
     this.lastError,
     this.readOnlyReason,
+    this.splitLines,
+    required this.splitSent,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -2969,6 +3031,10 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     if (!nullToAbsent || readOnlyReason != null) {
       map['read_only_reason'] = Variable<String>(readOnlyReason);
     }
+    if (!nullToAbsent || splitLines != null) {
+      map['split_lines'] = Variable<String>(splitLines);
+    }
+    map['split_sent'] = Variable<bool>(splitSent);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -3030,6 +3096,10 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       readOnlyReason: readOnlyReason == null && nullToAbsent
           ? const Value.absent()
           : Value(readOnlyReason),
+      splitLines: splitLines == null && nullToAbsent
+          ? const Value.absent()
+          : Value(splitLines),
+      splitSent: Value(splitSent),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -3069,6 +3139,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       nextAttemptAt: serializer.fromJson<DateTime?>(json['nextAttemptAt']),
       lastError: serializer.fromJson<String?>(json['lastError']),
       readOnlyReason: serializer.fromJson<String?>(json['readOnlyReason']),
+      splitLines: serializer.fromJson<String?>(json['splitLines']),
+      splitSent: serializer.fromJson<bool>(json['splitSent']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -3103,6 +3175,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       'nextAttemptAt': serializer.toJson<DateTime?>(nextAttemptAt),
       'lastError': serializer.toJson<String?>(lastError),
       'readOnlyReason': serializer.toJson<String?>(readOnlyReason),
+      'splitLines': serializer.toJson<String?>(splitLines),
+      'splitSent': serializer.toJson<bool>(splitSent),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -3135,6 +3209,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     Value<DateTime?> nextAttemptAt = const Value.absent(),
     Value<String?> lastError = const Value.absent(),
     Value<String?> readOnlyReason = const Value.absent(),
+    Value<String?> splitLines = const Value.absent(),
+    bool? splitSent,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => EntryRow(
@@ -3178,6 +3254,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     readOnlyReason: readOnlyReason.present
         ? readOnlyReason.value
         : this.readOnlyReason,
+    splitLines: splitLines.present ? splitLines.value : this.splitLines,
+    splitSent: splitSent ?? this.splitSent,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -3235,6 +3313,10 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       readOnlyReason: data.readOnlyReason.present
           ? data.readOnlyReason.value
           : this.readOnlyReason,
+      splitLines: data.splitLines.present
+          ? data.splitLines.value
+          : this.splitLines,
+      splitSent: data.splitSent.present ? data.splitSent.value : this.splitSent,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -3269,6 +3351,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           ..write('nextAttemptAt: $nextAttemptAt, ')
           ..write('lastError: $lastError, ')
           ..write('readOnlyReason: $readOnlyReason, ')
+          ..write('splitLines: $splitLines, ')
+          ..write('splitSent: $splitSent, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -3303,6 +3387,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     nextAttemptAt,
     lastError,
     readOnlyReason,
+    splitLines,
+    splitSent,
     createdAt,
     updatedAt,
   ]);
@@ -3336,6 +3422,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           other.nextAttemptAt == this.nextAttemptAt &&
           other.lastError == this.lastError &&
           other.readOnlyReason == this.readOnlyReason &&
+          other.splitLines == this.splitLines &&
+          other.splitSent == this.splitSent &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -3367,6 +3455,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
   final Value<DateTime?> nextAttemptAt;
   final Value<String?> lastError;
   final Value<String?> readOnlyReason;
+  final Value<String?> splitLines;
+  final Value<bool> splitSent;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -3397,6 +3487,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     this.nextAttemptAt = const Value.absent(),
     this.lastError = const Value.absent(),
     this.readOnlyReason = const Value.absent(),
+    this.splitLines = const Value.absent(),
+    this.splitSent = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3428,6 +3520,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     this.nextAttemptAt = const Value.absent(),
     this.lastError = const Value.absent(),
     this.readOnlyReason = const Value.absent(),
+    this.splitLines = const Value.absent(),
+    this.splitSent = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -3469,6 +3563,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     Expression<DateTime>? nextAttemptAt,
     Expression<String>? lastError,
     Expression<String>? readOnlyReason,
+    Expression<String>? splitLines,
+    Expression<bool>? splitSent,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -3501,6 +3597,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
       if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
       if (lastError != null) 'last_error': lastError,
       if (readOnlyReason != null) 'read_only_reason': readOnlyReason,
+      if (splitLines != null) 'split_lines': splitLines,
+      if (splitSent != null) 'split_sent': splitSent,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -3534,6 +3632,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     Value<DateTime?>? nextAttemptAt,
     Value<String?>? lastError,
     Value<String?>? readOnlyReason,
+    Value<String?>? splitLines,
+    Value<bool>? splitSent,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -3565,6 +3665,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
       nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
       lastError: lastError ?? this.lastError,
       readOnlyReason: readOnlyReason ?? this.readOnlyReason,
+      splitLines: splitLines ?? this.splitLines,
+      splitSent: splitSent ?? this.splitSent,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -3652,6 +3754,12 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     if (readOnlyReason.present) {
       map['read_only_reason'] = Variable<String>(readOnlyReason.value);
     }
+    if (splitLines.present) {
+      map['split_lines'] = Variable<String>(splitLines.value);
+    }
+    if (splitSent.present) {
+      map['split_sent'] = Variable<bool>(splitSent.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -3693,6 +3801,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
           ..write('nextAttemptAt: $nextAttemptAt, ')
           ..write('lastError: $lastError, ')
           ..write('readOnlyReason: $readOnlyReason, ')
+          ..write('splitLines: $splitLines, ')
+          ..write('splitSent: $splitSent, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -10314,6 +10424,8 @@ typedef $$EntriesTableTableCreateCompanionBuilder =
       Value<DateTime?> nextAttemptAt,
       Value<String?> lastError,
       Value<String?> readOnlyReason,
+      Value<String?> splitLines,
+      Value<bool> splitSent,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -10346,6 +10458,8 @@ typedef $$EntriesTableTableUpdateCompanionBuilder =
       Value<DateTime?> nextAttemptAt,
       Value<String?> lastError,
       Value<String?> readOnlyReason,
+      Value<String?> splitLines,
+      Value<bool> splitSent,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -10487,6 +10601,16 @@ class $$EntriesTableTableFilterComposer
 
   ColumnFilters<String> get readOnlyReason => $composableBuilder(
     column: $table.readOnlyReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get splitLines => $composableBuilder(
+    column: $table.splitLines,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get splitSent => $composableBuilder(
+    column: $table.splitSent,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10640,6 +10764,16 @@ class $$EntriesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get splitLines => $composableBuilder(
+    column: $table.splitLines,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get splitSent => $composableBuilder(
+    column: $table.splitSent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -10764,6 +10898,14 @@ class $$EntriesTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get splitLines => $composableBuilder(
+    column: $table.splitLines,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get splitSent =>
+      $composableBuilder(column: $table.splitSent, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -10828,6 +10970,8 @@ class $$EntriesTableTableTableManager
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
                 Value<String?> readOnlyReason = const Value.absent(),
+                Value<String?> splitLines = const Value.absent(),
+                Value<bool> splitSent = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -10858,6 +11002,8 @@ class $$EntriesTableTableTableManager
                 nextAttemptAt: nextAttemptAt,
                 lastError: lastError,
                 readOnlyReason: readOnlyReason,
+                splitLines: splitLines,
+                splitSent: splitSent,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -10890,6 +11036,8 @@ class $$EntriesTableTableTableManager
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
                 Value<String?> readOnlyReason = const Value.absent(),
+                Value<String?> splitLines = const Value.absent(),
+                Value<bool> splitSent = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -10920,6 +11068,8 @@ class $$EntriesTableTableTableManager
                 nextAttemptAt: nextAttemptAt,
                 lastError: lastError,
                 readOnlyReason: readOnlyReason,
+                splitLines: splitLines,
+                splitSent: splitSent,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

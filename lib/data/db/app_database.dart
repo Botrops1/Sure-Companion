@@ -45,8 +45,9 @@ class AppDatabase extends _$AppDatabase {
   /// Version 9 = issue #42 (`accounts.show_on_home`).
   /// Version 10 = Q25 (drafts, watched notification apps and their masks).
   /// Version 11 = issue #61 (`pending_tags`: tags made on the phone).
+  /// Version 12 = split entries (`entries.split_lines`, `entries.split_sent`).
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -106,6 +107,13 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 11) {
         await m.createTable(pendingTagsTable);
+      }
+      // Only a phone that already had the entries table (version 2 or later)
+      // needs the columns; `createTable` above builds the table the way it looks
+      // now for a phone coming from version 1.
+      if (from >= 2 && from < 12) {
+        await m.addColumn(entriesTable, entriesTable.splitLines);
+        await m.addColumn(entriesTable, entriesTable.splitSent);
       }
     },
     beforeOpen: (details) async {

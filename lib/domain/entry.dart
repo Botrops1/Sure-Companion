@@ -1,5 +1,6 @@
 import 'money.dart';
 import 'server_version.dart';
+import 'split_lines.dart';
 
 /// What kind of entry (plan 5.2). A transfer is two entries, one per half
 /// (M7): [transferOut] on the account the money leaves, [transferIn] on the
@@ -91,6 +92,8 @@ class Entry {
     this.origin = 'phone',
     this.readOnlyReason,
     this.transferGroupId,
+    this.splitLines,
+    this.splitSent = false,
   });
 
   final String localId;
@@ -151,6 +154,23 @@ class Entry {
 
   /// Links the two halves of a transfer made on the phone (plan 5.2), else null.
   final String? transferGroupId;
+
+  /// The parts of an entry split on the phone (two or more, adding up to
+  /// [amountCents]), else null. [categoryId] is the first part's category.
+  final List<SplitLine>? splitLines;
+
+  /// The server holds the split ([splitLines] then carry the parts' ids).
+  final bool splitSent;
+
+  /// Every category the entry counts in: its parts' categories when it is
+  /// split, else its one category (or none).
+  List<String> get categoryIds => splitLines != null
+      ? [for (final l in splitLines!) l.categoryId]
+      : [?categoryId];
+
+  /// The phone made a split that the server does not have yet. The entry is
+  /// not `synced` until it does (the sync sends the split after the entry).
+  bool get hasPendingSplit => splitLines != null && !splitSent;
 
   Money get money => Money(amountCents, currency);
   bool get isIncome => type == EntryType.income;
@@ -283,6 +303,16 @@ abstract final class EntryError {
   static const String serverErrorUpdate = 'server_error_update';
   static const String serverErrorDelete = 'server_error_delete';
 
+  /// Sure refused to split the entry (HTTP 422 and no split of this entry on
+  /// the server): it is pending, excluded or a transfer there. Nothing was
+  /// split. The user opens the entry and takes the split away, or splits it in
+  /// the web app.
+  static const String splitRefused = 'split_refused';
+
+  /// The server already holds a split of this transaction, but with other
+  /// parts than the phone has (it was split in the web app meanwhile).
+  static const String splitDiffers = 'split_differs';
+
   /// Sure refused a delete (HTTP 422), or the re-send of the create that comes
   /// before a delete of an unclear entry. The entry stays, and "try again"
   /// resumes the DELETE.
@@ -361,6 +391,7 @@ class EntryDraft {
     this.newMerchantName,
     this.tagIds = const [],
     this.typedNote,
+    this.splits,
   });
 
   final EntryType type;
@@ -388,6 +419,10 @@ class EntryDraft {
   /// name is then the merchant's or the category's). Only a typed note is
   /// remembered for the suggestions (plan 5.4).
   final String? typedNote;
+
+  /// The parts of a split entry (two or more, adding up to [amountCents]), or
+  /// null. [categoryId] is then the first part's category.
+  final List<SplitLine>? splits;
 }
 
 /// Sure requires a name for every transaction (plan 5.3). It is the user's note;

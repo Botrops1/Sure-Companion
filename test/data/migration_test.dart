@@ -27,7 +27,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 12);
 
     // Old data is still there.
     expect((await db.select(db.settingsTable).get()).single.value, 'x');
@@ -94,7 +94,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 12);
 
     final rows = await db.select(db.entriesTable).get();
     expect(rows, hasLength(2));
@@ -137,7 +137,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 12);
 
     final entry = (await db.select(db.entriesTable).get()).single;
     expect(entry.tagIds, '["tag-1"]');
@@ -206,7 +206,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 12);
 
     // Nothing of the old data changed.
     expect(
@@ -258,7 +258,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 12);
 
     final rows = await (db.select(
       db.shortcutsTable,
@@ -310,7 +310,7 @@ void main() {
         "VALUES ('cat-1', 'Food', 1700000000)",
       );
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 11);
+      await verifier.migrateAndValidate(db, 12);
 
       // Old data is still there; the new table starts empty and can be used.
       expect((await db.select(db.settingsTable).get()).single.value, 'x');
@@ -340,7 +340,7 @@ void main() {
       "INSERT INTO settings (key, value) VALUES ('last_used', 'x')",
     );
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 12);
 
     expect((await db.select(db.settingsTable).get()).single.value, 'x');
     expect(await db.select(db.diagnosticsTable).get(), isEmpty);
@@ -376,7 +376,7 @@ void main() {
         '1700000000, 0, 0)',
       );
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 11);
+      await verifier.migrateAndValidate(db, 12);
 
       final rows = {
         for (final r in await db.select(db.accountsTable).get()) r.id: r,
@@ -404,7 +404,7 @@ void main() {
       "'[]', 1700000000, 1700000000)",
     );
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 12);
 
     expect((await db.select(db.shortcutsTable).get()).single.label, 'Bakery');
     expect(await db.select(db.draftsTable).get(), isEmpty);
@@ -470,7 +470,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 12);
 
     // Old data is still there.
     expect((await db.select(db.tagsTable).get()).single.name, 'Holiday');
@@ -491,9 +491,56 @@ void main() {
     await db.close();
   });
 
+  test('v11 to v12 keeps the entries and adds the split columns', () async {
+    final schema = await verifier.schemaAt(11);
+
+    // What a phone before splits holds: a waiting entry and a synced one.
+    schema.rawDatabase.execute(
+      'INSERT INTO entries (local_id, server_id, type, account_id, '
+      'amount_cents, currency, date, name, origin, sync_state, attempt, '
+      'attempt_count, tag_ids, created_at, updated_at) '
+      "VALUES ('e-1', NULL, 'expense', 'acc-1', 1250, 'EUR', '2026-11-13', "
+      "'Bread', 'phone', 'pending_create', 'none', 0, '[]', 1700000000, "
+      '1700000000), '
+      "('e-2', 'tx-9', 'income', 'acc-1', 5000, 'EUR', '2026-11-12', "
+      "'Pay', 'server', 'synced', 'none', 0, '[]', 1700000000, 1700000000)",
+    );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 12);
+
+    // Nothing was lost, and no old entry looks split.
+    final rows = await db.select(db.entriesTable).get();
+    expect(rows, hasLength(2));
+    for (final row in rows) {
+      expect(row.splitLines, isNull);
+      expect(row.splitSent, isFalse);
+    }
+    expect(rows.firstWhere((r) => r.localId == 'e-1').amountCents, 1250);
+
+    // The new columns can be written.
+    await (db.update(
+      db.entriesTable,
+    )..where((t) => t.localId.equals('e-1'))).write(
+      const EntriesTableCompanion(
+        splitLines: Value(
+          '[{"category_id":"c-1","amount_cents":1000},'
+          '{"category_id":"c-2","amount_cents":250}]',
+        ),
+        splitSent: Value(true),
+      ),
+    );
+    final changed = await (db.select(
+      db.entriesTable,
+    )..where((t) => t.localId.equals('e-1'))).getSingle();
+    expect(changed.splitLines, contains('c-2'));
+    expect(changed.splitSent, isTrue);
+    await db.close();
+  });
+
   test('a fresh install gets the same schema as an upgraded phone', () async {
-    final db = AppDatabase(await verifier.startAt(11));
-    await verifier.migrateAndValidate(db, 11);
+    final db = AppDatabase(await verifier.startAt(12));
+    await verifier.migrateAndValidate(db, 12);
     await db.close();
   });
 }

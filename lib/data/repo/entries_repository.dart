@@ -8,6 +8,7 @@ import '../../api/api_transaction.dart';
 import '../../domain/date_period.dart';
 import '../../domain/entry.dart';
 import '../../domain/server_version.dart';
+import '../../domain/split_lines.dart';
 import '../../domain/transfer.dart';
 import '../db/app_database.dart';
 import '../db/database_holder.dart';
@@ -111,13 +112,17 @@ class EntriesRepository extends ChangeNotifier {
             origin: 'phone',
             syncState: SyncState.pendingCreate.dbName,
             unsyncedSince: Value(now),
+            splitLines: Value(_encodeSplits(draft.splits)),
             createdAt: now,
             updatedAt: now,
           ),
         );
     // The "most used" order and the note suggestions (plan 5.4) are counted
-    // in the same transaction, so a saved entry is always counted once.
-    await bumpCategoryUsage(db, draft.categoryId);
+    // in the same transaction, so a saved entry is always counted once. Every
+    // category of a split counts once.
+    for (final id in _categoriesOf(draft)) {
+      await bumpCategoryUsage(db, id);
+    }
     final note = draft.typedNote;
     if (note != null) await rememberNote(db, note, now);
     await db
@@ -400,12 +405,14 @@ class EntriesRepository extends ChangeNotifier {
   /// The server has the entry. Keeps its id and the version we saw (plan 7).
   Future<void> markSynced(String localId, ApiTransaction server) => _update(
     localId,
-    (_) => EntriesTableCompanion(
-      syncState: Value(SyncState.synced.dbName),
+    (row) => EntriesTableCompanion(
+      syncState: Value(_heldState(row).dbName),
       attempt: Value(SendAttempt.none.dbName),
       serverId: Value(server.id),
       baseSnapshot: Value(jsonEncode(server.toSnapshot())),
-      unsyncedSince: const Value(null),
+      unsyncedSince: _splitWaits(row)
+          ? Value(row.unsyncedSince ?? _clock())
+          : const Value(null),
       attemptCount: const Value(0),
       lastError: const Value(null),
     ),
@@ -527,7 +534,8 @@ class EntriesRepository extends ChangeNotifier {
           row.merchantId == merchantId &&
           row.newMerchantName == newMerchantName &&
           Entry.sameTags(entry.tagIds, draft.tagIds) &&
-          row.name == draft.name;
+          row.name == draft.name &&
+          _sameSplits(entry.splitLines, draft.splits);
       if (same && entry.syncState != SyncState.needsAttention) return;
 
       final now = _clock();
@@ -546,6 +554,10 @@ class EntriesRepository extends ChangeNotifier {
           newMerchantName: Value(newMerchantName),
           tagIds: Value(jsonEncode(draft.tagIds)),
           name: Value(draft.name),
+          // A split that is not on the server yet follows the form. (A split
+          // the server holds makes the entry read-only, so it never gets here.)
+          splitLines: Value(_encodeSplits(draft.splits)),
+          splitSent: const Value(false),
           syncState: Value(next.dbName),
           lastError: const Value(null),
           attemptCount: const Value(0),
@@ -555,8 +567,14 @@ class EntriesRepository extends ChangeNotifier {
           updatedAt: Value(now),
         ),
       );
-      if (row.categoryId != draft.categoryId) {
-        await bumpCategoryUsage(db, draft.categoryId);
+      final before = {
+        if (entry.splitLines != null)
+          for (final l in entry.splitLines!) l.categoryId
+        else if (row.categoryId != null)
+          row.categoryId!,
+      };
+      for (final id in _categoriesOf(draft)) {
+        if (!before.contains(id)) await bumpCategoryUsage(db, id);
       }
       final note = draft.typedNote;
       if (note != null && note.trim() != row.name) {
@@ -850,6 +868,10 @@ class EntriesRepository extends ChangeNotifier {
           newMerchantName: const Value(null),
           tagIds: Value(jsonEncode(version.tagIds)),
           name: Value(version.name),
+          // The user chose the server's version: a split the phone had not
+          // sent is given up with the rest of the phone's change.
+          splitLines: const Value(null),
+          splitSent: const Value(false),
           syncState: Value(SyncState.synced.dbName),
           attempt: Value(SendAttempt.none.dbName),
           attemptedAccountId: const Value(null),
@@ -1107,8 +1129,10 @@ class EntriesRepository extends ChangeNotifier {
       if (current.matches(version)) {
         await write(
           holdsServerId.copyWith(
-            syncState: Value(SyncState.synced.dbName),
-            unsyncedSince: const Value(null),
+            syncState: Value(_heldState(row).dbName),
+            unsyncedSince: _splitWaits(row)
+                ? Value(row.unsyncedSince ?? now)
+                : const Value(null),
             readOnlyReason: Value(server.readOnlyReason),
           ),
         );
@@ -1177,8 +1201,10 @@ class EntriesRepository extends ChangeNotifier {
       if (_toEntry(row).matches(version)) {
         await write(
           stored.copyWith(
-            syncState: Value(SyncState.synced.dbName),
-            unsyncedSince: const Value(null),
+            syncState: Value(_heldState(row).dbName),
+            unsyncedSince: _splitWaits(row)
+                ? Value(row.unsyncedSince ?? now)
+                : const Value(null),
             readOnlyReason: Value(server.readOnlyReason),
           ),
         );
@@ -1213,17 +1239,69 @@ class EntriesRepository extends ChangeNotifier {
   /// `synced` with this version as the one last seen.
   Future<void> markSyncedWith(String localId, ApiTransaction server) => _update(
     localId,
-    (_) => EntriesTableCompanion(
-      syncState: Value(SyncState.synced.dbName),
+    (row) => EntriesTableCompanion(
+      syncState: Value(_heldState(row).dbName),
       attempt: Value(SendAttempt.none.dbName),
       serverId: Value(server.id),
       baseSnapshot: Value(jsonEncode(server.toSnapshot())),
       readOnlyReason: Value(server.readOnlyReason),
-      unsyncedSince: const Value(null),
+      unsyncedSince: _splitWaits(row)
+          ? Value(row.unsyncedSince ?? _clock())
+          : const Value(null),
       attemptCount: const Value(0),
       lastError: const Value(null),
     ),
   );
+
+  /// The server holds the split of [localId] (Sure answered the split request,
+  /// or a repeat found the same split already there). [parts] are the parts
+  /// Sure made, in the order of the entry's lines (same category and amount);
+  /// their ids are kept so the download can leave them out of the history.
+  ///
+  /// The entry becomes `synced` and read-only (`split`): from here on the phone
+  /// only shows it, like a split made in the web app (plan 2 point 1). Any
+  /// downloaded copy of a part that slipped in before is removed in the same
+  /// transaction.
+  Future<void> markSplitSent(String localId, List<ApiTransaction> parts) async {
+    final db = await _holder.get();
+    var done = false;
+    await db.transaction(() async {
+      final row = await _row(db, localId);
+      final lines = SplitLines.decode(row?.splitLines);
+      if (row == null || lines == null) return;
+      // Match each line to a part with the same category and amount (the
+      // server may list the parts in another order).
+      final free = [...parts];
+      final linked = <SplitLine>[];
+      for (final line in lines) {
+        final i = free.indexWhere(
+          (p) => p.categoryId == line.categoryId && p.amountCents == line.cents,
+        );
+        linked.add(line.withServerId(i < 0 ? null : free.removeAt(i).id));
+      }
+      await (db.update(
+        db.entriesTable,
+      )..where((t) => t.localId.equals(localId))).write(
+        EntriesTableCompanion(
+          splitLines: Value(SplitLines.encode(linked)),
+          splitSent: const Value(true),
+          syncState: Value(SyncState.synced.dbName),
+          readOnlyReason: const Value(EntryReadOnly.split),
+          attempt: Value(SendAttempt.none.dbName),
+          unsyncedSince: const Value(null),
+          attemptCount: const Value(0),
+          lastError: const Value(null),
+          updatedAt: Value(_clock()),
+        ),
+      );
+      final ids = [for (final p in parts) p.id];
+      await (db.delete(
+        db.entriesTable,
+      )..where((t) => t.origin.equals('server') & t.serverId.isIn(ids))).go();
+      done = true;
+    });
+    if (done) notifyListeners();
+  }
 
   /// A change or a delete found that the server version is not the one the
   /// phone saw (plan 7). [code] is [EntryError.conflict] or
@@ -1364,8 +1442,18 @@ class EntriesRepository extends ChangeNotifier {
       };
       final now = _clock();
       final seen = <String>{};
+      // The parts of splits made on the phone: Sure lists them as ordinary
+      // transactions, but the history shows the entry they belong to once.
+      final splitParts = <String>{
+        for (final r in rows)
+          if (r.splitSent)
+            for (final l
+                in SplitLines.decode(r.splitLines) ?? const <SplitLine>[])
+              if (l.serverId != null) l.serverId!,
+      };
       for (final t in transactions) {
         seen.add(t.id);
+        if (splitParts.contains(t.id)) continue;
         final readOnly =
             t.readOnlyReason ?? (viewOnly ? EntryReadOnly.older : null);
         var row = byServerId[t.id];
@@ -1514,8 +1602,10 @@ class EntriesRepository extends ChangeNotifier {
       write = linked;
     } else if (_toEntry(row).matches(version)) {
       write = linked.copyWith(
-        syncState: Value(SyncState.synced.dbName),
-        unsyncedSince: const Value(null),
+        syncState: Value(_heldState(row).dbName),
+        unsyncedSince: _splitWaits(row)
+            ? Value(row.unsyncedSince ?? now)
+            : const Value(null),
         readOnlyReason: Value(t.readOnlyReason),
       );
     } else {
@@ -1609,7 +1699,33 @@ class EntriesRepository extends ChangeNotifier {
         ? null
         : r.readOnlyReason,
     transferGroupId: r.transferGroupId,
+    splitLines: SplitLines.decode(r.splitLines),
+    splitSent: r.splitSent,
   );
+
+  static String? _encodeSplits(List<SplitLine>? lines) =>
+      lines == null ? null : SplitLines.encode(lines);
+
+  /// Every category a draft uses (a split uses several), once each.
+  static Set<String> _categoriesOf(EntryDraft draft) => {
+    if (draft.splits != null)
+      for (final l in draft.splits!) l.categoryId
+    else
+      draft.categoryId,
+  };
+
+  static bool _sameSplits(List<SplitLine>? a, List<SplitLine>? b) =>
+      a == null || b == null ? a == b : SplitLines.sameParts(a, b);
+
+  /// The phone made a split that the server does not have yet.
+  static bool _splitWaits(EntryRow row) =>
+      row.splitLines != null && !row.splitSent;
+
+  /// What a row becomes when the server holds the phone's version of it: a
+  /// split that is still to be sent keeps the row waiting (`pending_update`;
+  /// the next send of it makes the split), anything else is `synced`.
+  static SyncState _heldState(EntryRow row) =>
+      _splitWaits(row) ? SyncState.pendingUpdate : SyncState.synced;
 }
 
 /// What [EntriesRepository.updateLocal] did.

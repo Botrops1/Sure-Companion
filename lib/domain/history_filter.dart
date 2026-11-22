@@ -213,10 +213,13 @@ class HistoryFilter {
     // it out.
     final single = transfer == null ? entry : null;
     if (categoryIds.isNotEmpty) {
-      final id = single?.categoryId;
-      if (id == null ||
-          !(categoryIds.contains(id) ||
-              categoryIds.contains(names.categoryParentId(id)))) {
+      // A split entry is found by any of its parts' categories.
+      final own = single?.categoryIds ?? const <String>[];
+      if (!own.any(
+        (id) =>
+            categoryIds.contains(id) ||
+            categoryIds.contains(names.categoryParentId(id)),
+      )) {
         return false;
       }
     }
@@ -252,7 +255,7 @@ class HistoryFilter {
       final e = item.entry!;
       parts
         ..add(e.name)
-        ..add(names.categoryLabel(e.categoryId))
+        ..addAll(e.categoryIds.map(names.categoryLabel))
         ..add(names.merchantName(e.merchantId))
         ..add(e.newMerchantName)
         ..addAll(e.tagIds.map(names.tagName));
@@ -311,8 +314,7 @@ historyChoices(Iterable<ListItem> items, HistoryNames names) {
   for (final item in items) {
     final e = item.entry;
     if (e == null) continue;
-    final category = e.categoryId;
-    if (category != null) {
+    for (final category in e.categoryIds) {
       categories.add(category);
       final parent = names.categoryParentId(category);
       if (parent != null) categories.add(parent);

@@ -4,6 +4,7 @@ import '../api/sure_api_client.dart';
 import '../data/repo/entries_repository.dart';
 import '../domain/entry.dart';
 import '../domain/server_version.dart';
+import '../domain/split_lines.dart';
 import '../security/safe_logger.dart';
 import 'connection_service.dart';
 import 'entry_uploader.dart';
@@ -124,6 +125,9 @@ class EntryChangeUploader {
     // The server already holds what the phone wants (a lost answer, or an edit
     // that undid itself): nothing to send.
     if (entry.matches(version)) {
+      // The entry itself is on the server as the phone has it; a split the
+      // phone made is what is still to be sent.
+      if (entry.hasPendingSplit) return _split(entry, serverId, session);
       await _entries.markSyncedWith(localId, server);
       _log.log(LogEvent.entrySent, count: 1);
       return const UploadOutcome(UploadStatus.sent);
@@ -207,8 +211,127 @@ class EntryChangeUploader {
           );
         }
         _log.log(LogEvent.entryEdited, count: 1);
+        // A split made on the phone goes up right after its entry.
+        if (settled == Settled.synced) {
+          final after = await _entries.byId(entry.localId);
+          if (after != null &&
+              after.syncState == SyncState.pendingUpdate &&
+              after.hasPendingSplit) {
+            return _split(after, value.id, session);
+          }
+        }
         return const UploadOutcome(UploadStatus.sent);
     }
+  }
+
+  /// Sends the split a phone made, for an entry the server holds in the
+  /// phone's version (`POST /transactions/:id/split`, plan 14 "Split entries").
+  ///
+  /// The split request is not repeated blindly: Sure answers a second one with
+  /// HTTP 422 ("already split"), so a 422 is answered by reading the split.
+  /// Parts that are the ones the phone wanted mean the first request did work
+  /// (its answer was lost); anything else is the user's to look at. Nothing is
+  /// ever sent twice, and no entry is dropped.
+  Future<UploadOutcome> _split(
+    Entry entry,
+    String serverId,
+    ServerSession session,
+  ) async {
+    final lines = entry.splitLines!;
+    final result = await _client.createSplit(
+      session.choice.address,
+      session.apiKey,
+      serverId,
+      SplitRequest(
+        parts: [
+          for (final l in lines)
+            (
+              amountText: SplitLines.sureAmount(
+                l,
+                entry.currency,
+                income: entry.isCredit,
+              ),
+              categoryId: l.categoryId,
+            ),
+        ],
+        tagIds: entry.tagIds,
+      ),
+    );
+    switch (result) {
+      case ApiOk(:final value):
+        return _splitDone(entry, value, session);
+      case ApiErr(:final failure):
+        if (failure.kind == ApiFailureKind.rejected) {
+          return _splitRefused(entry, serverId, session);
+        }
+        if (failure.kind == ApiFailureKind.notFound) {
+          return _goneOnServer(entry, false);
+        }
+        return _failed(entry, failure, deleting: false);
+    }
+  }
+
+  /// Sure said no to the split. Is there a split of this transaction already,
+  /// and is it the one the phone wanted?
+  Future<UploadOutcome> _splitRefused(
+    Entry entry,
+    String serverId,
+    ServerSession session,
+  ) async {
+    final read = await _client.fetchSplit(
+      session.choice.address,
+      session.apiKey,
+      serverId,
+    );
+    switch (read) {
+      case ApiOk(:final value):
+        final theirs = [
+          for (final p in value.parts)
+            if (p.categoryId != null)
+              SplitLine(categoryId: p.categoryId!, cents: p.amountCents),
+        ];
+        if (theirs.length == value.parts.length &&
+            SplitLines.sameParts(entry.splitLines!, theirs)) {
+          return _splitDone(entry, value, session);
+        }
+        await _entries.markNeedsAttention(
+          entry.localId,
+          EntryError.splitDiffers,
+          keepAttempt: true,
+        );
+        _log.log(LogEvent.entryNeedsAttention, count: 1);
+        return const UploadOutcome(
+          UploadStatus.differs,
+          code: EntryError.splitDiffers,
+        );
+      case ApiErr(:final failure):
+        if (failure.kind == ApiFailureKind.notFound) {
+          // No split on the server: Sure refused to make one.
+          await _entries.markNeedsAttention(
+            entry.localId,
+            EntryError.splitRefused,
+            keepAttempt: true,
+          );
+          _log.log(LogEvent.entryNeedsAttention, count: 1);
+          return const UploadOutcome(
+            UploadStatus.rejected,
+            code: EntryError.splitRefused,
+          );
+        }
+        // Could not find out: the entry keeps waiting and asks again next time.
+        return _failed(entry, failure, deleting: false);
+    }
+  }
+
+  Future<UploadOutcome> _splitDone(
+    Entry entry,
+    ApiSplit split,
+    ServerSession session,
+  ) async {
+    _creator.scheduleBalanceRefresh(session);
+    await _entries.markSplitSent(entry.localId, split.parts);
+    _log.log(LogEvent.entrySplit, count: 1);
+    return const UploadOutcome(UploadStatus.sent);
   }
 
   Future<UploadOutcome> _delete(
