@@ -531,8 +531,16 @@ class _EntryTile extends StatelessWidget {
 
     final accountName =
         accounts.accountName(entry.accountId) ?? l10n.waitingUnknownAccount;
-    final categoryName =
-        entries.categoryLabel(entry.categoryId) ?? l10n.waitingUnknownCategory;
+    final lines = entry.splitLines;
+    // A split names every part with its amount: "Gifts 30,00 € + Household
+    // 20,50 €".
+    final categoryName = lines == null
+        ? entries.categoryLabel(entry.categoryId) ?? l10n.waitingUnknownCategory
+        : [
+            for (final line in lines)
+              '${entries.categoryLabel(line.categoryId) ?? l10n.waitingUnknownCategory} '
+                  '${accounts.money.format(Money(line.cents, entry.currency))}',
+          ].join(' + ');
     final amount = accounts.money.format(
       Money(entry.signedCents, entry.currency),
     );

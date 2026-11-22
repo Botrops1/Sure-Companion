@@ -37,7 +37,8 @@ void main() {
     final harness = await startedApp(tester, size: phone, textScale: 2);
     await openForm(tester);
     await scrollTo(tester, find.text('Choose a merchant'));
-    await tester.ensureVisible(find.text('Choose a merchant'));
+    await tester.pumpAndSettle();
+    await scrollIntoReach(tester, find.text('Choose a merchant'));
     await tester.tap(find.text('Choose a merchant'));
     await tester.pumpAndSettle();
 

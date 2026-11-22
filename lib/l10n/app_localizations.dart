@@ -1822,59 +1822,65 @@ abstract class AppLocalizations {
   /// **'Amount'**
   String get entryAmountLabel;
 
-  /// No description provided for @entrySplitAdd.
+  /// No description provided for @entryAccountSplitAdd.
   ///
   /// In en, this message translates to:
   /// **'Split between two accounts'**
-  String get entrySplitAdd;
+  String get entryAccountSplitAdd;
 
-  /// No description provided for @entrySplitRemove.
+  /// No description provided for @entryAccountSplitRemove.
   ///
   /// In en, this message translates to:
   /// **'Remove the split'**
-  String get entrySplitRemove;
+  String get entryAccountSplitRemove;
 
-  /// No description provided for @entrySplitFirstAmount.
+  /// No description provided for @entryAccountSplitFirstAmount.
   ///
   /// In en, this message translates to:
   /// **'Amount for the first account'**
-  String get entrySplitFirstAmount;
+  String get entryAccountSplitFirstAmount;
 
-  /// No description provided for @entrySplitSecondAmount.
+  /// No description provided for @entryAccountSplitSecondAmount.
   ///
   /// In en, this message translates to:
   /// **'Amount for the second account'**
-  String get entrySplitSecondAmount;
+  String get entryAccountSplitSecondAmount;
 
-  /// No description provided for @entrySplitSecondLabel.
+  /// No description provided for @entryAccountSplitSecondLabel.
   ///
   /// In en, this message translates to:
   /// **'Second account'**
-  String get entrySplitSecondLabel;
+  String get entryAccountSplitSecondLabel;
 
-  /// No description provided for @entrySplitSecondChoose.
+  /// No description provided for @entryAccountSplitSecondChoose.
   ///
   /// In en, this message translates to:
   /// **'Choose the second account'**
-  String get entrySplitSecondChoose;
+  String get entryAccountSplitSecondChoose;
 
-  /// No description provided for @entrySplitSecondRequired.
+  /// No description provided for @entryAccountSplitSecondRequired.
   ///
   /// In en, this message translates to:
   /// **'Choose the second account.'**
-  String get entrySplitSecondRequired;
+  String get entryAccountSplitSecondRequired;
 
-  /// No description provided for @entrySplitNote.
+  /// No description provided for @entryAccountSplitNote.
   ///
   /// In en, this message translates to:
-  /// **'Two separate entries are made, one per account, with the same date, category, merchant, tags and note. Later each one is changed or deleted on its own.'**
-  String get entrySplitNote;
+  /// **'Two separate entries are made, one per account, with the same date, category, merchant, tags and note. Later each one is changed or deleted on its own. Splitting by category is off while the accounts are split.'**
+  String get entryAccountSplitNote;
 
-  /// No description provided for @entrySplitNoDraft.
+  /// No description provided for @entryAccountSplitNoDraft.
   ///
   /// In en, this message translates to:
   /// **'A split cannot be kept as a draft. Remove the split first.'**
-  String get entrySplitNoDraft;
+  String get entryAccountSplitNoDraft;
+
+  /// No description provided for @entryAccountSplitBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Splitting by account is off while the categories are split.'**
+  String get entryAccountSplitBlocked;
 
   /// No description provided for @entryAmountErrorEmpty.
   ///
@@ -1953,6 +1959,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a category.'**
   String get entryCategoryRequired;
+
+  /// No description provided for @entrySplitButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Split between categories'**
+  String get entrySplitButton;
+
+  /// No description provided for @entrySplitAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a part'**
+  String get entrySplitAdd;
+
+  /// No description provided for @entrySplitRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this part'**
+  String get entrySplitRemove;
+
+  /// No description provided for @entrySplitAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Part {number}'**
+  String entrySplitAmountLabel(int number);
+
+  /// No description provided for @entrySplitCategoryChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get entrySplitCategoryChoose;
+
+  /// No description provided for @entrySplitLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} still to assign'**
+  String entrySplitLeft(String amount);
+
+  /// No description provided for @entrySplitOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} too much'**
+  String entrySplitOver(String amount);
+
+  /// No description provided for @entrySplitFits.
+  ///
+  /// In en, this message translates to:
+  /// **'The parts add up to the total.'**
+  String get entrySplitFits;
+
+  /// No description provided for @entrySplitNeedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the total amount above first.'**
+  String get entrySplitNeedTotal;
+
+  /// No description provided for @entrySplitNeedAmounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount for every part.'**
+  String get entrySplitNeedAmounts;
+
+  /// No description provided for @entrySplitNeedCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category for every part.'**
+  String get entrySplitNeedCategories;
+
+  /// No description provided for @entrySplitSumError.
+  ///
+  /// In en, this message translates to:
+  /// **'The parts add up to {parts}, but the total is {total}.'**
+  String entrySplitSumError(String parts, String total);
+
+  /// No description provided for @entrySplitDraftNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A split cannot be kept as a draft. Save it, or take the split away first.'**
+  String get entrySplitDraftNote;
 
   /// No description provided for @entryNoCategoriesTitle.
   ///
@@ -2521,7 +2605,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyReadOnlySplit.
   ///
   /// In en, this message translates to:
-  /// **'This entry is a split made in the web app. The phone only shows it. Change or delete it in the web app.'**
+  /// **'This entry is split into parts. The phone only shows it. Change or delete it in the web app.'**
   String get historyReadOnlySplit;
 
   /// No description provided for @historyReadOnlyTransfer.
@@ -2931,6 +3015,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sure refused to delete this entry. It is kept here until you try again.'**
   String get entryStatusDeleteRejected;
+
+  /// No description provided for @entryStatusSplitRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure would not split this entry (it may be pending or a transfer there). Open it and take the split away, or split it in the web app.'**
+  String get entryStatusSplitRefused;
+
+  /// No description provided for @entryStatusSplitDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure already has a split of this entry with other parts. Open it and take the split away, or look at it in the web app.'**
+  String get entryStatusSplitDiffers;
 
   /// No description provided for @categoryPickerOrder.
   ///
