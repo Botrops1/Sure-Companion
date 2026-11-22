@@ -1279,16 +1279,35 @@ class EntriesRepository extends ChangeNotifier {
         );
         linked.add(line.withServerId(i < 0 ? null : free.removeAt(i).id));
       }
+      // The user may have changed the entry while the request was on its way.
+      // If the lines changed, this split is not the one the phone wants any
+      // more: leave the row alone, the next send reads the split and asks.
+      if (!SplitLines.sameParts(lines, linked)) {
+        // (same categories and amounts as sent are required)
+        return;
+      }
+      // Anything else that waits (a delete, a change of another field) stays
+      // waiting: only an entry that holds exactly the server's version is
+      // `synced`.
+      final version = ServerVersion.fromJsonText(row.baseSnapshot);
+      final stillWaiting =
+          row.syncState == SyncState.pendingDelete.dbName ||
+          row.syncState == SyncState.needsAttention.dbName ||
+          (version != null && !_toEntry(row).matches(version));
       await (db.update(
         db.entriesTable,
       )..where((t) => t.localId.equals(localId))).write(
         EntriesTableCompanion(
           splitLines: Value(SplitLines.encode(linked)),
           splitSent: const Value(true),
-          syncState: Value(SyncState.synced.dbName),
+          syncState: stillWaiting
+              ? const Value.absent()
+              : Value(SyncState.synced.dbName),
           readOnlyReason: const Value(EntryReadOnly.split),
           attempt: Value(SendAttempt.none.dbName),
-          unsyncedSince: const Value(null),
+          unsyncedSince: stillWaiting
+              ? const Value.absent()
+              : const Value(null),
           attemptCount: const Value(0),
           lastError: const Value(null),
           updatedAt: Value(_clock()),

@@ -296,6 +296,39 @@ void main() {
     });
   });
 
+  group('review fixes', () {
+    test(
+      'a delete asked while the split request was on its way is not lost',
+      () async {
+        final e = await saveOnly();
+        sure.loseSplitResponses = 1; // the server splits, the answer is lost
+        await sync.syncNow();
+        expect((await byId(e.localId)).hasPendingSplit, isTrue);
+        // The user deletes the entry before the repeat.
+        expect(
+          await env.entries.requestDelete(e.localId),
+          DeleteOutcome.queued,
+        );
+        await sync.syncNow();
+        // The delete went up (it was never dropped).
+        expect(await env.entries.byId(e.localId), isNull);
+      },
+    );
+
+    test('a part whose category is gone stops the entry before anything is '
+        'sent', () async {
+      final e = await saveOnly();
+      sure.removeCategory('c-home');
+      await connection.checkConnection(force: true, refreshLookups: true);
+      sure.requests.clear();
+      await sync.syncNow();
+      final entry = await byId(e.localId);
+      expect(entry.syncState, SyncState.needsAttention);
+      expect(entry.lastError, EntryError.categoryGone);
+      expect(sure.createdBodies, isEmpty);
+    });
+  });
+
   group('editing around a split', () {
     test('edited twice while waiting: only the final parts are sent', () async {
       await goOffline();
