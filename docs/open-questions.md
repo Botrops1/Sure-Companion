@@ -263,10 +263,24 @@ longer shortcut names on two lines. **Decision (2026-11-26):** built as asked (s
 here if you disagree: the Drafts button opens the **oldest draft** (nothing to open: the home screen); the drafts count is shown **also while the app lock is
 on**; "budget" is read as the existing **balance** widget (account balances), not the Sure budgets.
 
-
 ### Q29. Split between two accounts (issue #58)
 The owner asked (2026-11-25) to split a transaction by account, "similar to categories", with a small button next to the account picker opening a second
 account. Answered (2026-11-26): **two separate transactions to two accounts, with the same values except the amount.** Settled while building, change
 here if you disagree: the two amounts are typed separately (no "remainder" calculation); the two entries are **not linked** afterwards; if one fails to send
-the other stays sent; a split cannot be saved as a draft; the app has no category split today (splits made in the web app are read-only), so "similar to
-categories" was read as "the same kind of small second block", not as Sure's own split feature.
+the other stays sent; a split cannot be saved as a draft; a split by account is **not combined** with a split by category (Q30): switching one on switches the other off; the button is the same small
+split button as next to the category field.
+
+### Q30. Splitting one purchase between categories (owner request 2026-11-22; brought to main 2026-11-27)
+The owner asked for a way to enter an order with two categories (gifts and household items) without replacing one transaction by two,
+so the link to the real bank transaction stays.
+- **Answer from the Sure v0.7.6 source:** Sure has this (`POST /transactions/:id/split`): the transaction stays, becomes excluded from
+  the totals, and parts carry the categories. Details and the rules we keep: plan "Split entries".
+- **Decision (2026-11-22, built as asked; the points below were settled while building, change them here if you disagree):**
+  - The entry is created whole first and then split, so a failure of the second step never loses or doubles anything.
+  - A split cannot be a draft (a draft has one category).
+  - After the split is on the server the entry is read-only on the phone (change or delete in the web app), like a web split.
+  - The parent keeps the first part's category in Sure (it is excluded from totals, the parts carry the money).
+  - A split made in the web app still shows its parts as separate lines on the phone (Sure's list does not mark them).
+  - It was built on 2026-11-22 on a branch that was never merged; it came to `main` on 2026-11-27 (database change now **schema version 12**).
+  - **Not together with the account split** (Q29): while one is on, the other is off. Combining them (every account part with its own category parts)
+    is left for later.
