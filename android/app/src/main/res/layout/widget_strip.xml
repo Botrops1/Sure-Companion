@@ -13,8 +13,8 @@
         android:padding="4dp">
         <ImageView
             android:id="@+id/strip_img1"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:contentDescription="@string/widget_add_description"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_widget_add" />
@@ -24,10 +24,10 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:gravity="center"
-            android:maxLines="1"
+            android:maxLines="2"
             android:text="@string/widget_add_label"
             android:textColor="#FFFFFF"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
     </LinearLayout>
     <LinearLayout
         android:id="@+id/strip_slot2"
@@ -39,8 +39,8 @@
         android:padding="4dp">
         <ImageView
             android:id="@+id/strip_img2"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:contentDescription="@string/widget_add_description"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_widget_add" />
@@ -50,10 +50,10 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:gravity="center"
-            android:maxLines="1"
+            android:maxLines="2"
             android:text="@string/widget_add_label"
             android:textColor="#FFFFFF"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
     </LinearLayout>
     <LinearLayout
         android:id="@+id/strip_slot3"
@@ -65,8 +65,8 @@
         android:padding="4dp">
         <ImageView
             android:id="@+id/strip_img3"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:contentDescription="@string/widget_add_description"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_widget_add" />
@@ -76,10 +76,10 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:gravity="center"
-            android:maxLines="1"
+            android:maxLines="2"
             android:text="@string/widget_add_label"
             android:textColor="#FFFFFF"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
     </LinearLayout>
     <LinearLayout
         android:id="@+id/strip_slot4"
@@ -91,8 +91,8 @@
         android:padding="4dp">
         <ImageView
             android:id="@+id/strip_img4"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:contentDescription="@string/widget_add_description"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_widget_add" />
@@ -102,9 +102,35 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:gravity="center"
-            android:maxLines="1"
+            android:maxLines="2"
             android:text="@string/widget_add_label"
             android:textColor="#FFFFFF"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/strip_slot5"
+        android:visibility="gone"
+        android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="4dp">
+        <ImageView
+            android:id="@+id/strip_img5"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:contentDescription="@string/widget_add_description"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_widget_add" />
+        <TextView
+            android:id="@+id/strip_lbl5"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="@string/widget_add_label"
+            android:textColor="#FFFFFF"
+            android:textSize="10sp" />
     </LinearLayout>
 </LinearLayout>

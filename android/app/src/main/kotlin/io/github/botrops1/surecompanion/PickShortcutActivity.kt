@@ -6,9 +6,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.ListView
-import android.widget.Toast
 
-/** Shown when a single-shortcut widget is added: which shortcut should it be? */
+/** Shown when a single-button widget is added: Add, Drafts or which shortcut? */
 class PickShortcutActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -21,17 +20,18 @@ class PickShortcutActivity : Activity() {
             finish()
             return
         }
+        // Add and Drafts are always there; the shortcuts follow in the user's order.
         val shortcuts = WidgetData.shortcuts(this)
-        if (shortcuts.isEmpty()) {
-            Toast.makeText(this, R.string.pick_shortcut_none, Toast.LENGTH_LONG).show()
-            finish()
-            return
-        }
+        val ids = listOf(WidgetData.SINGLE_ADD, WidgetData.SINGLE_DRAFTS) + shortcuts.map { it.id }
+        val labels = listOf(
+            getString(R.string.pick_shortcut_add),
+            getString(R.string.pick_shortcut_drafts),
+        ) + shortcuts.map { it.label }
         setTitle(R.string.pick_shortcut_title)
         val list = ListView(this)
-        list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, shortcuts.map { it.label })
+        list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, labels)
         list.setOnItemClickListener { _, _, position, _ ->
-            WidgetData.setSingleShortcut(this, widgetId, shortcuts[position].id)
+            WidgetData.setSingleShortcut(this, widgetId, ids[position])
             SingleShortcutWidget.render(this, AppWidgetManager.getInstance(this), widgetId)
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
             finish()

@@ -254,3 +254,12 @@ The owner asked (2026-11-25) to create tags in the app. **Decision (2026-11-26):
 first (a row in `pending_tags`, schema 11) and created on the server with the next sync, before the entry that uses it, so it works without a
 connection like everything else. The online-only alternative (a button that needs the server) was not chosen because it breaks the offline-first
 rule. Details: `docs/plan.md`, "Tags made in the app".
+
+### Q28. Widgets: drafts, one button of three kinds, budgets side by side (issue #57)
+The owner asked (2026-11-25) for: a drafts button with the number of waiting drafts (grey with none, green with the number otherwise); the strip widget
+back as "Add, Drafts and shortcuts", default 1x4, resizable from 1x1 to 1x5; the 1x1 widget to choose Add, Drafts or a shortcut; the balance ("budget") widget
+to show the chosen accounts **side by side** or as a total, with a tap on an account opening a new entry for it and Back leading to the app's home screen; and
+longer shortcut names on two lines. **Decision (2026-11-26):** built as asked (see `docs/plan.md`, "Widgets rebuilt"). Points settled while building, change them
+here if you disagree: the Drafts button opens the **oldest draft** (nothing to open: the home screen); the drafts count is shown **also while the app lock is
+on**; "budget" is read as the existing **balance** widget (account balances), not the Sure budgets.
+
