@@ -209,6 +209,18 @@ class EntriesTable extends Table {
 
   /// `split`, `web_transfer`, ... or null.
   TextColumn get readOnlyReason => text().nullable()();
+
+  /// A split made on the phone (plan 14, "Split entries"): JSON list of
+  /// `{category_id, amount_cents}` lines that add up to [amountCents], two or
+  /// more. Null for an entry that is not split. [categoryId] holds the first
+  /// line's category, so every screen that knows only one category keeps
+  /// working. After the split reached the server each line also holds the
+  /// `server_id` of its part. Added in schema version 11.
+  TextColumn get splitLines => text().nullable()();
+
+  /// True once the server holds this split (Sure's `POST .../split` worked, or
+  /// a repeat of it found the same split already there). Added in version 11.
+  BoolColumn get splitSent => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

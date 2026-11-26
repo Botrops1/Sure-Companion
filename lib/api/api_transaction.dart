@@ -121,6 +121,62 @@ class UpdateTransactionRequest {
   });
 }
 
+/// Everything the app sends to split one synced transaction into parts
+/// (`POST` or `PATCH /transactions/:id/split`, Sure v0.7.6
+/// `Api::V1::SplitsController`).
+///
+/// The parts must add up to the parent's amount exactly, and use the parent's
+/// own sign: money going out is positive, money coming in is negative. Sure
+/// gives each part the parent's date, account and currency, and (when no
+/// merchant is sent) the parent's merchant; it does NOT give them the parent's
+/// tags, so the tags are sent with every part.
+class SplitRequest {
+  const SplitRequest({required this.parts, this.tagIds = const []});
+
+  /// One entry per part: the amount as decimal text in Sure's sign convention
+  /// (see [SplitLines.sureAmount]) and the category id.
+  final List<({String amountText, String categoryId})> parts;
+
+  /// The entry's tags, repeated on every part.
+  final List<String> tagIds;
+
+  String toJsonBody() => jsonEncode({
+    'split': {
+      'splits': [
+        for (final p in parts)
+          {
+            'amount': p.amountText,
+            'category_id': p.categoryId,
+            'tag_ids': tagIds,
+          },
+      ],
+    },
+  });
+}
+
+/// What Sure answers about a split (`GET`, `POST` and `PATCH .../split`): the
+/// parts it holds, as transactions.
+class ApiSplit {
+  const ApiSplit(this.parts);
+
+  final List<ApiTransaction> parts;
+
+  /// Null if [json] is not a split the way Sure v0.7.6 sends it (a `children`
+  /// list of transactions).
+  static ApiSplit? fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final children = json['children'];
+    if (children is! List || children.isEmpty) return null;
+    final parts = <ApiTransaction>[];
+    for (final child in children) {
+      final part = ApiTransaction.fromJson(child, alreadyExisted: true);
+      if (part == null) return null;
+      parts.add(part);
+    }
+    return ApiSplit(parts);
+  }
+}
+
 /// What `GET /transactions` returned for the whole requested period.
 class TransactionsDownload {
   const TransactionsDownload(

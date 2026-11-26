@@ -251,9 +251,10 @@ class QueueSync {
     var count = 0;
     for (final entry in waiting) {
       final accountGone = accounts[entry.accountId] ?? true;
-      final categoryId = entry.categoryId;
-      final categoryGone =
-          categoryId != null && (categories[categoryId] ?? true);
+      // A split uses several categories: every part's category counts.
+      final categoryGone = entry.categoryIds.any(
+        (id) => categories[id] ?? true,
+      );
       final tagGone = entry.tagIds.any((id) => tags[id] ?? false);
       final merchantId = entry.merchantId;
       final merchantGone =

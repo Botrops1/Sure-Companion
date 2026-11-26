@@ -16,6 +16,7 @@ import '../domain/merchant_match.dart';
 import '../domain/note_suggestions.dart';
 import '../domain/quick_categories.dart';
 import '../domain/shortcut.dart';
+import '../domain/split_lines.dart';
 import '../domain/sure_date_format.dart';
 import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
@@ -29,8 +30,10 @@ import 'category_picker_screen.dart';
 import 'entry_actions.dart';
 import 'l10n_text.dart';
 import 'merchant_picker_screen.dart';
+import 'split_editor.dart';
 import 'tag_picker_screen.dart';
 import 'widgets/category_avatar.dart';
+import 'widgets/split_rows.dart';
 
 /// The entry form (plan 13, screen 4): expense or income, amount, account,
 /// category, date, merchant, note (with earlier notes as suggestions) and tags,
@@ -102,9 +105,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
   /// Issue #58: the entry is split between two accounts. Two ordinary entries
   /// are made, with the same date, category, merchant, tags and note.
-  bool _split = false;
-  String? _splitAccountId;
-  final _splitAmount = TextEditingController();
+  bool _accountSplit = false;
+  String? _accountSplitId;
+  final _accountSplitAmount = TextEditingController();
   bool _saveFailed = false;
 
   /// "Save as draft" was tapped: a typed amount must be valid.
@@ -133,6 +136,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   /// category the user picks now.
   String? _initialAutoName;
 
+  /// The rows of a split entry, or null while the entry has one category.
+  SplitEditor? _split;
+
   bool get _editing => widget.editLocalId != null;
 
   /// The form makes or changes a transfer (M7).
@@ -140,7 +146,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
   /// A split is only for a new expense or income (not for a transfer, a change
   /// of an entry or a draft).
-  bool get _splitting => _split && !_editing && !_isTransfer;
+  bool get _accountSplitting => _accountSplit && !_editing && !_isTransfer;
 
   @override
   void initState() {
@@ -150,7 +156,14 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     _applyDraft(widget.draftId);
     // A fresh field repaints its error text while the user corrects it.
     _amount.addListener(() {
-      if (_triedToSave || _triedDraft || _draftMoney != null) setState(() {});
+      // The last split row follows the total until the user types there.
+      _split?.recompute();
+      if (_split != null ||
+          _triedToSave ||
+          _triedDraft ||
+          _draftMoney != null) {
+        setState(() {});
+      }
     });
     // The suggestions under the note follow what is typed.
     _note.addListener(() => setState(() {}));
@@ -296,9 +309,91 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final merchantName =
         context.read<LookupsController>().merchantById(_merchantId)?.name ??
         _newMerchantName;
-    _initialAutoName = name == categoryName || name == merchantName
+    final lines = server == null ? entry.splitLines : null;
+    if (lines != null) _split = _makeSplit(lines: lines);
+    _initialAutoName =
+        name == (lines == null ? categoryName : _splitName(entries, lines)) ||
+            name == merchantName
         ? name
         : null;
+  }
+
+  /// The chosen account's currency (the amounts of the rows are read in it).
+  String _currency() {
+    final accounts = context.read<AccountsController>();
+    final entries = context.read<EntriesController>();
+    return _selectedAccount(_usable(accounts), entries)?.currency ?? 'EUR';
+  }
+
+  /// The rows of a split: new (with the category chosen so far in the first
+  /// row) or made from the [lines] of an entry that was split before.
+  SplitEditor _makeSplit({String? firstCategory, List<SplitLine>? lines}) {
+    int? total() => parseAmount(_amount.text, _currency()).cents;
+    String format(int cents) => context
+        .read<AccountsController>()
+        .money
+        .editable(Money(cents, _currency()));
+    void changed() {
+      if (mounted) setState(() {});
+    }
+
+    return lines == null
+        ? SplitEditor(
+            onChanged: changed,
+            totalCents: total,
+            currency: _currency,
+            formatCents: format,
+            firstCategory: firstCategory,
+          )
+        : SplitEditor.fromLines(
+            lines,
+            onChanged: changed,
+            totalCents: total,
+            currency: _currency,
+            formatCents: format,
+          );
+  }
+
+  /// What an entry without a note is called when it is split: its categories.
+  static String _splitName(EntriesController entries, List<SplitLine> lines) {
+    final names = <String>[];
+    for (final line in lines) {
+      final name = entries.categoryPlainName(line.categoryId);
+      if (name != null && !names.contains(name)) names.add(name);
+    }
+    return names.join(' + ');
+  }
+
+  void _startSplit() {
+    setState(() => _split = _makeSplit(firstCategory: _categoryId));
+  }
+
+  /// "X" on a row. With one row left the split is over: the form goes back to
+  /// the one category field, keeping that row's category.
+  void _removeSplitRow(int index) {
+    final split = _split!;
+    final ended = split.remove(index);
+    if (!ended) return;
+    final keep = split.firstCategory;
+    split.dispose();
+    setState(() {
+      _split = null;
+      _categoryId = keep ?? _categoryId;
+    });
+  }
+
+  Future<void> _pickSplitCategory(int index) async {
+    final split = _split;
+    if (split == null) return;
+    final picked = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) =>
+            CategoryPickerScreen(selectedId: split.rows[index].categoryId),
+      ),
+    );
+    if (picked != null && mounted && identical(split, _split)) {
+      split.setCategory(index, picked);
+    }
   }
 
   /// Both halves of a transfer are changed together: the form shows the
@@ -341,8 +436,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
   @override
   void dispose() {
+    _split?.dispose();
     _amount.dispose();
-    _splitAmount.dispose();
+    _accountSplitAmount.dispose();
     _note.dispose();
     _amountFocus.dispose();
     super.dispose();
@@ -517,7 +613,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
   /// The split between two accounts (issue #58): a small button, and once it is
   /// on, the second account with its own amount.
-  List<Widget> _splitSection(
+  List<Widget> _accountSplitSection(
     AppLocalizations l10n,
     AccountsController accounts,
     List<Account> usable,
@@ -527,15 +623,16 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       for (final a in usable)
         if (a.id != first.id) a,
     ];
-    if (!_split) {
-      if (others.isEmpty) return const [];
+    if (!_accountSplit) {
+      // The button is next to the account field. While the categories are split
+      // it is off, and a line says why.
+      if (others.isEmpty || _split == null) return const [];
       return [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            icon: const Icon(Icons.call_split, size: 18),
-            label: Text(l10n.entrySplitAdd),
-            onPressed: _saving ? null : () => setState(() => _split = true),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            l10n.entryAccountSplitBlocked,
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
       ];
@@ -547,11 +644,11 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         initialValue: second?.id,
         key: ValueKey('split-account-${first.id}-${second?.id}'),
         isExpanded: true,
-        hint: Text(l10n.entrySplitSecondChoose),
+        hint: Text(l10n.entryAccountSplitSecondChoose),
         decoration: InputDecoration(
-          labelText: l10n.entrySplitSecondLabel,
+          labelText: l10n.entryAccountSplitSecondLabel,
           errorText: _triedToSave && second == null
-              ? l10n.entrySplitSecondRequired
+              ? l10n.entryAccountSplitSecondRequired
               : null,
         ),
         items: [
@@ -563,11 +660,11 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         ],
         onChanged: _saving
             ? null
-            : (value) => setState(() => _splitAccountId = value),
+            : (value) => setState(() => _accountSplitId = value),
       ),
       const SizedBox(height: 12),
       TextField(
-        controller: _splitAmount,
+        controller: _accountSplitAmount,
         enabled: !_saving,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
@@ -576,18 +673,18 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         ],
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
-          labelText: l10n.entrySplitSecondAmount,
+          labelText: l10n.entryAccountSplitSecondAmount,
           suffixText: accounts.money.symbolFor(
             second?.currency ?? first.currency,
           ),
-          errorText: _splitAmountError(l10n, second),
+          errorText: _accountSplitAmountError(l10n, second),
           errorMaxLines: 3,
         ),
       ),
       Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Text(
-          l10n.entrySplitNote,
+          l10n.entryAccountSplitNote,
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ),
@@ -597,11 +694,11 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           onPressed: _saving
               ? null
               : () => setState(() {
-                  _split = false;
-                  _splitAccountId = null;
-                  _splitAmount.clear();
+                  _accountSplit = false;
+                  _accountSplitId = null;
+                  _accountSplitAmount.clear();
                 }),
-          child: Text(l10n.entrySplitRemove),
+          child: Text(l10n.entryAccountSplitRemove),
         ),
       ),
     ];
@@ -690,17 +787,17 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     return problem == null ? null : amountProblemText(l10n, problem, currency);
   }
 
-  String? _splitAmountError(AppLocalizations l10n, Account? second) {
+  String? _accountSplitAmountError(AppLocalizations l10n, Account? second) {
     if (!_triedToSave) return null;
     final currency = second?.currency ?? 'EUR';
-    final problem = parseAmount(_splitAmount.text, currency).problem;
+    final problem = parseAmount(_accountSplitAmount.text, currency).problem;
     return problem == null ? null : amountProblemText(l10n, problem, currency);
   }
 
   /// The second account of a split: chosen, usable and not the first.
   Account? _secondAccount(List<Account> usable, Account first) {
     for (final a in usable) {
-      if (a.id == _splitAccountId && a.id != first.id) return a;
+      if (a.id == _accountSplitId && a.id != first.id) return a;
     }
     return null;
   }
@@ -715,9 +812,14 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       _saveFailed = false;
     });
     if (_isTransfer) return _saveTransfer(entries, account, usable);
+    // A split is checked first: its rows must add up to the total exactly (the
+    // red text under the rows says what is missing).
+    final split = _split;
+    final splitLines = split?.lines();
+    if (split != null && splitLines == null) return;
     final category = [
       for (final c in entries.categories)
-        if (c.id == _categoryId) c,
+        if (c.id == (split == null ? _categoryId : split.firstCategory)) c,
     ].firstOrNull;
     if (account == null) return;
     final parsed = parseAmount(_amount.text, account.currency);
@@ -740,7 +842,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final name = resolveEntryName(
       note: note,
       merchantName: merchantName,
-      categoryName: category.name,
+      categoryName: splitLines == null
+          ? category.name
+          : _splitName(entries, splitLines),
     )!;
     final draft = EntryDraft(
       type: _type,
@@ -753,11 +857,14 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       merchantId: _merchantId,
       newMerchantName: _newMerchantName,
       tagIds: [..._tagIds],
+      splits: splitLines,
       // Only a note the user wrote is remembered for the suggestions.
       typedNote:
           isRememberableNote(
             note,
-            categoryName: category.name,
+            categoryName: splitLines == null
+                ? category.name
+                : _splitName(entries, splitLines),
             merchantName: merchantName,
           )
           ? note.trim()
@@ -765,10 +872,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     );
 
     // Issue #58: a split makes two entries in one database write.
-    if (_splitting) {
+    if (_accountSplitting) {
       final second = _secondAccount(usable, account);
       final parsed2 = parseAmount(
-        _splitAmount.text,
+        _accountSplitAmount.text,
         second?.currency ?? account.currency,
       );
       if (second == null || parsed2.cents == null) return;
@@ -805,7 +912,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         draft.merchantId == original.merchantId &&
         draft.newMerchantName == original.newMerchantName &&
         Entry.sameTags(draft.tagIds, original.tagIds) &&
-        draft.name == original.name) {
+        draft.name == original.name &&
+        _sameSplit(draft.splits, original.splitLines)) {
       navigator.pop();
       return;
     }
@@ -818,6 +926,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       return (await entries.save(draft, removeDraftId: _draft?.id)).sending;
     });
   }
+
+  static bool _sameSplit(List<SplitLine>? a, List<SplitLine>? b) =>
+      a == null || b == null ? a == b : SplitLines.sameParts(a, b);
 
   /// A transfer: two entries from one form (M7).
   Future<void> _saveTransfer(
@@ -1167,7 +1278,15 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 selected: {_type},
                 onSelectionChanged: _saving
                     ? null
-                    : (value) => setState(() => _type = value.first),
+                    : (value) => setState(() {
+                        _type = value.first;
+                        // A transfer has no category, so no split either.
+                        if (_type.isTransfer && _split != null) {
+                          _categoryId = _split!.firstCategory ?? _categoryId;
+                          _split!.dispose();
+                          _split = null;
+                        }
+                      }),
               ),
               const SizedBox(height: 16),
             ],
@@ -1185,8 +1304,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               ],
               style: textTheme.headlineMedium,
               decoration: InputDecoration(
-                labelText: _splitting
-                    ? l10n.entrySplitFirstAmount
+                labelText: _accountSplitting
+                    ? l10n.entryAccountSplitFirstAmount
                     : l10n.entryAmountLabel,
                 suffixText: money.symbolFor(currency),
                 errorText: _amountError(l10n, account),
@@ -1203,31 +1322,59 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: account.id,
-              key: ValueKey('account-${account.id}'),
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: _isTransfer
-                    ? l10n.entryTransferFromLabel
-                    : l10n.entryAccountLabel,
-              ),
-              items: [
-                for (final a in usable)
-                  DropdownMenuItem(
-                    value: a.id,
-                    child: Text(a.name, overflow: TextOverflow.ellipsis),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    initialValue: account.id,
+                    key: ValueKey('account-${account.id}'),
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: _isTransfer
+                          ? l10n.entryTransferFromLabel
+                          : l10n.entryAccountLabel,
+                    ),
+                    items: [
+                      for (final a in usable)
+                        DropdownMenuItem(
+                          value: a.id,
+                          child: Text(a.name, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: _saving
+                        ? null
+                        : (value) => setState(() {
+                            _accountId = value;
+                            _fillDraftAmount(accounts, value);
+                            _split?.recompute();
+                          }),
                   ),
+                ),
+                // The same small button as next to the category field: the entry
+                // is split between two accounts (issue #58).
+                if (!_editing &&
+                    !_isTransfer &&
+                    !_accountSplit &&
+                    usable.length > 1) ...[
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    height: 56,
+                    child: IconButton.outlined(
+                      key: const ValueKey('account-split-button'),
+                      icon: const Icon(Icons.call_split),
+                      tooltip: l10n.entryAccountSplitAdd,
+                      // Not together with a split by category.
+                      onPressed: _saving || _split != null
+                          ? null
+                          : () => setState(() => _accountSplit = true),
+                    ),
+                  ),
+                ],
               ],
-              onChanged: _saving
-                  ? null
-                  : (value) => setState(() {
-                      _accountId = value;
-                      _fillDraftAmount(accounts, value);
-                    }),
             ),
             if (!_editing && !_isTransfer)
-              ..._splitSection(l10n, accounts, usable, account),
+              ..._accountSplitSection(l10n, accounts, usable, account),
             if (_isTransfer) ...[
               const SizedBox(height: 16),
               if (targets.isEmpty)
@@ -1278,49 +1425,87 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 title: l10n.entryNoCategoriesTitle,
                 body: l10n.entryNoCategoriesBody,
               )
+            else if (_split != null)
+              SplitRows(
+                editor: _split!,
+                categories: entries.categories,
+                currencySymbol: money.symbolFor(currency),
+                enabled: !_saving,
+                showErrors: _triedToSave,
+                onPickCategory: _pickSplitCategory,
+                onRemove: _removeSplitRow,
+                formatMoney: (cents) => money.format(Money(cents, currency)),
+              )
             else
-              InkWell(
-                onTap: _saving ? null : _pickCategory,
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: l10n.entryCategoryLabel,
-                    suffixIcon: const Icon(Icons.arrow_drop_down),
-                    errorText: _triedToSave && category == null
-                        ? l10n.entryCategoryRequired
-                        : null,
-                    // Issue #18: what is left of this category's budget.
-                    helperText: _budgetText(
-                      context,
-                      entries,
-                      account,
-                      category,
-                    ),
-                    helperMaxLines: 3,
-                  ),
-                  child: Row(
-                    children: [
-                      if (category != null) ...[
-                        CategoryAvatar(category, size: 24),
-                        const SizedBox(width: 12),
-                      ],
-                      Expanded(
-                        child: Text(
-                          category?.label ?? l10n.entryCategoryChoose,
-                          style: category == null
-                              ? textTheme.bodyLarge?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                )
-                              : textTheme.bodyLarge,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: _saving ? null : _pickCategory,
+                      child: InputDecorator(
+                        decoration: InputDecoration(
+                          labelText: l10n.entryCategoryLabel,
+                          suffixIcon: const Icon(Icons.arrow_drop_down),
+                          errorText: _triedToSave && category == null
+                              ? l10n.entryCategoryRequired
+                              : null,
+                          // Issue #18: what is left of this category's budget.
+                          helperText: _budgetText(
+                            context,
+                            entries,
+                            account,
+                            category,
+                          ),
+                          helperMaxLines: 3,
+                        ),
+                        child: Row(
+                          children: [
+                            if (category != null) ...[
+                              CategoryAvatar(category, size: 24),
+                              const SizedBox(width: 12),
+                            ],
+                            Expanded(
+                              child: Text(
+                                category?.label ?? l10n.entryCategoryChoose,
+                                style: category == null
+                                    ? textTheme.bodyLarge?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                      )
+                                    : textTheme.bodyLarge,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                  // The owner's design: a small split button next to the
+                  // category field.
+                  if (!_editing || _original?.isReadOnly != true) ...[
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      height: 56,
+                      child: IconButton.outlined(
+                        key: const ValueKey('split-button'),
+                        icon: const Icon(Icons.call_split),
+                        tooltip: l10n.entrySplitButton,
+                        onPressed:
+                            _saving ||
+                                entries.categories.isEmpty ||
+                                _accountSplitting
+                            ? null
+                            : _startSplit,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             // Issue #36: the most used categories, one tap each (new entries).
             if (!_editing &&
                 !_isTransfer &&
                 !_saving &&
+                _split == null &&
                 entries.categories.isNotEmpty)
               _QuickCategories(
                 categories: mostUsedCategories(
@@ -1468,20 +1653,23 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               ),
             ),
             // Decision Q25: a quiet second way out, under the real one.
-            if (!_editing) ...[
+            if (!_editing && _split == null && !_accountSplitting) ...[
               const SizedBox(height: 8),
               TextButton(
-                onPressed: _saving || _splitting
-                    ? null
-                    : () => _saveAsDraft(account, usable),
+                onPressed: _saving ? null : () => _saveAsDraft(account, usable),
                 child: Text(l10n.entrySaveAsDraft),
               ),
-              if (_splitting)
-                Text(
-                  l10n.entrySplitNoDraft,
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodySmall,
-                ),
+            ] else if (!_editing) ...[
+              // A draft has one category and one account, so neither kind of
+              // split can be one.
+              const SizedBox(height: 8),
+              Text(
+                _split != null
+                    ? l10n.entrySplitDraftNote
+                    : l10n.entryAccountSplitNoDraft,
+                textAlign: TextAlign.center,
+                style: textTheme.bodySmall,
+              ),
             ],
             if (_draft?.sourceText case final source?) ...[
               const SizedBox(height: 16),

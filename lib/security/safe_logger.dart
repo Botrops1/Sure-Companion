@@ -45,6 +45,7 @@ enum LogEvent {
   entryNeedsAttention,
   entryRetried,
   entryEdited,
+  entrySplit,
   entryDeleted,
   entryResolved,
   transactionsStored,

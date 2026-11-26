@@ -141,6 +141,7 @@ See Q1.
 | Without `nature`, the amount sign is taken as given. | Always send a positive amount plus `nature: expense` or `income`. |
 | Transaction JSON has `updated_at` of the *transaction* row. Edits to amount, date or name change a different row (the entry). | `updated_at` cannot detect web edits. Conflicts are detected by comparing the fields themselves (section 7). |
 | Split transactions: children cannot be edited or deleted, and parents cannot change amount or date. | The app shows split transactions read-only. |
+| `POST /transactions/:id/split` exists in v0.7.6 (`Api::V1::SplitsController`). Body `{split: {splits: [{amount, category_id, tag_ids, ...}]}}`. The parts must add up to the parent's amount **exactly**, in the parent's own sign (money out positive, money in **negative**). Refused with 422 when the transaction is pending, excluded, a transfer or already split. The parent becomes `excluded`, the parts get its account, date, currency and (unless one is sent) merchant, **but not its tags**. A repeat answers 422, so the answer to a 422 is `GET .../split`. The list `GET /transactions` shows the parts as ordinary transactions (only the parent has `split_parent: true`). | Split entries (below): the entry is created whole, then split; the parts are sent with the tags; the downloaded parts are left out of the history. Checked against the Sure source at tag v0.7.6 on 2026-11-22. |
 | `GET /transactions` filters: `account_ids[]`, `start_date`, `end_date`, `per_page` ≤ 100. Sorted newest first. | One request usually covers a month for the selected accounts. |
 | Health check `GET /up` exists (no login, not rate limited). `GET /api/v1/version` does **not** exist in 0.7.6. | Use `/up` to choose between server addresses. |
 | Login tokens (`/auth/login`) last 30 days and can be refreshed. In 0.7.6 there is **no page to revoke one phone's login**. Only deactivating the whole user revokes them. | "Revoke the lost phone" works with **API keys**, not with email/password login. See Q2. |
@@ -419,6 +420,7 @@ Waiting entries stay safely in the database.
 | Waiting, send result unknown | change locally; account locked until resolved (rule 3) | resolve, then delete (rule 4) |
 | Synced, made on phone or web | `pending_update` → conflict check → PATCH; account change = delete + create | `pending_delete` → conflict check → DELETE |
 | Synced, edited again before upload | merged into one pending update | becomes `pending_delete` (the edit is dropped) |
+| Split made on the phone, not sent yet | change locally (also the parts); stays waiting until the split is sent | as "never sent" or "synced" above |
 | Split, web transfer, outside cached month | read-only, with a short reason | read-only |
 | Transfer made on phone | edit both halves together; **every** change of a half = delete that half + create a new one (never a PATCH); a half that did not change is left alone | delete both halves, also after Sure matched the pair |
 
@@ -911,9 +913,10 @@ and resolve screen, missing-reference prompts, read-only reasons.
   - The "waiting on this phone" line under an account (Q18) only counts entries the server does not have; a waiting edit or
     delete of a synced entry is not added to it (the server balance changes when it is sent).
   - Read-only detection uses `split_parent`, `parent_entry_id` / `split_parent_id`, a non-empty `transfer` and the kinds
-    `funds_movement`, `cc_payment`, `loan_payment`. The names for split *children* are not verified (the Sure source is not
-    reachable from the sandbox): a child not recognised would be editable, and the server would then refuse the change with
-    a 422, which the app keeps as an entry that needs attention.
+    `funds_movement`, `cc_payment`, `loan_payment`. **Checked against the Sure v0.7.6 source on 2026-11-22:** only the split
+    *parent* is marked (`split_parent: true`); the parts carry no marker in the list JSON, so a part from a split made in the web
+    app is shown as an ordinary, editable entry, and the server then refuses a change with a 422, which the app keeps as an entry
+    that needs attention. (Splits made on the phone are recognised by their stored part ids, see "Split entries".)
   - Editing while an unclear create had a different first version on the server needs the resolve screen once
     (`differs_from_server`), because the phone cannot know what the first version was.
   - **A 404 is believed to mean "deleted".** The answer to `GET /transactions/:id` is not checked for being Sure's own
@@ -1268,6 +1271,69 @@ has no page for it and only deactivating the whole user ends it.*
   against a real Sure.** Things only a real server can show: whether it accepts the `device` values the app sends, whether it wants a `device`
   in the refresh call, and whether a wrong code answers 401 the way the fake does.
 
+### Split entries (owner request 2026-11-22)
+One purchase, several categories (an online order with gifts and household items) **without** replacing it by two transactions: the
+transaction stays one, with its link to the real bank transaction, and Sure's own split feature carries the parts.
+
+- **What the owner sees (entry form).**
+  1. A small split button (two-way arrow) sits right of the category field. The quick-category chips stay under the field.
+  2. Pressed: the chips and the field go away. Row 1 = `+` button, amount, category drop-down (the category chosen so far is kept);
+     row 2 = `X` button, amount, category drop-down. Rows are labelled "Part 1", "Part 2" (the main field keeps "Amount").
+  3. `+` adds one more row at the bottom (up to 20). `X` deletes that row. With **one** row left the form goes back to the plain
+     category field and chips, keeping that row's category.
+  4. **The last row fills itself in** (total minus the other rows) as soon as every other row has an amount, while the total is known
+     and something is left. It follows later changes of the total or the other rows **until the user types in it**; after that it is
+     the user's number. Clearing it hands it back to the form. `+` empties a last row the form had filled (it was only a suggestion);
+     `X` on the last row hands the job to the new last row.
+  5. A line under the rows says "x still to assign" / "x too much" / "The parts add up to the total". **Saving needs the parts to add
+     up to the total exactly**, every part an amount above zero and a category; otherwise nothing is saved and red text says what is
+     missing.
+  6. Not available for transfers (the Transfer switch drops the split). **A split cannot be a draft** (a draft has one category): the
+     "Save as draft" button gives way to a short note while the split is on.
+- **Data.** `entries.split_lines` (JSON `[{category_id, amount_cents, server_id?}]`, two or more, adding up to `amount_cents`) and
+  `entries.split_sent` (schema version 12; drift migration and test). `category_id` of the entry = the first part's category, so
+  every place that knows one category keeps working; the parent on the server therefore carries the first part's category (it is
+  excluded from totals, the parts carry the money). The entry's name, when no note or merchant is given, is the part categories
+  joined with " + ".
+- **Sending (the rule that makes it safe).** An entry with an unsent split is **never `synced`**. When the create (or change) has
+  reached the server it becomes `pending_update`, and the normal change path does the rest: `GET /transactions/:id`, compare with
+  `base_snapshot` (conflict = ask, nothing sent), then `POST .../split` with the parts (amount as text in Sure's sign, category, and
+  the entry's tags on every part). So the "read first" rule of plan 7 covers the split too.
+  - 201: the parts' ids are stored on the lines, `split_sent = true`, the entry becomes `synced` and read-only (`split`).
+  - Network error, timeout or 5xx on the split: the entry keeps waiting; the next sync repeats the POST.
+  - **422 (also what a repeat after a lost answer gets): `GET .../split`.** Same parts (category and amount, any order) = the first
+    request did work: record it, done. Other parts = `needs_attention` / `split_differs` (the web app split it differently; nothing
+    is overwritten). 404 = Sure refused to split (pending, transfer…): `needs_attention` / `split_refused`; the user opens the entry,
+    takes the split away and saves (a normal change), or splits it in the web app.
+  - A split is therefore never sent twice, nothing is dropped, and a lost answer needs no user decision.
+- **Editing.** Allowed while the split is not on the server (the rows come back as typed amounts) and for an entry the server has
+  **without** a split (the user can split it afterwards: it becomes a waiting change, read first, then split). Once the server holds
+  the split, the entry is read-only on the phone like a split made in the web app (decision Q15): change or delete it in the web app.
+  "Keep server version" on the resolve screen gives up an unsent split with the rest of the phone's change.
+- **Downloads.** Sure lists the parts as ordinary transactions (nothing marks them). The merge skips every transaction whose id is a
+  stored part id of an entry of this phone, and recording the split removes a copy that slipped in earlier. So the history shows the
+  entry once, with "Food 30,00 € + Salary 20,50 €" in its second line, and the filters find it by any of its categories. A split made
+  in the web app is still shown as the parent (read-only) **plus its parts as separate entries**: Sure's JSON does not mark the
+  parts, and recognising them would need one extra request per split parent (not built).
+- **Logging.** One new event code `entrySplit` (count). Paths are templates (`/transactions/:id/split`); no amount, category or id.
+- **Files.** `lib/domain/split_lines.dart` (lines, sum check, Sure's sign, balance of the rows), `lib/ui/split_editor.dart` (the rules
+  of the rows), `lib/ui/widgets/split_rows.dart`, the form in `entry_form_screen.dart`, `ApiSplit`/`SplitRequest` and
+  `createSplit`/`fetchSplit` in the API client, `_split` in `lib/sync/entry_changes.dart`, `markSplitSent` and the part skipping in
+  `entries_repository.dart`.
+- **Known limits (on purpose).** One level of split; no change of a split on the phone once it is on the server (the endpoint to
+  replace or remove a split, `PATCH`/`DELETE .../split`, exists but is not used); no split of a transfer; the parent in Sure shows
+  the first part's category; a split made in the web app still shows its parts as separate lines.
+- **Tests.** `test/domain/split_lines_test.dart`, `test/ui/split_editor_test.dart` (the owner's rules 2-9), `test/ui/split_form_test.dart`
+  (the real form), `test/data/split_repository_test.dart`, `test/sync/split_sync_test.dart` (fake server shaped like the v0.7.6
+  controller: happy path, income sign, offline, lost answer, other split meanwhile, refusal, edit around a split, conflict),
+  `test/api/split_client_test.dart`, `test/data/migration_test.dart` (v11 to v12). The split call is also checked against a real Sure 0.7.6 in CI
+  (`test/contract/sure_contract_test.dart`, green 2026-11-26). **Only tested with fakes:** the phone.
+- **Database note (found on a phone, 2026-11-26).** The unmerged split branch of 22 November also used schema version 11 (with the two split columns, without
+  `pending_tags`). A phone that ever ran that build is at "version 11" with a different table set, and the plain version 12 upgrade failed on it with
+  "duplicate column name" (the app then stayed locked: "could not open its protected storage"; nothing was deleted). The step to version 12 now looks before it
+  changes anything (creates `pending_tags` only when missing, adds each split column only when missing); `test/data/migration_test.dart` has a test with such a
+  database.
+
 ### Home-screen widgets (issue #30, after M9)
 Three Android widgets, built as one pack because they share one set-up. Decision Q21 (balance and the app lock) is in
 `docs/open-questions.md`.
@@ -1546,11 +1612,12 @@ Changes to the home-screen widgets (issue #30 section above stays the base; wher
 
 
 ### Split between two accounts (issue #58, decision Q29)
-- **What the owner sees.** On a **new** expense or income, a small button **"Split between two accounts"** sits under the account picker. It adds a
-  **second account** (any usable account except the first) and an **amount for the second account**; the first amount field then reads "Amount for the first
-  account". Each amount is typed on its own, in its own account's currency. "Remove the split" takes it away again. Date, category, merchant, tags and
-  note are shared. Not for transfers, not when changing an entry, and **a split cannot be kept as a draft** (the draft button is off while a split is on,
-  with a line saying so; nothing is lost silently).
+- **What the owner sees.** On a **new** expense or income, a **small outlined split button** (the same two-way arrow as next to the category field) sits
+  to the right of the account picker. It adds a **second account** (any usable account except the first) and an **amount for the second account**; the first
+  amount field then reads "Amount for the first account". Each amount is typed on its own, in its own account's currency. "Remove the split" takes it away
+  again. Date, category, merchant, tags and note are shared. **Not together with a split by category** (see "Split entries" above): while one is on, the other's
+  button is off and a line says so. Not for transfers, not when changing an entry, and **a split cannot be kept as a draft** (the draft button is off while a
+  split is on, with a line saying so; nothing is lost silently).
 - **What is made.** Two ordinary entries in **one database write** (`EntriesRepository.createSplitLocal`): never one without the other. Each has its own
   local id, its own `external_id`, its own account and amount, and sends, changes and deletes on its own like any entry. **Nothing links them afterwards**
   (no group id, no schema change). The "most used" count counts both; the note for the suggestions is remembered once; the account the form opens with

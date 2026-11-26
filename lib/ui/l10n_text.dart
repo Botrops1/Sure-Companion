@@ -174,6 +174,10 @@ String entryStatusText(AppLocalizations l10n, Entry entry) {
         return l10n.entryStatusServerErrorStopped;
       case EntryError.deleteRejected:
         return l10n.entryStatusDeleteRejected;
+      case EntryError.splitRefused:
+        return l10n.entryStatusSplitRefused;
+      case EntryError.splitDiffers:
+        return l10n.entryStatusSplitDiffers;
       default:
         return l10n.entryStatusRefused(code ?? 'rejected');
     }

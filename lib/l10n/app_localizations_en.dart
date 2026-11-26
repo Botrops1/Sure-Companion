@@ -1036,33 +1036,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryAmountLabel => 'Amount';
 
   @override
-  String get entrySplitAdd => 'Split between two accounts';
+  String get entryAccountSplitAdd => 'Split between two accounts';
 
   @override
-  String get entrySplitRemove => 'Remove the split';
+  String get entryAccountSplitRemove => 'Remove the split';
 
   @override
-  String get entrySplitFirstAmount => 'Amount for the first account';
+  String get entryAccountSplitFirstAmount => 'Amount for the first account';
 
   @override
-  String get entrySplitSecondAmount => 'Amount for the second account';
+  String get entryAccountSplitSecondAmount => 'Amount for the second account';
 
   @override
-  String get entrySplitSecondLabel => 'Second account';
+  String get entryAccountSplitSecondLabel => 'Second account';
 
   @override
-  String get entrySplitSecondChoose => 'Choose the second account';
+  String get entryAccountSplitSecondChoose => 'Choose the second account';
 
   @override
-  String get entrySplitSecondRequired => 'Choose the second account.';
+  String get entryAccountSplitSecondRequired => 'Choose the second account.';
 
   @override
-  String get entrySplitNote =>
-      'Two separate entries are made, one per account, with the same date, category, merchant, tags and note. Later each one is changed or deleted on its own.';
+  String get entryAccountSplitNote =>
+      'Two separate entries are made, one per account, with the same date, category, merchant, tags and note. Later each one is changed or deleted on its own. Splitting by category is off while the accounts are split.';
 
   @override
-  String get entrySplitNoDraft =>
+  String get entryAccountSplitNoDraft =>
       'A split cannot be kept as a draft. Remove the split first.';
+
+  @override
+  String get entryAccountSplitBlocked =>
+      'Splitting by account is off while the categories are split.';
 
   @override
   String get entryAmountErrorEmpty => 'Enter an amount.';
@@ -1117,6 +1121,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryCategoryRequired => 'Choose a category.';
+
+  @override
+  String get entrySplitButton => 'Split between categories';
+
+  @override
+  String get entrySplitAdd => 'Add a part';
+
+  @override
+  String get entrySplitRemove => 'Remove this part';
+
+  @override
+  String entrySplitAmountLabel(int number) {
+    return 'Part $number';
+  }
+
+  @override
+  String get entrySplitCategoryChoose => 'Category';
+
+  @override
+  String entrySplitLeft(String amount) {
+    return '$amount still to assign';
+  }
+
+  @override
+  String entrySplitOver(String amount) {
+    return '$amount too much';
+  }
+
+  @override
+  String get entrySplitFits => 'The parts add up to the total.';
+
+  @override
+  String get entrySplitNeedTotal => 'Enter the total amount above first.';
+
+  @override
+  String get entrySplitNeedAmounts => 'Enter an amount for every part.';
+
+  @override
+  String get entrySplitNeedCategories => 'Choose a category for every part.';
+
+  @override
+  String entrySplitSumError(String parts, String total) {
+    return 'The parts add up to $parts, but the total is $total.';
+  }
+
+  @override
+  String get entrySplitDraftNote =>
+      'A split cannot be kept as a draft. Save it, or take the split away first.';
 
   @override
   String get entryNoCategoriesTitle => 'No categories downloaded yet';
@@ -1448,7 +1500,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyReadOnlySplit =>
-      'This entry is a split made in the web app. The phone only shows it. Change or delete it in the web app.';
+      'This entry is split into parts. The phone only shows it. Change or delete it in the web app.';
 
   @override
   String get historyReadOnlyTransfer =>
@@ -1682,6 +1734,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get entryStatusDeleteRejected =>
       'Sure refused to delete this entry. It is kept here until you try again.';
+
+  @override
+  String get entryStatusSplitRefused =>
+      'Sure would not split this entry (it may be pending or a transfer there). Open it and take the split away, or split it in the web app.';
+
+  @override
+  String get entryStatusSplitDiffers =>
+      'Sure already has a split of this entry with other parts. Open it and take the split away, or look at it in the web app.';
 
   @override
   String get categoryPickerOrder => 'Order';

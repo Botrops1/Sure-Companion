@@ -33,6 +33,11 @@ unless family.categories.exists?(name: "Contract Food")
   family.categories.create!(name: "Contract Food", color: "#e99537", lucide_icon: "utensils")
 end
 
+# A second category, for the split-by-category contract test.
+unless family.categories.exists?(name: "Contract Home")
+  family.categories.create!(name: "Contract Home", color: "#6471eb", lucide_icon: "house")
+end
+
 api_key = user.api_keys.create!(
   name: "contract-test",
   scopes: [ "read_write" ],

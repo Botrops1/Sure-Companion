@@ -813,6 +813,180 @@ class FakeSure {
     }, 200);
   }
 
+  // ---- /api/v1/transactions/:id/split (Sure v0.7.6 SplitsController) ---------
+
+  /// The next split calls throw a network error before reaching the server.
+  int failSplitCalls = 0;
+
+  /// The next split creates reach the server and split the transaction, but
+  /// the answer is lost (the app sees a network error).
+  int loseSplitResponses = 0;
+
+  /// If set, the next split create answers with this status and splits nothing.
+  int? splitStatus;
+
+  /// The JSON bodies of the split creates, in order.
+  List<Map<String, dynamic>> get splitBodies => [
+    for (final r in requests)
+      if (r.method == 'POST' && r.url.path.endsWith('/split'))
+        (jsonDecode(r.body) as Map<String, dynamic>)['split']
+            as Map<String, dynamic>,
+  ];
+
+  /// The parts of a split parent, as the server holds them.
+  List<Map<String, dynamic>> splitChildrenOf(String parentId) => [
+    for (final t in transactions)
+      if (t['parent_id'] == parentId) t,
+  ];
+
+  http.Response _splitShow(Map<String, dynamic> parent, int status) {
+    final children = splitChildrenOf(parent['id'] as String);
+    final income = parent['classification'] == 'income';
+    final cents = parent['amount_cents'] as int;
+    return _json({
+      'transaction_id': parent['id'],
+      'amount': '€0.00',
+      'amount_decimal': parent['amount_decimal'],
+      'amount_cents': cents,
+      'currency': parent['currency'],
+      'children': [for (final c in children) c],
+      'income': income,
+    }, status);
+  }
+
+  /// Splits [parentId] like Sure's `Entry#split!`: the parts must add up to the
+  /// parent's amount in the parent's own sign (money out is positive), every
+  /// part gets the parent's account, date, currency and merchant but only the
+  /// tags that were sent, and the parent becomes excluded.
+  http.Response _splitCreate(http.Request request, String parentId) {
+    if (!authorized(request)) return _json({'error': 'unauthorized'}, 401);
+    if (readOnlyCredential(request)) {
+      return _json({'error': 'insufficient_scope'}, 403);
+    }
+    final parent = transactionById(parentId);
+    if (parent == null) return _json({'error': 'not_found'}, 404);
+    if (splitStatus != null) {
+      final status = splitStatus!;
+      splitStatus = null;
+      return _json({'error': 'validation_failed'}, status);
+    }
+    http.Response refuse(String message) => _json({
+      'error': 'validation_failed',
+      'message': message,
+      'errors': [message],
+    }, 422);
+    if (parent['transfer'] != null) {
+      return refuse('Transaction cannot be split');
+    }
+    if (parent['split_parent'] == true) {
+      return refuse('Transaction cannot be split');
+    }
+    if (parent['excluded'] == true) {
+      return refuse('Transaction cannot be split');
+    }
+    final body = jsonDecode(request.body) as Map<String, dynamic>;
+    final splits =
+        ((body['split'] as Map<String, dynamic>?)?['splits'] as List?) ??
+        const [];
+    if (splits.isEmpty) return refuse('splits must be a non-empty array');
+
+    // Exact decimal sums in tenths of cents are enough for the tests: the fake
+    // reads the text as an integer of minor units.
+    int units(String text) {
+      final negative = text.startsWith('-');
+      final clean = text.replaceFirst('-', '');
+      final parts = clean.split('.');
+      final fraction = (parts.length > 1 ? parts[1] : '').padRight(2, '0');
+      final value = int.parse('${parts[0]}${fraction.substring(0, 2)}');
+      return negative ? -value : value;
+    }
+
+    final parentIncome = parent['classification'] == 'income';
+    final parentSigned = parentIncome
+        ? -(parent['amount_cents'] as int)
+        : (parent['amount_cents'] as int);
+    var total = 0;
+    for (final raw in splits) {
+      total += units('${(raw as Map<String, dynamic>)['amount']}');
+    }
+    if (total != parentSigned) {
+      return refuse('Split amounts must sum to parent amount');
+    }
+    final created = <Map<String, dynamic>>[];
+    for (final raw in splits) {
+      final part = raw as Map<String, dynamic>;
+      final signed = units('${part['amount']}');
+      final categoryId = part['category_id'] as String?;
+      final category = categories
+          .where((c) => c['id'] == categoryId)
+          .firstOrNull;
+      if (categoryId != null && category == null) {
+        return refuse('Unknown category: $categoryId');
+      }
+      final tagIds = [for (final t in part['tag_ids'] as List? ?? []) '$t'];
+      if (tagIds.any((t) => tags.where((x) => x['id'] == t).isEmpty)) {
+        return refuse('Unknown tag');
+      }
+      final partIncome = signed < 0;
+      created.add({
+        ...parent,
+        'id': 'tx-${_nextTransaction++}',
+        'entry_id': 'entry-$_nextTransaction',
+        'parent_id': parentId,
+        'amount_cents': signed.abs(),
+        'signed_amount_cents': partIncome ? signed.abs() : -signed.abs(),
+        'amount_decimal': '${part['amount']}',
+        'classification': partIncome ? 'income' : 'expense',
+        'external_id': null,
+        'source': null,
+        'excluded': false,
+        'split_parent': false,
+        'category': category == null
+            ? null
+            : {
+                'id': category['id'],
+                'name': category['name'],
+                'color': category['color'],
+                'icon': category['icon'],
+              },
+        'tags': [for (final t in tagIds) _tagJson(t)],
+      });
+    }
+    transactions.addAll(created);
+    parent['excluded'] = true;
+    parent['split_parent'] = true;
+    if (loseSplitResponses > 0) {
+      loseSplitResponses--;
+      throw http.ClientException('connection reset after the request arrived');
+    }
+    return _splitShow(parent, 201);
+  }
+
+  /// A person splits [id] in the web app: [parts] are (category id, cents) in
+  /// the transaction's own direction.
+  void splitOnWeb(String id, List<(String, int)> parts) {
+    final parent = transactionById(id)!;
+    final income = parent['classification'] == 'income';
+    parent['excluded'] = true;
+    parent['split_parent'] = true;
+    for (final (categoryId, cents) in parts) {
+      final category = categories.firstWhere((c) => c['id'] == categoryId);
+      transactions.add({
+        ...parent,
+        'id': 'tx-${_nextTransaction++}',
+        'parent_id': id,
+        'amount_cents': cents,
+        'signed_amount_cents': income ? cents : -cents,
+        'external_id': null,
+        'source': null,
+        'excluded': false,
+        'split_parent': false,
+        'category': {'id': category['id'], 'name': category['name']},
+        'tags': <Map<String, dynamic>>[],
+      });
+    }
+  }
+
   http.Response _single(http.Request request, String id) {
     if (!authorized(request)) {
       return _json({'error': 'unauthorized'}, 401);
@@ -1161,6 +1335,27 @@ class FakeSure {
         throw http.ClientException('connection reset');
       }
       return _list(request);
+    }
+    final split = RegExp(r'/api/v1/transactions/([^/]+)/split$')
+        .firstMatch(path);
+    if (split != null) {
+      final id = Uri.decodeComponent(split.group(1)!);
+      if (failSplitCalls > 0 && request.method == 'POST') {
+        failSplitCalls--;
+        throw http.ClientException('connection reset');
+      }
+      if (request.method == 'POST') return _splitCreate(request, id);
+      if (request.method == 'GET') {
+        if (!authorized(request)) return _json({'error': 'unauthorized'}, 401);
+        final parent = transactionById(id);
+        if (parent == null || parent['split_parent'] != true) {
+          return _json({
+            'error': 'not_found',
+            'message': 'Transaction is not split',
+          }, 404);
+        }
+        return _splitShow(parent, 200);
+      }
     }
     final one = RegExp(r'/api/v1/transactions/([^/]+)$').firstMatch(path);
     if (one != null) {

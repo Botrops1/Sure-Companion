@@ -487,6 +487,48 @@ class SureApiClient {
     );
   }
 
+  /// `POST /api/v1/transactions/:id/split`: splits a transaction into parts
+  /// (Sure v0.7.6 has this route). One request, never retried here. HTTP 201 =
+  /// split. HTTP 422 = Sure refuses (already split, a transfer, pending,
+  /// excluded, or the amounts do not add up): the caller then reads the split
+  /// with [fetchSplit] to tell "already split the way we wanted" from a real
+  /// refusal.
+  Future<ApiResult<ApiSplit>> createSplit(
+    ServerAddress address,
+    String apiKey,
+    String transactionId,
+    SplitRequest request,
+  ) {
+    return _send<ApiSplit>(
+      address,
+      method: LogHttpMethod.post,
+      path: '/api/v1/transactions/${Uri.encodeComponent(transactionId)}/split',
+      pathTemplate: '/transactions/:id/split',
+      timeout: requestTimeout,
+      apiKey: apiKey,
+      body: request.toJsonBody(),
+      parse: (body, _) => ApiSplit.fromJson(jsonDecode(body)),
+    );
+  }
+
+  /// `GET /api/v1/transactions/:id/split`: the parts Sure holds. HTTP 404 is
+  /// [ApiFailureKind.notFound]: the transaction is not split (or not there).
+  Future<ApiResult<ApiSplit>> fetchSplit(
+    ServerAddress address,
+    String apiKey,
+    String transactionId,
+  ) {
+    return _send<ApiSplit>(
+      address,
+      method: LogHttpMethod.get,
+      path: '/api/v1/transactions/${Uri.encodeComponent(transactionId)}/split',
+      pathTemplate: '/transactions/:id/split',
+      timeout: requestTimeout,
+      apiKey: apiKey,
+      parse: (body, _) => ApiSplit.fromJson(jsonDecode(body)),
+    );
+  }
+
   /// `DELETE /api/v1/transactions/:id`. Any 2xx answer counts as deleted (the
   /// body is not read). HTTP 404 is [ApiFailureKind.notFound]: already gone.
   Future<ApiResult<bool>> deleteTransaction(
