@@ -288,6 +288,81 @@ void main() {
     });
   });
 
+  group('Issue #58: an entry split between two accounts', () {
+    Future<void> chooseSecond(WidgetTester tester, String name) async {
+      final field = find.widgetWithText(
+        DropdownButtonFormField<String>,
+        'Second account',
+      );
+      await scrollTo(tester, field);
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> startSplit(WidgetTester tester) async {
+      await typeAmount(tester, '8');
+      await pickCategory(tester, 'Bakery');
+      await scrollTo(tester, find.text('Split between two accounts'));
+      await tester.ensureVisible(find.text('Split between two accounts'));
+      await tester.tap(find.text('Split between two accounts'));
+      await tester.pumpAndSettle();
+    }
+
+    m6Test('two entries are made, one per account, with their own amounts', (
+      tester,
+    ) async {
+      final h = await openApp(tester);
+      await openForm(tester);
+      await startSplit(tester);
+      await chooseSecond(tester, 'Test Savings');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Amount for the second account'),
+        '3,50',
+      );
+      await tester.pump();
+      await save(tester);
+
+      final bodies = h.sure.createdBodies;
+      expect(bodies, hasLength(2));
+      final byAccount = {for (final b in bodies) b['account_id']: b};
+      expect(byAccount['a1']!['amount'], '8.00');
+      expect(byAccount['a2']!['amount'], '3.50');
+      expect({for (final b in bodies) b['category_id']}, {'c-bakery'});
+      expect({for (final b in bodies) b['external_id']}, hasLength(2));
+    });
+
+    m6Test('without a second account or amount nothing is saved and the form '
+        'says what is missing', (tester) async {
+      final h = await openApp(tester);
+      await openForm(tester);
+      await startSplit(tester);
+      await save(tester);
+      expect(find.text('Choose the second account.'), findsOneWidget);
+      expect(h.sure.createdBodies, isEmpty);
+      expect(find.text('Save'), findsOneWidget, reason: 'still on the form');
+    });
+
+    m6Test('a split cannot be kept as a draft, and removing it brings the '
+        'draft button back', (tester) async {
+      await openApp(tester);
+      await openForm(tester);
+      await startSplit(tester);
+      expect(
+        find.text('A split cannot be kept as a draft. Remove the split first.'),
+        findsOneWidget,
+      );
+      await scrollTo(tester, find.text('Remove the split'));
+      await tester.ensureVisible(find.text('Remove the split'));
+      await tester.tap(find.text('Remove the split'));
+      await tester.pumpAndSettle();
+      expect(find.text('Second account'), findsNothing);
+      expect(find.textContaining('A split cannot be kept'), findsNothing);
+    });
+  });
+
   group('M6 step 4: earlier notes after three letters', () {
     m6Test('"Bäc" shows up to 3 earlier notes; tapping one fills the note; the '
         'new note is remembered', (tester) async {

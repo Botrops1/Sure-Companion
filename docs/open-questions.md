@@ -263,3 +263,10 @@ longer shortcut names on two lines. **Decision (2026-11-26):** built as asked (s
 here if you disagree: the Drafts button opens the **oldest draft** (nothing to open: the home screen); the drafts count is shown **also while the app lock is
 on**; "budget" is read as the existing **balance** widget (account balances), not the Sure budgets.
 
+
+### Q29. Split between two accounts (issue #58)
+The owner asked (2026-11-25) to split a transaction by account, "similar to categories", with a small button next to the account picker opening a second
+account. Answered (2026-11-26): **two separate transactions to two accounts, with the same values except the amount.** Settled while building, change
+here if you disagree: the two amounts are typed separately (no "remainder" calculation); the two entries are **not linked** afterwards; if one fails to send
+the other stays sent; a split cannot be saved as a draft; the app has no category split today (splits made in the web app are read-only), so "similar to
+categories" was read as "the same kind of small second block", not as Sure's own split feature.

@@ -45,44 +45,89 @@ class EntriesRepository extends ChangeNotifier {
     final localId = _uuid.v4();
     await db.transaction(() async {
       await _removeDraft(db, removeDraftId);
-      await db
-          .into(db.entriesTable)
-          .insert(
-            EntriesTableCompanion.insert(
-              localId: localId,
-              type: draft.type.dbName,
-              accountId: draft.accountId,
-              amountCents: draft.amountCents,
-              currency: draft.currency,
-              date: draft.date,
-              categoryId: Value(draft.categoryId),
-              merchantId: Value(draft.merchantId),
-              newMerchantName: Value(draft.newMerchantName),
-              tagIds: Value(jsonEncode(draft.tagIds)),
-              name: draft.name,
-              origin: 'phone',
-              syncState: SyncState.pendingCreate.dbName,
-              unsyncedSince: Value(now),
-              createdAt: now,
-              updatedAt: now,
-            ),
-          );
-      // The "most used" order and the note suggestions (plan 5.4) are counted
-      // in the same transaction, so a saved entry is always counted once.
-      await bumpCategoryUsage(db, draft.categoryId);
-      final note = draft.typedNote;
-      if (note != null) await rememberNote(db, note, now);
+      await _insertNew(db, draft, localId, now);
+    });
+    notifyListeners();
+    return (await byId(localId))!;
+  }
+
+  /// Saves one entry split between accounts (issue #58): [drafts] are separate,
+  /// ordinary entries (own id, own `external_id`, own account and amount), written
+  /// in one database transaction, so there are never some of them without the
+  /// others. They are not linked afterwards: each is sent, changed and deleted
+  /// on its own, like any entry. The first draft carries the note for the
+  /// suggestions and the account the form opens with next time.
+  Future<List<Entry>> createSplitLocal(
+    List<EntryDraft> drafts, {
+    String? removeDraftId,
+  }) async {
+    assert(drafts.length >= 2);
+    final db = await _holder.get();
+    final now = _clock();
+    final ids = [for (final _ in drafts) _uuid.v4()];
+    await db.transaction(() async {
+      await _removeDraft(db, removeDraftId);
+      for (var i = 0; i < drafts.length; i++) {
+        await _insertNew(db, drafts[i], ids[i], now);
+      }
+      // `_insertNew` remembers the account of each entry; the form should open
+      // with the first one next time.
       await db
           .into(db.settingsTable)
           .insertOnConflictUpdate(
             SettingsTableCompanion(
               key: const Value(lastUsedAccountKey),
-              value: Value(draft.accountId),
+              value: Value(drafts.first.accountId),
             ),
           );
     });
     notifyListeners();
-    return (await byId(localId))!;
+    return [for (final id in ids) (await byId(id))!];
+  }
+
+  /// One new entry: the row, the "most used" count (plan 5.4), the note for the
+  /// suggestions and the account used last. Always inside a transaction.
+  Future<void> _insertNew(
+    AppDatabase db,
+    EntryDraft draft,
+    String localId,
+    DateTime now,
+  ) async {
+    await db
+        .into(db.entriesTable)
+        .insert(
+          EntriesTableCompanion.insert(
+            localId: localId,
+            type: draft.type.dbName,
+            accountId: draft.accountId,
+            amountCents: draft.amountCents,
+            currency: draft.currency,
+            date: draft.date,
+            categoryId: Value(draft.categoryId),
+            merchantId: Value(draft.merchantId),
+            newMerchantName: Value(draft.newMerchantName),
+            tagIds: Value(jsonEncode(draft.tagIds)),
+            name: draft.name,
+            origin: 'phone',
+            syncState: SyncState.pendingCreate.dbName,
+            unsyncedSince: Value(now),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    // The "most used" order and the note suggestions (plan 5.4) are counted
+    // in the same transaction, so a saved entry is always counted once.
+    await bumpCategoryUsage(db, draft.categoryId);
+    final note = draft.typedNote;
+    if (note != null) await rememberNote(db, note, now);
+    await db
+        .into(db.settingsTable)
+        .insertOnConflictUpdate(
+          SettingsTableCompanion(
+            key: const Value(lastUsedAccountKey),
+            value: Value(draft.accountId),
+          ),
+        );
   }
 
   static Future<void> _removeDraft(AppDatabase db, String? draftId) async {

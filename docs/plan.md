@@ -1544,3 +1544,21 @@ Changes to the home-screen widgets (issue #30 section above stays the base; wher
   run**: the sandbox has no Android SDK, so only the Actions build checks that it compiles. English only. Widgets of an older version redraw on the next
   start of the app.
 
+
+### Split between two accounts (issue #58, decision Q29)
+- **What the owner sees.** On a **new** expense or income, a small button **"Split between two accounts"** sits under the account picker. It adds a
+  **second account** (any usable account except the first) and an **amount for the second account**; the first amount field then reads "Amount for the first
+  account". Each amount is typed on its own, in its own account's currency. "Remove the split" takes it away again. Date, category, merchant, tags and
+  note are shared. Not for transfers, not when changing an entry, and **a split cannot be kept as a draft** (the draft button is off while a split is on,
+  with a line saying so; nothing is lost silently).
+- **What is made.** Two ordinary entries in **one database write** (`EntriesRepository.createSplitLocal`): never one without the other. Each has its own
+  local id, its own `external_id`, its own account and amount, and sends, changes and deletes on its own like any entry. **Nothing links them afterwards**
+  (no group id, no schema change). The "most used" count counts both; the note for the suggestions is remembered once; the account the form opens with
+  next time is the first one.
+- **Sending.** One sync sends both (plan 6.2). If one account refuses or fails, the other is still sent; the failed one waits or needs attention exactly like
+  any entry (plan 6.3, 6.4), and the "uncertain send" locks apply per entry and account. The "Saved" message reports the first part that is not on the server.
+- **Known limits.** Because the two entries are not linked, editing or deleting one does not touch the other. A split with a new merchant or a new tag
+  uses the same name or local tag for both: the server finds or creates the merchant by name, and a new tag is made once (the first entry that is sent
+  replaces the local id in both). English only.
+- **Tested only with fakes.** The repository, the sync with two accounts (including one account refusing) and the form (`test/data/entries_repository_test.dart`,
+  `test/sync/split_test.dart`, `test/ui/m6_screens_test.dart`) run against fakes. Not run against a real Sure or on a phone.

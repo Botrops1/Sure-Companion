@@ -1036,6 +1036,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryAmountLabel => 'Amount';
 
   @override
+  String get entrySplitAdd => 'Split between two accounts';
+
+  @override
+  String get entrySplitRemove => 'Remove the split';
+
+  @override
+  String get entrySplitFirstAmount => 'Amount for the first account';
+
+  @override
+  String get entrySplitSecondAmount => 'Amount for the second account';
+
+  @override
+  String get entrySplitSecondLabel => 'Second account';
+
+  @override
+  String get entrySplitSecondChoose => 'Choose the second account';
+
+  @override
+  String get entrySplitSecondRequired => 'Choose the second account.';
+
+  @override
+  String get entrySplitNote =>
+      'Two separate entries are made, one per account, with the same date, category, merchant, tags and note. Later each one is changed or deleted on its own.';
+
+  @override
+  String get entrySplitNoDraft =>
+      'A split cannot be kept as a draft. Remove the split first.';
+
+  @override
   String get entryAmountErrorEmpty => 'Enter an amount.';
 
   @override
