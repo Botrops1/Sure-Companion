@@ -250,6 +250,7 @@ void androidManifestTests() {
         'locale',
         'locked',
         'balancesAt',
+        'drafts',
         'shortcuts',
         'accounts',
         'id',
@@ -263,12 +264,38 @@ void androidManifestTests() {
         expect(data, contains('"$field"'), reason: field);
       }
       // What a tap on a widget sends to the app.
-      for (final word in ['kind', 'shortcutId', 'add', 'shortcut']) {
+      for (final word in [
+        'kind',
+        'shortcutId',
+        'accountId',
+        'add',
+        'shortcut',
+        'drafts',
+        'account',
+      ]) {
         expect(dart, contains("'$word'"), reason: word);
         expect(activity, contains('"$word"'), reason: word);
       }
     },
   );
+
+  test('widgets (issue #57): the drafts picture and its name match', () {
+    final data = File(
+      'android/app/src/main/kotlin/io/github/botrops1/surecompanion/WidgetData.kt',
+    ).readAsStringSync();
+    final sync = File('lib/state/widget_sync_controller.dart')
+        .readAsStringSync();
+    // The app writes the picture under this name; the widget reads it by it.
+    expect(sync, contains("draftsTileId = '_drafts'"));
+    expect(data, contains('DRAFTS_TILE = "_drafts"'));
+    // A shortcut id is a UUID and never starts with "@", so the codes of the
+    // single-button widget cannot be taken for one.
+    expect(data, contains('SINGLE_ADD = "@add"'));
+    expect(data, contains('SINGLE_DRAFTS = "@drafts"'));
+    // The balance widget's two modes.
+    expect(data, contains('MODE_EACH = "each"'));
+    expect(data, contains('MODE_TOTAL = "total"'));
+  });
 
   test('widgets: every resource the Kotlin code uses exists', () {
     // The sandbox cannot compile the Kotlin side, so this catches a typo in a

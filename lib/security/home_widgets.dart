@@ -73,9 +73,14 @@ class PlatformHomeWidgets implements HomeWidgets {
     if (raw is! Map) return null;
     final kind = raw['kind'];
     if (kind == 'add') return const WidgetLaunchAction.add();
+    if (kind == 'drafts') return const WidgetLaunchAction.drafts();
     final id = raw['shortcutId'];
     if (kind == 'shortcut' && id is String && id.isNotEmpty) {
       return WidgetLaunchAction.shortcut(id);
+    }
+    final account = raw['accountId'];
+    if (kind == 'account' && account is String && account.isNotEmpty) {
+      return WidgetLaunchAction.account(account);
     }
     return null;
   }

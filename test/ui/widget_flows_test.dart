@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/domain/draft.dart';
 import 'package:sure_companion/domain/entry.dart';
 import 'package:sure_companion/domain/shortcut.dart';
 import 'package:sure_companion/domain/widget_snapshot.dart';
@@ -71,7 +72,12 @@ void main() {
         final shortcuts = (snapshot['shortcuts']! as List).cast<Map>();
         expect(shortcuts.single['label'], 'Bakery');
         // One picture per shortcut, under the shortcut's id.
-        expect(h.homeWidgets.lastTiles.keys, [shortcuts.single['id']]);
+        // ... and one for the drafts button (issue #57).
+        expect(h.homeWidgets.lastTiles.keys, [
+          shortcuts.single['id'],
+          '_drafts',
+        ]);
+        expect(snapshot['drafts'], 0);
       });
     });
 
@@ -111,7 +117,105 @@ void main() {
     });
   });
 
+  group('the drafts button (issue #57)', () {
+    testWidgets('the app writes how many drafts wait, and draws the button '
+        'for that number', (tester) async {
+      await run(tester, () async {
+        await h.widgetSync.flush();
+        expect(h.homeWidgets.last!['drafts'], 0);
+        expect(h.renderedDraftCounts.last, 0);
+
+        await h.drafts.create(
+          const DraftContent(type: EntryType.expense, date: '2026-11-26'),
+        );
+        await h.drafts.create(
+          const DraftContent(type: EntryType.expense, date: '2026-11-26'),
+        );
+        await settle(tester);
+        await h.widgetSync.flush();
+        expect(h.homeWidgets.last!['drafts'], 2);
+        expect(h.renderedDraftCounts.last, 2);
+      });
+    });
+
+    testWidgets('the number is also written while the app lock is on (it is '
+        'only a count)', (tester) async {
+      await run(tester, () async {
+        await h.drafts.create(
+          const DraftContent(type: EntryType.expense, date: '2026-11-26'),
+        );
+        await turnLockOn(tester);
+        await settle(tester);
+        expect(h.homeWidgets.last!['locked'], true);
+        expect(h.homeWidgets.last!['drafts'], 1);
+      });
+    });
+  });
+
   group('what a tap on a widget does', () {
+    testWidgets('the drafts button opens the waiting draft', (tester) async {
+      await run(tester, () async {
+        await h.drafts.create(
+          const DraftContent(
+            type: EntryType.expense,
+            date: '2026-11-26',
+            note: 'Half typed note',
+          ),
+        );
+        await settle(tester);
+        h.homeWidgets.tap(const WidgetLaunchAction.drafts());
+        await tester.pumpAndSettle();
+        expect(find.text('Save'), findsOneWidget);
+        expect(
+          find.widgetWithText(TextField, 'Half typed note'),
+          findsOneWidget,
+        );
+        // Back goes to the app's home screen, not out of the app.
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.text('Save'), findsNothing);
+        expect(find.byType(FloatingActionButton), findsOneWidget);
+      });
+    });
+
+    testWidgets('the drafts button with no draft changes nothing', (
+      tester,
+    ) async {
+      await run(tester, () async {
+        h.homeWidgets.tap(const WidgetLaunchAction.drafts());
+        await tester.pumpAndSettle();
+        expect(find.text('Save'), findsNothing);
+        expect(h.widgetLaunch.pending, isNull);
+      });
+    });
+
+    testWidgets('one account of the budget widget opens a new entry with that '
+        'account, and Back goes to the home screen', (tester) async {
+      await run(tester, () async {
+        h.homeWidgets.tap(const WidgetLaunchAction.account('a2'));
+        await tester.pumpAndSettle();
+        expect(find.text('Save'), findsOneWidget);
+        expect(find.text('Test Savings'), findsWidgets);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.text('Save'), findsNothing);
+        expect(find.byType(FloatingActionButton), findsOneWidget);
+      });
+    });
+
+    testWidgets('an account that is no longer there gives a message, not a '
+        'form', (tester) async {
+      await run(tester, () async {
+        h.homeWidgets.tap(const WidgetLaunchAction.account('nope'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('no longer on the home screen'),
+          findsOneWidget,
+        );
+        expect(find.text('Save'), findsNothing);
+      });
+    });
+
     testWidgets('"Add transaction" opens the empty entry form', (tester) async {
       await run(tester, () async {
         h.homeWidgets.tap(const WidgetLaunchAction.add());

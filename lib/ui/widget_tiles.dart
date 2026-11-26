@@ -87,3 +87,74 @@ Future<Uint8List?> renderWidgetTile(
     picture.dispose();
   }
 }
+
+/// The most that is written on the drafts button; more shows "99+".
+const int draftsBadgeMax = 99;
+
+/// Draws the picture of the drafts button for the home-screen widgets (issue
+/// #57): grey with no drafts waiting; green with the number on a white badge
+/// when some wait. PNG bytes, [px] pixels square; null if the engine could not
+/// make it.
+Future<Uint8List?> renderDraftsTile(int count, {int px = 96}) async {
+  final size = px.toDouble();
+  final waiting = count > 0;
+  final background = waiting
+      ? const Color(0xFF2E7D32)
+      : const Color(0xFF5F6B6A);
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.drawCircle(
+    Offset(size / 2, size / 2),
+    size / 2,
+    Paint()..color = background,
+  );
+  final icon = TextPainter(
+    text: TextSpan(
+      text: String.fromCharCode(Icons.edit_note.codePoint),
+      style: TextStyle(
+        fontFamily: Icons.edit_note.fontFamily,
+        package: Icons.edit_note.fontPackage,
+        fontSize: size * 0.58,
+        color: Colors.white,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  icon.paint(canvas, Offset((size - icon.width) / 2, (size - icon.height) / 2));
+  if (waiting) {
+    // The number on a white badge in the top right corner.
+    final label = count > draftsBadgeMax ? '$draftsBadgeMax+' : '$count';
+    final number = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: TextStyle(
+          fontSize: size * (label.length > 2 ? 0.26 : 0.32),
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF1B5E20),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final radius = (number.width / 2 + size * 0.07).clamp(
+      size * 0.17,
+      size * 0.3,
+    );
+    final center = Offset(size - radius, radius);
+    canvas.drawCircle(center, radius, Paint()..color = Colors.white);
+    number.paint(
+      canvas,
+      Offset(center.dx - number.width / 2, center.dy - number.height / 2),
+    );
+  }
+  final picture = recorder.endRecording();
+  try {
+    final image = await picture.toImage(px, px);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return data?.buffer.asUint8List();
+  } catch (_) {
+    return null;
+  } finally {
+    picture.dispose();
+  }
+}

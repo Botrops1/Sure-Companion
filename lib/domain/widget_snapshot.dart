@@ -23,6 +23,7 @@ class WidgetSnapshot {
     required this.locked,
     required this.shortcuts,
     required this.accounts,
+    this.draftCount = 0,
     this.balancesAt,
   });
 
@@ -34,6 +35,10 @@ class WidgetSnapshot {
   final List<WidgetShortcut> shortcuts;
   final List<WidgetAccount> accounts;
 
+  /// How many drafts wait on the phone (issue #57). Only a number: no amounts
+  /// or names, so it is written whether or not the app lock is on.
+  final int draftCount;
+
   /// When the server last confirmed the balances (null: never, or locked).
   final DateTime? balancesAt;
 
@@ -43,6 +48,7 @@ class WidgetSnapshot {
     'locale': locale,
     'locked': locked,
     'balancesAt': balancesAt?.millisecondsSinceEpoch,
+    'drafts': draftCount,
     'shortcuts': [for (final s in shortcuts) s.toMap()],
     'accounts': [for (final a in accounts) a.toMap()],
   });
@@ -135,6 +141,7 @@ WidgetSnapshot buildWidgetSnapshot({
   required EntryCategory? Function(String id) categoryById,
   required bool Function(Shortcut) hasProblem,
   required int Function(String currency) digitsOf,
+  int draftCount = 0,
   DateTime? balancesAt,
 }) {
   final shownAccounts = [
@@ -182,6 +189,7 @@ WidgetSnapshot buildWidgetSnapshot({
     locked: lockOn,
     shortcuts: buttons,
     accounts: shownAccounts,
+    draftCount: draftCount,
     balancesAt: lockOn ? null : balancesAt,
   );
 }
@@ -192,13 +200,40 @@ String _firstLetter(String text) {
   return String.fromCharCode(trimmed.runes.first).toUpperCase();
 }
 
+/// What a widget asked the app to do when it opened it.
+enum WidgetLaunchKind { add, shortcut, drafts, account }
+
 /// Something a widget asked the app to do when it opened it.
 class WidgetLaunchAction {
-  const WidgetLaunchAction.add() : shortcutId = null;
-  const WidgetLaunchAction.shortcut(String this.shortcutId);
+  const WidgetLaunchAction.add()
+    : kind = WidgetLaunchKind.add,
+      shortcutId = null,
+      accountId = null;
+  const WidgetLaunchAction.shortcut(String this.shortcutId)
+    : kind = WidgetLaunchKind.shortcut,
+      accountId = null;
 
-  /// Null: open the empty entry form ("Add transaction").
+  /// Issue #57: the drafts button. The app opens the oldest draft, or just
+  /// stays on the home screen when there is none.
+  const WidgetLaunchAction.drafts()
+    : kind = WidgetLaunchKind.drafts,
+      shortcutId = null,
+      accountId = null;
+
+  /// Issue #57: one account of the budget widget. The app opens a new entry
+  /// with that account chosen.
+  const WidgetLaunchAction.account(String this.accountId)
+    : kind = WidgetLaunchKind.account,
+      shortcutId = null;
+
+  final WidgetLaunchKind kind;
+
+  /// Set for [WidgetLaunchKind.shortcut].
   final String? shortcutId;
 
-  bool get isAdd => shortcutId == null;
+  /// Set for [WidgetLaunchKind.account].
+  final String? accountId;
+
+  /// Open the empty entry form ("Add transaction").
+  bool get isAdd => kind == WidgetLaunchKind.add;
 }

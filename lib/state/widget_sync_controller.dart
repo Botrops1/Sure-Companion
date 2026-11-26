@@ -7,6 +7,7 @@ import '../domain/shortcut.dart';
 import '../domain/widget_snapshot.dart';
 import '../security/home_widgets.dart';
 import 'accounts_controller.dart';
+import 'drafts_controller.dart';
 import 'entries_controller.dart';
 import 'lock_controller.dart';
 import 'lookups_controller.dart';
@@ -17,6 +18,13 @@ import 'shortcuts_controller.dart';
 typedef WidgetTileRenderer = Future<Uint8List?> Function(
   WidgetShortcut shortcut,
 );
+
+/// Draws the picture of the drafts button for [count] waiting drafts (issue
+/// #57: grey with none, green with the number on it otherwise), or null.
+typedef DraftsTileRenderer = Future<Uint8List?> Function(int count);
+
+/// The tile name of the drafts button. Not a shortcut id (those are UUIDs).
+const String draftsTileId = '_drafts';
 
 /// Keeps the Android home-screen widgets up to date (issue #30): whenever the
 /// accounts, shortcuts, categories or the app lock change, it builds a fresh
@@ -34,8 +42,10 @@ class WidgetSyncController {
     this._shortcuts,
     this._entries,
     this._lookups,
+    this._drafts,
     this._lock,
-    this._renderTile, [
+    this._renderTile,
+    this._renderDrafts, [
     this._delay = const Duration(milliseconds: 400),
   ]);
 
@@ -44,8 +54,10 @@ class WidgetSyncController {
   final ShortcutsController _shortcuts;
   final EntriesController _entries;
   final LookupsController _lookups;
+  final DraftsController _drafts;
   final LockController _lock;
   final WidgetTileRenderer _renderTile;
+  final DraftsTileRenderer _renderDrafts;
   final Duration _delay;
 
   final Map<String, Uint8List> _tileCache = {};
@@ -72,6 +84,7 @@ class WidgetSyncController {
     _shortcuts,
     _entries,
     _lookups,
+    _drafts,
     _lock,
   ];
 
@@ -80,6 +93,7 @@ class WidgetSyncController {
       _shortcuts.loaded &&
       _entries.loaded &&
       _lookups.loaded &&
+      _drafts.loaded &&
       _lock.phase != LockPhase.loading;
 
   /// Fail closed: if the lock setting could not be read, treat it as on.
@@ -132,6 +146,7 @@ class WidgetSyncController {
       categoryById: (id) => categories[id],
       hasProblem: (Shortcut s) => checkShortcut(s, lookups).any,
       digitsOf: minorUnitDigits,
+      draftCount: _drafts.drafts.length,
       balancesAt: _accounts.updatedAt,
     );
     final tiles = <String, Uint8List>{};
@@ -144,6 +159,15 @@ class WidgetSyncController {
       }
       if (bytes != null) tiles[s.id] = bytes;
     }
+    // The drafts button: one picture per count (the number is drawn on it).
+    final count = snapshot.draftCount;
+    final draftsKey = 'drafts|${count > 99 ? 100 : count}';
+    var draftsBytes = _tileCache[draftsKey];
+    if (draftsBytes == null) {
+      draftsBytes = await _renderDrafts(count);
+      if (draftsBytes != null) _tileCache[draftsKey] = draftsBytes;
+    }
+    if (draftsBytes != null) tiles[draftsTileId] = draftsBytes;
     final json = snapshot.toJson();
     // Tiles are part of what was sent: the same text with other pictures is a
     // change too (a category got a new colour).

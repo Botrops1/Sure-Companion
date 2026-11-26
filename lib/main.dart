@@ -128,8 +128,10 @@ Future<void> main() async {
     shortcuts,
     entries,
     lookups,
+    drafts,
     lock,
     renderWidgetTile,
+    renderDraftsTile,
   ).start();
   unawaited(widgetLaunch.start());
 
