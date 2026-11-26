@@ -538,6 +538,42 @@ void main() {
     await db.close();
   });
 
+  test('a phone whose version 11 database came from the old split branch '
+      '(split columns already there, no pending_tags table) still upgrades', () async {
+    // The unmerged split branch of 22 November also used version 11, with the
+    // two split columns and without `pending_tags`. A phone that ever ran that
+    // build has such a database, and Android thinks it is already at version 11.
+    final schema = await verifier.schemaAt(11);
+    schema.rawDatabase.execute('DROP TABLE pending_tags');
+    schema.rawDatabase.execute(
+      'ALTER TABLE entries ADD COLUMN split_lines TEXT',
+    );
+    schema.rawDatabase.execute(
+      'ALTER TABLE entries ADD COLUMN split_sent INTEGER NOT NULL DEFAULT 0 '
+      'CHECK (split_sent IN (0, 1))',
+    );
+    schema.rawDatabase.execute(
+      'INSERT INTO entries (local_id, server_id, type, account_id, '
+      'amount_cents, currency, date, name, origin, sync_state, attempt, '
+      'attempt_count, tag_ids, split_lines, created_at, updated_at) '
+      "VALUES ('e-1', NULL, 'expense', 'acc-1', 1250, 'EUR', '2026-11-13', "
+      "'Bread', 'phone', 'pending_create', 'none', 0, '[]', "
+      '\'[{"category_id":"c-1","amount_cents":1250}]\', 1700000000, 1700000000)',
+    );
+
+    final db = AppDatabase(schema.newConnection());
+    // The same first query the app's opener runs; it runs the upgrade.
+    await db.customSelect('SELECT count(*) FROM sqlite_master').get();
+
+    // Nothing was lost, including a split recorded by the old build.
+    final row = (await db.select(db.entriesTable).get()).single;
+    expect(row.amountCents, 1250);
+    expect(row.splitLines, contains('c-1'));
+    // The table the old build lacked is there and works.
+    expect(await db.select(db.pendingTagsTable).get(), isEmpty);
+    await db.close();
+  });
+
   test('a fresh install gets the same schema as an upgraded phone', () async {
     final db = AppDatabase(await verifier.startAt(12));
     await verifier.migrateAndValidate(db, 12);

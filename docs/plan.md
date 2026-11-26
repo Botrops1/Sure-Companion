@@ -1326,8 +1326,13 @@ transaction stays one, with its link to the real bank transaction, and Sure's ow
 - **Tests.** `test/domain/split_lines_test.dart`, `test/ui/split_editor_test.dart` (the owner's rules 2-9), `test/ui/split_form_test.dart`
   (the real form), `test/data/split_repository_test.dart`, `test/sync/split_sync_test.dart` (fake server shaped like the v0.7.6
   controller: happy path, income sign, offline, lost answer, other split meanwhile, refusal, edit around a split, conflict),
-  `test/api/split_client_test.dart`, `test/data/migration_test.dart` (v11 to v12). **Only tested with fakes:** the real Sure server and
-  the phone.
+  `test/api/split_client_test.dart`, `test/data/migration_test.dart` (v11 to v12). The split call is also checked against a real Sure 0.7.6 in CI
+  (`test/contract/sure_contract_test.dart`, green 2026-11-26). **Only tested with fakes:** the phone.
+- **Database note (found on a phone, 2026-11-26).** The unmerged split branch of 22 November also used schema version 11 (with the two split columns, without
+  `pending_tags`). A phone that ever ran that build is at "version 11" with a different table set, and the plain version 12 upgrade failed on it with
+  "duplicate column name" (the app then stayed locked: "could not open its protected storage"; nothing was deleted). The step to version 12 now looks before it
+  changes anything (creates `pending_tags` only when missing, adds each split column only when missing); `test/data/migration_test.dart` has a test with such a
+  database.
 
 ### Home-screen widgets (issue #30, after M9)
 Three Android widgets, built as one pack because they share one set-up. Decision Q21 (balance and the app lock) is in

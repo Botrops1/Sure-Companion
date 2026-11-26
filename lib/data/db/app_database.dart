@@ -105,19 +105,44 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(notificationAppsTable);
         await m.createTable(notificationMasksTable);
       }
-      if (from < 11) {
-        await m.createTable(pendingTagsTable);
-      }
-      // Only a phone that already had the entries table (version 2 or later)
-      // needs the columns; `createTable` above builds the table the way it looks
-      // now for a phone coming from version 1.
-      if (from >= 2 && from < 12) {
-        await m.addColumn(entriesTable, entriesTable.splitLines);
-        await m.addColumn(entriesTable, entriesTable.splitSent);
+      // The two steps below look before they change anything. The unmerged split
+      // branch of 22 November also used version 11, with the two split columns
+      // and without `pending_tags`: a phone that ever ran that build is "at
+      // version 11" but has a different table set, and a blind `addColumn` or
+      // `createTable` would fail on it ("duplicate column") and keep the app
+      // from opening its database.
+      if (from < 12) {
+        if (!await _tableExists('pending_tags')) {
+          await m.createTable(pendingTagsTable);
+        }
+        // Only a phone that already had the entries table (version 2 or later)
+        // needs the columns; `createTable` above builds the table the way it
+        // looks now for a phone coming from version 1.
+        if (from >= 2) {
+          if (!await _columnExists('entries', 'split_lines')) {
+            await m.addColumn(entriesTable, entriesTable.splitLines);
+          }
+          if (!await _columnExists('entries', 'split_sent')) {
+            await m.addColumn(entriesTable, entriesTable.splitSent);
+          }
+        }
       }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  Future<bool> _tableExists(String name) async {
+    final rows = await customSelect(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: [Variable.withString(name)],
+    ).get();
+    return rows.isNotEmpty;
+  }
+
+  Future<bool> _columnExists(String table, String column) async {
+    final rows = await customSelect('PRAGMA table_info($table)').get();
+    return rows.any((r) => r.read<String>('name') == column);
+  }
 }
