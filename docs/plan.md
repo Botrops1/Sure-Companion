@@ -1515,5 +1515,5 @@ The choice is kept only while the screen is open.
   when this step fails, so it never causes an unclear state. Offline, 5xx and other failures: the entry waits (`tag_unavailable`), nothing is sent for the transaction.
 - **Logging.** One new event code `tagCreated` with a count. Tag names are never logged.
 - **Known limits / verified.** The request and answer of `POST /tags` (201 with `id`, `name`, `color`) are checked by the contract test against a real
-  Sure 0.7.6 in CI. The 422 for the exact same name is asserted there too; if that test fails, this section is wrong and gets corrected. The phone test is the final proof. A pending tag
+  Sure 0.7.6 in CI. The 422 for the exact same name and the case-sensitive name check are checked there too (green on 2026-11-26). Still only tried with fakes: the offline flow on a phone. A pending tag
   cannot be renamed or deleted in the app. English only.
