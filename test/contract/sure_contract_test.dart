@@ -20,6 +20,7 @@ import 'package:sure_companion/domain/server_address.dart';
 
 const _accountName = 'Contract Test Account';
 const _categoryName = 'Contract Food';
+const _secondCategoryName = 'Contract Home';
 
 void main() {
   final url = Platform.environment['SURE_CONTRACT_URL'];
@@ -42,6 +43,7 @@ void main() {
   late SureApiClient client;
   late String accountId;
   late String categoryId;
+  String? secondCategoryId;
   var counter = 0;
   // A fresh id per run, so a second run on the same server does not collide.
   final run = DateTime.now().millisecondsSinceEpoch.toRadixString(16);
@@ -67,6 +69,10 @@ void main() {
     accountId = accounts.firstWhere((a) => a.name == _accountName).id;
     final categories = ok(await client.fetchCategories(address, key));
     categoryId = categories.firstWhere((c) => c.name == _categoryName).id;
+    secondCategoryId = categories
+        .where((c) => c.name == _secondCategoryName)
+        .firstOrNull
+        ?.id;
   });
 
   NewTransactionRequest newRequest(
@@ -137,6 +143,77 @@ void main() {
     ok(await client.fetchTags(address, key));
     ok(await client.fetchMerchants(address, key));
   }, skip: skip);
+
+  // Split by category: one transaction, parts that carry the categories. Proves
+  // the request shape, the answer, that a second split is refused and that parts
+  // which do not add up are refused (checked against Sure's source before; this is
+  // the first time against a real server).
+  test('split a transaction between two categories', () async {
+    expect(
+      secondCategoryId,
+      isNotNull,
+      reason: 'seed.rb makes $_secondCategoryName',
+    );
+    final created = ok(
+      await client.createTransaction(
+        address,
+        key!,
+        newRequest(externalId(), amount: '10.00'),
+      ),
+    );
+    final request = SplitRequest(
+      parts: [
+        (amountText: '6.50', categoryId: categoryId),
+        (amountText: '3.50', categoryId: secondCategoryId!),
+      ],
+    );
+    final split = ok(
+      await client.createSplit(address, key, created.id, request),
+    );
+    expect(split.parts.map((p) => p.amountCents), unorderedEquals([650, 350]));
+    expect(split.parts.map((p) => p.categoryId).toSet(), {
+      categoryId,
+      secondCategoryId,
+    });
+
+    final read = ok(await client.fetchSplit(address, key, created.id));
+    expect(read.parts, hasLength(2));
+
+    // The same transaction cannot be split again.
+    final again = await client.createSplit(address, key, created.id, request);
+    expect((again as ApiErr).failure.kind, ApiFailureKind.rejected);
+    ok(await client.deleteTransaction(address, key, created.id));
+  }, skip: skip);
+
+  test(
+    'a split whose parts do not add up is refused and changes nothing',
+    () async {
+      expect(secondCategoryId, isNotNull);
+      final created = ok(
+        await client.createTransaction(
+          address,
+          key!,
+          newRequest(externalId(), amount: '10.00'),
+        ),
+      );
+      final wrong = await client.createSplit(
+        address,
+        key,
+        created.id,
+        SplitRequest(
+          parts: [
+            (amountText: '6.00', categoryId: categoryId),
+            (amountText: '3.00', categoryId: secondCategoryId!),
+          ],
+        ),
+      );
+      expect((wrong as ApiErr).failure.kind, ApiFailureKind.rejected);
+      final read = await client.fetchSplit(address, key, created.id);
+      expect((read as ApiErr).failure.kind, ApiFailureKind.notFound);
+      ok(await client.deleteTransaction(address, key, created.id));
+    },
+    skip: skip,
+  );
 
   // Issue #61: the app makes tags itself. Proves the request shape and the
   // answer, that Sure's name check is case-sensitive (checked in CI on

@@ -305,11 +305,15 @@ void main() {
     Future<void> startSplit(WidgetTester tester) async {
       await typeAmount(tester, '8');
       await pickCategory(tester, 'Bakery');
-      await scrollTo(tester, find.text('Split between two accounts'));
-      await tester.ensureVisible(find.text('Split between two accounts'));
-      await tester.tap(find.text('Split between two accounts'));
+      final button = find.byKey(const ValueKey('account-split-button'));
+      await scrollTo(tester, button);
+      await tester.ensureVisible(button);
+      await tester.tap(button);
       await tester.pumpAndSettle();
     }
+
+    bool enabled(WidgetTester tester, String key) =>
+        tester.widget<IconButton>(find.byKey(ValueKey(key))).onPressed != null;
 
     m6Test('two entries are made, one per account, with their own amounts', (
       tester,
@@ -343,6 +347,52 @@ void main() {
       expect(find.text('Choose the second account.'), findsOneWidget);
       expect(h.sure.createdBodies, isEmpty);
       expect(find.text('Save'), findsOneWidget, reason: 'still on the form');
+    });
+
+    m6Test('the account split button is a small icon button next to the '
+        'account field, like the one next to the category field', (
+      tester,
+    ) async {
+      await openApp(tester);
+      await openForm(tester);
+      final account = find.byKey(const ValueKey('account-split-button'));
+      final category = find.byKey(const ValueKey('split-button'));
+      await scrollTo(tester, account);
+      expect(account, findsOneWidget);
+      expect(find.byTooltip('Split between two accounts'), findsOneWidget);
+      expect(category, findsOneWidget);
+      expect(tester.getSize(account), tester.getSize(category));
+    });
+
+    m6Test('while the accounts are split the category split is off, and the '
+        'other way round', (tester) async {
+      await openApp(tester);
+      await openForm(tester);
+      await startSplit(tester);
+      expect(enabled(tester, 'split-button'), isFalse);
+      expect(
+        find.textContaining('Splitting by category is off'),
+        findsOneWidget,
+      );
+      await scrollTo(tester, find.text('Remove the split'));
+      await tester.ensureVisible(find.text('Remove the split'));
+      await tester.tap(find.text('Remove the split'));
+      await tester.pumpAndSettle();
+      expect(enabled(tester, 'split-button'), isTrue);
+
+      // Now the other way round: split by category first.
+      await tester.ensureVisible(find.byKey(const ValueKey('split-button')));
+      await tester.tap(find.byKey(const ValueKey('split-button')));
+      await tester.pumpAndSettle();
+      final account = find.byKey(const ValueKey('account-split-button'));
+      await scrollTo(tester, account);
+      expect(enabled(tester, 'account-split-button'), isFalse);
+      expect(
+        find.text(
+          'Splitting by account is off while the categories are split.',
+        ),
+        findsOneWidget,
+      );
     });
 
     m6Test('a split cannot be kept as a draft, and removing it brings the '
