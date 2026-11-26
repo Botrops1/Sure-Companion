@@ -277,4 +277,51 @@ void main() {
     await repo.markNotSent(e.localId, 'offline');
     expect(told, 2);
   });
+
+  group('a split between two accounts (issue #58)', () {
+    const second = EntryDraft(
+      type: EntryType.expense,
+      accountId: 'a2',
+      currency: 'EUR',
+      amountCents: 350,
+      date: '2026-11-13',
+      categoryId: 'c1',
+      name: 'Bread',
+    );
+
+    test('makes two separate waiting entries, each with its own id', () async {
+      final made = await repo.createSplitLocal([draft, second]);
+      expect(made, hasLength(2));
+      expect(made[0].localId, isNot(made[1].localId));
+      expect(made.map((e) => e.accountId), ['a1', 'a2']);
+      expect(made.map((e) => e.money.cents), [1250, 350]);
+      for (final e in made) {
+        expect(e.syncState, SyncState.pendingCreate);
+        expect(e.attempt, SendAttempt.none);
+        expect(e.type, EntryType.expense);
+        expect(e.date, '2026-11-13');
+        expect(e.categoryId, 'c1');
+        expect(e.name, 'Bread');
+        // Nothing links them: no transfer group, each has its own send id.
+        expect(e.transferGroupId, isNull);
+      }
+      expect(made[0].sendId, isNot(made[1].sendId));
+      expect(await repo.loadPending(), hasLength(2));
+    });
+
+    test('the form opens with the first account next time', () async {
+      await repo.createSplitLocal([draft, second]);
+      expect(await repo.lastUsedAccountId(), 'a1');
+    });
+
+    test('the category is counted once per entry', () async {
+      final db = await holder.get();
+      Future<int> uses() async => (await db.select(db.categoryUsageTable).get())
+          .where((u) => u.categoryId == 'c1')
+          .fold<int>(0, (sum, u) => sum + u.useCount90d);
+      final before = await uses();
+      await repo.createSplitLocal([draft, second]);
+      expect(await uses() - before, 2);
+    });
+  });
 }

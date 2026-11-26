@@ -99,6 +99,12 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   late DateTime _date;
   bool _saving = false;
   bool _triedToSave = false;
+
+  /// Issue #58: the entry is split between two accounts. Two ordinary entries
+  /// are made, with the same date, category, merchant, tags and note.
+  bool _split = false;
+  String? _splitAccountId;
+  final _splitAmount = TextEditingController();
   bool _saveFailed = false;
 
   /// "Save as draft" was tapped: a typed amount must be valid.
@@ -131,6 +137,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
   /// The form makes or changes a transfer (M7).
   bool get _isTransfer => _type.isTransfer;
+
+  /// A split is only for a new expense or income (not for a transfer, a change
+  /// of an entry or a draft).
+  bool get _splitting => _split && !_editing && !_isTransfer;
 
   @override
   void initState() {
@@ -332,6 +342,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   @override
   void dispose() {
     _amount.dispose();
+    _splitAmount.dispose();
     _note.dispose();
     _amountFocus.dispose();
     super.dispose();
@@ -504,6 +515,98 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     );
   }
 
+  /// The split between two accounts (issue #58): a small button, and once it is
+  /// on, the second account with its own amount.
+  List<Widget> _splitSection(
+    AppLocalizations l10n,
+    AccountsController accounts,
+    List<Account> usable,
+    Account first,
+  ) {
+    final others = [
+      for (final a in usable)
+        if (a.id != first.id) a,
+    ];
+    if (!_split) {
+      if (others.isEmpty) return const [];
+      return [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            icon: const Icon(Icons.call_split, size: 18),
+            label: Text(l10n.entrySplitAdd),
+            onPressed: _saving ? null : () => setState(() => _split = true),
+          ),
+        ),
+      ];
+    }
+    final second = _secondAccount(usable, first);
+    return [
+      const SizedBox(height: 8),
+      DropdownButtonFormField<String>(
+        initialValue: second?.id,
+        key: ValueKey('split-account-${first.id}-${second?.id}'),
+        isExpanded: true,
+        hint: Text(l10n.entrySplitSecondChoose),
+        decoration: InputDecoration(
+          labelText: l10n.entrySplitSecondLabel,
+          errorText: _triedToSave && second == null
+              ? l10n.entrySplitSecondRequired
+              : null,
+        ),
+        items: [
+          for (final a in others)
+            DropdownMenuItem(
+              value: a.id,
+              child: Text(a.name, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: _saving
+            ? null
+            : (value) => setState(() => _splitAccountId = value),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _splitAmount,
+        enabled: !_saving,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+          LengthLimitingTextInputFormatter(20),
+        ],
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: l10n.entrySplitSecondAmount,
+          suffixText: accounts.money.symbolFor(
+            second?.currency ?? first.currency,
+          ),
+          errorText: _splitAmountError(l10n, second),
+          errorMaxLines: 3,
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(
+          l10n.entrySplitNote,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: _saving
+              ? null
+              : () => setState(() {
+                  _split = false;
+                  _splitAccountId = null;
+                  _splitAmount.clear();
+                }),
+          child: Text(l10n.entrySplitRemove),
+        ),
+      ),
+    ];
+  }
+
   /// Look-alike merchants for a name read from a notification, and the original
   /// name as one more choice (issue #60). The user always sees what the
   /// notification said and can go back to it with one tap.
@@ -587,6 +690,21 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     return problem == null ? null : amountProblemText(l10n, problem, currency);
   }
 
+  String? _splitAmountError(AppLocalizations l10n, Account? second) {
+    if (!_triedToSave) return null;
+    final currency = second?.currency ?? 'EUR';
+    final problem = parseAmount(_splitAmount.text, currency).problem;
+    return problem == null ? null : amountProblemText(l10n, problem, currency);
+  }
+
+  /// The second account of a split: chosen, usable and not the first.
+  Account? _secondAccount(List<Account> usable, Account first) {
+    for (final a in usable) {
+      if (a.id == _splitAccountId && a.id != first.id) return a;
+    }
+    return null;
+  }
+
   Future<void> _save(
     EntriesController entries,
     Account? account,
@@ -645,6 +763,35 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           ? note.trim()
           : null,
     );
+
+    // Issue #58: a split makes two entries in one database write.
+    if (_splitting) {
+      final second = _secondAccount(usable, account);
+      final parsed2 = parseAmount(
+        _splitAmount.text,
+        second?.currency ?? account.currency,
+      );
+      if (second == null || parsed2.cents == null) return;
+      final other = EntryDraft(
+        type: _type,
+        accountId: second.id,
+        currency: second.currency,
+        amountCents: parsed2.cents!,
+        date: draft.date,
+        categoryId: category.id,
+        name: name,
+        merchantId: _merchantId,
+        newMerchantName: _newMerchantName,
+        tagIds: [..._tagIds],
+      );
+      await _commit(l10n, messenger, navigator, () async {
+        return (await entries.saveSplit([
+          draft,
+          other,
+        ], removeDraftId: _draft?.id)).sending;
+      });
+      return;
+    }
 
     // Nothing changed: nothing to save, nothing to send.
     if (original != null &&
@@ -1038,7 +1185,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               ],
               style: textTheme.headlineMedium,
               decoration: InputDecoration(
-                labelText: l10n.entryAmountLabel,
+                labelText: _splitting
+                    ? l10n.entrySplitFirstAmount
+                    : l10n.entryAmountLabel,
                 suffixText: money.symbolFor(currency),
                 errorText: _amountError(l10n, account),
                 errorMaxLines: 3,
@@ -1077,6 +1226,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                       _fillDraftAmount(accounts, value);
                     }),
             ),
+            if (!_editing && !_isTransfer)
+              ..._splitSection(l10n, accounts, usable, account),
             if (_isTransfer) ...[
               const SizedBox(height: 16),
               if (targets.isEmpty)
@@ -1320,9 +1471,17 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
             if (!_editing) ...[
               const SizedBox(height: 8),
               TextButton(
-                onPressed: _saving ? null : () => _saveAsDraft(account, usable),
+                onPressed: _saving || _splitting
+                    ? null
+                    : () => _saveAsDraft(account, usable),
                 child: Text(l10n.entrySaveAsDraft),
               ),
+              if (_splitting)
+                Text(
+                  l10n.entrySplitNoDraft,
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodySmall,
+                ),
             ],
             if (_draft?.sourceText case final source?) ...[
               const SizedBox(height: 16),

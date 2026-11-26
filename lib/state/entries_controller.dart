@@ -500,6 +500,41 @@ class EntriesController extends ChangeNotifier {
     return SavedEntry(entry.localId, _send(entry.localId));
   }
 
+  /// Saves an entry split between accounts (issue #58): two or more ordinary
+  /// entries, in one database write. Like [save]: the returned future completes
+  /// after the database write; [SavedEntry.sending] completes when the one send
+  /// attempt for all of them is over and reports the first entry that is not on
+  /// the server, or "sent" when all are.
+  Future<SavedEntry> saveSplit(
+    List<EntryDraft> drafts, {
+    String? removeDraftId,
+  }) async {
+    final entries = await _entries.createSplitLocal(
+      drafts,
+      removeDraftId: removeDraftId,
+    );
+    _log.log(LogEvent.entrySaved, count: entries.length);
+    return SavedEntry(
+      entries.first.localId,
+      _sendAll([for (final e in entries) e.localId]),
+    );
+  }
+
+  Future<SendReport> _sendAll(List<String> localIds) async {
+    try {
+      await _sync.syncNow();
+      SendReport? worst;
+      for (final id in localIds) {
+        final report = reportFor(await _entries.byId(id));
+        if (!report.isSent) worst ??= report;
+      }
+      return worst ?? const SendReport(SendResult.sent);
+    } catch (e) {
+      _log.log(LogEvent.uiError, error: e);
+      return const SendReport(SendResult.saved);
+    }
+  }
+
   /// Saves a transfer (its two halves) in the database, then sends what waits.
   /// Like [save]: the returned future completes after the database write.
   Future<SavedEntry> saveTransfer(

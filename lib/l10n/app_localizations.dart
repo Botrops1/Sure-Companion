@@ -1822,6 +1822,60 @@ abstract class AppLocalizations {
   /// **'Amount'**
   String get entryAmountLabel;
 
+  /// No description provided for @entrySplitAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Split between two accounts'**
+  String get entrySplitAdd;
+
+  /// No description provided for @entrySplitRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the split'**
+  String get entrySplitRemove;
+
+  /// No description provided for @entrySplitFirstAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount for the first account'**
+  String get entrySplitFirstAmount;
+
+  /// No description provided for @entrySplitSecondAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount for the second account'**
+  String get entrySplitSecondAmount;
+
+  /// No description provided for @entrySplitSecondLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Second account'**
+  String get entrySplitSecondLabel;
+
+  /// No description provided for @entrySplitSecondChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the second account'**
+  String get entrySplitSecondChoose;
+
+  /// No description provided for @entrySplitSecondRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the second account.'**
+  String get entrySplitSecondRequired;
+
+  /// No description provided for @entrySplitNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Two separate entries are made, one per account, with the same date, category, merchant, tags and note. Later each one is changed or deleted on its own.'**
+  String get entrySplitNote;
+
+  /// No description provided for @entrySplitNoDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'A split cannot be kept as a draft. Remove the split first.'**
+  String get entrySplitNoDraft;
+
   /// No description provided for @entryAmountErrorEmpty.
   ///
   /// In en, this message translates to:
