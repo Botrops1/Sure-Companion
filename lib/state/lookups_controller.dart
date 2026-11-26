@@ -52,6 +52,15 @@ class LookupsController extends ChangeNotifier {
   /// A tag the phone knows (also one the server stopped listing), or null.
   EntryTag? tagById(String id) => _tagsById[id];
 
+  /// Makes a tag on the phone (issue #61); the server gets it with the next
+  /// sync. A name that a tag already has returns that tag. Null for an empty
+  /// name. The tag is in [tags] when this returns.
+  Future<EntryTag?> createTag(String typed) async {
+    final tag = await _lookups.addPendingTag(typed, DateTime.now());
+    await load();
+    return tag;
+  }
+
   /// The merchants the user may pick (the ones the server still lists), by
   /// name.
   List<EntryMerchant> get merchants => [

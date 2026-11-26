@@ -27,6 +27,7 @@ import 'package:sure_companion/sync/entry_changes.dart';
 import 'package:sure_companion/sync/entry_uploader.dart';
 import 'package:sure_companion/sync/lookups_sync.dart';
 import 'package:sure_companion/sync/merchant_creator.dart';
+import 'package:sure_companion/sync/tag_creator.dart';
 import 'package:sure_companion/sync/usage_seed.dart';
 import 'package:sure_companion/sync/budgets_sync.dart';
 import 'package:sure_companion/sync/queue_sync.dart';
@@ -151,6 +152,14 @@ class AppEnv {
     clock: clock,
   );
 
+  TagCreator newTagCreator() => TagCreator(
+    sure.client(logger: log),
+    entries,
+    lookups,
+    logger: log,
+    clock: clock,
+  );
+
   EntryUploader newUploader() {
     final api = sure.client(logger: log);
     return EntryUploader(
@@ -158,6 +167,7 @@ class AppEnv {
       entries,
       AccountsSync(api, accounts, family, logger: log, clock: clock),
       newMerchantCreator(),
+      newTagCreator(),
       logger: log,
       clock: clock,
       balanceRefreshDelay: balanceRefreshDelay,
@@ -191,6 +201,7 @@ class AppEnv {
           entries,
           uploader,
           newMerchantCreator(),
+          newTagCreator(),
           logger: log,
           clock: clock,
         ),

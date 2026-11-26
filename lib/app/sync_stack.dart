@@ -19,6 +19,7 @@ import '../sync/entry_changes.dart';
 import '../sync/entry_uploader.dart';
 import '../sync/lookups_sync.dart';
 import '../sync/merchant_creator.dart';
+import '../sync/tag_creator.dart';
 import '../sync/queue_sync.dart';
 import '../sync/server_data_sync.dart';
 import '../sync/transactions_sync.dart';
@@ -51,7 +52,8 @@ class SyncStack {
       ),
     );
     final merchants = MerchantCreator(api, entries, lookups);
-    final uploader = EntryUploader(api, entries, accountsSync, merchants);
+    final tags = TagCreator(api, entries, lookups);
+    final uploader = EntryUploader(api, entries, accountsSync, merchants, tags);
     sync = SyncController(
       connection,
       entries,
@@ -61,7 +63,7 @@ class SyncStack {
         categories,
         lookups,
         uploader,
-        EntryChangeUploader(api, entries, uploader, merchants),
+        EntryChangeUploader(api, entries, uploader, merchants, tags),
       ),
       uploader,
       TransactionsSync(api, accounts, family, entries),

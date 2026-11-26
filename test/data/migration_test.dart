@@ -27,7 +27,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 10);
+    await verifier.migrateAndValidate(db, 11);
 
     // Old data is still there.
     expect((await db.select(db.settingsTable).get()).single.value, 'x');
@@ -94,7 +94,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 10);
+    await verifier.migrateAndValidate(db, 11);
 
     final rows = await db.select(db.entriesTable).get();
     expect(rows, hasLength(2));
@@ -137,7 +137,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 10);
+    await verifier.migrateAndValidate(db, 11);
 
     final entry = (await db.select(db.entriesTable).get()).single;
     expect(entry.tagIds, '["tag-1"]');
@@ -206,7 +206,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 10);
+    await verifier.migrateAndValidate(db, 11);
 
     // Nothing of the old data changed.
     expect(
@@ -258,7 +258,7 @@ void main() {
     );
 
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 10);
+    await verifier.migrateAndValidate(db, 11);
 
     final rows = await (db.select(
       db.shortcutsTable,
@@ -310,7 +310,7 @@ void main() {
         "VALUES ('cat-1', 'Food', 1700000000)",
       );
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 10);
+      await verifier.migrateAndValidate(db, 11);
 
       // Old data is still there; the new table starts empty and can be used.
       expect((await db.select(db.settingsTable).get()).single.value, 'x');
@@ -340,7 +340,7 @@ void main() {
       "INSERT INTO settings (key, value) VALUES ('last_used', 'x')",
     );
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 10);
+    await verifier.migrateAndValidate(db, 11);
 
     expect((await db.select(db.settingsTable).get()).single.value, 'x');
     expect(await db.select(db.diagnosticsTable).get(), isEmpty);
@@ -376,7 +376,7 @@ void main() {
         '1700000000, 0, 0)',
       );
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 10);
+      await verifier.migrateAndValidate(db, 11);
 
       final rows = {
         for (final r in await db.select(db.accountsTable).get()) r.id: r,
@@ -404,7 +404,7 @@ void main() {
       "'[]', 1700000000, 1700000000)",
     );
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 10);
+    await verifier.migrateAndValidate(db, 11);
 
     expect((await db.select(db.shortcutsTable).get()).single.label, 'Bakery');
     expect(await db.select(db.draftsTable).get(), isEmpty);
@@ -461,9 +461,39 @@ void main() {
     await db.close();
   });
 
+  test('v10 to v11 keeps everything and adds the pending tags table', () async {
+    final schema = await verifier.schemaAt(10);
+    final now = DateTime.utc(2026, 11, 26).millisecondsSinceEpoch ~/ 1000;
+    schema.rawDatabase.execute(
+      'INSERT INTO tags (id, name, color, fetched_at) VALUES '
+      "('t1', 'Holiday', '#3b82f6', $now)",
+    );
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 11);
+
+    // Old data is still there.
+    expect((await db.select(db.tagsTable).get()).single.name, 'Holiday');
+
+    // The new table works.
+    expect(await db.select(db.pendingTagsTable).get(), isEmpty);
+    await db
+        .into(db.pendingTagsTable)
+        .insert(
+          PendingTagsTableCompanion.insert(
+            id: 'local-1',
+            name: 'Gift',
+            color: '#4da568',
+            createdAt: DateTime.utc(2026, 11, 26),
+          ),
+        );
+    expect((await db.select(db.pendingTagsTable).get()).single.name, 'Gift');
+    await db.close();
+  });
+
   test('a fresh install gets the same schema as an upgraded phone', () async {
-    final db = AppDatabase(await verifier.startAt(10));
-    await verifier.migrateAndValidate(db, 10);
+    final db = AppDatabase(await verifier.startAt(11));
+    await verifier.migrateAndValidate(db, 11);
     await db.close();
   });
 }

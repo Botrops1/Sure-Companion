@@ -27,6 +27,7 @@ part 'app_database.g.dart';
     DraftsTable,
     NotificationAppsTable,
     NotificationMasksTable,
+    PendingTagsTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -43,8 +44,9 @@ class AppDatabase extends _$AppDatabase {
   /// Version 8 = issue #22 (diagnostics events).
   /// Version 9 = issue #42 (`accounts.show_on_home`).
   /// Version 10 = Q25 (drafts, watched notification apps and their masks).
+  /// Version 11 = issue #61 (`pending_tags`: tags made on the phone).
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -101,6 +103,9 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(draftsTable);
         await m.createTable(notificationAppsTable);
         await m.createTable(notificationMasksTable);
+      }
+      if (from < 11) {
+        await m.createTable(pendingTagsTable);
       }
     },
     beforeOpen: (details) async {

@@ -706,6 +706,7 @@ class EntriesController extends ChangeNotifier {
           case EntryError.tagGone:
           case EntryError.merchantGone:
           case EntryError.merchantRejected:
+          case EntryError.tagRejected:
             return const SendReport(SendResult.gone);
           case EntryError.serverError:
           case EntryError.serverErrorUpdate:

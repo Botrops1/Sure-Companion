@@ -1494,3 +1494,24 @@ The choice is kept only while the screen is open.
   **Use "Amazon Europe" (new)**. Picking a merchant with the normal picker removes the box. No schema change; nothing is logged. Only drafts made
   from a notification use it (shortcuts and typing in the form are unchanged).
 
+
+### Tags made in the app (issue #61, decision Q27)
+- **What the owner sees.** In the tag picker (entry form, shortcut editor) a search box filters the tags. A name that no tag has shows
+  **Create the tag "X"**. Tapping it makes the tag at once, on the phone, and selects it. Works offline. A tag the server does not have yet is
+  written "X (new)" in the picker and on the form.
+- **How it is stored (schema version 11).** New table `pending_tags` (`id` = a local UUID, `name`, `color`, `created_at`). Entries, drafts and
+  shortcuts hold the local id in their `tag_ids` like any tag id, so the form, the shortcuts and the history need no special case. The tag
+  list the screens read is the downloaded tags **plus** the pending ones. A name that already exists (ignoring case, also among the pending
+  tags) never makes a second tag. The colour is one of Sure's ten tag colours, picked from the name (the same name always gets the same colour).
+- **How it reaches the server.** `lib/sync/tag_creator.dart`, called by the uploader and the change uploader right before the merchant step
+  (plan 6.2 step 4) for every pending tag among the entry's `tag_ids`: `POST /api/v1/tags` with `{"tag": {"name", "color"}}`. On 201 the local id is replaced by
+  the server's id **in one database transaction** in entries, drafts and shortcuts, and the pending row is deleted. A pending tag that only a
+  draft or shortcut uses is not sent until an entry with it is sent.
+- **Safe to repeat.** Sure refuses a second tag of the same name with 422. On a 422 the app downloads the tag list and uses the tag of that
+  name (case ignored); this also fixes "the answer was lost" and "the tag was made in the web app meanwhile". Only if the list has no such tag
+  too, the entry becomes `needs_attention` (`tag_rejected`; the resolve screen offers "Remove the new tags"). No transaction request has left yet when this
+  step fails, so it never causes an unclear state. Offline, 5xx and other failures: the entry waits (`tag_unavailable`), nothing is sent for the transaction.
+- **Logging.** One new event code `tagCreated` with a count. Tag names are never logged.
+- **Known limits / not verified.** The request and answer shape of `POST /tags` and the 422 for a duplicate name come from reading Sure's code and
+  the API findings, **not** from a real Sure 0.7.6: the fake server in the tests was written the same way. The phone test is the proof. A pending tag
+  cannot be renamed or deleted in the app. English only.

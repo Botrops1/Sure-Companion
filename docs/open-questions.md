@@ -248,3 +248,9 @@ button by date or amount.
   - The filters are not remembered after leaving the screen.
   - Amounts are compared by size (without sign) in minor units; there is no currency conversion.
 
+
+### Q27. Creating tags in the app (issue #61)
+The owner asked (2026-11-25) to create tags in the app. **Decision (2026-11-26): the offline version.** A new tag is made on the phone
+first (a row in `pending_tags`, schema 11) and created on the server with the next sync, before the entry that uses it, so it works without a
+connection like everything else. The online-only alternative (a button that needs the server) was not chosen because it breaks the offline-first
+rule. Details: `docs/plan.md`, "Tags made in the app".

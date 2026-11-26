@@ -252,6 +252,42 @@ void main() {
     });
   });
 
+  group('Issue #61: a tag made in the app', () {
+    m6Test('typing a new name offers "Create", the chip says (new), and the '
+        'tag is made on the server before the entry arrives', (tester) async {
+      final h = await openApp(tester);
+      await openForm(tester);
+      await typeAmount(tester, '8');
+      await pickCategory(tester, 'Bakery');
+      await scrollTo(tester, find.text('Choose tags'));
+      await tester.ensureVisible(find.text('Choose tags'));
+      await tester.tap(find.text('Choose tags'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Concert');
+      await tester.pumpAndSettle();
+      expect(find.text('Create the tag \u201cConcert\u201d'), findsOneWidget);
+      // A name that exists has nothing to create.
+      await tester.enterText(find.byType(TextField), 'trip');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Create the tag'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'Concert');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create the tag \u201cConcert\u201d'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilterChip, 'Concert (new)'), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(Chip, 'Concert (new)'), findsOneWidget);
+      await save(tester);
+
+      expect(h.sure.tagCreates, ['Concert']);
+      final id = h.sure.tags.firstWhere((t) => t['name'] == 'Concert')['id'];
+      expect(h.sure.createdBodies.single['tag_ids'], [id]);
+    });
+  });
+
   group('M6 step 4: earlier notes after three letters', () {
     m6Test('"Bäc" shows up to 3 earlier notes; tapping one fills the note; the '
         'new note is remembered', (tester) async {

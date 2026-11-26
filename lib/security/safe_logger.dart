@@ -52,6 +52,7 @@ enum LogEvent {
   tagsStored,
   merchantsStored,
   merchantCreated,
+  tagCreated,
   usageSeeded,
   appLocked,
   appUnlocked,

@@ -65,6 +65,7 @@ void main() {
           env.entries,
           uploader,
           env.newMerchantCreator(),
+          env.newTagCreator(),
           logger: env.log,
         ),
         logger: env.log,

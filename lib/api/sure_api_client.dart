@@ -243,6 +243,30 @@ class SureApiClient {
     );
   }
 
+  /// `POST /api/v1/tags` with `{"tag": {"name", "color"}}` (issue #61). Sure
+  /// answers 201 with the tag. A name the family already has is refused with
+  /// 422, so the caller looks the name up in the list (a repeated create after
+  /// a lost answer ends the same way).
+  Future<ApiResult<ApiTag>> createTag(
+    ServerAddress address,
+    String apiKey,
+    String name,
+    String color,
+  ) {
+    return _send<ApiTag>(
+      address,
+      method: LogHttpMethod.post,
+      path: '/api/v1/tags',
+      pathTemplate: '/tags',
+      timeout: requestTimeout,
+      apiKey: apiKey,
+      body: jsonEncode({
+        'tag': {'name': name, 'color': color},
+      }),
+      parse: (body, _) => ApiTag.fromJson(jsonDecode(body)),
+    );
+  }
+
   /// `GET /api/v1/merchants`: the family's merchants and the provider merchants
   /// seen on the accounts (no paging, a plain array).
   Future<ApiResult<List<ApiMerchant>>> fetchMerchants(

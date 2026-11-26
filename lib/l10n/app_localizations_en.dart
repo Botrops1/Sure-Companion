@@ -1736,7 +1736,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagPickerEmpty =>
-      'There are no tags yet. Create them in Sure, then pull down on the home screen.';
+      'There are no tags yet. Type a name above to create one.';
+
+  @override
+  String get tagPickerSearch => 'Find or create a tag';
+
+  @override
+  String tagPickerCreate(String name) {
+    return 'Create the tag “$name”';
+  }
+
+  @override
+  String get tagPickerCreateHint =>
+      'It is made on the server with the next sync, so this works offline too.';
+
+  @override
+  String get tagPickerNoMatch => 'No tag has this name.';
+
+  @override
+  String entryTagNewMark(String name) {
+    return '$name (new)';
+  }
 
   @override
   String get tagPickerDone => 'Done';
@@ -1762,6 +1782,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get entryStatusMerchantUnavailable =>
       'The new merchant could not be created yet. It is tried again with the next sync.';
+
+  @override
+  String get entryStatusTagRejected =>
+      'Sure did not accept a new tag of this entry, so it is not sent.';
+
+  @override
+  String get entryStatusTagUnavailable =>
+      'A new tag could not be created yet. It is tried again with the next sync.';
+
+  @override
+  String get resolveTagRejectedTitle => 'A new tag was not accepted';
+
+  @override
+  String get resolveTagRejectedBody =>
+      'Sure did not accept a new tag of this entry, so the entry was not sent. Send it without the new tags, or edit the entry.';
+
+  @override
+  String get resolveRemoveNewTags => 'Remove the new tags';
 
   @override
   String get resolveTagGoneTitle => 'A tag is gone';

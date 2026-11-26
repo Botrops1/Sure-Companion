@@ -289,6 +289,45 @@ class FakeSure {
   /// The names in the CSV uploads of `POST /api/v1/merchants`, in order.
   final List<String> merchantCreates = [];
 
+  /// If set, the next `POST /api/v1/tags` answers with this status and makes
+  /// nothing.
+  int? tagCreateStatus;
+
+  /// The next `POST /api/v1/tags` calls throw a network error.
+  int failTagCreateCalls = 0;
+
+  /// The names sent to `POST /api/v1/tags`, in order.
+  final List<String> tagCreates = [];
+
+  int _nextTag = 1;
+
+  http.Response _createTag(http.Request request) {
+    if (!authorized(request)) return _json({'error': 'unauthorized'}, 401);
+    if (readOnlyCredential(request)) {
+      return _json({'error': 'insufficient_scope'}, 403);
+    }
+    if (tagCreateStatus != null) {
+      final status = tagCreateStatus!;
+      tagCreateStatus = null;
+      return _json({'error': 'x'}, status);
+    }
+    final tag = (jsonDecode(request.body) as Map)['tag'] as Map;
+    final name = tag['name'] as String;
+    tagCreates.add(name);
+    // Sure: tag names are unique in a family (ignoring case).
+    if (tags.any(
+      (t) => (t['name'] as String).toLowerCase() == name.toLowerCase(),
+    )) {
+      return _json({
+        'error': 'validation_failed',
+        'errors': ['Name has already been taken'],
+      }, 422);
+    }
+    final id = 'tag-new-${_nextTag++}';
+    setTag(id, name, color: tag['color'] as String? ?? '#3b82f6');
+    return _json(tags.last, 201);
+  }
+
   /// Adds or replaces a tag. Invented data only.
   void setTag(String id, String name, {String color = '#3b82f6'}) {
     tags.removeWhere((t) => t['id'] == id);
@@ -1062,6 +1101,13 @@ class FakeSure {
       }, 200);
     }
     if (path.endsWith('/api/v1/tags')) {
+      if (request.method == 'POST') {
+        if (failTagCreateCalls > 0) {
+          failTagCreateCalls--;
+          throw http.ClientException('connection reset');
+        }
+        return _createTag(request);
+      }
       if (tagsStatus != null) return http.Response('{}', tagsStatus!);
       if (!authorized(request)) {
         return http.Response('{"error":"unauthorized"}', 401);

@@ -492,7 +492,11 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final tag = lookups.tagById(id);
     final label = tag == null
         ? l10n.entryTagUnknown
-        : (tag.isGone ? l10n.entryDeletedMark(tag.name) : tag.name);
+        : (tag.isGone
+              ? l10n.entryDeletedMark(tag.name)
+              : tag.isPending
+              ? l10n.entryTagNewMark(tag.name)
+              : tag.name);
     return Chip(
       avatar: ColorDot(parseHexColor(tag?.color)),
       label: Text(label),

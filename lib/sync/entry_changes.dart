@@ -8,6 +8,7 @@ import '../security/safe_logger.dart';
 import 'connection_service.dart';
 import 'entry_uploader.dart';
 import 'merchant_creator.dart';
+import 'tag_creator.dart';
 
 /// Sends the changes and deletes of entries that the server already has (plan
 /// 6.2 step 4, `pending_update` and `pending_delete`): one entry at a time.
@@ -35,7 +36,8 @@ class EntryChangeUploader {
     this._client,
     this._entries,
     this._creator,
-    this._merchants, {
+    this._merchants,
+    this._tags, {
     SafeLogger? logger,
     DateTime Function()? clock,
   }) : _log = logger ?? SafeLogger.instance,
@@ -50,6 +52,9 @@ class EntryChangeUploader {
 
   /// Makes a merchant the user typed before the change is sent.
   final MerchantCreator _merchants;
+
+  /// Makes the tags the user created on the phone (issue #61).
+  final TagCreator _tags;
   final SafeLogger _log;
   final DateTime Function() _clock;
 
@@ -148,6 +153,15 @@ class EntryChangeUploader {
     // A merchant the user typed is made first. Nothing of the change has been
     // sent yet, and making a merchant can be repeated safely.
     var entry = first;
+    if (entry.tagIds.isNotEmpty) {
+      final stop = await _tags.ensure(entry, session, before: SendAttempt.none);
+      if (stop != null) return stop;
+      final fresh = await _entries.byId(entry.localId);
+      if (fresh == null || fresh.syncState != SyncState.pendingUpdate) {
+        return const UploadOutcome(UploadStatus.skipped);
+      }
+      entry = fresh;
+    }
     if (entry.newMerchantName != null) {
       final stop = await _merchants.ensure(
         entry,
