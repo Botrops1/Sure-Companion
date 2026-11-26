@@ -1517,3 +1517,30 @@ The choice is kept only while the screen is open.
 - **Known limits / verified.** The request and answer of `POST /tags` (201 with `id`, `name`, `color`) are checked by the contract test against a real
   Sure 0.7.6 in CI. The 422 for the exact same name and the case-sensitive name check are checked there too (green on 2026-11-26). Still only tried with fakes: the offline flow on a phone. A pending tag
   cannot be renamed or deleted in the app. English only.
+
+### Widgets rebuilt (issue #57, decision Q28)
+Changes to the home-screen widgets (issue #30 section above stays the base; where they differ, this section wins).
+- **The strip ("add, drafts and shortcuts").** Resizable from 1 to 5 cells wide and **4 when added**. Cell 1 = Add, cell 2 = **Drafts**, cells 3 to 5 =
+  the first three shortcuts in the user's order. Shortcut names may use **two lines**. The Drafts button is a grey circle when no draft waits and a **green
+  circle with the number** on a white badge when some do ("99+" above 99). The app draws that picture (`renderDraftsTile`, same PNG path as the shortcut
+  tiles, name `_drafts`) and writes the count as `drafts` in the snapshot. The count is only a number, so it is written **also while the app lock is on**
+  (the lock still hides balances). A tap on Drafts opens the **oldest** draft's form (the one the home screen shows first); with no draft it only
+  brings the app to its home screen.
+- **The single button (1x1)** now asks when added: **Add transaction**, **Drafts** or one shortcut. The stored choice of widgets added before stays a
+  shortcut id; the two new choices are stored as `@add` and `@drafts` (a shortcut id never starts with `@`).
+- **The balance widget (the owner calls it the budget widget).** Two ways, chosen when it is added: **"Each account next to the others"** (accounts may
+  have different currencies) and **"One total"** (what it always did; one account shows its balance; same currency only). Widgets added before this
+  change keep working as **total**. In "each" the accounts fill the widget by its size: up to **5 columns and 2 rows** (columns follow the width in cells,
+  rows the height), in the order of the home screen; accounts that do not fit are not shown (resize the widget to see more). A tap on one account opens a
+  **new entry with that account chosen**; a tap anywhere else, and a tap on a total, opens the app. The new entry is pushed on top of the app's home
+  screen, so Back leads to the app's home screen (an entry being typed is never thrown away, same as for Add and shortcuts). An account that is no longer on
+  the home screen gives a short message instead. With the app lock on the widget still shows only "Open Sure Companion".
+- **Files.** Dart: `widget_snapshot.dart` (`drafts`, `WidgetLaunchKind`, the `drafts` and `account` actions), `widget_sync_controller.dart`,
+  `widget_tiles.dart` (`renderDraftsTile`), `widget_launch_listener.dart`, `home_widgets.dart`. Kotlin: `WidgetData.kt`, `ShortcutsStripWidget.kt`,
+  `SingleShortcutWidget.kt`, `BalanceWidget.kt`, `PickShortcutActivity.kt`, `PickAccountsActivity.kt`, `MainActivity.kt`; resources: `widget_strip.xml`,
+  `widget_single.xml`, `widget_balance.xml`, `ic_widget_drafts.xml`, `widget_info_strip.xml`, `widget_info_balance.xml`, `strings.xml`.
+- **Known limits / not run here.** The Dart side runs in `test/ui/widget_flows_test.dart`, `test/domain/widget_snapshot_test.dart` and
+  `test/repo_rules_test.dart` (names match on both sides). **Nothing of the Kotlin side, the layouts, the resizing, the pickers or the Back button was
+  run**: the sandbox has no Android SDK, so only the Actions build checks that it compiles. English only. Widgets of an older version redraw on the next
+  start of the app.
+

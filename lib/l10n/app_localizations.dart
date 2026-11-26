@@ -3232,6 +3232,12 @@ abstract class AppLocalizations {
   /// **'This widget points at a shortcut that was deleted. Remove the widget and add it again to choose another.'**
   String get widgetShortcutGone;
 
+  /// No description provided for @widgetAccountGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This widget shows an account that is no longer on the home screen. Remove the widget and add it again to choose accounts.'**
+  String get widgetAccountGone;
+
   /// No description provided for @shortcutsProblemMark.
   ///
   /// In en, this message translates to:

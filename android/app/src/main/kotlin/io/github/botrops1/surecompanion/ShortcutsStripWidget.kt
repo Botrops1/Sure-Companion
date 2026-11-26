@@ -8,9 +8,11 @@ import android.view.View
 import android.widget.RemoteViews
 
 /**
- * Widget 1 of issue #30: a strip whose width the user chooses on the home screen.
- * One cell wide it is only the "Add transaction" button; every cell more shows
- * one more shortcut (in the user's order), with its category's colour and icon.
+ * Widget 1 of issue #30, rebuilt in issue #57: a strip whose width the user
+ * chooses on the home screen (one to five cells, four when it is added). Cell 1
+ * is "Add transaction", cell 2 the drafts button (grey with no drafts, green with
+ * their number otherwise), and every cell after that one shortcut in the user's
+ * order, with its category's colour and icon. A long shortcut name uses two lines.
  */
 class ShortcutsStripWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
@@ -27,17 +29,22 @@ class ShortcutsStripWidget : AppWidgetProvider() {
     }
 
     companion object {
-        private val SLOTS = intArrayOf(R.id.strip_slot1, R.id.strip_slot2, R.id.strip_slot3, R.id.strip_slot4)
-        private val IMAGES = intArrayOf(R.id.strip_img1, R.id.strip_img2, R.id.strip_img3, R.id.strip_img4)
-        private val LABELS = intArrayOf(R.id.strip_lbl1, R.id.strip_lbl2, R.id.strip_lbl3, R.id.strip_lbl4)
-
-        /** How many cells wide the widget is now (1 to 4). Android's usual cell is about 70 dp. */
-        private fun cellsFor(minWidthDp: Int): Int = ((minWidthDp + 30) / 70).coerceIn(1, 4)
+        private val SLOTS = intArrayOf(
+            R.id.strip_slot1, R.id.strip_slot2, R.id.strip_slot3, R.id.strip_slot4, R.id.strip_slot5,
+        )
+        private val IMAGES = intArrayOf(
+            R.id.strip_img1, R.id.strip_img2, R.id.strip_img3, R.id.strip_img4, R.id.strip_img5,
+        )
+        private val LABELS = intArrayOf(
+            R.id.strip_lbl1, R.id.strip_lbl2, R.id.strip_lbl3, R.id.strip_lbl4, R.id.strip_lbl5,
+        )
+        private const val MAX_CELLS = 5
 
         fun render(context: Context, manager: AppWidgetManager, widgetId: Int) {
             val minWidth = manager.getAppWidgetOptions(widgetId)
                 .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-            val cells = cellsFor(minWidth)
+            // Before Android has told the size, show the four cells the widget is added with.
+            val cells = if (minWidth <= 0) 4 else WidgetData.cells(minWidth, MAX_CELLS)
             val views = RemoteViews(context.packageName, R.layout.widget_strip)
 
             // Cell 1 is always "Add transaction".
@@ -47,10 +54,19 @@ class ShortcutsStripWidget : AppWidgetProvider() {
             views.setContentDescription(IMAGES[0], context.getString(R.string.widget_add_description))
             views.setOnClickPendingIntent(SLOTS[0], WidgetData.addPending(context))
 
+            // Cell 2 is the drafts button.
+            if (cells >= 2) {
+                views.setViewVisibility(SLOTS[1], View.VISIBLE)
+                WidgetData.bindDrafts(context, views, IMAGES[1], LABELS[1])
+                views.setOnClickPendingIntent(SLOTS[1], WidgetData.draftsPending(context))
+            } else {
+                views.setViewVisibility(SLOTS[1], View.GONE)
+            }
+
             // The other cells: the first shortcuts, in the user's order.
             val shortcuts = WidgetData.shortcuts(context)
-            for (slot in 1 until 4) {
-                val shortcut = shortcuts.getOrNull(slot - 1)
+            for (slot in 2 until MAX_CELLS) {
+                val shortcut = shortcuts.getOrNull(slot - 2)
                 if (slot >= cells) {
                     views.setViewVisibility(SLOTS[slot], View.GONE)
                 } else if (shortcut == null) {

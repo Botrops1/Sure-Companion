@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.widget.RemoteViews
 import org.json.JSONObject
 import java.io.File
 import java.math.BigDecimal
@@ -42,6 +43,20 @@ object WidgetData {
     const val ACTION_ADD = "io.github.botrops1.surecompanion.WIDGET_ADD"
     const val ACTION_SHORTCUT = "io.github.botrops1.surecompanion.WIDGET_SHORTCUT"
     const val EXTRA_SHORTCUT_ID = "shortcut_id"
+    const val ACTION_DRAFTS = "io.github.botrops1.surecompanion.WIDGET_DRAFTS"
+    const val ACTION_ACCOUNT = "io.github.botrops1.surecompanion.WIDGET_ACCOUNT"
+    const val EXTRA_ACCOUNT_ID = "account_id"
+
+    /** The picture of the drafts button (written by the app under this name). */
+    const val DRAFTS_TILE = "_drafts"
+
+    /** What a single-button widget can be besides a shortcut (a shortcut id never starts with "@"). */
+    const val SINGLE_ADD = "@add"
+    const val SINGLE_DRAFTS = "@drafts"
+
+    /** How a balance widget shows its accounts: next to each other, or as one total. */
+    const val MODE_EACH = "each"
+    const val MODE_TOTAL = "total"
 
     private const val PREFS = "sure_companion_widgets"
     private const val KEY_SNAPSHOT = "snapshot"
@@ -91,6 +106,9 @@ object WidgetData {
         }
         return list
     }
+
+    /** How many drafts wait in the app (issue #57). Only a number, also while the app lock is on. */
+    fun draftCount(c: Context): Int = snapshot(c)?.optInt("drafts", 0) ?: 0
 
     fun isLocked(c: Context): Boolean = snapshot(c)?.optBoolean("locked", false) ?: false
 
@@ -148,11 +166,20 @@ object WidgetData {
         prefs(c).edit().putString("balance_$widgetId", ids.joinToString(",")).apply()
     }
 
+    /** Total is what a balance widget did before there was a choice (one account: its balance). */
+    fun balanceMode(c: Context, widgetId: Int): String =
+        if (prefs(c).getString("balance_mode_$widgetId", null) == MODE_EACH) MODE_EACH else MODE_TOTAL
+
+    fun setBalanceMode(c: Context, widgetId: Int, mode: String) {
+        prefs(c).edit().putString("balance_mode_$widgetId", mode).apply()
+    }
+
     fun forget(c: Context, widgetIds: IntArray) {
         val editor = prefs(c).edit()
         for (id in widgetIds) {
             editor.remove("single_$id")
             editor.remove("balance_$id")
+            editor.remove("balance_mode_$id")
         }
         editor.apply()
     }
@@ -206,9 +233,44 @@ object WidgetData {
                 .putExtra(EXTRA_SHORTCUT_ID, shortcutId),
         )
 
+    /** The drafts button: the app opens the oldest draft (or just its home screen). */
+    fun draftsPending(c: Context): PendingIntent =
+        pending(
+            c,
+            appIntent(c).setAction(ACTION_DRAFTS).setData(Uri.parse("surecompanion://widget/drafts")),
+        )
+
+    /** One account of the balance widget: the app opens a new entry with that account chosen. */
+    fun accountPending(c: Context, accountId: String): PendingIntent =
+        pending(
+            c,
+            appIntent(c)
+                .setAction(ACTION_ACCOUNT)
+                .setData(Uri.parse("surecompanion://widget/account/" + Uri.encode(accountId)))
+                .putExtra(EXTRA_ACCOUNT_ID, accountId),
+        )
+
     /** Just open the app (the balance widget). */
     fun openAppPending(c: Context): PendingIntent =
         pending(c, appIntent(c).setAction(Intent.ACTION_MAIN))
+
+    // ---- sizes and the drafts button ------------------------------------------
+
+    /** How many cells a widget is wide or high now (Android's usual cell is about 70 dp). */
+    fun cells(sizeDp: Int, max: Int): Int = ((sizeDp + 30) / 70).coerceIn(1, max)
+
+    /** Draws the drafts button into [image] and [label]: grey with none waiting, green with the number otherwise. */
+    fun bindDrafts(c: Context, views: RemoteViews, image: Int, label: Int) {
+        val count = draftCount(c)
+        val tile = tile(c, DRAFTS_TILE)
+        if (tile != null) {
+            views.setImageViewBitmap(image, tile)
+        } else {
+            views.setImageViewResource(image, R.drawable.ic_widget_drafts)
+        }
+        views.setTextViewText(label, c.getString(R.string.widget_drafts_label))
+        views.setContentDescription(image, c.getString(R.string.widget_drafts_description, count))
+    }
 
     // ---- money --------------------------------------------------------------
 

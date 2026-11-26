@@ -6,9 +6,9 @@ import android.content.Context
 import android.widget.RemoteViews
 
 /**
- * Widget 2 of issue #30: one shortcut as a 1x1 button, with its category's
- * colour and icon. Which shortcut is chosen when the widget is added
- * ([PickShortcutActivity]).
+ * Widget 2 of issue #30: one button of 1x1. Issue #57: it can be "Add
+ * transaction", the drafts button, or one shortcut (with its category's colour
+ * and icon). Chosen when the widget is added ([PickShortcutActivity]).
  */
 class SingleShortcutWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
@@ -24,7 +24,15 @@ class SingleShortcutWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_single)
             val chosen = WidgetData.singleShortcut(context, widgetId)
             val shortcut = WidgetData.shortcuts(context).firstOrNull { it.id == chosen }
-            if (chosen == null) {
+            if (chosen == WidgetData.SINGLE_ADD) {
+                views.setImageViewResource(R.id.single_img, R.drawable.ic_widget_add)
+                views.setTextViewText(R.id.single_lbl, context.getString(R.string.widget_add_label))
+                views.setContentDescription(R.id.single_img, context.getString(R.string.widget_add_description))
+                views.setOnClickPendingIntent(R.id.single_slot, WidgetData.addPending(context))
+            } else if (chosen == WidgetData.SINGLE_DRAFTS) {
+                WidgetData.bindDrafts(context, views, R.id.single_img, R.id.single_lbl)
+                views.setOnClickPendingIntent(R.id.single_slot, WidgetData.draftsPending(context))
+            } else if (chosen == null) {
                 // Added, but not set up yet (the picker was cancelled): open the app.
                 views.setImageViewResource(R.id.single_img, R.drawable.ic_widget_missing)
                 views.setTextViewText(R.id.single_lbl, context.getString(R.string.widget_open_app))

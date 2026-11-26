@@ -69,6 +69,7 @@ WidgetSnapshot build({
 );
 
 void main() {
+  draftCountTests();
   group('accounts', () {
     test(
       'only accounts shown on the home screen that the server still lists',
@@ -203,5 +204,32 @@ void main() {
     expect(const WidgetLaunchAction.add().isAdd, isTrue);
     expect(const WidgetLaunchAction.shortcut('s1').isAdd, isFalse);
     expect(const WidgetLaunchAction.shortcut('s1').shortcutId, 's1');
+  });
+}
+
+void draftCountTests() {
+  test('the draft count is written as a plain number, locked or not', () {
+    for (final locked in [false, true]) {
+      final snapshot = buildWidgetSnapshot(
+        locale: 'en',
+        lockOn: locked,
+        shortcuts: const [],
+        accounts: const [],
+        categoryById: (_) => null,
+        hasProblem: (_) => false,
+        digitsOf: (_) => 2,
+        draftCount: 3,
+      );
+      expect(snapshot.draftCount, 3);
+      expect(jsonDecode(snapshot.toJson())['drafts'], 3);
+    }
+  });
+
+  test('the launch actions know what they are', () {
+    expect(const WidgetLaunchAction.add().isAdd, isTrue);
+    expect(const WidgetLaunchAction.drafts().kind, WidgetLaunchKind.drafts);
+    expect(const WidgetLaunchAction.account('a1').accountId, 'a1');
+    expect(const WidgetLaunchAction.shortcut('s1').shortcutId, 's1');
+    expect(const WidgetLaunchAction.shortcut('s1').isAdd, isFalse);
   });
 }

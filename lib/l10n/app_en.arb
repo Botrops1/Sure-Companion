@@ -607,6 +607,7 @@
   "shortcutsAdd": "New shortcut",
   "shortcutsDragHandle": "Drag to reorder",
   "widgetShortcutGone": "This widget points at a shortcut that was deleted. Remove the widget and add it again to choose another.",
+  "widgetAccountGone": "This widget shows an account that is no longer on the home screen. Remove the widget and add it again to choose accounts.",
   "shortcutsProblemMark": "Needs your attention",
   "shortcutUseTooltip": "{label}: new entry",
   "@shortcutUseTooltip": { "placeholders": { "label": { "type": "String" } } },

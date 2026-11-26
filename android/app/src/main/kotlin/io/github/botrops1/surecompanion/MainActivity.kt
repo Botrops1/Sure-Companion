@@ -42,6 +42,11 @@ class MainActivity : FlutterFragmentActivity() {
         val i = intent ?: return null
         return when (i.action) {
             WidgetData.ACTION_ADD -> mapOf("kind" to "add")
+            WidgetData.ACTION_DRAFTS -> mapOf("kind" to "drafts")
+            WidgetData.ACTION_ACCOUNT -> {
+                val id = i.getStringExtra(WidgetData.EXTRA_ACCOUNT_ID)
+                if (id.isNullOrEmpty()) null else mapOf("kind" to "account", "accountId" to id)
+            }
             WidgetData.ACTION_SHORTCUT -> {
                 val id = i.getStringExtra(WidgetData.EXTRA_SHORTCUT_ID)
                 if (id.isNullOrEmpty()) null else mapOf("kind" to "shortcut", "shortcutId" to id)

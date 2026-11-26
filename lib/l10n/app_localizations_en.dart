@@ -1866,6 +1866,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This widget points at a shortcut that was deleted. Remove the widget and add it again to choose another.';
 
   @override
+  String get widgetAccountGone =>
+      'This widget shows an account that is no longer on the home screen. Remove the widget and add it again to choose accounts.';
+
+  @override
   String get shortcutsProblemMark => 'Needs your attention';
 
   @override

@@ -68,6 +68,9 @@ class AppHarness {
 
   /// The kind of every shortcut picture the widget sync drew, in order.
   final List<WidgetTileKind> renderedTiles = [];
+
+  /// The draft counts the drafts button was drawn for (issue #57).
+  final List<int> renderedDraftCounts = [];
   late WidgetLaunchController widgetLaunch;
   late WidgetSyncController widgetSync;
 
@@ -103,10 +106,15 @@ class AppHarness {
       shortcuts,
       entries,
       lookups,
+      drafts,
       lock,
       (shortcut) async {
         renderedTiles.add(shortcut.tile);
         return Uint8List.fromList([1, 2, 3]);
+      },
+      (count) async {
+        renderedDraftCounts.add(count);
+        return Uint8List.fromList([4, 5, 6]);
       },
       Duration.zero,
     );
