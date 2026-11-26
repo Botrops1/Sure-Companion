@@ -158,7 +158,7 @@ void main() {
       'meanwhile): that tag is used, no second one', () async {
     final local = await newTag('Holiday trip');
     final entry = await env.entries.createLocal(draft(tagIds: [local]));
-    sure.setTag('t-web', 'holiday TRIP');
+    sure.setTag('t-web', 'Holiday trip');
     await sync.syncNow();
     final e = await byId(entry.localId);
     expect(e.syncState, SyncState.synced);

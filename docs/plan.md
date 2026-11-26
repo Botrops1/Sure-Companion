@@ -1507,11 +1507,13 @@ The choice is kept only while the screen is open.
   (plan 6.2 step 4) for every pending tag among the entry's `tag_ids`: `POST /api/v1/tags` with `{"tag": {"name", "color"}}`. On 201 the local id is replaced by
   the server's id **in one database transaction** in entries, drafts and shortcuts, and the pending row is deleted. A pending tag that only a
   draft or shortcut uses is not sent until an entry with it is sent.
-- **Safe to repeat.** Sure refuses a second tag of the same name with 422. On a 422 the app downloads the tag list and uses the tag of that
-  name (case ignored); this also fixes "the answer was lost" and "the tag was made in the web app meanwhile". Only if the list has no such tag
-  too, the entry becomes `needs_attention` (`tag_rejected`; the resolve screen offers "Remove the new tags"). No transaction request has left yet when this
-  step fails, so it never causes an unclear state. Offline, 5xx and other failures: the entry waits (`tag_unavailable`), nothing is sent for the transaction.
+- **Safe to repeat.** Sure refuses a second tag with the very same name (422). Its check is **case-sensitive**: "GIFT" next to "Gift" is
+  accepted (seen in the contract tests on a real Sure 0.7.6, 2026-11-26), so the phone itself avoids near-copies: a name that matches an existing or
+  pending tag ignoring case never makes a new tag. On a 422 the app downloads the tag list and uses the tag with that exact name (else one that
+  differs only in case); this also fixes "the answer was lost" and "the tag was made in the web app meanwhile". Only if the list has no such tag
+  either, the entry becomes `needs_attention` (`tag_rejected`; the resolve screen offers "Remove the new tags"). No transaction request has left yet
+  when this step fails, so it never causes an unclear state. Offline, 5xx and other failures: the entry waits (`tag_unavailable`), nothing is sent for the transaction.
 - **Logging.** One new event code `tagCreated` with a count. Tag names are never logged.
-- **Known limits / not verified.** The request and answer shape of `POST /tags` and the 422 for a duplicate name come from reading Sure's code and
-  the API findings, **not** from a real Sure 0.7.6: the fake server in the tests was written the same way. The phone test is the proof. A pending tag
+- **Known limits / verified.** The request and answer of `POST /tags` (201 with `id`, `name`, `color`) are checked by the contract test against a real
+  Sure 0.7.6 in CI. The 422 for the exact same name is asserted there too; if that test fails, this section is wrong and gets corrected. The phone test is the final proof. A pending tag
   cannot be renamed or deleted in the app. English only.

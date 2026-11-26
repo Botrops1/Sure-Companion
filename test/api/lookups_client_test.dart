@@ -115,7 +115,7 @@ void main() {
         '401', () async {
       final refused = await sure
           .client(logger: log)
-          .createTag(address, testKey, 'gift', '#4da568');
+          .createTag(address, testKey, 'Gift', '#4da568');
       expect((refused as ApiErr).failure.kind, ApiFailureKind.rejected);
       final wrong = await sure
           .client(logger: log)

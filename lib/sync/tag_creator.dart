@@ -86,10 +86,17 @@ class TagCreator {
             return _failed(entry, failure, before);
           case ApiOk(:final value):
             await _lookups.replaceTagsFromServer(value, _clock());
-            created = [
-              for (final t in value)
-                if (t.name.trim().toLowerCase() == tag.name.toLowerCase()) t,
-            ].firstOrNull;
+            // Sure's own check is case-sensitive, so the same name is the one
+            // that was refused; a tag that differs only in case is a second
+            // choice for a name the phone matched loosely.
+            created =
+                value.where((t) => t.name == tag.name).firstOrNull ??
+                value
+                    .where(
+                      (t) =>
+                          t.name.trim().toLowerCase() == tag.name.toLowerCase(),
+                    )
+                    .firstOrNull;
         }
     }
     if (created == null) {

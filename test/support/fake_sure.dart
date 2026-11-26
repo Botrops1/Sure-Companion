@@ -314,10 +314,9 @@ class FakeSure {
     final tag = (jsonDecode(request.body) as Map)['tag'] as Map;
     final name = tag['name'] as String;
     tagCreates.add(name);
-    // Sure: tag names are unique in a family (ignoring case).
-    if (tags.any(
-      (t) => (t['name'] as String).toLowerCase() == name.toLowerCase(),
-    )) {
+    // Sure 0.7.6: tag names are unique in a family, and the check is
+    // case-sensitive (seen in the contract tests).
+    if (tags.any((t) => t['name'] == name)) {
       return _json({
         'error': 'validation_failed',
         'errors': ['Name has already been taken'],
