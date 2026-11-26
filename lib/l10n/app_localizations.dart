@@ -2926,6 +2926,18 @@ abstract class AppLocalizations {
   /// **'{name} (new)'**
   String entryMerchantNewMark(String name);
 
+  /// No description provided for @entryMerchantSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested from the notification, which said “{original}”. Tap one to choose:'**
+  String entryMerchantSuggestion(String original);
+
+  /// No description provided for @entryMerchantUseOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Use “{name}” (new)'**
+  String entryMerchantUseOriginal(String name);
+
   /// No description provided for @entryDeletedMark.
   ///
   /// In en, this message translates to:

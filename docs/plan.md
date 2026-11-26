@@ -1480,3 +1480,17 @@ The choice is kept only while the screen is open.
   several currencies should add an account filter). Searching does not look at amounts.
 - **Tests:** `test/domain/history_filter_test.dart` (every rule), `test/ui/history_filter_screens_test.dart` (search, each filter, sorting,
   small phone with large text), the account test of `test/ui/transfer_screens_test.dart`. **Nothing here was tried on a real phone yet.**
+
+### History rows, the + button and merchant look-alikes (issues #59 and #60)
+- **History row (#59).** The big line is the entry's name (Sure's description). With a note it is the note; without one it already is the
+  merchant's name (plan 5.3). New: **when the big line is a note and the entry has a merchant, the merchant's name is the first item of the
+  small line** ("Amazon · Test Wallet · Groceries"). Without a note nothing is repeated.
+- **+ button (#59).** The home screen's button is the normal-size round button in the bottom right corner (it was the large one).
+- **Look-alike merchants for notification drafts (#60).** `lib/domain/merchant_match.dart` (pure, tested). Names are lower-cased, accents
+  and punctuation removed, cut into words, and noise words ("Europe", "GmbH", "Ltd", "online" ...) dropped. Score: same words 90; all words
+  of one name inside the other 80 (minus 2 per extra word); one a prefix of the other (3 letters or more) 70; a small spelling difference
+  60. An exact match (100) is used silently as before. Otherwise the draft form **pre-selects the best look-alike** and shows under the merchant
+  field: "Suggested from the notification, which said "Amazon Europe". Tap one to choose:" with up to 4 look-alikes and one more choice
+  **Use "Amazon Europe" (new)**. Picking a merchant with the normal picker removes the box. No schema change; nothing is logged. Only drafts made
+  from a notification use it (shortcuts and typing in the form are unchanged).
+

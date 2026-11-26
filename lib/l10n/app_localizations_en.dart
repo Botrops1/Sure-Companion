@@ -1682,6 +1682,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String entryMerchantSuggestion(String original) {
+    return 'Suggested from the notification, which said “$original”. Tap one to choose:';
+  }
+
+  @override
+  String entryMerchantUseOriginal(String name) {
+    return 'Use “$name” (new)';
+  }
+
+  @override
   String entryDeletedMark(String name) {
     return '$name (deleted)';
   }
