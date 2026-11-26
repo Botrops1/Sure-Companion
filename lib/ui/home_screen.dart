@@ -56,7 +56,7 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.large(
+      floatingActionButton: FloatingActionButton(
         tooltip: l10n.homeNewEntry,
         onPressed: () => _open(context, const EntryFormScreen()),
         child: const Icon(Icons.add),
