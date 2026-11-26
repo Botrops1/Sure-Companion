@@ -12,6 +12,7 @@ import '../domain/draft.dart';
 import '../domain/money.dart';
 import '../domain/entry.dart';
 import '../domain/merchant.dart';
+import '../domain/merchant_match.dart';
 import '../domain/note_suggestions.dart';
 import '../domain/quick_categories.dart';
 import '../domain/shortcut.dart';
@@ -90,6 +91,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
   /// A merchant the user typed that the server does not have yet.
   String? _newMerchantName;
+
+  /// Issue #60: a draft made from a notification whose merchant is not on the
+  /// server under that exact name. Null once the user picks a merchant.
+  _MerchantSuggestion? _suggestion;
   Set<String> _tagIds = {};
   late DateTime _date;
   bool _saving = false;
@@ -187,13 +192,22 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     _newMerchantName = c.newMerchantName;
     final typed = _newMerchantName;
     if (_merchantId == null && typed != null) {
-      final known = merchantNamed(
-        context.read<LookupsController>().merchants,
-        typed,
-      );
+      final merchants = context.read<LookupsController>().merchants;
+      final known = merchantNamed(merchants, typed);
       if (known != null) {
         _merchantId = known.id;
         _newMerchantName = null;
+      } else {
+        // Not an exact match: offer the look-alikes, best one chosen (the
+        // original name stays one tap away).
+        final like = similarMerchants(merchants, typed);
+        if (like.isNotEmpty) {
+          _suggestion = _MerchantSuggestion(typed, [
+            for (final m in like) m.merchant.id,
+          ]);
+          _merchantId = like.first.merchant.id;
+          _newMerchantName = null;
+        }
       }
     }
     _tagIds = {...c.tagIds};
@@ -450,6 +464,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     );
     if (picked == null || !mounted) return;
     setState(() {
+      _suggestion = null;
       switch (picked) {
         case ExistingMerchant(:final id):
           _merchantId = id;
@@ -477,11 +492,66 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final tag = lookups.tagById(id);
     final label = tag == null
         ? l10n.entryTagUnknown
-        : (tag.isGone ? l10n.entryDeletedMark(tag.name) : tag.name);
+        : (tag.isGone
+              ? l10n.entryDeletedMark(tag.name)
+              : tag.isPending
+              ? l10n.entryTagNewMark(tag.name)
+              : tag.name);
     return Chip(
       avatar: ColorDot(parseHexColor(tag?.color)),
       label: Text(label),
       visualDensity: VisualDensity.compact,
+    );
+  }
+
+  /// Look-alike merchants for a name read from a notification, and the original
+  /// name as one more choice (issue #60). The user always sees what the
+  /// notification said and can go back to it with one tap.
+  Widget _merchantSuggestionBox(
+    AppLocalizations l10n,
+    LookupsController lookups,
+    _MerchantSuggestion suggestion,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.entryMerchantSuggestion(suggestion.original),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final id in suggestion.merchantIds)
+                if (lookups.merchantById(id) case final m?)
+                  ChoiceChip(
+                    label: Text(m.name),
+                    selected: _merchantId == id,
+                    onSelected: _saving
+                        ? null
+                        : (_) => setState(() {
+                            _merchantId = id;
+                            _newMerchantName = null;
+                          }),
+                  ),
+              ChoiceChip(
+                label: Text(l10n.entryMerchantUseOriginal(suggestion.original)),
+                selected: _newMerchantName == suggestion.original,
+                onSelected: _saving
+                    ? null
+                    : (_) => setState(() {
+                        _merchantId = null;
+                        _newMerchantName = suggestion.original;
+                      }),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -1158,6 +1228,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                   ),
                 ),
               ),
+              if (_suggestion case final suggestion?)
+                _merchantSuggestionBox(l10n, lookups, suggestion),
             ],
             const SizedBox(height: 16),
             TextField(
@@ -1425,4 +1497,15 @@ class _DraftSource extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The look-alike merchants offered for a notification's merchant name.
+class _MerchantSuggestion {
+  const _MerchantSuggestion(this.original, this.merchantIds);
+
+  /// What the notification said.
+  final String original;
+
+  /// Ids of the look-alikes, the closest first.
+  final List<String> merchantIds;
 }

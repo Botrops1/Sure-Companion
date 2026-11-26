@@ -94,6 +94,36 @@ void main() {
     });
   });
 
+  group('POST /tags (issue #61)', () {
+    test('sends name and colour under "tag" and reads the tag back', () async {
+      final tag = okOf(
+        await sure
+            .client(logger: log)
+            .createTag(address, testKey, 'Concert', '#4da568'),
+      );
+      expect(tag.name, 'Concert');
+      expect(tag.color, '#4da568');
+      final call = sure.requests.firstWhere((r) => r.method == 'POST');
+      expect(call.url.path, '/api/v1/tags');
+      expect(call.headers['X-Api-Key'], testKey);
+      expect(jsonDecode(call.body), {
+        'tag': {'name': 'Concert', 'color': '#4da568'},
+      });
+    });
+
+    test('a name the family has is refused with 422, and a wrong key with '
+        '401', () async {
+      final refused = await sure
+          .client(logger: log)
+          .createTag(address, testKey, 'Gift', '#4da568');
+      expect((refused as ApiErr).failure.kind, ApiFailureKind.rejected);
+      final wrong = await sure
+          .client(logger: log)
+          .createTag(address, 'wrong', 'Other', '#4da568');
+      expect((wrong as ApiErr).failure.kind, ApiFailureKind.unauthorized);
+    });
+  });
+
   group('POST /merchants (a CSV upload, decision Q7)', () {
     test('sends a multipart body with one file part named "file" that holds a '
         'CSV with a name column and one row', () async {

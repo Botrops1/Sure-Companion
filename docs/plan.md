@@ -1480,3 +1480,40 @@ The choice is kept only while the screen is open.
   several currencies should add an account filter). Searching does not look at amounts.
 - **Tests:** `test/domain/history_filter_test.dart` (every rule), `test/ui/history_filter_screens_test.dart` (search, each filter, sorting,
   small phone with large text), the account test of `test/ui/transfer_screens_test.dart`. **Nothing here was tried on a real phone yet.**
+
+### History rows, the + button and merchant look-alikes (issues #59 and #60)
+- **History row (#59).** The big line is the entry's name (Sure's description). With a note it is the note; without one it already is the
+  merchant's name (plan 5.3). New: **when the big line is a note and the entry has a merchant, the merchant's name is the first item of the
+  small line** ("Amazon · Test Wallet · Groceries"). Without a note nothing is repeated.
+- **+ button (#59).** The home screen's button is the normal-size round button in the bottom right corner (it was the large one).
+- **Look-alike merchants for notification drafts (#60).** `lib/domain/merchant_match.dart` (pure, tested). Names are lower-cased, accents
+  and punctuation removed, cut into words, and noise words ("Europe", "GmbH", "Ltd", "online" ...) dropped. Score: same words 90; all words
+  of one name inside the other 80 (minus 2 per extra word); one a prefix of the other (3 letters or more) 70; a small spelling difference
+  60. An exact match (100) is used silently as before. Otherwise the draft form **pre-selects the best look-alike** and shows under the merchant
+  field: "Suggested from the notification, which said "Amazon Europe". Tap one to choose:" with up to 4 look-alikes and one more choice
+  **Use "Amazon Europe" (new)**. Picking a merchant with the normal picker removes the box. No schema change; nothing is logged. Only drafts made
+  from a notification use it (shortcuts and typing in the form are unchanged).
+
+
+### Tags made in the app (issue #61, decision Q27)
+- **What the owner sees.** In the tag picker (entry form, shortcut editor) a search box filters the tags. A name that no tag has shows
+  **Create the tag "X"**. Tapping it makes the tag at once, on the phone, and selects it. Works offline. A tag the server does not have yet is
+  written "X (new)" in the picker and on the form.
+- **How it is stored (schema version 11).** New table `pending_tags` (`id` = a local UUID, `name`, `color`, `created_at`). Entries, drafts and
+  shortcuts hold the local id in their `tag_ids` like any tag id, so the form, the shortcuts and the history need no special case. The tag
+  list the screens read is the downloaded tags **plus** the pending ones. A name that already exists (ignoring case, also among the pending
+  tags) never makes a second tag. The colour is one of Sure's ten tag colours, picked from the name (the same name always gets the same colour).
+- **How it reaches the server.** `lib/sync/tag_creator.dart`, called by the uploader and the change uploader right before the merchant step
+  (plan 6.2 step 4) for every pending tag among the entry's `tag_ids`: `POST /api/v1/tags` with `{"tag": {"name", "color"}}`. On 201 the local id is replaced by
+  the server's id **in one database transaction** in entries, drafts and shortcuts, and the pending row is deleted. A pending tag that only a
+  draft or shortcut uses is not sent until an entry with it is sent.
+- **Safe to repeat.** Sure refuses a second tag with the very same name (422). Its check is **case-sensitive**: "GIFT" next to "Gift" is
+  accepted (seen in the contract tests on a real Sure 0.7.6, 2026-11-26), so the phone itself avoids near-copies: a name that matches an existing or
+  pending tag ignoring case never makes a new tag. On a 422 the app downloads the tag list and uses the tag with that exact name (else one that
+  differs only in case); this also fixes "the answer was lost" and "the tag was made in the web app meanwhile". Only if the list has no such tag
+  either, the entry becomes `needs_attention` (`tag_rejected`; the resolve screen offers "Remove the new tags"). No transaction request has left yet
+  when this step fails, so it never causes an unclear state. Offline, 5xx and other failures: the entry waits (`tag_unavailable`), nothing is sent for the transaction.
+- **Logging.** One new event code `tagCreated` with a count. Tag names are never logged.
+- **Known limits / verified.** The request and answer of `POST /tags` (201 with `id`, `name`, `color`) are checked by the contract test against a real
+  Sure 0.7.6 in CI. The 422 for the exact same name and the case-sensitive name check are checked there too (green on 2026-11-26). Still only tried with fakes: the offline flow on a phone. A pending tag
+  cannot be renamed or deleted in the app. English only.

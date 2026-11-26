@@ -263,6 +263,14 @@ abstract final class EntryError {
   /// Sure refused to create the new merchant (HTTP 422).
   static const String merchantRejected = 'merchant_rejected';
 
+  /// A new tag of the entry could not be created yet (the server did not answer
+  /// as expected). The entry waits; nothing about the transaction was sent.
+  static const String tagUnavailable = 'tag_unavailable';
+
+  /// Sure refused to create a new tag of the entry and does not have one of that
+  /// name either (HTTP 422).
+  static const String tagRejected = 'tag_rejected';
+
   /// HTTP 403 whose Sure code is not `insufficient_scope`.
   static const String forbidden = 'forbidden';
 
@@ -302,7 +310,8 @@ abstract final class EntryError {
       code == categoryGone ||
       code == tagGone ||
       code == merchantGone ||
-      code == merchantRejected;
+      code == merchantRejected ||
+      code == tagRejected;
 
   /// The entry was changed in the web app after the phone last saw it, and the
   /// phone has a change of its own too (plan 7). Nothing was sent.

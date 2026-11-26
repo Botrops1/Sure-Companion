@@ -2926,6 +2926,18 @@ abstract class AppLocalizations {
   /// **'{name} (new)'**
   String entryMerchantNewMark(String name);
 
+  /// No description provided for @entryMerchantSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested from the notification, which said “{original}”. Tap one to choose:'**
+  String entryMerchantSuggestion(String original);
+
+  /// No description provided for @entryMerchantUseOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Use “{name}” (new)'**
+  String entryMerchantUseOriginal(String name);
+
   /// No description provided for @entryDeletedMark.
   ///
   /// In en, this message translates to:
@@ -3001,8 +3013,38 @@ abstract class AppLocalizations {
   /// No description provided for @tagPickerEmpty.
   ///
   /// In en, this message translates to:
-  /// **'There are no tags yet. Create them in Sure, then pull down on the home screen.'**
+  /// **'There are no tags yet. Type a name above to create one.'**
   String get tagPickerEmpty;
+
+  /// No description provided for @tagPickerSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find or create a tag'**
+  String get tagPickerSearch;
+
+  /// No description provided for @tagPickerCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create the tag “{name}”'**
+  String tagPickerCreate(String name);
+
+  /// No description provided for @tagPickerCreateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It is made on the server with the next sync, so this works offline too.'**
+  String get tagPickerCreateHint;
+
+  /// No description provided for @tagPickerNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No tag has this name.'**
+  String get tagPickerNoMatch;
+
+  /// No description provided for @entryTagNewMark.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (new)'**
+  String entryTagNewMark(String name);
 
   /// No description provided for @tagPickerDone.
   ///
@@ -3045,6 +3087,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The new merchant could not be created yet. It is tried again with the next sync.'**
   String get entryStatusMerchantUnavailable;
+
+  /// No description provided for @entryStatusTagRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure did not accept a new tag of this entry, so it is not sent.'**
+  String get entryStatusTagRejected;
+
+  /// No description provided for @entryStatusTagUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'A new tag could not be created yet. It is tried again with the next sync.'**
+  String get entryStatusTagUnavailable;
+
+  /// No description provided for @resolveTagRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A new tag was not accepted'**
+  String get resolveTagRejectedTitle;
+
+  /// No description provided for @resolveTagRejectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure did not accept a new tag of this entry, so the entry was not sent. Send it without the new tags, or edit the entry.'**
+  String get resolveTagRejectedBody;
+
+  /// No description provided for @resolveRemoveNewTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the new tags'**
+  String get resolveRemoveNewTags;
 
   /// No description provided for @resolveTagGoneTitle.
   ///

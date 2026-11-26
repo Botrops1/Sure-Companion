@@ -166,6 +166,8 @@ String entryStatusText(AppLocalizations l10n, Entry entry) {
         return l10n.entryStatusMerchantGone;
       case EntryError.merchantRejected:
         return l10n.entryStatusMerchantRejected;
+      case EntryError.tagRejected:
+        return l10n.entryStatusTagRejected;
       case EntryError.serverError:
       case EntryError.serverErrorUpdate:
       case EntryError.serverErrorDelete:
@@ -200,6 +202,8 @@ String entryStatusText(AppLocalizations l10n, Entry entry) {
       return l10n.entryStatusServerProblem;
     case EntryError.merchantUnavailable:
       return l10n.entryStatusMerchantUnavailable;
+    case EntryError.tagUnavailable:
+      return l10n.entryStatusTagUnavailable;
     case EntryError.rateLimited:
       return l10n.entryStatusBusy;
     case EntryError.wrongFamily:

@@ -537,6 +537,17 @@ class _EntryTile extends StatelessWidget {
       Money(entry.signedCents, entry.currency),
     );
     final category = entries.categoryById(entry.categoryId);
+    // Issue #59: with a note, the note is the big line and the merchant moves
+    // to the small line; without one the name already is the merchant's.
+    final merchantName = historyMerchantLine(
+      entryName: entry.name,
+      merchantName:
+          context
+              .watch<LookupsController>()
+              .merchantById(entry.merchantId)
+              ?.name ??
+          entry.newMerchantName,
+    );
 
     // A second line says what is special about this entry.
     Widget? status;
@@ -592,6 +603,7 @@ class _EntryTile extends StatelessWidget {
                       Text(
                         [
                           if (showDate) _dayOf(entry.date, entries.dateFormat),
+                          ?merchantName,
                           accountName,
                           categoryName,
                         ].join(' · '),
@@ -876,4 +888,16 @@ class _TransferAvatar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The merchant to write in the small line of a history row (issue #59): only
+/// when the big line is a note, that is, when it is not the merchant's own name.
+String? historyMerchantLine({
+  required String entryName,
+  required String? merchantName,
+}) {
+  final merchant = merchantName?.trim();
+  if (merchant == null || merchant.isEmpty) return null;
+  if (entryName.trim().toLowerCase() == merchant.toLowerCase()) return null;
+  return merchant;
 }

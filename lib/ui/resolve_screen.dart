@@ -129,6 +129,10 @@ class _ResolveScreenState extends State<ResolveScreen> {
         title = l10n.resolveTagGoneTitle;
         body = l10n.resolveTagGoneBody;
         actions = _tagGoneActions(l10n, entries, entry);
+      case EntryError.tagRejected:
+        title = l10n.resolveTagRejectedTitle;
+        body = l10n.resolveTagRejectedBody;
+        actions = _tagGoneActions(l10n, entries, entry, rejected: true);
       case EntryError.merchantGone:
       case EntryError.merchantRejected:
         final gone = code == EntryError.merchantGone;
@@ -544,17 +548,22 @@ class _ResolveScreenState extends State<ResolveScreen> {
   List<Widget> _tagGoneActions(
     AppLocalizations l10n,
     EntriesController entries,
-    Entry entry,
-  ) {
+    Entry entry, {
+    bool rejected = false,
+  }) {
     final lookups = context.watch<LookupsController>();
+    // For a refused new tag, the tags made on the phone leave the entry.
     final gone = {
       for (final id in entry.tagIds)
-        if (lookups.tagById(id)?.isGone ?? false) id,
+        if (rejected
+            ? (lookups.tagById(id)?.isPending ?? false)
+            : (lookups.tagById(id)?.isGone ?? false))
+          id,
     };
     return [
       _Choice(
         primary: true,
-        label: l10n.resolveRemoveTags,
+        label: rejected ? l10n.resolveRemoveNewTags : l10n.resolveRemoveTags,
         hint: '',
         onPressed: _busy
             ? null

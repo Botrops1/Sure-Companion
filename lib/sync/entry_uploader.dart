@@ -9,6 +9,7 @@ import '../security/safe_logger.dart';
 import 'accounts_sync.dart';
 import 'connection_service.dart';
 import 'merchant_creator.dart';
+import 'tag_creator.dart';
 
 /// What happened to one entry when it was sent.
 enum UploadStatus {
@@ -81,7 +82,8 @@ class EntryUploader {
     this._client,
     this._entries,
     this._accounts,
-    this._merchants, {
+    this._merchants,
+    this._tags, {
     SafeLogger? logger,
     DateTime Function()? clock,
     this.balanceRefreshDelay = const Duration(seconds: 10),
@@ -101,6 +103,9 @@ class EntryUploader {
 
   /// Makes a merchant the user typed before its transaction is sent.
   final MerchantCreator _merchants;
+
+  /// Makes the tags the user created on the phone (issue #61).
+  final TagCreator _tags;
   final SafeLogger _log;
   final DateTime Function() _clock;
 
@@ -142,6 +147,15 @@ class EntryUploader {
     // the transaction has left yet, so a failure here leaves nothing unclear.
     // (Not when the entry is only being sent to be deleted.)
     var entry = first;
+    if (!forDelete && entry.tagIds.isNotEmpty) {
+      final stop = await _tags.ensure(entry, session, before: before);
+      if (stop != null) return stop;
+      final fresh = await _entries.byId(localId);
+      if (fresh == null || fresh.syncState != expected) {
+        return const UploadOutcome(UploadStatus.skipped);
+      }
+      entry = fresh;
+    }
     if (!forDelete && entry.newMerchantName != null) {
       final stop = await _merchants.ensure(entry, session, before: before);
       if (stop != null) return stop;

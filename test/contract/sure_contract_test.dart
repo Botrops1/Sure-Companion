@@ -138,6 +138,41 @@ void main() {
     ok(await client.fetchMerchants(address, key));
   }, skip: skip);
 
+  // Issue #61: the app makes tags itself. Proves the request shape and the
+  // answer, that Sure's name check is case-sensitive (checked in CI on
+  // 2026-11-26: a name that differs only in case is accepted), and that the very
+  // same name is refused (the app then looks the name up in the list instead of
+  // making a copy).
+  test(
+    'create a tag; the same name again is refused; the tag is listed',
+    () async {
+      final name = 'Contract Tag $run';
+      final created = ok(
+        await client.createTag(address, key!, name, '#4da568'),
+      );
+      expect(created.id, isNotEmpty);
+      expect(created.name, name);
+      expect(created.color, '#4da568');
+
+      final again = await client.createTag(address, key, name, '#4da568');
+      expect((again as ApiErr).failure.kind, ApiFailureKind.rejected);
+
+      final listed = ok(await client.fetchTags(address, key));
+      expect(listed.where((t) => t.name == name), hasLength(1));
+      expect(listed.firstWhere((t) => t.name == name).id, created.id);
+    },
+    skip: skip,
+  );
+
+  test('a tag name that differs only in case is a different tag', () async {
+    final name = 'Contract Case $run';
+    final first = ok(await client.createTag(address, key!, name, '#4da568'));
+    final second = ok(
+      await client.createTag(address, key, name.toUpperCase(), '#4da568'),
+    );
+    expect(second.id, isNot(first.id));
+  }, skip: skip);
+
   test(
     'create an expense: amount as text, nature, source, external_id',
     () async {

@@ -236,6 +236,26 @@ class TagsTable extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Tags made on the phone that the server does not have yet (issue #61). The
+/// `id` is a local UUID; entries, drafts and shortcuts use it in their tag
+/// lists like any tag id, and the sync swaps it for the server's id when the
+/// tag has been created. Added in schema version 11.
+@DataClassName('PendingTagRow')
+class PendingTagsTable extends Table {
+  @override
+  String get tableName => 'pending_tags';
+
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  /// Hex such as `#3b82f6`, chosen by the app.
+  TextColumn get color => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Merchants as the server last reported them (plan 5.1). They have no colour
 /// in the API. Added in schema version 4.
 @DataClassName('MerchantRow')
