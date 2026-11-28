@@ -1,7 +1,14 @@
 name: Build APK
 
 # Builds on every branch push (not only main) and on manual runs, so each
-# milestone can be tested on the phone before it is merged.
+# change can be tested on the phone before it is merged.
+#
+# A pushed tag v<version> (for example v0.1.0) also makes a DRAFT GitHub release
+# with the signed APK, its SHA-256 checksum and the signing certificate's
+# fingerprint. The owner reviews the draft and publishes it by hand. Releases
+# live in this workflow (not a separate one) so that their build number comes
+# from the same run counter as the test builds: a release then always installs
+# over an earlier test build (Android refuses a lower build number).
 on:
   push:
   workflow_dispatch:
@@ -40,6 +47,10 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      name: ${{ steps.build.outputs.name }}
+      version: ${{ steps.build.outputs.version }}
+      certificate: ${{ steps.certificate.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v7
 
@@ -65,10 +76,25 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           RUN_NUMBER: ${{ github.run_number }}
+          IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           BUILD_TIME="$(date -u +'%Y-%m-%d %H:%M:%S UTC')"
           VERSION="$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+)\+.*/\1/p' pubspec.yaml)"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if [ "$IS_RELEASE" = "true" ]; then
+            # A release must be signed and its tag must match pubspec.yaml.
+            if [ "$TAG" != "v${VERSION}" ]; then
+              echo "::error::Tag $TAG does not match the version in pubspec.yaml (v${VERSION}). Change one of them."
+              exit 1
+            fi
+            if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] \
+               || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+              echo "::error::A release needs the four signing secrets. Nothing was released."
+              exit 1
+            fi
+          fi
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] \
              && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
             flutter build apk --release \
@@ -88,22 +114,72 @@ jobs:
           fi
           mkdir -p dist
           cp "$SRC" "dist/${NAME}.apk"
+          (cd dist && sha256sum "${NAME}.apk" > "${NAME}.apk.sha256")
           echo "name=${NAME}" >> "$GITHUB_OUTPUT"
 
       # Shows who signed the APK. The same fingerprint on every build = updates install over each other.
-      # Informational only: a failure here does not stop the build.
+      # Informational for branch builds; a release stops here if it cannot be read.
       - name: Show signing certificate fingerprint
+        id: certificate
         if: steps.build.outputs.signed == 'true'
-        continue-on-error: true
+        continue-on-error: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         run: |
+          set -euo pipefail
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
-          "$APKSIGNER" verify --print-certs dist/*.apk | grep -E "Signer #1 certificate SHA-256" | tee -a "$GITHUB_STEP_SUMMARY"
+          LINE="$("$APKSIGNER" verify --print-certs dist/*.apk | grep -E "Signer #1 certificate SHA-256")"
+          echo "$LINE" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "sha256=${LINE##*: }" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.build.outputs.name }}
-          path: dist/*.apk
+          path: dist/*
           # Short on purpose: the free plan has 0.5 GB of Actions storage and each
           # APK is about 37 MB. Only the newest build is ever installed.
           retention-days: 2
           if-no-files-found: error
+
+  # 3) Only for a pushed tag v<version>: a DRAFT release with the APK. Nothing is
+  #    public until the owner presses "Publish release" on GitHub.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+          CERTIFICATE: ${{ needs.build.outputs.certificate }}
+        run: |
+          set -euo pipefail
+          APK="$(ls dist/*.apk)"
+          CHECKSUM="$(cut -d' ' -f1 dist/*.sha256)"
+          cat > notes.md <<NOTES
+          Sure Companion ${VERSION}, an unofficial offline-first Android companion for a self-hosted [Sure](https://github.com/we-promise/sure) server. Checked against **Sure v0.7.6** only.
+
+          **Install:** download \`$(basename "$APK")\` below and open it on the phone. It installs over earlier releases (same signing key). It does **not** install over an APK built from a fork.
+
+          **Check the download** (optional):
+          - SHA-256 of the APK: \`${CHECKSUM}\`
+          - Signing certificate SHA-256: \`${CERTIFICATE}\` (\`apksigner verify --print-certs\` shows it; it is the same for every release)
+
+          Features, security and known limits: see the [README](https://github.com/${GH_REPO}/blob/${TAG}/README.md).
+
+          NOTES
+          gh release create "$TAG" dist/* \
+            --draft \
+            --verify-tag \
+            --title "Sure Companion ${VERSION}" \
+            --notes-file notes.md \
+            --generate-notes

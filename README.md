@@ -198,6 +198,8 @@ Download the latest signed APK from the
 you to allow installing from your browser or file manager the first time.
 
 - **Updates** install over the previous version because every release is signed with the same key.
+- **Checking a download (optional):** each release lists the APK's SHA-256 checksum and the SHA-256 of the signing
+  certificate. The certificate is the same for every release; `apksigner verify --print-certs <file>.apk` shows it.
 - An APK you or someone else builds from a fork is signed with a different key, so it will **not** install over a release (and
   the other way round). Pick one source and stay with it, or uninstall first (this removes the app's data on the phone).
 - For **payment notifications** on Android 13 or newer, an app installed from a file must first be allowed "restricted settings":
@@ -230,6 +232,8 @@ paste it into the issue.
 Please **never** put real amounts, keys, server addresses or screenshots of your finances into an issue, even though the
 diagnostics are built not to contain them. Check before you paste anywhere public.
 
+**Security problems** go through a private report, not an issue: see [`SECURITY.md`](SECURITY.md).
+
 ## Building it yourself
 
 Flutter is pinned in `pubspec.yaml` (`environment: flutter:`). Use exactly that version:
@@ -244,6 +248,11 @@ flutter test
 Building an APK needs the Android SDK. The workflow in `.github/workflows/build-apk.yml` builds one on GitHub. To sign it
 with your own key, add the four secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
 `ANDROID_KEY_PASSWORD` to your fork. Never commit a keystore.
+
+**Releases:** raise `version:` in `pubspec.yaml`, merge to `main`, then tag that commit and push the tag
+(`git tag v0.1.0 && git push origin v0.1.0`). The same workflow then builds the signed APK and makes a **draft** release with
+the APK, its checksum and the certificate fingerprint. Nothing is public until the draft is published on GitHub. A tag that
+does not match `pubspec.yaml`, or missing signing secrets, stops the release.
 
 `.github/workflows/contract-tests.yml` starts a real Sure v0.7.6 in Docker behind Caddy and checks the API calls the app relies on.
 
