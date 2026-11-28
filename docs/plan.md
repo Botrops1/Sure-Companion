@@ -603,7 +603,15 @@ to 3.50.x on purpose later, in its own small step.
    - `android/app/build.gradle.kts` reads them from environment variables. If they are missing (for example a
      fork), it builds an unsigned debug APK named `…-UNSIGNED-debug` and prints a warning.
    - `--build-number=${{ github.run_number }}`, so every build is an installable update.
-   - Artifact name `sure-companion-<version>-<run>`, kept 30 days. `permissions: contents: read`.
+   - Artifact name `sure-companion-<version>-<run>`, kept 2 days (Actions storage on the free plan), with a `.sha256` file
+     next to the APK. `permissions: contents: read`.
+   - **Releases (added before the first public release):** pushing a tag `v<version>` runs the same workflow, which then
+     refuses to build unless the tag equals `v` + the `pubspec.yaml` version and all four signing secrets exist, and a third job
+     `release` (the only one with `contents: write`) makes a **draft** GitHub release with the APK, its SHA-256 and the signing
+     certificate's SHA-256 in the notes, plus GitHub's generated list of merged PRs. The owner publishes the draft by hand. Kept in
+     this workflow on purpose: the build number is this workflow's run counter, so a release always installs over an earlier
+     test build. Steps for a release: raise `version:` in `pubspec.yaml` (merged to `main`), then tag that commit on `main`
+     and push the tag.
 5. **Your one-time key setup** (on your laptop, with Docker, which you already have; nothing secret goes through the cloud session):
    ```
    docker run --rm -it -v "$PWD":/out eclipse-temurin:17 \
