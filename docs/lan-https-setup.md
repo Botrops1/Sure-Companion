@@ -1,32 +1,35 @@
-# HTTPS on the home network (LAN), without Tailscale
+# HTTPS on the home network (LAN)
 
-Status: **Phase 1 (server) done by the owner (2026-11-20). Phase 2 (app) built**, waiting for the phone test.
-Phase 3 (clean-up) after that.
-Decision: Q9 revised on 2026-11-20 (see `docs/open-questions.md`).
+Sure Companion talks to your server **only over HTTPS**. If your Sure server has a public certificate (a hosted
+server, a domain with Let's Encrypt, or Tailscale's `tailscale serve` address `https://<name>.<tailnet>.ts.net`),
+you need nothing from this page: add the address in the app and it works.
+
+This page is for a server that you reach **only on your home network**, by its IP address, without a domain and
+without Tailscale.
 
 ## The idea in plain words
 
-- Sure itself only speaks plain HTTP (port 3000). We put **Caddy** (a small web server) next to it in Docker.
+- Sure itself speaks plain HTTP (port 3000). You put **Caddy** (a small web server) next to it in Docker.
   Caddy speaks HTTPS on port 443 and passes requests on to Sure inside Docker.
 - Caddy uses a **certificate you make yourself** once, valid for 10 years, for the server's LAN IP address.
   No domain, no account, no renewals, no cost.
-- Android does not know this certificate, so the app will **remember it** ("pinning"): on first connect it shows
+- Android does not know this certificate, so the app **remembers it** ("pinning"): on first connect it shows
   the certificate's fingerprint (a long code), you compare it with the one from step 2 below, and tap "Trust".
   After that, the app talks **only** to a server that has exactly this certificate. A stranger's device at the
-  same address (for example on a café Wi-Fi) cannot fake it, so the API key is never sent to it.
-- Sync then happens only when the phone is on the home Wi-Fi. The app is offline-first, so entries just wait.
+  same address (for example on a café Wi-Fi) cannot fake it, so your API key is never sent to it.
+- Sync then happens only when the phone is on the home Wi-Fi. The app is offline-first, so entries just wait
+  until you are home.
 
-## Phase 1: server setup (owner, manual)
+## Server setup
 
-Nothing that works today breaks in Phase 1: port 3000 and Tailscale stay as they are until Phase 3.
+Nothing that works today breaks: Sure's port 3000 keeps working until you close it at the end (optional).
+
 > **Replace `YOUR_PC_IP` everywhere below** (certificate, Caddyfile, test commands, phone) with the fixed LAN IP
-> of the PC that runs Docker (`ipconfig` on Windows, "IPv4 Address"). If you paste a command without replacing
-> it, it fails, which is on purpose. When reporting results in chat or on GitHub, write `YOUR_PC_IP` instead of
-> the real address.
+> of the computer that runs Docker (`ip addr` on Linux, `ipconfig` on Windows, "IPv4 Address"). If you paste a
+> command without replacing it, it fails, which is on purpose.
 
-**Do not paste your real address, fingerprint or files into GitHub or chat.** The fingerprint is not secret, but
-this repo is public. Run all commands on the PC that runs Docker, in the folder with Sure's `compose.yml`
-(`docker compose ls` shows it).
+Run all commands on the computer that runs Docker, in the folder with Sure's `compose.yml` (`docker compose ls`
+shows it). If you ask for help in an issue, write `YOUR_PC_IP` instead of your real address.
 
 ### Step 1: give the server a fixed LAN address
 In your router, add a "DHCP reservation" (sometimes "static lease" or "always assign this IP") for the server.
@@ -34,10 +37,9 @@ Reason: the certificate is made for one address. If the address changes, the cer
 Docker containers have no address of their own on the home network: you fix the address of **the PC that runs
 Docker**.
 
-Fritz!Box: **Heimnetz → Netzwerk → Netzwerkverbindungen**, pencil icon at the PC, tick **"Diesem Netzwerkgerät
-immer die gleiche IPv4-Adresse zuweisen"**, OK. The Fritz!Box fills in the MAC itself. Cable and Wi-Fi have
-different MACs (and so different IPs): use one of them at home. On Wi-Fi, turn off "random hardware addresses"
-(Windows) / "private Wi-Fi address" (macOS) for the home network.
+Where this is depends on the router (look for "DHCP", "LAN" or "connected devices"). Cable and Wi-Fi have
+different MAC addresses (and so different IPs): pick one of them for the server at home. On Wi-Fi, turn off
+"random hardware addresses" (Windows) / "private Wi-Fi address" (macOS) for the home network.
 
 ### Step 2: make the certificate (on the server, in the folder with Sure's `compose.yml`)
 Needs OpenSSL 1.1.1 or newer (`openssl version`).
@@ -129,8 +131,8 @@ New-NetFirewallRule -DisplayName "Sure HTTPS (Caddy)" -Direction Inbound -Protoc
 Without it, step 5 still passes (it runs inside Docker and never goes through the Windows Firewall) but the phone
 cannot reach `https://YOUR_PC_IP`.
 
-### Step 5: checks that Caddy serves your certificate
-These are exactly the checks the app will do later. **On the Docker PC itself** (PowerShell, no `openssl` needed):
+### Step 5: check that Caddy serves your certificate
+These are the same checks the app makes. **On the Docker PC itself** (PowerShell, no `openssl` needed):
 
 ```
 docker run --rm -v "${PWD}/certs:/certs:ro" alpine sh -c "apk add -q openssl curl && echo | openssl s_client -connect YOUR_PC_IP:443 2>/dev/null | openssl x509 -noout -fingerprint -sha256 && curl -sS --cacert /certs/cert.pem https://YOUR_PC_IP/up"
@@ -158,43 +160,31 @@ If it fails, check on the PC: `docker compose ps` (caddy running, `0.0.0.0:443->
 `curl.exe -k https://YOUR_PC_IP/up` (HTML expected). And on the phone `http://YOUR_PC_IP:3000/up`: if that fails
 too, the problem is the network or firewall, not Caddy.
 
-### Report back
-Send "Phase 1: step 5a ok / 5b ok / 6 ok", or for a problem "Phase 1 step <n>: expected …, saw …",
-plus the output of `docker compose logs caddy --tail 30` **with your IP address replaced by `YOUR_PC_IP`**.
+## In the app
 
-## Phase 2: app changes (built; design in `docs/plan.md` section 9.2)
+1. Settings → Server and key → add `https://YOUR_PC_IP` (typing just `YOUR_PC_IP` adds `https://` for you).
+2. Tap **Test**. The app finds a certificate it does not know and shows its SHA-256 fingerprint and end date.
+   Nothing (no key, no password) has been sent yet.
+3. Compare the fingerprint with the one from step 2. Only if it is the same, tap **Trust**.
+4. From now on this address trusts only this certificate, no certificate authority at all. If the certificate
+   ever changes (a new one on the server, or another device pretending to be your server), the app refuses to
+   connect, sends nothing, and the home screen says the certificate is not trusted. Trust the new fingerprint only
+   if you made a new certificate yourself.
 
-One issue and one pull request, with automated tests, then phone tests.
+You can keep up to three addresses (for example this one and a Tailscale address). The app tries the one that
+worked last first, then the others.
 
-1. **Connection:** the single place that creates the HTTP client (`lib/api/app_api_client.dart`) gets, for a
-   pinned address, a client that trusts **only** the remembered certificate (`SecurityContext(withTrustedRoots:
-   false)` + that certificate). The certificate's address must also match. Checked in the sandbox with Dart on Linux
-   (2026-11-20): the remembered certificate connects, any other certificate and a wrong address are refused, and the
-   fingerprint Dart sees equals the `openssl` fingerprint.
-2. **First connect ("Test" in server setup):** if the certificate is unknown, the app shows its SHA-256 fingerprint
-   and end date and asks "Trust this certificate?". Nothing (no key) is sent before you tap "Trust".
-3. **Certificate changed:** the app refuses to connect, sends nothing, and the home screen shows
-   "Server certificate changed" with a way to check and trust the new one.
-4. **HTTPS only:** `ServerAddress` no longer accepts `http://`. The "Allow unencrypted connection" switch goes
-   away. Android's network config sets `cleartextTrafficPermitted="false"`. The "via Tailscale" label goes away.
-   A saved `http://` address shows "needs a secure address" after the update. No local data is lost.
-5. **Storage:** the remembered certificate (public, not secret) is stored with its address. If this needs a database
-   change, it comes with a drift migration and a migration test.
-6. **Tests:** address rules, pin storage, and a real local HTTPS server in `flutter test` (right certificate, wrong
-   certificate, wrong address, changed certificate, no key sent before trust). The background check uses the same
-   client, so it is covered too.
-7. **Docs:** `docs/plan.md` section 9 and the M1 notes, Q9, and the M10 entry are updated in the same PR.
+## Optional: close plain HTTP on the network
 
-## Phase 3: clean-up on the server (owner, after the new app works on the phone)
+Once the app works over `https://YOUR_PC_IP`:
 
-1. In the app, switch to the `https://YOUR_PC_IP` address and remove the old ones.
+1. In the app, remove any old address that is no longer needed.
 2. In `compose.yml`, change the `web` port from `- ${PORT:-3000}:3000` to `- "127.0.0.1:3000:3000"`, so plain
-   HTTP is only reachable on the server itself, not over Wi-Fi. `docker compose up -d`.
+   HTTP is only reachable on the server itself, not over Wi-Fi. Then `docker compose up -d`.
    Check from another computer: `curl http://YOUR_PC_IP:3000/up` now fails.
-   On Windows, also remove the old firewall rule for port 3000. To find it:
+   On Windows, also remove an old firewall rule for port 3000, if you made one. To find it:
    `Get-NetFirewallPortFilter | Where-Object LocalPort -eq 3000 | Get-NetFirewallRule`.
-3. Remove Tailscale from the phones and stop `tailscale serve` on the server, if you no longer need it elsewhere.
-4. Web UI in a laptop browser: use `https://YOUR_PC_IP` (accept the warning once, or import `cert.pem` into
+3. Web app in a laptop browser: use `https://YOUR_PC_IP` (accept the warning once, or import `cert.pem` into
    the laptop's trusted certificates).
 
 ## Renewing or replacing the certificate (rare)
