@@ -203,7 +203,7 @@ you to allow installing from your browser or file manager the first time.
 - For **payment notifications** on Android 13 or newer, an app installed from a file must first be allowed "restricted settings":
   Settings, Apps, Sure Companion, ⋮, Allow restricted settings. The app explains this on its notification screen.
 - Builds from every push appear as artifacts of the
-  [Actions runs](https://github.com/Botrops1/Sure-Companion/actions). They need a GitHub login, expire after 30 days, and
+  [Actions runs](https://github.com/Botrops1/Sure-Companion/actions). They need a GitHub login, are kept for 2 days, and
   are meant for testing. Without signing secrets they are named `…-UNSIGNED-debug`.
 
 ## Known limits
