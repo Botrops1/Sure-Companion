@@ -5,7 +5,7 @@ without a connection.**
 
 Sure Companion is an **unofficial**, offline-first Android app. It is not affiliated with the Sure project. It keeps its
 own encrypted copy of your accounts and recent transactions on the phone, so you can enter an expense in the shop, on the
-train or in a basement, and the app sends it to your Sure server as soon as it can.
+train or in a basement, and the app sends it to your Sure server as soon as it can reach it.
 
 <table>
   <tr>
@@ -24,45 +24,172 @@ train or in a basement, and the app sends it to your Sure server as soon as it c
 
 *The pictures show invented data. They are made by `tool/screenshots/` from the real screens.*
 
-## Features
+## Contents
 
-- **Works offline.** An entry is saved in the phone's encrypted database first, then sent. If the server cannot be
-  reached, it waits. The home screen counts what is waiting, shows how long the oldest has waited, and turns red if
-  something needs you. Nothing is ever dropped automatically.
-- **Fast entry.** The big **+** button opens a form for an expense, an income or a **transfer** between two of your
-  accounts (same currency). Your most used categories are one tap away.
-- **Shortcuts.** Make a button for a place you go often ("Bakery": account, merchant, category, note, tags, and if you like a
-  fixed amount). Tap it, type the amount, save. Buttons wear the colour and icon of their category.
-- **Accounts at a glance.** Balances grouped by currency, with a total per currency and a note for what is still waiting on
-  the phone. Credit cards are supported.
-- **History you can change.** The current month, grouped by day and filterable by account, including what other people
-  entered in the web app. Load older months one at a time. Edit or delete an entry from the phone.
-- **Careful with your data.** Before it changes or deletes anything that is already on the server, the app reads it again.
-  If someone changed it in the web app in the meantime, you see both versions and choose.
-- **Categories, merchants and tags** with the colours and icons they have in Sure, subcategories under their parent,
-  and suggestions from your earlier notes.
-- **Home-screen widgets.** *Add and shortcuts* (resizable), *One shortcut*, and *Balance* (one account, or the total of
-  several accounts with the same currency).
-- **App lock.** Fingerprint, face or screen lock when the app opens, optionally only after it was away for 1 or 5 minutes.
-  While it is on, the recent-apps card is blank and screenshots are blocked.
-- **Background check (optional, off by default).** Android wakes the app every few hours to send waiting entries and shows one
-  notification if something has waited more than a day or needs your attention. The notification never shows amounts or names.
-- **Your formats.** Amounts and dates follow your family's settings in Sure, or the number format you choose in Settings.
-- **Copy diagnostics.** A report of app version, counts and event codes that you can read before you copy it. It never
-  contains amounts, names, notes, keys or addresses.
+- [Key features](#key-features)
+- [Security and privacy](#security-and-privacy)
+- [What you need on the Sure side](#what-you-need-on-the-sure-side)
+- [Getting the app](#getting-the-app)
+- [Known limits](#known-limits)
+- [Reporting a problem](#reporting-a-problem)
+- [Building it yourself](#building-it-yourself)
+- [Licence](#licence)
+
+## Key features
+
+### Offline first
+
+- An entry is written to the phone's encrypted database **before** the app says "Saved", then sent. If the server cannot be
+  reached, it waits.
+- The home screen counts what is waiting, shows how long the oldest entry has waited, and turns red if something needs you.
+- **Nothing is ever dropped automatically.** An entry the server refuses is kept and marked "needs attention", with a screen
+  that explains what happened and offers the ways out.
+- **No duplicates.** Every entry carries its own id (`external_id`), and when an answer from the server is lost the app checks
+  what arrived before it sends anything again.
+
+### Entering transactions
+
+- The **+** button opens a form for an **expense**, an **income** or a **transfer** between two of your accounts (same
+  currency). Your most used categories are one tap away, and earlier notes are suggested after three letters.
+- **Split by category:** one purchase, several categories (for example an online order with gifts and household items). It stays
+  one transaction in Sure, using Sure's own split feature; the last part fills itself in with what is left.
+- **Split by account:** pay one purchase from two accounts. This makes two ordinary entries, saved together.
+- **Remaining budget:** for an expense in the current month the form shows "€X left in Groceries" from the household budget in Sure.
+
+### Drafts
+
+- **Save as draft** keeps an unfinished entry on the phone: every field may be empty except the date. A draft is never sent and
+  never counted in balances.
+- Drafts appear on the home screen above the shortcuts (the oldest first, "Show all" for the rest). Tap one to finish it; saving
+  it turns it into a real entry and removes the draft in the same step.
+- **Payment notifications (optional, off by default):** the app can turn the notifications of apps you pick (a wallet or a bank
+  app) into drafts. You write simple patterns such as `{amount} with Visa*` and `{merchant}`, test them on a real message in the
+  app, and every matching payment becomes a draft with amount, merchant, account and category filled in. A message that matches no
+  pattern can still make a date-only reminder draft, so nothing is missed. When the merchant name in a notification is close to
+  one you already have ("Amazon Europe" and "Amazon"), the app suggests the existing one.
+
+### Shortcuts
+
+- A shortcut is a button for something you enter often ("Bakery": account, merchant, category, note, tags, and if you like a
+  fixed amount). Tap it, type the amount, save. A shortcut can also be a transfer.
+- Buttons wear the colour and icon of their category. Create, edit and reorder them under **Manage**.
+- If something a shortcut uses was deleted in the web app, the shortcut says so and asks for a replacement.
+
+### Categories, merchants and tags
+
+- **Categories** come from Sure with their colours and icons, subcategories under their parent, sorted by "most used" (or by
+  name). They are picked in the app; new categories are created in Sure's web app.
+- **Create merchants in the app.** Type a name in the merchant picker that does not exist yet and choose
+  **Add "…" as a new merchant**. It works offline: the merchant is made on the server just before the entry that uses it.
+- **Create tags in the app.** Type a name in the tag picker and choose **Create the tag "…"**. It works offline too, gets one of
+  Sure's tag colours, and is shown as "… (new)" until it is on the server. A name that already exists (in any letter case) never
+  makes a second tag.
+
+### Accounts and history
+
+- Balances grouped by currency, with a total per currency and a note for what is still waiting on the phone. Credit cards are
+  supported.
+- The history shows the current month grouped by day, including what other people entered in the web app. Load older months one
+  at a time. Search, filter (account, category, merchant, tag, type, period, amount) and sort by date or amount.
+- **Edit or delete** an entry from the phone. Before it changes or deletes anything that is already on the server, the app reads
+  it again. If someone changed it in the web app in the meantime, you see both versions and choose.
+
+### Home-screen widgets
+
+- **Add, drafts and shortcuts** (resizable, 1 to 5 cells): an Add button, a Drafts button (grey when there are none, green with
+  the number when some wait; a tap opens the oldest), then your first shortcuts.
+- **One button** (1x1): you choose Add, Drafts or one shortcut when you place it.
+- **Balance:** either your chosen accounts side by side (a tap on one opens a new entry for that account), or one total of
+  several accounts with the same currency.
+- Widgets never talk to the server and never change data by themselves; a tap only opens the app.
+
+### Everything else
+
+- **App lock** with fingerprint, face or screen lock, optionally only after the app was away for 1 or 5 minutes.
+- **Check in the background (optional, off by default):** Android wakes the app every few hours to send waiting entries, and shows
+  one notification if something has waited more than a day or needs your attention.
+- **Your formats:** amounts and dates follow your family's settings in Sure, or a number format you choose.
+- **Email and password sign-in** as an alternative to an API key (with the two-factor code if you use one).
+- **Copy diagnostics** for bug reports: app version, counts and event codes, shown to you before it is copied.
+
+## Security and privacy
+
+A finance app for a self-hosted server should not be the weak spot of your setup. This is how Sure Companion handles that.
+
+### Network: HTTPS only
+
+- **Only `https://` addresses are accepted.** Plain `http://` is refused in the app's code, and Android's network security config
+  blocks unencrypted traffic as well. On a shared Wi-Fi, HTTP would expose your API key and your amounts to anyone on it.
+- **Tailscale works out of the box.** `tailscale serve` gives your server an address like `https://sure.<tailnet>.ts.net` with a
+  publicly trusted certificate, so the phone needs no extra step, and your server is never exposed to the internet.
+- A server with a domain and a normal certificate (for example Let's Encrypt behind a reverse proxy) works the same way.
+- **Home network without Tailscale or a domain:** run Caddy with a self-made certificate in front of Sure, and the app
+  **pins that certificate by its SHA-256 fingerprint**. You compare the fingerprint once and tap "Trust"; nothing (no key, no
+  password) is sent before that. Afterwards that address accepts only this exact certificate, so a device pretending to be your
+  server, for example at the same `192.168.x.x` address on another Wi-Fi, gets nothing. Step by step:
+  [`docs/lan-https-setup.md`](docs/lan-https-setup.md).
+- Up to three addresses (for example Tailscale and the home network). The app checks which one answers with Sure's `/up` health
+  check (no key is sent there) and uses the first that does.
+- **The only server the app talks to is yours.** No analytics, no crash reporting, no ads, no third-party services.
+
+### Few permissions
+
+The app asks Android for very little:
+
+| Permission | Why |
+|---|---|
+| `INTERNET` | To reach your Sure server. |
+| `USE_BIOMETRIC` | The fingerprint or face prompt of the app lock. Only used when you switch the lock on. |
+| `POST_NOTIFICATIONS` | Only for the optional background check. Asked only when you switch that on. |
+| Notification access | Only for the optional payment notifications, and only if you grant it in Android's settings. |
+
+- **No** location, contacts, camera, microphone, storage, phone or SMS permissions, and no "see all installed apps"
+  (`QUERY_ALL_PACKAGES`). To pick apps for payment notifications, the app lists only launcher apps.
+- **Payment notifications are fenced in.** Android hands every notification to an app with notification access; there is no
+  narrower permission. So the part of the app that receives them is **switched off as a component** until you turn the feature
+  on. Then it throws away every notification of an app you did not pick before reading it, reads only the title and text of
+  the others, keeps them encrypted (AES-GCM, key in the Android Keystore) until the app turns them into drafts, and never sends
+  or logs them.
+
+### Data on the phone
+
+- Everything the app keeps lives in an **encrypted database** (SQLCipher) in the app's private folder. Its key, and the API key
+  (or the sign-in tokens), are kept by Android's secure storage (Keystore). The app checks that encryption is really active and
+  refuses to open the database otherwise. Your password is never stored.
+- **Google backups of the app are switched off**, so your data is not copied to the cloud.
+- **The app lock** asks for fingerprint, face or screen lock. While it is on, the recent-apps card is blank and screenshots are
+  blocked. It fails closed (an error never opens the app) and can only be switched on after one successful unlock, so you cannot
+  lock yourself out. It is a door in front of the app; the encryption underneath does not depend on it.
+- **Widgets** need a small unencrypted file in the app's private folder, because Android draws them without starting the app. It
+  holds shortcut and account names, and balances **only while the app lock is off**. With the lock on, no balance is written at
+  all and the balance widget says "Open Sure Companion".
+- **Notifications** the app shows never contain amounts or names.
+
+### Logs and diagnostics
+
+- The app's log can hold only event codes, HTTP methods, path templates (`/transactions/:id`), status codes, counts and
+  durations: **never** an amount, a balance, a name, a note, a key, a token, an email or a server address. HTTP bodies are never
+  logged, not even in debug builds.
+- Automated tests guard the basics on every build: no `print` outside the safe logger, no analytics or crash-reporting
+  package, no Android permission beyond the three above, Google backup off, and only system certificate authorities in
+  Android's network config.
+- "Copy diagnostics" shows the text before copying it, so you can see that.
+
+### Lost phone
+
+- Revoke that phone's API key in Sure (Settings, API keys). The app then gets "unauthorised" and stops. This is why one key per
+  phone is recommended.
+- A phone signed in with **email and password** cannot be revoked on its own in Sure 0.7.6; only deactivating the whole user ends
+  that login. Prefer an API key where you can.
+- The data on the phone stays encrypted behind the phone's own screen lock.
 
 ## What you need on the Sure side
 
-- A self-hosted **Sure v0.7.6** server you can reach from your phone (for example over Tailscale with HTTPS). Other versions
-  are not checked.
+- A self-hosted **Sure v0.7.6** server that the phone can reach over **HTTPS** (see above). Other versions are not checked.
 - An **API key with the `read_write` scope** (Sure: Settings, API keys, New). Use one key per phone, so you can revoke a lost
-  phone's key alone. If you cannot make a key, the app can also **sign in with email and password** (with the two-factor code
-  if you use one). That login **cannot be revoked for one phone**: in Sure 0.7.6 only deactivating your whole user ends it.
-  The app does not store your password, only what the server returns.
-- If several people share one family, each person is a user with the **member** role (not guest), and each cash account is
-  shared with them with **full control**. Otherwise Sure refuses new entries, and the app says so.
-- Plain `http://` is accepted only for home-network addresses (`192.168.x.x`, `10.x.x.x`, and so on), only after you switch
-  it on, and never for a public address.
+  phone's key alone. Without a key, the app can sign in with email and password instead (see "Lost phone" for the drawback).
+- If several people share one family, each person is a user with the **member** role (not guest), and each account they enter
+  into is shared with them with **full control**. Otherwise Sure refuses new entries, and the app says so.
 
 ## Getting the app
 
@@ -73,46 +200,37 @@ you to allow installing from your browser or file manager the first time.
 - **Updates** install over the previous version because every release is signed with the same key.
 - An APK you or someone else builds from a fork is signed with a different key, so it will **not** install over a release (and
   the other way round). Pick one source and stay with it, or uninstall first (this removes the app's data on the phone).
+- For **payment notifications** on Android 13 or newer, an app installed from a file must first be allowed "restricted settings":
+  Settings, Apps, Sure Companion, ⋮, Allow restricted settings. The app explains this on its notification screen.
 - Builds from every push appear as artifacts of the
   [Actions runs](https://github.com/Botrops1/Sure-Companion/actions). They need a GitHub login, expire after 30 days, and
   are meant for testing. Without signing secrets they are named `…-UNSIGNED-debug`.
 
-## Privacy and security
-
-- Everything the app keeps lives in an **encrypted database** (SQLCipher) in the app's private folder. The key for it is in
-  Android's keystore. The API key is stored in the keystore too. Google backups of the app are switched off.
-- The **app lock** is a door in front of the app, not the encryption itself. It can only be switched on after you unlocked once,
-  so you cannot lock yourself out. If your phone has no screen lock at all, the lock has nothing to ask and the app opens (it
-  says so in Settings).
-- **No analytics, no crash reporting, no ads.** The only server the app talks to is yours. The app's log can only hold event
-  codes, HTTP methods, path templates, status codes, counts and durations: never an amount, a name, a note, a key or an
-  address.
-- **Widgets** need a small unencrypted file in the app's private folder (shortcut and account names, and balances only while the
-  app lock is off). With the lock on, no balance is written at all.
-- **Lost phone:** revoke its API key in Sure (not possible for a phone signed in with email and password, see above). The data
-  on the phone stays encrypted behind the phone's own screen lock.
-
 ## Known limits
 
-- It is built around one family's setup and is tested against **Sure v0.7.6** only. Expect rough edges, and use it at your own
-  risk (see the licence: no warranty). It is not on the Play Store and there is no promise of support.
+- Tested against **Sure v0.7.6** only. Expect rough edges, and use it at your own risk (see the licence: no warranty). It is not
+  on the Play Store and there is no promise of support.
 - Sure's API cannot create real transfers. A transfer made in the app arrives as two entries that Sure suggests as a
   transfer; confirm it once in the web app. Until then Sure's budgets and reports count it as an expense plus an income
   (balances are right either way).
-- Entries made as a split or a transfer in the web app are shown but cannot be changed on the phone.
-- Not built: budgets, investment and loan accounts, other languages than English.
-- Shortcuts and settings live on one phone only. They are not synced between phones.
+- Once a split is on the server, it is changed or deleted in the web app, not on the phone. The same goes for splits and
+  transfers made in the web app.
+- Categories cannot be created on the phone (Sure's web app does that).
+- Payment notifications depend on how each app words its messages; an app update can change the wording, and then a pattern
+  needs adjusting.
+- Not built: editing budgets, investment and loan accounts, languages other than English.
+- Shortcuts, drafts and settings live on one phone only. They are not synced between phones.
 
 ## Reporting a problem
 
-Open an issue and say which step failed and what you expected and saw, for example: "Add entry: expected the entry to show as
+Open an issue and say what you did, what you expected and what you saw, for example: "Add entry: expected the entry to show as
 waiting, saw nothing". Then open **Settings, Copy diagnostics**, read the text (it is shown before it is copied), copy it and
 paste it into the issue.
 
 Please **never** put real amounts, keys, server addresses or screenshots of your finances into an issue, even though the
 diagnostics are built not to contain them. Check before you paste anywhere public.
 
-## Building yourself
+## Building it yourself
 
 Flutter is pinned in `pubspec.yaml` (`environment: flutter:`). Use exactly that version:
 
@@ -127,12 +245,16 @@ Building an APK needs the Android SDK. The workflow in `.github/workflows/build-
 with your own key, add the four secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
 `ANDROID_KEY_PASSWORD` to your fork. Never commit a keystore.
 
+`.github/workflows/contract-tests.yml` starts a real Sure v0.7.6 in Docker behind Caddy and checks the API calls the app relies on.
+
 To refresh the pictures above: `flutter test tool/screenshots/screenshots_test.dart`.
 
 The design is in [`docs/plan.md`](docs/plan.md) and the decisions behind it in
-[`docs/open-questions.md`](docs/open-questions.md).
+[`docs/open-questions.md`](docs/open-questions.md). [`CLAUDE.md`](CLAUDE.md) holds the rules for AI-assisted coding sessions
+on this repository.
 
 ## Licence
 
 GNU Affero General Public License v3.0 (see [`LICENSE`](LICENSE)). The app is built to work with
-[Sure](https://github.com/we-promise/sure), which uses the same licence (see [`third_party/sure/NOTICE`](third_party/sure/NOTICE)).
+[Sure](https://github.com/we-promise/sure), which uses the same licence. Some code is adapted from Sure's mobile app (see
+[`third_party/sure/NOTICE`](third_party/sure/NOTICE)).
