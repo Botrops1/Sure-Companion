@@ -167,6 +167,16 @@ class DraftsRepository extends ChangeNotifier {
         tagIds: Value(
           jsonEncode(c.type.isTransfer ? const <String>[] : c.tagIds),
         ),
+        accountSplit: Value(
+          c.type.isTransfer || c.accountSplit == null
+              ? null
+              : DraftSplitPart.encode(c.accountSplit!, 'account_id'),
+        ),
+        categorySplit: Value(
+          c.type.isTransfer || c.categorySplit == null
+              ? null
+              : DraftSplitPart.encode(c.categorySplit!, 'category_id'),
+        ),
       );
 
   Draft _toDraft(DraftRow r) {
@@ -191,6 +201,8 @@ class DraftsRepository extends ChangeNotifier {
         newMerchantName: r.newMerchantName,
         note: r.note,
         tagIds: _decodeTags(r.tagIds),
+        accountSplit: DraftSplitPart.decode(r.accountSplit, 'account_id'),
+        categorySplit: DraftSplitPart.decode(r.categorySplit, 'category_id'),
       ),
     );
   }

@@ -435,6 +435,16 @@ class DraftsTable extends Table {
   /// JSON list of tag ids.
   TextColumn get tagIds => text().withDefault(const Constant('[]'))();
 
+  /// Issue #69: a split between accounts that is not finished yet, as JSON
+  /// `[{account_id, amount_cents?, currency?}]` (two or more), or null. Added
+  /// in schema version 13.
+  TextColumn get accountSplit => text().nullable()();
+
+  /// The same for an unfinished split between categories:
+  /// `[{category_id, amount_cents?, currency?}]`, or null. Added in schema
+  /// version 13.
+  TextColumn get categorySplit => text().nullable()();
+
   /// `form` (saved from the entry form) or `notification`.
   TextColumn get origin => text()();
 

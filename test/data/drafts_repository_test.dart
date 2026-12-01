@@ -62,6 +62,52 @@ void main() {
     expect(d.sourceText, isNull);
   });
 
+  test('issue #69: a draft keeps an unfinished split between accounts, also '
+      'parts that do not add up yet and rows still empty', () async {
+    const parts = [
+      DraftSplitPart(id: 'acc-1', amountCents: 600, currency: 'EUR'),
+      DraftSplitPart(id: 'acc-2', amountCents: 300, currency: 'EUR'),
+      DraftSplitPart(),
+    ];
+    final id = await drafts.create(
+      const DraftContent(
+        type: EntryType.expense,
+        date: '2026-11-18',
+        accountId: 'acc-1',
+        amountCents: 1000,
+        currency: 'EUR',
+        accountSplit: parts,
+      ),
+    );
+    final d = (await drafts.byId(id))!;
+    expect(d.content.amountCents, 1000, reason: 'the total');
+    expect(d.content.accountSplit, parts);
+
+    // Taking the split away again.
+    await drafts.update(
+      id,
+      const DraftContent(type: EntryType.expense, date: '2026-11-18'),
+    );
+    expect((await drafts.byId(id))!.content.accountSplit, isNull);
+  });
+
+  test('a damaged account split reads as no split, the draft still opens', () {
+    expect(DraftSplitPart.decode('not json', 'account_id'), isNull);
+    expect(DraftSplitPart.decode('{"a":1}', 'account_id'), isNull);
+    expect(
+      DraftSplitPart.decode('[{"account_id":"acc-1"}]', 'account_id'),
+      isNull,
+      reason: 'one part is no split',
+    );
+    expect(
+      DraftSplitPart.decode(
+        '[{"account_id":"acc-1","amount_cents":-5,"currency":"EUR"},{}]',
+        'account_id',
+      ),
+      const [DraftSplitPart(id: 'acc-1'), DraftSplitPart()],
+    );
+  });
+
   test('only the date is needed', () async {
     final id = await drafts.create(
       const DraftContent(type: EntryType.income, date: '2026-11-18'),
