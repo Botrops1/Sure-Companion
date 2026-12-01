@@ -1036,33 +1036,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryAmountLabel => 'Amount';
 
   @override
-  String get entryAccountSplitAdd => 'Split between two accounts';
+  String get entryAccountSplitAdd => 'Split between accounts';
 
   @override
-  String get entryAccountSplitRemove => 'Remove the split';
+  String get entryAccountSplitTotal => 'Total amount';
 
   @override
-  String get entryAccountSplitFirstAmount => 'Amount for the first account';
-
-  @override
-  String get entryAccountSplitSecondAmount => 'Amount for the second account';
-
-  @override
-  String get entryAccountSplitSecondLabel => 'Second account';
-
-  @override
-  String get entryAccountSplitSecondChoose => 'Choose the second account';
-
-  @override
-  String get entryAccountSplitSecondRequired => 'Choose the second account.';
+  String get entryAccountSplitNeedAccounts =>
+      'Choose an account for every part.';
 
   @override
   String get entryAccountSplitNote =>
-      'Two separate entries are made, one per account, with the same date, category, merchant, tags and note. Later each one is changed or deleted on its own. Splitting by category is off while the accounts are split.';
-
-  @override
-  String get entryAccountSplitNoDraft =>
-      'A split cannot be kept as a draft. Remove the split first.';
+      'One entry is made per account, with the same date, category, merchant, tags and note. Later each one is changed or deleted on its own. Only accounts in the same currency can share a split. Splitting by category is off while the accounts are split.';
 
   @override
   String get entryAccountSplitBlocked =>
@@ -1165,10 +1150,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String entrySplitSumError(String parts, String total) {
     return 'The parts add up to $parts, but the total is $total.';
   }
-
-  @override
-  String get entrySplitDraftNote =>
-      'A split cannot be kept as a draft. Save it, or take the split away first.';
 
   @override
   String get entryNoCategoriesTitle => 'No categories downloaded yet';

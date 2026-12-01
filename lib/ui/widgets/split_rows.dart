@@ -7,30 +7,44 @@ import '../split_editor.dart';
 import 'category_avatar.dart';
 
 /// The rows of a split entry (the owner's design): the first row has a "+"
-/// button, an amount field and a category drop-down; every other row has an "X"
-/// button instead of the "+". Under the rows, one line says how much is still
-/// to be assigned.
+/// button, an amount field and a category (or account) field; every other row
+/// has an "X" button instead of the "+". Under the rows, one line says how much
+/// is still to be assigned. The split by category and the split by account
+/// (issue #69) use the same rows; only [choiceField] differs.
 class SplitRows extends StatelessWidget {
   const SplitRows({
     super.key,
     required this.editor,
-    required this.categories,
+    required this.choiceField,
+    required this.needChoicesText,
     required this.currencySymbol,
     required this.enabled,
     required this.showErrors,
-    required this.onPickCategory,
     required this.onRemove,
     required this.formatMoney,
+    this.canAdd = true,
+    this.markBadAmounts = false,
   });
 
   final SplitEditor editor;
-  final List<EntryCategory> categories;
+
+  /// The field right of row [index]'s amount (category or account).
+  final Widget Function(BuildContext context, int index) choiceField;
+
+  /// What the red line says when a row has no category or account.
+  final String needChoicesText;
   final String currencySymbol;
   final bool enabled;
 
   /// The user tried to save: show what is missing in red.
   final bool showErrors;
-  final void Function(int index) onPickCategory;
+
+  /// The user tried to keep a draft: amounts that are not valid get a red line
+  /// (empty ones are fine in a draft).
+  final bool markBadAmounts;
+
+  /// "+" may add a row (besides the editor's own limit).
+  final bool canAdd;
   final void Function(int index) onRemove;
 
   /// An amount as shown in a sentence (`12,50 €`).
@@ -74,8 +88,8 @@ class SplitRows extends StatelessWidget {
         problemText = l10n.entrySplitNeedTotal;
       case SplitProblem.needAmounts:
         problemText = l10n.entrySplitNeedAmounts;
-      case SplitProblem.needCategories:
-        problemText = l10n.entrySplitNeedCategories;
+      case SplitProblem.needChoices:
+        problemText = needChoicesText;
       case SplitProblem.sumMismatch:
         problemText = l10n.entrySplitSumError(
           formatMoney(balance.typedSum),
@@ -123,11 +137,11 @@ class SplitRows extends StatelessWidget {
     int i,
   ) {
     final row = editor.rows[i];
-    final category = [
-      for (final c in categories)
-        if (c.id == row.categoryId) c,
-    ].firstOrNull;
     final isFirst = i == 0;
+    final badAmount =
+        (showErrors || markBadAmounts) &&
+        row.amount.text.trim().isNotEmpty &&
+        editor.balance().amounts[i] == null;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -138,7 +152,7 @@ class SplitRows extends StatelessWidget {
           onPressed: !enabled
               ? null
               : isFirst
-              ? (editor.canAdd ? editor.add : null)
+              ? (editor.canAdd && canAdd ? editor.add : null)
               : () => onRemove(i),
         ),
         const SizedBox(width: 4),
@@ -157,41 +171,72 @@ class SplitRows extends StatelessWidget {
               isDense: true,
               labelText: l10n.entrySplitAmountLabel(i + 1),
               suffixText: currencySymbol,
+              errorText: badAmount ? '' : null,
+              errorStyle: const TextStyle(height: 0, fontSize: 0),
             ),
           ),
         ),
         const SizedBox(width: 8),
-        Expanded(
-          child: InkWell(
-            key: ValueKey('split-category-$i'),
-            onTap: enabled ? () => onPickCategory(i) : null,
-            child: InputDecorator(
-              decoration: InputDecoration(
-                isDense: true,
-                labelText: l10n.entrySplitCategoryChoose,
-                suffixIcon: const Icon(Icons.arrow_drop_down),
-                errorText: showErrors && row.categoryId == null ? '' : null,
-                errorStyle: const TextStyle(height: 0, fontSize: 0),
-              ),
-              child: Row(
-                children: [
-                  if (category != null) ...[
-                    CategoryAvatar(category, size: 20),
-                    const SizedBox(width: 8),
-                  ],
-                  Expanded(
-                    child: Text(
-                      category?.label ?? '',
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodyLarge,
-                    ),
-                  ),
-                ],
+        Expanded(child: choiceField(context, i)),
+      ],
+    );
+  }
+}
+
+/// The category field of a split row (split by category).
+class SplitCategoryField extends StatelessWidget {
+  const SplitCategoryField({
+    super.key,
+    required this.index,
+    required this.categoryId,
+    required this.categories,
+    required this.enabled,
+    required this.showErrors,
+    required this.onPick,
+  });
+
+  final int index;
+  final String? categoryId;
+  final List<EntryCategory> categories;
+  final bool enabled;
+  final bool showErrors;
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final category = [
+      for (final c in categories)
+        if (c.id == categoryId) c,
+    ].firstOrNull;
+    return InkWell(
+      key: ValueKey('split-category-$index'),
+      onTap: enabled ? onPick : null,
+      child: InputDecorator(
+        decoration: InputDecoration(
+          isDense: true,
+          labelText: l10n.entrySplitCategoryChoose,
+          suffixIcon: const Icon(Icons.arrow_drop_down),
+          errorText: showErrors && categoryId == null ? '' : null,
+          errorStyle: const TextStyle(height: 0, fontSize: 0),
+        ),
+        child: Row(
+          children: [
+            if (category != null) ...[
+              CategoryAvatar(category, size: 20),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              child: Text(
+                category?.label ?? '',
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodyLarge,
               ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

@@ -4,14 +4,17 @@ import '../domain/amount_input.dart';
 import '../domain/split_lines.dart';
 
 /// One row of the split part of the entry form: an amount typed by the user (or
-/// filled in for the last row) and a category.
+/// filled in for the last row) and what the row is for: a category (split by
+/// category) or an account (split by account, issue #69).
 class SplitRow {
-  SplitRow({this.categoryId, String text = '', this.manual = false})
+  SplitRow({this.choiceId, String text = '', this.manual = false})
     : amount = TextEditingController(text: text),
       _lastText = text;
 
   final TextEditingController amount;
-  String? categoryId;
+
+  /// The category or the account of this row, or null while none is chosen.
+  String? choiceId;
 
   /// The user typed in this row's amount field. Only matters for the last row:
   /// the form fills that one in by itself until the user has typed there
@@ -29,8 +32,8 @@ enum SplitProblem {
   /// A row has no valid amount.
   needAmounts,
 
-  /// A row has no category.
-  needCategories,
+  /// A row has no category (or no account).
+  needChoices,
 
   /// All rows are fine, but they do not add up to the total.
   sumMismatch,
@@ -55,9 +58,9 @@ class SplitEditor {
     required this.totalCents,
     required this.currency,
     required this.formatCents,
-    String? firstCategory,
+    String? firstChoice,
   }) {
-    _add(SplitRow(categoryId: firstCategory));
+    _add(SplitRow(choiceId: firstChoice));
     _add(SplitRow());
   }
 
@@ -65,20 +68,41 @@ class SplitEditor {
   /// has not reached the server yet). Every typed amount counts as typed.
   SplitEditor.fromLines(
     List<SplitLine> lines, {
+    required VoidCallback onChanged,
+    required int? Function() totalCents,
+    required String Function() currency,
+    required String Function(int cents) formatCents,
+  }) : this.fromParts(
+         [for (final l in lines) (l.categoryId, l.cents)],
+         onChanged: onChanged,
+         totalCents: totalCents,
+         currency: currency,
+         formatCents: formatCents,
+       );
+
+  /// Rows made from saved parts (a choice and an amount, either may be
+  /// missing): a split category entry, or a draft split by account. A row with
+  /// an amount counts as typed; the last row without one is filled in again.
+  SplitEditor.fromParts(
+    List<(String?, int?)> parts, {
     required this.onChanged,
     required this.totalCents,
     required this.currency,
     required this.formatCents,
   }) {
-    for (final line in lines) {
+    for (final (id, cents) in parts) {
       _add(
         SplitRow(
-          categoryId: line.categoryId,
-          text: formatCents(line.cents),
-          manual: true,
+          choiceId: id,
+          text: cents == null ? '' : formatCents(cents),
+          manual: cents != null,
         ),
       );
     }
+    while (rows.length < SplitLines.minLines) {
+      _add(SplitRow());
+    }
+    recompute();
   }
 
   final VoidCallback onChanged;
@@ -155,8 +179,8 @@ class SplitEditor {
   }
 
   /// "X": takes row [index] away. Returns true when only one row is left: that
-  /// is no split any more, and the caller goes back to the plain category field
-  /// (the row's category is [firstCategory]).
+  /// is no split any more, and the caller goes back to the plain field (the
+  /// row's category or account is [firstChoice]).
   bool remove(int index) {
     final removed = rows.removeAt(index);
     removed.amount.dispose();
@@ -174,12 +198,22 @@ class SplitEditor {
     return false;
   }
 
-  /// The category of the first row (or null).
-  String? get firstCategory => rows.isEmpty ? null : rows.first.categoryId;
+  /// The category or account of the first row (or null).
+  String? get firstChoice => rows.isEmpty ? null : rows.first.choiceId;
 
-  void setCategory(int index, String id) {
-    rows[index].categoryId = id;
+  void setChoice(int index, String? id) {
+    rows[index].choiceId = id;
     onChanged();
+  }
+
+  /// A row holds text that is not a valid amount (an empty row is fine).
+  bool get hasInvalidAmount {
+    final cur = currency();
+    return rows.any(
+      (r) =>
+          r.amount.text.trim().isNotEmpty &&
+          parseAmount(r.amount.text, cur).cents == null,
+    );
   }
 
   /// What is wrong, or null when the rows can be saved.
@@ -187,20 +221,35 @@ class SplitEditor {
     final bal = balance();
     if (bal.totalCents == null) return SplitProblem.needTotal;
     if (!bal.complete) return SplitProblem.needAmounts;
-    if (rows.any((r) => r.categoryId == null)) {
-      return SplitProblem.needCategories;
+    if (rows.any((r) => r.choiceId == null)) {
+      return SplitProblem.needChoices;
     }
     if (!bal.addsUp) return SplitProblem.sumMismatch;
     return null;
   }
 
-  /// The lines to save, or null while [problem] is not null.
-  List<SplitLine>? lines() {
+  /// Each row's choice and amount, or null while [problem] is not null.
+  List<(String, int)>? parts() {
     if (problem() != null) return null;
     final bal = balance();
     return [
       for (var i = 0; i < rows.length; i++)
-        SplitLine(categoryId: rows[i].categoryId!, cents: bal.amounts[i]!),
+        (rows[i].choiceId!, bal.amounts[i]!),
+    ];
+  }
+
+  /// The category lines to save, or null while [problem] is not null.
+  List<SplitLine>? lines() => parts()?.map((p) {
+    final (id, cents) = p;
+    return SplitLine(categoryId: id, cents: cents);
+  }).toList();
+
+  /// What a draft keeps of the rows: each row's choice and amount, whatever is
+  /// missing (an empty or unreadable amount is null).
+  List<(String?, int?)> draftParts() {
+    final bal = balance();
+    return [
+      for (var i = 0; i < rows.length; i++) (rows[i].choiceId, bal.amounts[i]),
     ];
   }
 
