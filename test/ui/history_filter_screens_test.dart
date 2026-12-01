@@ -296,6 +296,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('history-filter-date-from')));
       await tester.pumpAndSettle();
+      // The calendar opens on today's month (the real clock); go to November
+      // 2026 first, so the test does not depend on the day it runs.
+      final target = DateTime(2026, 11);
+      final today = DateTime.now();
+      final months =
+          (today.year - target.year) * 12 + today.month - target.month;
+      for (var i = 0; i < months.abs(); i++) {
+        await tester.tap(
+          find.byTooltip(months > 0 ? 'Previous month' : 'Next month'),
+        );
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text('4'));
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
