@@ -22,6 +22,12 @@ void uiTest(String name, Future<void> Function(WidgetTester tester) body) {
 
 AppHarness? _current;
 
+/// A waiting entry in the history: a clock badge on its icon, and the words
+/// for a screen reader (issue #87, U24; it was a third line of text).
+Finder waitingMark(String text) => find.byWidgetPredicate(
+  (w) => w is Semantics && (w.properties.label?.startsWith(text) ?? false),
+);
+
 void main() {
   late DateTime now;
   setUp(() => now = DateTime(2026, 11, 13, 9, 15));
@@ -164,8 +170,9 @@ void main() {
       await tester.pumpAndSettle();
       await openHistory(tester);
       expect(find.text('Bread'), findsOneWidget);
+      expect(find.byKey(const ValueKey('entry-badge-waiting')), findsOneWidget);
       expect(
-        find.text('Waiting · unsynced for less than 1 min'),
+        waitingMark('Waiting · unsynced for less than 1 min'),
         findsOneWidget,
       );
     });
@@ -369,8 +376,9 @@ void main() {
       await typeAmount(tester, '20,00');
       await save(tester);
       await tester.pumpAndSettle(const Duration(seconds: 12));
+      expect(find.byKey(const ValueKey('entry-badge-waiting')), findsOneWidget);
       expect(
-        find.text('Waiting · unsynced for less than 1 min'),
+        waitingMark('Waiting · unsynced for less than 1 min'),
         findsOneWidget,
       );
       expect(h.sure.patchCalls, isEmpty);

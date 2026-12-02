@@ -19,6 +19,7 @@ import '../state/notification_reader_controller.dart';
 import 'about_screen.dart';
 import 'connection_settings_screen.dart';
 import 'notification_settings_screen.dart';
+import 'widgets/info_button.dart';
 import 'widgets/section_heading.dart';
 
 /// Plan 13, screen 12: everything the user can set, in one list. The server
@@ -254,10 +255,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => _open(const ConnectionSettingsScreen()),
           ),
           _SectionHeader(l10n.settingsSectionSecurity),
-          SwitchListTile(
-            secondary: const Icon(Icons.lock_outline),
-            title: Text(l10n.settingsLockTitle),
-            subtitle: Text(l10n.settingsLockSubtitle),
+          _SwitchTile(
+            icon: Icons.lock_outline,
+            title: l10n.settingsLockTitle,
+            subtitle: l10n.settingsLockShort,
+            info: l10n.settingsLockSubtitle,
             value: lock.enabled,
             // Not while the system prompt is on screen.
             onChanged: lock.busy ? null : _toggleLock,
@@ -266,11 +268,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(
               leading: const Icon(Icons.timer_outlined),
               title: Text(l10n.settingsLockGraceTitle),
-              subtitle: Text(
-                '${_graceName(l10n, lock.grace)}\n'
-                '${l10n.settingsLockGraceNote}',
+              subtitle: Text(_graceName(l10n, lock.grace)),
+              trailing: InfoButton(
+                title: l10n.settingsLockGraceTitle,
+                text: l10n.settingsLockGraceNote,
               ),
-              isThreeLine: true,
               onTap: lock.busy ? null : _chooseLockGrace,
             ),
           if (lock.enabled && lock.noScreenLock)
@@ -283,10 +285,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           _SectionHeader(l10n.settingsSectionSync),
-          SwitchListTile(
-            secondary: const Icon(Icons.notifications_active_outlined),
-            title: Text(l10n.settingsBackgroundTitle),
-            subtitle: Text(l10n.settingsBackgroundSubtitle),
+          _SwitchTile(
+            icon: Icons.notifications_active_outlined,
+            title: l10n.settingsBackgroundTitle,
+            subtitle: l10n.settingsBackgroundShort,
+            info: l10n.settingsBackgroundSubtitle,
             value: background.enabled,
             // Not while the permission dialog is on screen.
             onChanged: background.busy ? null : _toggleBackground,
@@ -321,10 +324,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.numbers),
             title: Text(l10n.settingsNumberFormat),
-            subtitle: Text(
-              '$numberFormatValue\n${l10n.settingsNumberFormatNote}',
+            subtitle: Text(numberFormatValue),
+            trailing: InfoButton(
+              title: l10n.settingsNumberFormat,
+              text: l10n.settingsNumberFormatNote,
             ),
-            isThreeLine: true,
             enabled: accounts.loaded,
             onTap: _chooseNumberFormat,
           ),
@@ -332,7 +336,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.copy_all_outlined),
             title: Text(l10n.settingsDiagnosticsTitle),
-            subtitle: Text(l10n.settingsDiagnosticsSubtitle),
+            subtitle: Text(l10n.settingsDiagnosticsShort),
+            trailing: InfoButton(
+              title: l10n.settingsDiagnosticsTitle,
+              text: l10n.settingsDiagnosticsSubtitle,
+            ),
             onTap: _showDiagnostics,
           ),
           ListTile(
@@ -381,6 +389,50 @@ class _ChoiceTile extends StatelessWidget {
       selected: selected,
       trailing: selected ? const Icon(Icons.check) : null,
       onTap: onTap,
+    );
+  }
+}
+
+/// A setting that is switched on or off, with a short line under its title and
+/// the full explanation behind an ⓘ (issue #87, U20). A tap anywhere on the row
+/// flips the switch.
+class _SwitchTile extends StatelessWidget {
+  const _SwitchTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.info,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String info;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final onChanged = this.onChanged;
+    // One element for a screen reader: the title, the line under it and the
+    // switch's state, like the SwitchListTile it replaces.
+    return MergeSemantics(
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        enabled: onChanged != null,
+        onTap: onChanged == null ? null : () => onChanged(!value),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InfoButton(title: title, text: info),
+            Switch(value: value, onChanged: onChanged),
+          ],
+        ),
+      ),
     );
   }
 }

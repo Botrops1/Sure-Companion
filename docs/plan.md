@@ -642,7 +642,9 @@ personal names out of a community-shared app, and does not look like an official
 2. **Connect**: paste the API key (with a short guide: Sure → Settings → API keys → New → `read_write`, name it after the phone). Validated with `GET /family_settings`.
 3. **Home** (changed by issues #29, #41 and #46), from the top: one status line, folded, in the form
    "icon Online/Offline, updated 14:32[, N pending]" (the date is added when the check was not today; "pending" counts
-   waiting entries plus those that need the user). Three looks: **green** online; **grey** offline with nothing pending;
+   waiting entries plus those that need the user). **Since issue #87, while all is well (green) the line is shorter:**
+   "Online · 14:32" or "Online · N waiting · 14:32" (only the date when the check was not today); the long form is kept
+   for offline and for every problem. Three looks: **green** online; **grey** offline with nothing pending;
    **red** offline with pending entries, and **red also while online** when an entry needs the user or the last try to send
    one failed (a problem must not hide behind a folded green line; decision Q5, issue #46). A problem such as a revoked key
    shows its short title in red instead. A tap expands the line **in place** into a box of the same colour with the full
@@ -664,10 +666,11 @@ personal names out of a community-shared app, and does not look like an official
    amounts are white for expenses, green for income and blue for transfers; each entry starts with its category's round
    colour-and-icon tile (a blue two-arrows tile for a transfer; the tiles are left out at the largest text sizes, where they
    would squeeze the description; the category is still named in the second line); waiting entries
-   marked with their unsynced time; tap → edit; swipe/delete with confirmation.
+   marked with their unsynced time (since issue #87: a clock badge on their round icon; the time is read by a screen reader,
+   and written out at the largest text sizes, where the icon is left out); tap → edit; swipe/delete with confirmation.
 8. **Waiting & problems**: every entry not yet synced, with its state and the error in plain words; "retry now".
 9. **Resolve**: the conflict / missing-reference sheet (section 7, 6.2 step 3).
-10. **Accounts setup** ("Choose accounts"): "Your accounts" = the accounts added to the app, in the user's order, each with an eye (listed on the home screen or not), a red minus in a circle (remove it from the app) and a drag handle; "Other accounts on your Sure server" = the offered accounts not added yet, ordered by kind (cash and bank, credit card, other asset, property, vehicle, then unknown kinds) and then by name; tap one to add it (investment, crypto, loan accounts hidden). *(Issue #42.)*
+10. **Accounts setup** ("Choose accounts"): "Your accounts" = the accounts added to the app, in the user's order, each with a red minus in a circle (remove it from the app), a drag handle and, on its own line, an "On the home screen" switch (listed on the home screen or not; an eye icon before issue #87); "Other accounts on your Sure server" = the offered accounts not added yet, ordered by kind (cash and bank, credit card, other asset, property, vehicle, then unknown kinds) and then by name; tap one to add it (investment, crypto, loan accounts hidden). *(Issue #42.)*
 11. **Shortcuts**: create, edit, reorder shop buttons.
 12. **Settings**: server addresses, API key (replace / log out), app lock, payment notifications (watched apps and masks, Q25), category order, number format & language,
     copy diagnostics, About (version, build time, licence, source link, "unofficial").
@@ -1279,6 +1282,7 @@ transaction stays one, with its link to the real bank transaction, and Sure's ow
 
 - **What the owner sees (entry form).**
   1. A small split button (two-way arrow) sits right of the category field. The quick-category chips stay under the field.
+     *(Since issue #87: a labelled text button "Split between categories" under the field, which keeps the full width.)*
   2. Pressed: the chips and the field go away. Row 1 = `+` button, amount, category drop-down (the category chosen so far is kept);
      row 2 = `X` button, amount, category drop-down. Rows are labelled "Part 1", "Part 2" (the main field keeps "Amount").
   3. `+` adds one more row at the bottom (up to 20). `X` deletes that row. With **one** row left the form goes back to the plain
@@ -1655,7 +1659,8 @@ reviewed with the owner: `docs/mockups/widgets-review.html`.
 
 ### Split between accounts (issue #58, reworked by issue #69, decision Q29)
 - **What the owner sees (issue #69: the same rows as the split by category).** On a **new** expense or income, a **small outlined split button**
-  (the same two-way arrow as next to the category field) sits to the right of the account picker.
+  (the same two-way arrow as next to the category field) sits to the right of the account picker. *(Since issue #87: a labelled
+  text button "Split between accounts" under the account picker.)*
   1. The main amount field stays and is the **total** ("Total amount").
   2. Pressed: the account field gives way to rows. Row 1 = `+` button, amount, account drop-down (the account chosen so far is kept); row 2 =
      `X` button, amount, account drop-down (empty). `+` adds a row (never more rows than accounts that could fill them), `X` removes one; with

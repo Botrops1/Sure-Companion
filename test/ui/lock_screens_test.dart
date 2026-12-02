@@ -42,9 +42,19 @@ Future<void> backgroundAndBack(WidgetTester tester) async {
 Future<void> turnLockOn(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Settings'));
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(SwitchListTile, 'App lock'));
+  await tester.tap(find.widgetWithText(ListTile, 'App lock'));
   await tester.pumpAndSettle();
 }
+
+/// The switch of a setting row in Settings (a row with an ⓘ and a switch since
+/// issue #87).
+Switch settingSwitch(WidgetTester tester, String title) =>
+    tester.widget<Switch>(
+      find.descendant(
+        of: find.widgetWithText(ListTile, title),
+        matching: find.byType(Switch),
+      ),
+    );
 
 void main() {
   group('step 1: turn the lock on, switch apps, come back', () {
@@ -56,14 +66,7 @@ void main() {
 
       await turnLockOn(tester);
       expect(auth.prompts, 1, reason: 'proof that the prompt works');
-      expect(
-        tester
-            .widget<SwitchListTile>(
-              find.widgetWithText(SwitchListTile, 'App lock'),
-            )
-            .value,
-        isTrue,
-      );
+      expect(settingSwitch(tester, 'App lock').value, isTrue);
       expect(harness.env.screenPrivacy.secure, isTrue);
 
       // Back on the home screen, then away and back: asked again.
@@ -145,16 +148,9 @@ void main() {
     testWidgets('the lock can be switched off again', (tester) async {
       final harness = await startedApp(tester);
       await turnLockOn(tester);
-      await tester.tap(find.widgetWithText(SwitchListTile, 'App lock'));
+      await tester.tap(find.widgetWithText(ListTile, 'App lock'));
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<SwitchListTile>(
-              find.widgetWithText(SwitchListTile, 'App lock'),
-            )
-            .value,
-        isFalse,
-      );
+      expect(settingSwitch(tester, 'App lock').value, isFalse);
       expect(harness.env.screenPrivacy.secure, isFalse);
       expect(await harness.env.preferences.appLockEnabled(), isFalse);
     });
@@ -167,7 +163,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Ask again'), findsNothing);
 
-      await tester.tap(find.widgetWithText(SwitchListTile, 'App lock'));
+      await tester.tap(find.widgetWithText(ListTile, 'App lock'));
       await tester.pumpAndSettle();
       expect(find.text('Ask again'), findsOneWidget);
       expect(find.textContaining('Every time the app opens'), findsOneWidget);
@@ -269,14 +265,7 @@ void main() {
       await turnLockOn(tester);
 
       expect(find.textContaining('no screen lock'), findsWidgets);
-      expect(
-        tester
-            .widget<SwitchListTile>(
-              find.widgetWithText(SwitchListTile, 'App lock'),
-            )
-            .value,
-        isFalse,
-      );
+      expect(settingSwitch(tester, 'App lock').value, isFalse);
       expect(await harness.env.preferences.appLockEnabled(), isFalse);
       expect(harness.env.screenPrivacy.secure, isFalse);
     });
@@ -289,14 +278,7 @@ void main() {
       await turnLockOn(tester);
 
       expect(find.textContaining('unlocking did not work'), findsOneWidget);
-      expect(
-        tester
-            .widget<SwitchListTile>(
-              find.widgetWithText(SwitchListTile, 'App lock'),
-            )
-            .value,
-        isFalse,
-      );
+      expect(settingSwitch(tester, 'App lock').value, isFalse);
     });
 
     testWidgets(

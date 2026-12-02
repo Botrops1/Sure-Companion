@@ -57,7 +57,7 @@ void main() {
 
       // Home: online (M1 test step 2). The family name is on the status card,
       // which opens with a tap on that line.
-      expect(find.textContaining('Online, updated'), findsOneWidget);
+      expect(find.textContaining('Online · '), findsOneWidget);
       await openStatusCard(tester);
       expect(find.text('Family: Test Family'), findsOneWidget);
       expect(find.text('Using your secure address'), findsOneWidget);
@@ -138,7 +138,7 @@ void main() {
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       await typeAndTap(tester, 'API key', testKey, 'Connect');
-      expect(find.textContaining('Online, updated'), findsOneWidget);
+      expect(find.textContaining('Online · '), findsOneWidget);
       await openStatusCard(tester);
       expect(find.text('Using your home server'), findsOneWidget);
     });
@@ -277,7 +277,7 @@ void main() {
     testWidgets('online: connected', (tester) async {
       final harness = AppHarness(store: MemorySecretStore(setUpStorage()));
       await harness.start(tester);
-      expect(find.textContaining('Online, updated'), findsOneWidget);
+      expect(find.textContaining('Online · '), findsOneWidget);
       expect(find.textContaining('Last checked at'), findsNothing);
       await openStatusCard(tester);
       expect(find.textContaining('Last checked at'), findsOneWidget);

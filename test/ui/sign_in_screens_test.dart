@@ -84,7 +84,7 @@ void main() {
       await openSignIn(tester);
       await fillAndSignIn(tester, harness);
 
-      expect(find.textContaining('Online, updated'), findsOneWidget);
+      expect(find.textContaining('Online · '), findsOneWidget);
       await openStatusCard(tester);
       expect(find.text('Family: Test Family'), findsOneWidget);
       expect(harness.store.values['api_key'], startsWith('login-token:'));
@@ -163,7 +163,7 @@ void main() {
       await tester.enterText(field('Code'), '123456');
       await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Online, updated'), findsOneWidget);
+      expect(find.textContaining('Online · '), findsOneWidget);
       expect(harness.store.values['api_key'], startsWith('login-token:'));
     });
 
@@ -182,7 +182,7 @@ void main() {
       await tester.enterText(field('Code'), '123456');
       await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Online, updated'), findsOneWidget);
+      expect(find.textContaining('Online · '), findsOneWidget);
     });
 
     testWidgets('"Change email or password" goes back to the first step', (

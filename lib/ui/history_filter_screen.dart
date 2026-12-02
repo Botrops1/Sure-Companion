@@ -8,6 +8,7 @@ import '../domain/money.dart';
 import '../domain/sure_date_format.dart';
 import '../l10n/app_localizations.dart';
 import 'widgets/section_heading.dart';
+import 'widgets/bottom_actions.dart';
 
 /// What the filter screen lets the user choose from.
 class HistoryFilterOptions {
@@ -200,144 +201,147 @@ class _HistoryFilterScreenState extends State<HistoryFilterScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          Padding(
-            // Room above and below, so the note does not touch the app bar
-            // or the first group (issue #86, U25).
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text(l10n.historyFilterNote, style: textTheme.bodySmall),
-          ),
-          _MultiSelect(
-            keyName: 'accounts',
-            title: l10n.historyFilterAccounts,
-            choices: _options.accounts,
-            selected: _accounts,
-            onChanged: (s) => setState(() => _accounts = s),
-          ),
-          _MultiSelect(
-            keyName: 'categories',
-            title: l10n.historyFilterCategories,
-            choices: _options.categories,
-            selected: _categories,
-            onChanged: (s) => setState(() => _categories = s),
-          ),
-          _MultiSelect(
-            keyName: 'merchants',
-            title: l10n.historyFilterMerchants,
-            choices: _options.merchants,
-            selected: _merchants,
-            onChanged: (s) => setState(() => _merchants = s),
-          ),
-          _MultiSelect(
-            keyName: 'tags',
-            title: l10n.historyFilterTags,
-            choices: _options.tags,
-            selected: _tags,
-            onChanged: (s) => setState(() => _tags = s),
-          ),
-          heading(l10n.historyFilterType),
-          chips<HistoryKind?>(
-            [
-              (null, l10n.historyFilterTypeAll),
-              (HistoryKind.expense, l10n.historyFilterTypeExpense),
-              (HistoryKind.income, l10n.historyFilterTypeIncome),
-              (HistoryKind.transfer, l10n.historyFilterTypeTransfer),
-            ],
-            _kind,
-            (v) => _kind = v,
-          ),
-          heading(l10n.historyFilterPeriod),
-          chips<DatePreset>(
-            [
-              (DatePreset.any, l10n.historyPeriodAny),
-              (DatePreset.last7, l10n.historyPeriodLast7),
-              (DatePreset.last30, l10n.historyPeriodLast30),
-              (DatePreset.thisPeriod, l10n.historyPeriodThis),
-              (DatePreset.lastPeriod, l10n.historyPeriodLast),
-              (DatePreset.custom, l10n.historyPeriodCustom),
-            ],
-            _dates,
-            (v) => _dates = v,
-          ),
-          if (_dates == DatePreset.custom) ...[
-            _DateRow(
-              keyName: 'from',
-              label: l10n.historyPeriodFrom,
-              value: _dateText(_from, l10n.historyPeriodNotSet),
-              hasValue: _from != null,
-              clearLabel: l10n.historyPeriodClearDate,
-              onTap: () => _pickDate(from: true),
-              onClear: () => setState(() => _from = null),
-            ),
-            _DateRow(
-              keyName: 'to',
-              label: l10n.historyPeriodTo,
-              value: _dateText(_to, l10n.historyPeriodNotSet),
-              hasValue: _to != null,
-              clearLabel: l10n.historyPeriodClearDate,
-              onTap: () => _pickDate(from: false),
-              onClear: () => setState(() => _to = null),
-            ),
-          ],
-          heading(l10n.historyFilterAmount),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            // One under the other: side by side they would be too narrow at
-            // large text sizes.
-            child: Column(
-              children: [
-                TextField(
-                  key: const ValueKey('history-filter-min'),
-                  controller: _min,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: l10n.historyFilterAmountMin,
-                    suffixText: _options.money.symbolFor(_options.currency),
-                    errorText: _minBad ? l10n.historyFilterAmountProblem : null,
-                  ),
-                  onChanged: (_) => setState(() {
-                    _minBad = false;
-                    _rangeBad = false;
-                  }),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const ValueKey('history-filter-max'),
-                  controller: _max,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: l10n.historyFilterAmountMax,
-                    suffixText: _options.money.symbolFor(_options.currency),
-                    errorText: _maxBad
-                        ? l10n.historyFilterAmountProblem
-                        : _rangeBad
-                        ? l10n.historyFilterAmountRange
-                        : null,
-                  ),
-                  onChanged: (_) => setState(() {
-                    _maxBad = false;
-                    _rangeBad = false;
-                  }),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
+      // The same pinned bar as the other forms (issue #87, U8); in the body,
+      // so it stays above the keyboard while an amount is typed.
+      body: WithBottomActions(
+        actions: BottomActions(
+          primary: FilledButton(
             key: const ValueKey('history-filter-show'),
             onPressed: _show,
             child: Text(l10n.historyFilterShow),
           ),
+        ),
+        content: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            Padding(
+              // Room above and below, so the note does not touch the app bar
+              // or the first group (issue #86, U25).
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(l10n.historyFilterNote, style: textTheme.bodySmall),
+            ),
+            _MultiSelect(
+              keyName: 'accounts',
+              title: l10n.historyFilterAccounts,
+              choices: _options.accounts,
+              selected: _accounts,
+              onChanged: (s) => setState(() => _accounts = s),
+            ),
+            _MultiSelect(
+              keyName: 'categories',
+              title: l10n.historyFilterCategories,
+              choices: _options.categories,
+              selected: _categories,
+              onChanged: (s) => setState(() => _categories = s),
+            ),
+            _MultiSelect(
+              keyName: 'merchants',
+              title: l10n.historyFilterMerchants,
+              choices: _options.merchants,
+              selected: _merchants,
+              onChanged: (s) => setState(() => _merchants = s),
+            ),
+            _MultiSelect(
+              keyName: 'tags',
+              title: l10n.historyFilterTags,
+              choices: _options.tags,
+              selected: _tags,
+              onChanged: (s) => setState(() => _tags = s),
+            ),
+            heading(l10n.historyFilterType),
+            chips<HistoryKind?>(
+              [
+                (null, l10n.historyFilterTypeAll),
+                (HistoryKind.expense, l10n.historyFilterTypeExpense),
+                (HistoryKind.income, l10n.historyFilterTypeIncome),
+                (HistoryKind.transfer, l10n.historyFilterTypeTransfer),
+              ],
+              _kind,
+              (v) => _kind = v,
+            ),
+            heading(l10n.historyFilterPeriod),
+            chips<DatePreset>(
+              [
+                (DatePreset.any, l10n.historyPeriodAny),
+                (DatePreset.last7, l10n.historyPeriodLast7),
+                (DatePreset.last30, l10n.historyPeriodLast30),
+                (DatePreset.thisPeriod, l10n.historyPeriodThis),
+                (DatePreset.lastPeriod, l10n.historyPeriodLast),
+                (DatePreset.custom, l10n.historyPeriodCustom),
+              ],
+              _dates,
+              (v) => _dates = v,
+            ),
+            if (_dates == DatePreset.custom) ...[
+              _DateRow(
+                keyName: 'from',
+                label: l10n.historyPeriodFrom,
+                value: _dateText(_from, l10n.historyPeriodNotSet),
+                hasValue: _from != null,
+                clearLabel: l10n.historyPeriodClearDate,
+                onTap: () => _pickDate(from: true),
+                onClear: () => setState(() => _from = null),
+              ),
+              _DateRow(
+                keyName: 'to',
+                label: l10n.historyPeriodTo,
+                value: _dateText(_to, l10n.historyPeriodNotSet),
+                hasValue: _to != null,
+                clearLabel: l10n.historyPeriodClearDate,
+                onTap: () => _pickDate(from: false),
+                onClear: () => setState(() => _to = null),
+              ),
+            ],
+            heading(l10n.historyFilterAmount),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              // One under the other: side by side they would be too narrow at
+              // large text sizes.
+              child: Column(
+                children: [
+                  TextField(
+                    key: const ValueKey('history-filter-min'),
+                    controller: _min,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: l10n.historyFilterAmountMin,
+                      suffixText: _options.money.symbolFor(_options.currency),
+                      errorText: _minBad
+                          ? l10n.historyFilterAmountProblem
+                          : null,
+                    ),
+                    onChanged: (_) => setState(() {
+                      _minBad = false;
+                      _rangeBad = false;
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const ValueKey('history-filter-max'),
+                    controller: _max,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: l10n.historyFilterAmountMax,
+                      suffixText: _options.money.symbolFor(_options.currency),
+                      errorText: _maxBad
+                          ? l10n.historyFilterAmountProblem
+                          : _rangeBad
+                          ? l10n.historyFilterAmountRange
+                          : null,
+                    ),
+                    onChanged: (_) => setState(() {
+                      _maxBad = false;
+                      _rangeBad = false;
+                    }),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

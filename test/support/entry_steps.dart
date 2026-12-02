@@ -64,11 +64,7 @@ Future<void> typeAmount(WidgetTester tester, String text) async {
 /// of it).
 Future<void> scrollTo(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().isNotEmpty) return;
-  await tester.scrollUntilVisible(
-    finder,
-    200,
-    scrollable: find.byType(Scrollable).first,
-  );
+  await tester.scrollUntilVisible(finder, 200, scrollable: _topScrollable());
 }
 
 /// Drags the form until [finder] can really be tapped. `ensureVisible` is not
@@ -77,8 +73,9 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) async {
 Future<void> scrollIntoReach(WidgetTester tester, Finder finder) async {
   for (var i = 0; i < 30; i++) {
     if (finder.hitTestable().evaluate().isNotEmpty) return;
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
-    await tester.pump();
+    await tester.drag(_topScrollable(), const Offset(0, -120));
+    // Let the list come to rest: a tap on a list that still moves only stops it.
+    await tester.pumpAndSettle();
   }
 }
 
@@ -170,3 +167,15 @@ Future<void> openHistoryFromHome(WidgetTester tester) async {
   await tester.tap(card);
   await tester.pumpAndSettle();
 }
+
+/// The list of the screen on top. The screens below it (home, under the form)
+/// stay in the tree, so the first [Scrollable] can be theirs; only the top
+/// one can be touched. Text fields scroll sideways, so only vertical ones.
+Finder _topScrollable() => find
+    .byWidgetPredicate(
+      (w) =>
+          w is Scrollable &&
+          axisDirectionToAxis(w.axisDirection) == Axis.vertical,
+    )
+    .hitTestable()
+    .first;

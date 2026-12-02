@@ -22,6 +22,12 @@ void uiTest(String name, Future<void> Function(WidgetTester tester) body) {
   });
 }
 
+/// A waiting entry in the history: a clock badge on its icon, and the words
+/// for a screen reader (issue #87, U24; it was a third line of text).
+Finder waitingMark(String text) => find.byWidgetPredicate(
+  (w) => w is Semantics && (w.properties.label?.startsWith(text) ?? false),
+);
+
 void main() {
   late DateTime now;
   setUp(() => now = DateTime(2026, 11, 13, 9, 15));
@@ -200,7 +206,8 @@ void main() {
 
       await openHistory(tester);
       expect(find.text('Transfer: Test Wallet → Test Savings'), findsOneWidget);
-      expect(find.textContaining('Waiting · unsynced for'), findsOneWidget);
+      expect(find.byKey(const ValueKey('entry-badge-waiting')), findsOneWidget);
+      expect(waitingMark('Waiting · unsynced for'), findsOneWidget);
 
       // Back online: both halves arrive once.
       h.sure.upHosts.add('sure.example.ts.net');

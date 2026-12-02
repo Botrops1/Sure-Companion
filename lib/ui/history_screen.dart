@@ -19,9 +19,9 @@ import '../state/sync_controller.dart' show OlderResult;
 import 'amount_colors.dart';
 import 'entry_actions.dart';
 import 'history_filter_screen.dart';
-import 'home_screen.dart' show ElapsedText;
 import 'l10n_text.dart';
 import 'widgets/category_avatar.dart';
+import 'widgets/entry_row.dart';
 
 /// Plan 13, screen 7: the current month (the family's month start day), newest
 /// day first. Search, filters and sorting (issue #50, decision Q26) work on the
@@ -557,9 +557,14 @@ class _EntryTile extends StatelessWidget {
           entry.newMerchantName,
     );
 
-    // A second line says what is special about this entry.
+    // What is special about this entry: a problem or a read-only reason is a
+    // line of its own; waiting is a clock badge on the icon (issue #87, U24).
     Widget? status;
+    EntryBadge? badge;
+    ({DateTime since, DateTime Function() now, String Function(Duration) text})?
+    elapsed;
     if (entry.needsAttention) {
+      badge = EntryBadge.attention;
       status = Text(
         l10n.historyAttentionTag,
         style: textTheme.bodySmall?.copyWith(
@@ -568,11 +573,11 @@ class _EntryTile extends StatelessWidget {
         ),
       );
     } else if (entry.isWaiting) {
-      status = ElapsedText(
+      badge = EntryBadge.waiting;
+      elapsed = (
         since: entry.unsyncedSince ?? entry.createdAt,
         now: entries.now,
-        builder: (d) => l10n.historyWaitingTag(durationText(l10n, d)),
-        style: textTheme.bodySmall,
+        text: (d) => l10n.historyWaitingTag(durationText(l10n, d)),
       );
     } else if (entry.isReadOnly) {
       status = Text(switch (entry.readOnlyReason) {
@@ -582,72 +587,29 @@ class _EntryTile extends StatelessWidget {
       }, style: textTheme.bodySmall);
     }
 
-    // Not a ListTile: with large text the amount would take the room of the
-    // description. The text gets the space; the amount keeps its size as long as
-    // it fits in 45% of the row and only an extreme one shrinks.
-    final tile = InkWell(
+    final tile = EntryRow(
       onTap: () => openEntry(context, entry),
-      child: MergeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: LayoutBuilder(
-            builder: (context, constraints) => Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // The category's colour and icon (issue #29). The name is
-                // still written in the second line.
-                if (_showAvatar(context))
-                  Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: category == null
-                        ? const _NoCategoryAvatar()
-                        : CategoryAvatar(category, size: _avatarSize),
-                  ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(entry.name, style: textTheme.bodyLarge),
-                      Text(
-                        [
-                          if (showDate) _dayOf(entry.date, entries.dateFormat),
-                          ?merchantName,
-                          accountName,
-                          categoryName,
-                        ].join(' · '),
-                        style: textTheme.bodySmall,
-                      ),
-                      ?status,
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * 0.45,
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      amount,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: amountColor(
-                          context,
-                          entry.isIncome
-                              ? AmountKind.income
-                              : AmountKind.expense,
-                        ),
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      // The category's colour and icon (issue #29). The name is still written
+      // in the second line.
+      avatar: category == null
+          ? const PlainEntryAvatar()
+          : CategoryAvatar(category, size: entryAvatarSize),
+      title: Text(entry.name, style: textTheme.bodyLarge),
+      lines: [
+        [
+          if (showDate) _dayOf(entry.date, entries.dateFormat),
+          ?merchantName,
+          accountName,
+          categoryName,
+        ].join(' · '),
+      ],
+      status: status,
+      badge: badge,
+      elapsed: elapsed,
+      amount: amount,
+      amountColor: amountColor(
+        context,
+        entry.isIncome ? AmountKind.income : AmountKind.expense,
       ),
     );
 
@@ -726,7 +688,11 @@ class _TransferTile extends StatelessWidget {
     );
 
     Widget? status;
+    EntryBadge? badge;
+    ({DateTime since, DateTime Function() now, String Function(Duration) text})?
+    elapsed;
     if (transfer.needsAttention) {
+      badge = EntryBadge.attention;
       status = Text(
         l10n.historyAttentionTag,
         style: textTheme.bodySmall?.copyWith(
@@ -735,76 +701,34 @@ class _TransferTile extends StatelessWidget {
         ),
       );
     } else if (transfer.isWaiting) {
-      status = ElapsedText(
+      badge = EntryBadge.waiting;
+      elapsed = (
         since: transfer.unsyncedSince,
         now: entries.now,
-        builder: (d) => l10n.historyWaitingTag(durationText(l10n, d)),
-        style: textTheme.bodySmall,
+        text: (d) => l10n.historyWaitingTag(durationText(l10n, d)),
       );
     } else if (!transfer.complete) {
       status = Text(l10n.entryTransferOneHalfTitle, style: textTheme.bodySmall);
     }
 
-    final tile = InkWell(
+    // Money only moves between two of your accounts: blue, neither white
+    // (expense) nor green (income).
+    final blue = amountColor(context, AmountKind.transfer);
+    final tile = EntryRow(
       onTap: () => openEntry(context, transfer.focus),
-      child: MergeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: LayoutBuilder(
-            builder: (context, constraints) => Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_showAvatar(context))
-                  Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: _TransferAvatar(
-                      color: amountColor(context, AmountKind.transfer),
-                    ),
-                  ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        label: l10n.entryTransferSemantics(from, to),
-                        excludeSemantics: true,
-                        child: Text(title, style: textTheme.bodyLarge),
-                      ),
-                      if (showDate)
-                        Text(
-                          _dayOf(transfer.date, entries.dateFormat),
-                          style: textTheme.bodySmall,
-                        ),
-                      if (note != null) Text(note, style: textTheme.bodySmall),
-                      ?status,
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * 0.4,
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    // Money only moves between two of your accounts: blue,
-                    // neither white (expense) nor green (income).
-                    child: Text(
-                      amount,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: amountColor(context, AmountKind.transfer),
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      avatar: TransferAvatar(color: blue),
+      title: Semantics(
+        label: l10n.entryTransferSemantics(from, to),
+        excludeSemantics: true,
+        child: Text(title, style: textTheme.bodyLarge),
       ),
+      lines: [if (showDate) _dayOf(transfer.date, entries.dateFormat), ?note],
+      status: status,
+      badge: badge,
+      elapsed: elapsed,
+      amount: amount,
+      amountColor: blue,
+      amountShare: 0.4,
     );
 
     // A split or web transfer is never part of a transfer made here, but a
@@ -837,65 +761,6 @@ class _TransferTile extends StatelessWidget {
 String _dayOf(String iso, String pattern) {
   final date = parseIsoDate(iso);
   return date == null ? iso : formatSureDate(date, pattern);
-}
-
-/// The size of the round tile in front of an entry.
-const double _avatarSize = 36;
-
-/// At the largest text sizes the tile would take the room of the description
-/// (it would wrap letter by letter on a small phone), so it is left out then.
-/// The category is still named in the second line.
-bool _showAvatar(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(1) < 1.5;
-
-/// The tile of an entry without a category (or one the phone does not know):
-/// grey, so the rows still line up.
-class _NoCategoryAvatar extends StatelessWidget {
-  const _NoCategoryAvatar();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ExcludeSemantics(
-      child: Container(
-        width: _avatarSize,
-        height: _avatarSize,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          Icons.category_outlined,
-          size: _avatarSize * 0.55,
-          color: scheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-}
-
-/// The tile of a transfer: the same round shape as a category, in blue, with
-/// the two arrows.
-class _TransferAvatar extends StatelessWidget {
-  const _TransferAvatar({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Container(
-        width: _avatarSize,
-        height: _avatarSize,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        child: Icon(
-          Icons.swap_horiz,
-          size: _avatarSize * 0.55,
-          color: onColor(color),
-        ),
-      ),
-    );
-  }
 }
 
 /// The merchant to write in the small line of a history row (issue #59): only

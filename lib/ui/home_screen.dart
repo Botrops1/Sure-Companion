@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -31,6 +29,11 @@ import 'status_tone.dart';
 import 'time_text.dart';
 import 'waiting_screen.dart';
 import 'widgets/section_heading.dart';
+import '../domain/entry.dart';
+import 'amount_colors.dart';
+import 'widgets/category_avatar.dart';
+import 'widgets/entry_row.dart';
+import 'widgets/elapsed.dart';
 
 /// Home: the connection status, then the chosen accounts with their balances.
 class HomeScreen extends StatelessWidget {
@@ -318,34 +321,54 @@ class _DraftTile extends StatelessWidget {
       for (final part in c.categorySplit ?? const <DraftSplitPart>[])
         ?nameOf(part.id),
     };
-    final category = splitNames.length > 1
+    final categoryName = splitNames.length > 1
         ? splitNames.join(' + ')
         : nameOf(c.categoryId);
     final what =
         c.newMerchantName ??
         lookups.merchantById(c.merchantId)?.name ??
         c.note ??
-        category ??
+        categoryName ??
         (draft.fromNotification ? l10n.draftReminder : l10n.draftUntitled);
     final day = parseIsoDate(c.date);
     final date = day == null ? c.date : formatSureDate(day, entries.dateFormat);
-    return ListTile(
-      leading: Icon(
-        draft.fromNotification
-            ? Icons.notifications_outlined
-            : Icons.edit_note_outlined,
-        color: scheme.onSurfaceVariant,
-        semanticLabel: draft.fromNotification
-            ? l10n.draftFromNotificationTooltip
-            : null,
+    final category = splitNames.length > 1
+        ? null
+        : entries.categoryById(c.categoryId);
+    // The same row as an entry in the history (issue #87, U7). A draft without
+    // a category shows what it came from: a notification or the form.
+    final icon = PlainEntryAvatar(
+      icon: draft.fromNotification
+          ? Icons.notifications_outlined
+          : Icons.edit_note_outlined,
+    );
+    return EntryRow(
+      avatar: category != null
+          ? CategoryAvatar(category, size: entryAvatarSize)
+          : icon,
+      // Said for a screen reader, and written when the icon is left out at
+      // the largest text sizes.
+      badgeText: draft.fromNotification
+          ? l10n.draftFromNotificationTooltip
+          : null,
+      title: Text(
+        what,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodyLarge,
       ),
-      title: Text(what, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(date),
-      trailing: Text(
-        amount,
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(color: cents == null ? scheme.onSurfaceVariant : null),
-      ),
+      lines: [date],
+      amount: amount,
+      amountColor: cents == null
+          ? scheme.onSurfaceVariant
+          : amountColor(
+              context,
+              c.type == EntryType.income
+                  ? AmountKind.income
+                  : (c.type.isTransfer
+                        ? AmountKind.transfer
+                        : AmountKind.expense),
+            ),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => EntryFormScreen(draftId: draft.id),
@@ -412,53 +435,6 @@ class _HistoryCard extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// A line of text that depends on how long ago [since] was, and counts up by
-/// itself (every 30 seconds) while it is on screen.
-class ElapsedText extends StatefulWidget {
-  const ElapsedText({
-    super.key,
-    required this.since,
-    required this.now,
-    required this.builder,
-    this.style,
-  });
-
-  final DateTime since;
-
-  /// The phone's clock (replaced in tests).
-  final DateTime Function() now;
-  final String Function(Duration elapsed) builder;
-  final TextStyle? style;
-
-  @override
-  State<ElapsedText> createState() => _ElapsedTextState();
-}
-
-class _ElapsedTextState extends State<ElapsedText> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    var elapsed = widget.now().difference(widget.since);
-    if (elapsed.isNegative) elapsed = Duration.zero;
-    return Text(widget.builder(elapsed), style: widget.style);
   }
 }
 
@@ -838,6 +814,18 @@ class _StatusLineState extends State<_StatusLine> {
     }
     if (controller.isChecking && !_isSettled(phase)) {
       text = l10n.homeChecking;
+    } else if (tone == StatusTone.online && last != null) {
+      // All is well: one short, quiet line (issue #87, U12). Only a problem
+      // gets the long line below; a tap shows the details either way.
+      final when = formatWhenShort(
+        context,
+        last,
+        dateFormat: entries.dateFormat,
+        now: entries.now(),
+      );
+      text = waiting > 0
+          ? l10n.homeStatusQuietWaiting(waiting, when)
+          : l10n.homeStatusQuiet(when);
     } else if (pending > 0) {
       text = l10n.homeStatusWithPending(text, l10n.homeStatusPending(pending));
     }

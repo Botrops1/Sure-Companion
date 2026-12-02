@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/app/theme.dart';
 import 'package:sure_companion/domain/entry.dart';
+import 'package:sure_companion/ui/widgets/bottom_actions.dart';
+import 'package:sure_companion/ui/widgets/entry_row.dart';
 import 'package:sure_companion/ui/widgets/section_heading.dart';
 
 import '../support/app_harness.dart';
@@ -167,5 +169,160 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected(todayChip), isFalse);
     expect(selected(dateChip), isFalse);
+  });
+
+  uiTest('U20 (issue #87): Settings shows short lines; the full text is '
+      'behind the ⓘ', (tester) async {
+    await openApp(tester);
+    tester.view.physicalSize = const Size(800, 4000);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Fingerprint or screen lock when the app opens.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('screenshots are blocked'), findsNothing);
+    await tester.tap(find.byTooltip('More about App lock'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('screenshots are blocked'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('screenshots are blocked'), findsNothing);
+  });
+
+  uiTest('U20 (issue #87): a new transfer shows one short line and the '
+      'full explanation behind the ⓘ', (tester) async {
+    await openApp(tester);
+    await openForm(tester);
+    await tester.tap(find.text('Transfer'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('budgets and reports'), findsNothing);
+    await tester.tap(find.byTooltip('More about Transfer'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('budgets and reports'), findsOneWidget);
+  });
+
+  uiTest('U12 (issue #87): while all is well the status line is short; '
+      'another day shows only the date', (tester) async {
+    await openApp(tester);
+    expect(find.text('Online · 9:15 AM'), findsOneWidget);
+    now = DateTime(2026, 11, 18, 8, 0);
+    await tester.tap(find.byKey(const Key('status-line')));
+    await tester.pumpAndSettle();
+    expect(find.text('Online · 17.11.2026'), findsOneWidget);
+  });
+
+  uiTest('U8 (issue #87): Save stays in reach with the keyboard open', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await openForm(tester);
+    // A keyboard that takes half of a small screen.
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(FilledButton, 'Save');
+    expect(save.hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(save).dy, lessThanOrEqualTo(640 - 320));
+    expect(find.text('Save as draft').hitTestable(), findsOneWidget);
+  });
+
+  uiTest('U7/U24 (issue #87): a waiting entry is the same row with a clock '
+      'badge in History and in Waiting', (tester) async {
+    final h = await openApp(tester, offline: true);
+    await h.env.entries.createLocal(
+      const EntryDraft(
+        type: EntryType.expense,
+        accountId: 'a1',
+        currency: 'EUR',
+        amountCents: 1250,
+        date: '2026-11-16',
+        categoryId: 'c-food',
+        name: 'Test bread',
+      ),
+    );
+    await tester.pumpAndSettle();
+    final row = find.ancestor(
+      of: find.text('Test bread'),
+      matching: find.byType(EntryRow),
+    );
+
+    await openHistoryFromHome(tester);
+    expect(row, findsOneWidget);
+    final inHistory = tester.widget<EntryRow>(row);
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.byKey(const ValueKey('entry-badge-waiting')),
+      ),
+      findsOneWidget,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await openWaitingList(tester);
+    expect(row, findsOneWidget);
+    final inWaiting = tester.widget<EntryRow>(row);
+    expect(inWaiting.amount, inHistory.amount);
+    expect(inWaiting.amountColor, inHistory.amountColor);
+    expect(inWaiting.badge, EntryBadge.waiting);
+  });
+
+  testWidgets('a message of the pinned bar is shown above its buttons', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: WithBottomActions(
+            content: ListView(children: const [SizedBox(height: 3000)]),
+            actions: BottomActions(
+              message: const Text('Could not save'),
+              primary: FilledButton(
+                onPressed: () {},
+                child: const Text('Save'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Could not save').hitTestable(), findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.text('Could not save')).dy,
+      lessThan(tester.getTopLeft(find.text('Save')).dy),
+    );
+  });
+
+  uiTest('U24 (review): at the largest text sizes the waiting time is '
+      'written out and counts up', (tester) async {
+    final h = await startedApp(
+      tester,
+      clock: () => now,
+      offlineAtStart: true,
+      size: const Size(400, 1600),
+      textScale: 1.6,
+    );
+    _current = h;
+    await h.env.entries.createLocal(
+      const EntryDraft(
+        type: EntryType.expense,
+        accountId: 'a1',
+        currency: 'EUR',
+        amountCents: 1250,
+        date: '2026-11-16',
+        categoryId: 'c-food',
+        name: 'Test bread',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openHistoryFromHome(tester);
+    expect(find.text('Waiting · unsynced for less than 1 min'), findsOneWidget);
+    now = now.add(const Duration(minutes: 5));
+    await tester.pump(const Duration(seconds: 31));
+    expect(find.text('Waiting · unsynced for less than 1 min'), findsNothing);
+    expect(find.textContaining('Waiting · unsynced for 5'), findsOneWidget);
   });
 }

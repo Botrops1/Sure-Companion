@@ -11,8 +11,12 @@ import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/sync_controller.dart';
 import 'entry_actions.dart';
-import 'home_screen.dart' show ElapsedText;
+import 'widgets/elapsed.dart';
 import 'l10n_text.dart';
+import 'widgets/bottom_actions.dart';
+import 'amount_colors.dart';
+import 'widgets/category_avatar.dart';
+import 'widgets/entry_row.dart';
 
 /// Plan 13, screen 8: every entry the server does not have yet, with its state
 /// and the reason in plain words, and "try again". Nothing here is deleted by
@@ -47,26 +51,30 @@ class WaitingScreen extends StatelessWidget {
                 ),
               ),
             )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              children: [
-                Text(l10n.waitingIntro),
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton(
+          : SafeArea(
+              child: WithBottomActions(
+                // "Try sending now" is pinned at the bottom, full width
+                // (issue #87, U8).
+                actions: BottomActions(
+                  primary: FilledButton(
                     onPressed: sync.isSyncing ? null : sync.syncNow,
                     child: Text(
                       sync.isSyncing ? l10n.waitingSending : l10n.waitingTryNow,
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                // Each card says what a tap does; no second hint under the
-                // list (issue #86, U7).
-                for (final item in list)
-                  _EntryCard(entry: item.entry, transfer: item.transfer),
-              ],
+                content: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  children: [
+                    Text(l10n.waitingIntro),
+                    const SizedBox(height: 8),
+                    // Each card says what a tap does; no second hint under the
+                    // list (issue #86, U7).
+                    for (final item in list)
+                      _EntryCard(entry: item.entry, transfer: item.transfer),
+                  ],
+                ),
+              ),
             ),
     );
   }
@@ -95,6 +103,7 @@ class _EntryCard extends StatelessWidget {
         : accounts.accountName(half.accountId) ?? l10n.waitingUnknownAccount;
     final accountName = nameOf(entry);
     final categoryName = entries.categoryLabel(entry.categoryId);
+    final category = entries.categoryById(entry.categoryId);
     // The family's date format, like the history (issue #86, U1).
     final day = parseIsoDate(entry.date);
     final date = day == null
@@ -126,90 +135,108 @@ class _EntryCard extends StatelessWidget {
       child: InkWell(
         onTap: tappable ? () => openEntry(context, entry) : null,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.only(top: 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      transfer == null
-                          ? entry.name
-                          : l10n.entryTransferTitle(
-                              nameOf(transfer.out),
-                              nameOf(transfer.into),
-                            ),
-                      style: textTheme.titleMedium,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    amount,
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: transfer == null && entry.isIncome
-                          ? scheme.primary
-                          : null,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                transfer != null
-                    ? date
-                    : [
-                        accountName,
-                        categoryName ?? l10n.waitingUnknownCategory,
-                        date,
-                      ].join(' · '),
-                style: textTheme.bodySmall,
-              ),
-              const SizedBox(height: 8),
-              ElapsedText(
-                since: since,
-                now: entries.now,
-                builder: (d) => l10n.waitingUnsyncedFor(durationText(l10n, d)),
-                style: textTheme.bodySmall,
-              ),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    red ? Icons.error_outline : Icons.schedule,
-                    size: 20,
-                    color: red ? scheme.error : null,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      entryStatusText(l10n, entry),
-                      style: textTheme.bodyMedium,
-                    ),
-                  ),
-                ],
-              ),
-              if (canTryAgain)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: OutlinedButton(
-                    onPressed: () => entries.retryProblem(entry.localId),
-                    child: Text(l10n.waitingTryAgain),
-                  ),
+              // The same row as in the history (issue #87, U7), with a badge
+              // for waiting or a problem. The card's own tap opens the entry.
+              EntryRow(
+                avatar: transfer != null
+                    ? TransferAvatar(
+                        color: amountColor(context, AmountKind.transfer),
+                      )
+                    : (category == null
+                          ? const PlainEntryAvatar()
+                          : CategoryAvatar(category, size: entryAvatarSize)),
+                title: Text(
+                  transfer == null
+                      ? entry.name
+                      : l10n.entryTransferTitle(
+                          nameOf(transfer.out),
+                          nameOf(transfer.into),
+                        ),
+                  style: textTheme.bodyLarge,
                 ),
-              if (tappable)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    needsDecision
-                        ? l10n.waitingTapToDecide
-                        : l10n.waitingTapToChange,
-                    style: textTheme.bodySmall?.copyWith(color: scheme.primary),
-                  ),
+                lines: [
+                  transfer != null
+                      ? date
+                      : [
+                          accountName,
+                          categoryName ?? l10n.waitingUnknownCategory,
+                          date,
+                        ].join(' · '),
+                ],
+                badge: red ? EntryBadge.attention : EntryBadge.waiting,
+                amount: amount,
+                amountColor: amountColor(
+                  context,
+                  transfer != null
+                      ? AmountKind.transfer
+                      : (entry.isIncome
+                            ? AmountKind.income
+                            : AmountKind.expense),
                 ),
+              ),
+              // The details line up with the title, right of the icon.
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  showEntryAvatar(context) ? 16 + entryAvatarSize + 12 : 16,
+                  0,
+                  16,
+                  12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ElapsedText(
+                      since: since,
+                      now: entries.now,
+                      builder: (d) =>
+                          l10n.waitingUnsyncedFor(durationText(l10n, d)),
+                      style: textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          red ? Icons.error_outline : Icons.schedule,
+                          size: 20,
+                          color: red ? scheme.error : null,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            entryStatusText(l10n, entry),
+                            style: textTheme.bodyMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (canTryAgain)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: OutlinedButton(
+                          onPressed: () => entries.retryProblem(entry.localId),
+                          child: Text(l10n.waitingTryAgain),
+                        ),
+                      ),
+                    if (tappable)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          needsDecision
+                              ? l10n.waitingTapToDecide
+                              : l10n.waitingTapToChange,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
