@@ -654,14 +654,18 @@ personal names out of a community-shared app, and does not look like an official
    "Show list" (the waiting-and-problems screen) and "Try now". The queue part is only there while something is pending. A
    second tap folds the box again (before #41 this was a bottom sheet; before #46 the queue was a separate red/amber
    "N waiting" card under the line, which is gone). Then the **drafts** (only while there are any; decision Q25), the shortcut chips, the chosen accounts **grouped by
-   currency** (one card per currency: its accounts in the user's order, then the total of that currency; a card with one account has no total line, issue #86), and last the
-   "Transaction history" card. Big "+" button. Tap an account → new entry for that account.
+   currency** (one card per currency: its accounts in the user's order, then the total of that currency; a card with one account has no total line, issue #86), and last
+   **"Recent entries"** (issue #88, replaced the "Transaction history" card): the last 4 entries of the accounts listed on the home screen,
+   the same rows as in the history with their date (tap opens the entry, no swipe), and "See all", which opens the history with no filter.
+   Big "+ New entry" button that shrinks to "+" once the list is scrolled (issue #88). Tap an account → new entry for that account.
 4. **Entry form** (new/edit): type (expense default / income / transfer), amount with numeric keypad,
    account (default: last used), category, date (today; quick "yesterday"), merchant, note with 3 suggestions, tags. Save.
    A new entry also has a quiet "Save as draft" under Save; a draft opened from home can be finished, kept or deleted (Q25).
 5. **Category picker**: coloured icon tiles, subcategories under parents, sorted by use (or by name, setting).
 6. **Merchant picker** and **Tag picker** (multi-select chips with tag colours).
-7. **Transaction history** (named "History" before issue #29): current month (family month start), grouped by day; **search, filters and
+7. **Transaction history** (named "History" before issue #29): current **calendar** month (since issue #88; it was the family's month; budgets
+   keep the family's month), titled by its months ("November 2026"), grouped by day with headers "Today", "Yesterday", then "Mon 16.11."
+   (issue #88; no day totals); **search, filters and
    sorting since issue #50** (see "History filters" below);
    amounts are white for expenses, green for income and blue for transfers; each entry starts with its category's round
    colour-and-icon tile (a blue two-arrows tile for a transfer; the tiles are left out at the largest text sizes, where they
@@ -676,7 +680,7 @@ personal names out of a community-shared app, and does not look like an official
     copy diagnostics, About (version, build time, licence, source link, "unofficial").
 13. **Lock screen**.
 
-Look: Material 3, dark theme by default, one calm accent colour (muted teal), large readable amounts, green/red
+Look: Material 3, the phone's light or dark mode (issue #88; dark only before), one calm accent colour (muted teal), large readable amounts, green/red
 only for income/expense amounts, no gradients.
 
 ---
