@@ -61,7 +61,7 @@ void main() {
   }
 
   Future<void> openHistory(WidgetTester tester) async {
-    await tester.tap(find.text('Transaction history'));
+    await tester.tap(find.text('See all'));
     await tester.pumpAndSettle();
   }
 

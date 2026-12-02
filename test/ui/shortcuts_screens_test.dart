@@ -411,7 +411,8 @@ void main() {
         findsOneWidget,
       );
       // Nothing was opened or changed.
-      expect(find.text('New entry'), findsNothing);
+      // The form's title (the home button also says "New entry", issue #88).
+      expect(find.widgetWithText(AppBar, 'New entry'), findsNothing);
       expect(h.shortcuts.shortcuts.single.categoryId, 'c-food');
     });
 
@@ -518,7 +519,8 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(find.text('This shortcut needs a change'), findsNothing);
-      expect(find.text('New entry'), findsNothing);
+      // The form's title (the home button also says "New entry", issue #88).
+      expect(find.widgetWithText(AppBar, 'New entry'), findsNothing);
       expect(h.shortcuts.shortcuts, hasLength(1));
     });
 

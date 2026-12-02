@@ -34,12 +34,31 @@ import 'amount_colors.dart';
 import 'widgets/category_avatar.dart';
 import 'widgets/entry_row.dart';
 import 'widgets/elapsed.dart';
+import '../domain/transfer.dart';
+import '../domain/history_filter.dart';
 
 /// Home: the connection status, then the chosen accounts with their balances.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.appInfo});
 
   final Future<AppInfo> appInfo;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  /// "+ New entry" with its text at the top of the list; only "+" once the
+  /// list is scrolled, so it covers less (issue #88).
+  final _extended = ValueNotifier<bool>(true);
+
+  Future<AppInfo> get appInfo => widget.appInfo;
+
+  @override
+  void dispose() {
+    _extended.dispose();
+    super.dispose();
+  }
 
   void _open(BuildContext context, Widget screen) =>
       Navigator.of(context)
@@ -60,33 +79,46 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: l10n.homeNewEntry,
-        onPressed: () => _open(context, const EntryFormScreen()),
-        child: const Icon(Icons.add),
+      floatingActionButton: ValueListenableBuilder<bool>(
+        valueListenable: _extended,
+        builder: (context, extended, _) => FloatingActionButton.extended(
+          tooltip: l10n.homeNewEntry,
+          isExtended: extended,
+          onPressed: () => _open(context, const EntryFormScreen()),
+          icon: const Icon(Icons.add),
+          label: Text(l10n.homeNewEntry),
+        ),
       ),
       // Pull down = check again and send what waits (plan 6.1: manual trigger).
-      body: RefreshIndicator(
-        onRefresh: () => context.read<SyncController>().refresh(),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-          children: [
-            _StatusLine(
-              controller: controller,
-              onEnterKey: () => _open(context, const ApiKeyScreen()),
-              onAddresses: () =>
-                  _open(context, const ConnectionSettingsScreen()),
-            ),
-            // Decision Q25: only there while drafts exist, above the shortcuts.
-            const _DraftsSection(),
-            const _ShortcutsSection(),
-            const SizedBox(height: 24),
-            _AccountsSection(
-              onChoose: () => _open(context, const AccountsSetupScreen()),
-            ),
-            const _HistoryCard(),
-          ],
+      body: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (n) {
+          if (n.metrics.axis == Axis.vertical) {
+            _extended.value = n.metrics.pixels <= 8;
+          }
+          return false;
+        },
+        child: RefreshIndicator(
+          onRefresh: () => context.read<SyncController>().refresh(),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+            children: [
+              _StatusLine(
+                controller: controller,
+                onEnterKey: () => _open(context, const ApiKeyScreen()),
+                onAddresses: () =>
+                    _open(context, const ConnectionSettingsScreen()),
+              ),
+              // Decision Q25: only there while drafts exist, above the shortcuts.
+              const _DraftsSection(),
+              const _ShortcutsSection(),
+              const SizedBox(height: 24),
+              _AccountsSection(
+                onChoose: () => _open(context, const AccountsSetupScreen()),
+              ),
+              const _RecentSection(),
+            ],
+          ),
         ),
       ),
     );
@@ -403,36 +435,74 @@ class _ShortcutChip extends StatelessWidget {
   }
 }
 
-/// The way into the history of the current month (plan 13, screen 7).
-class _HistoryCard extends StatelessWidget {
-  const _HistoryCard();
+/// The last entries (issue #88: four, only of the accounts listed on the home
+/// screen), the same rows as in the history, and "See all", which opens the
+/// history with no filter.
+class _RecentSection extends StatelessWidget {
+  const _RecentSection();
+
+  /// How many entries the home screen shows (owner's decision, issue #88).
+  static const int count = 4;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
     final entries = context.watch<EntriesController>();
-    if (!entries.loaded) return const SizedBox.shrink();
-    final period = entries.period;
-    String day(String iso) {
-      final date = parseIsoDate(iso);
-      return date == null ? iso : formatSureDate(date, entries.dateFormat);
+    final accounts = context.watch<AccountsController>();
+    if (!entries.loaded || !accounts.loaded) return const SizedBox.shrink();
+    final onHome = {for (final a in accounts.onHome) a.id};
+    bool listed(ListItem item) {
+      final entry = item.entry;
+      if (entry != null) return onHome.contains(entry.accountId);
+      return item.transfer!.halves.any((h) => onHome.contains(h.accountId));
     }
+
+    final recent = sortHistory([
+      for (final item in entries.historyItems)
+        if (listed(item)) item,
+    ], HistorySort.newest).take(count).toList();
 
     return Padding(
       padding: const EdgeInsets.only(top: 16),
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          leading: const Icon(Icons.receipt_long_outlined),
-          title: Text(l10n.homeHistory),
-          subtitle: Text(
-            l10n.homeHistoryBody(day(period.start), day(period.end)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // A Wrap, not a Row: with the largest text size the button moves to
+          // a second line instead of overflowing.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SectionHeading(l10n.homeRecentHeading),
+              TextButton(
+                key: const Key('home-see-all'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const HistoryScreen(),
+                  ),
+                ),
+                child: Text(l10n.homeRecentSeeAll),
+              ),
+            ],
           ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const HistoryScreen()),
+          const SizedBox(height: 4),
+          Card(
+            child: recent.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      l10n.homeRecentEmpty,
+                      style: textTheme.bodyMedium,
+                    ),
+                  )
+                : Column(
+                    children: [
+                      for (final item in recent) RecentEntryTile(item: item),
+                    ],
+                  ),
           ),
-        ),
+        ],
       ),
     );
   }

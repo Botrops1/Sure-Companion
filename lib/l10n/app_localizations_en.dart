@@ -1723,12 +1723,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryStatusReadOnly => 'Only shown here.';
 
   @override
-  String get homeHistory => 'Transaction history';
+  String get homeRecentHeading => 'Recent entries';
 
   @override
-  String homeHistoryBody(String from, String to) {
-    return 'Entries of $from to $to';
-  }
+  String get homeRecentSeeAll => 'See all';
+
+  @override
+  String get homeRecentEmpty => 'No entries yet in the accounts listed here.';
 
   @override
   String get entryResultConflict =>

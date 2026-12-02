@@ -189,7 +189,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 3. History.
-    await tester.tap(find.text('Transaction history'));
+    await tester.tap(find.text('See all'));
     await tester.pumpAndSettle();
     await _shot(tester, 'history');
     await tester.pageBack();

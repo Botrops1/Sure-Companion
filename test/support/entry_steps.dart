@@ -152,10 +152,11 @@ Future<void> openWaitingList(WidgetTester tester) async {
   await tester.pumpAndSettle(const Duration(seconds: 1));
 }
 
-/// Scrolls the home screen to the "Transaction history" card (now at the
+/// Scrolls the home screen to "See all" of the recent entries (issue #88; it was
+/// the "Transaction history" card, now at the
 /// bottom, issue #29), moves it clear of the big "+" button and taps it.
 Future<void> openHistoryFromHome(WidgetTester tester) async {
-  final card = find.text('Transaction history');
+  final card = find.text('See all');
   await tester.scrollUntilVisible(
     card,
     200,
