@@ -416,21 +416,22 @@ class _SwitchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onChanged = this.onChanged;
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      enabled: onChanged != null,
-      onTap: onChanged == null ? null : () => onChanged(!value),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          InfoButton(title: title, text: info),
-          Semantics(
-            label: title,
-            child: Switch(value: value, onChanged: onChanged),
-          ),
-        ],
+    // One element for a screen reader: the title, the line under it and the
+    // switch's state, like the SwitchListTile it replaces.
+    return MergeSemantics(
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        enabled: onChanged != null,
+        onTap: onChanged == null ? null : () => onChanged(!value),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InfoButton(title: title, text: info),
+            Switch(value: value, onChanged: onChanged),
+          ],
+        ),
       ),
     );
   }

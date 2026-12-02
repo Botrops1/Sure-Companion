@@ -343,6 +343,13 @@ class _ShortcutEditorScreenState extends State<ShortcutEditorScreen> {
         child: WithBottomActions(
           // Pinned under the form, above the keyboard (issue #87, U8).
           actions: BottomActions(
+            // In the pinned bar, so it is seen wherever the form is scrolled.
+            message: _saveFailed
+                ? Text(
+                    l10n.shortcutSaveError,
+                    style: textTheme.bodyMedium?.copyWith(color: scheme.error),
+                  )
+                : null,
             primary: FilledButton(
               onPressed: _saving ? null : () => _save(problems),
               child: Padding(
@@ -619,14 +626,6 @@ class _ShortcutEditorScreenState extends State<ShortcutEditorScreen> {
                     ),
                   ),
               ],
-              if (_saveFailed)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Text(
-                    l10n.shortcutSaveError,
-                    style: textTheme.bodyMedium?.copyWith(color: scheme.error),
-                  ),
-                ),
             ],
           ),
         ),

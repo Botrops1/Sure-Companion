@@ -561,7 +561,8 @@ class _EntryTile extends StatelessWidget {
     // line of its own; waiting is a clock badge on the icon (issue #87, U24).
     Widget? status;
     EntryBadge? badge;
-    String? badgeText;
+    ({DateTime since, DateTime Function() now, String Function(Duration) text})?
+    elapsed;
     if (entry.needsAttention) {
       badge = EntryBadge.attention;
       status = Text(
@@ -573,11 +574,10 @@ class _EntryTile extends StatelessWidget {
       );
     } else if (entry.isWaiting) {
       badge = EntryBadge.waiting;
-      badgeText = l10n.historyWaitingTag(
-        durationText(
-          l10n,
-          entries.now().difference(entry.unsyncedSince ?? entry.createdAt),
-        ),
+      elapsed = (
+        since: entry.unsyncedSince ?? entry.createdAt,
+        now: entries.now,
+        text: (d) => l10n.historyWaitingTag(durationText(l10n, d)),
       );
     } else if (entry.isReadOnly) {
       status = Text(switch (entry.readOnlyReason) {
@@ -605,7 +605,7 @@ class _EntryTile extends StatelessWidget {
       ],
       status: status,
       badge: badge,
-      badgeText: badgeText,
+      elapsed: elapsed,
       amount: amount,
       amountColor: amountColor(
         context,
@@ -689,7 +689,8 @@ class _TransferTile extends StatelessWidget {
 
     Widget? status;
     EntryBadge? badge;
-    String? badgeText;
+    ({DateTime since, DateTime Function() now, String Function(Duration) text})?
+    elapsed;
     if (transfer.needsAttention) {
       badge = EntryBadge.attention;
       status = Text(
@@ -701,8 +702,10 @@ class _TransferTile extends StatelessWidget {
       );
     } else if (transfer.isWaiting) {
       badge = EntryBadge.waiting;
-      badgeText = l10n.historyWaitingTag(
-        durationText(l10n, entries.now().difference(transfer.unsyncedSince)),
+      elapsed = (
+        since: transfer.unsyncedSince,
+        now: entries.now,
+        text: (d) => l10n.historyWaitingTag(durationText(l10n, d)),
       );
     } else if (!transfer.complete) {
       status = Text(l10n.entryTransferOneHalfTitle, style: textTheme.bodySmall);
@@ -722,7 +725,7 @@ class _TransferTile extends StatelessWidget {
       lines: [if (showDate) _dayOf(transfer.date, entries.dateFormat), ?note],
       status: status,
       badge: badge,
-      badgeText: badgeText,
+      elapsed: elapsed,
       amount: amount,
       amountColor: blue,
       amountShare: 0.4,

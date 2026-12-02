@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -35,6 +33,7 @@ import '../domain/entry.dart';
 import 'amount_colors.dart';
 import 'widgets/category_avatar.dart';
 import 'widgets/entry_row.dart';
+import 'widgets/elapsed.dart';
 
 /// Home: the connection status, then the chosen accounts with their balances.
 class HomeScreen extends StatelessWidget {
@@ -346,12 +345,12 @@ class _DraftTile extends StatelessWidget {
     return EntryRow(
       avatar: category != null
           ? CategoryAvatar(category, size: entryAvatarSize)
-          : (draft.fromNotification
-                ? Semantics(
-                    label: l10n.draftFromNotificationTooltip,
-                    child: icon,
-                  )
-                : icon),
+          : icon,
+      // Said for a screen reader, and written when the icon is left out at
+      // the largest text sizes.
+      badgeText: draft.fromNotification
+          ? l10n.draftFromNotificationTooltip
+          : null,
       title: Text(
         what,
         maxLines: 1,
@@ -436,53 +435,6 @@ class _HistoryCard extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// A line of text that depends on how long ago [since] was, and counts up by
-/// itself (every 30 seconds) while it is on screen.
-class ElapsedText extends StatefulWidget {
-  const ElapsedText({
-    super.key,
-    required this.since,
-    required this.now,
-    required this.builder,
-    this.style,
-  });
-
-  final DateTime since;
-
-  /// The phone's clock (replaced in tests).
-  final DateTime Function() now;
-  final String Function(Duration elapsed) builder;
-  final TextStyle? style;
-
-  @override
-  State<ElapsedText> createState() => _ElapsedTextState();
-}
-
-class _ElapsedTextState extends State<ElapsedText> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    var elapsed = widget.now().difference(widget.since);
-    if (elapsed.isNegative) elapsed = Duration.zero;
-    return Text(widget.builder(elapsed), style: widget.style);
   }
 }
 

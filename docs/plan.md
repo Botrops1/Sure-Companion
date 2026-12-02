@@ -666,7 +666,8 @@ personal names out of a community-shared app, and does not look like an official
    amounts are white for expenses, green for income and blue for transfers; each entry starts with its category's round
    colour-and-icon tile (a blue two-arrows tile for a transfer; the tiles are left out at the largest text sizes, where they
    would squeeze the description; the category is still named in the second line); waiting entries
-   marked with their unsynced time; tap → edit; swipe/delete with confirmation.
+   marked with their unsynced time (since issue #87: a clock badge on their round icon; the time is read by a screen reader,
+   and written out at the largest text sizes, where the icon is left out); tap → edit; swipe/delete with confirmation.
 8. **Waiting & problems**: every entry not yet synced, with its state and the error in plain words; "retry now".
 9. **Resolve**: the conflict / missing-reference sheet (section 7, 6.2 step 3).
 10. **Accounts setup** ("Choose accounts"): "Your accounts" = the accounts added to the app, in the user's order, each with a red minus in a circle (remove it from the app), a drag handle and, on its own line, an "On the home screen" switch (listed on the home screen or not; an eye icon before issue #87); "Other accounts on your Sure server" = the offered accounts not added yet, ordered by kind (cash and bank, credit card, other asset, property, vehicle, then unknown kinds) and then by name; tap one to add it (investment, crypto, loan accounts hidden). *(Issue #42.)*

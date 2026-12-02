@@ -5,28 +5,49 @@ import 'package:flutter/material.dart';
 /// screen puts it in its body (see [WithBottomActions]). An optional second,
 /// quieter action (a text button) sits to its left.
 class BottomActions extends StatelessWidget {
-  const BottomActions({super.key, required this.primary, this.secondary});
+  const BottomActions({
+    super.key,
+    required this.primary,
+    this.secondary,
+    this.message,
+  });
 
   final Widget primary;
   final Widget? secondary;
+
+  /// A line above the buttons, for what a tap on [primary] has to say (a
+  /// failed save): there it is always in view, wherever the form is scrolled.
+  final Widget? message;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final secondary = this.secondary;
+    final message = this.message;
     return Material(
       color: scheme.surface,
       child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (secondary != null) ...[
-                Flexible(child: secondary),
-                const SizedBox(width: 8),
-              ],
-              Expanded(flex: 2, child: primary),
+              if (message != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: message,
+                ),
+              Row(
+                children: [
+                  if (secondary != null) ...[
+                    Flexible(child: secondary),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(flex: 2, child: primary),
+                ],
+              ),
             ],
           ),
         ),

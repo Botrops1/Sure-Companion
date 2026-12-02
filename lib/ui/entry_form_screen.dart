@@ -1396,6 +1396,13 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         child: WithBottomActions(
           // Save is pinned under the form, above the keyboard (issue #87, U8).
           actions: BottomActions(
+            // In the pinned bar, so it is seen wherever the form is scrolled.
+            message: _saveFailed
+                ? Text(
+                    l10n.entrySaveError,
+                    style: textTheme.bodyMedium?.copyWith(color: scheme.error),
+                  )
+                : null,
             primary: FilledButton(
               onPressed: _saving ? null : () => _save(entries, account, usable),
               child: Padding(
@@ -1480,10 +1487,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                   // "0,00" in the user's number format, so the empty field
                   // says what it wants (issue #87, U18).
                   hintText: money.editable(Money(0, currency)),
-                // Muted, so it is never mistaken for a typed amount.
-                hintStyle: textTheme.headlineMedium?.copyWith(
-                  color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
-                ),
+                  // Muted, so it is never mistaken for a typed amount.
+                  hintStyle: textTheme.headlineMedium?.copyWith(
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                  ),
                   errorText: _amountError(l10n, account),
                   errorMaxLines: 3,
                   helperText:
@@ -1871,14 +1878,6 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                   ),
                 ),
               ],
-              if (_saveFailed)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Text(
-                    l10n.entrySaveError,
-                    style: textTheme.bodyMedium?.copyWith(color: scheme.error),
-                  ),
-                ),
               if (_draft?.sourceText case final source?) ...[
                 const SizedBox(height: 16),
                 _DraftSource(

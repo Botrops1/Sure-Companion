@@ -11,7 +11,7 @@ import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/sync_controller.dart';
 import 'entry_actions.dart';
-import 'home_screen.dart' show ElapsedText;
+import 'widgets/elapsed.dart';
 import 'l10n_text.dart';
 import 'widgets/bottom_actions.dart';
 import 'amount_colors.dart';

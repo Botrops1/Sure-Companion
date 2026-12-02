@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'category_avatar.dart' show onColor;
+import 'elapsed.dart';
 
 /// What is special about an entry, shown as a small badge on its round icon
 /// (issue #87, interface review U24).
@@ -40,6 +41,7 @@ class EntryRow extends StatelessWidget {
     this.status,
     this.badge,
     this.badgeText,
+    this.elapsed,
     this.onTap,
     this.amountShare = 0.45,
   });
@@ -60,9 +62,19 @@ class EntryRow extends StatelessWidget {
 
   final EntryBadge? badge;
 
-  /// What [badge] means, in words ("Waiting · unsynced for 5 min"). Read by a
-  /// screen reader; written on screen only when the round icon is left out.
+  /// What [badge] or the icon means, in words ("From a notification"). Read
+  /// by a screen reader; written on screen only when the round icon is left
+  /// out.
   final String? badgeText;
+
+  /// Like [badgeText], for a text that depends on how long ago something was
+  /// ("Waiting · unsynced for 5 min"); it counts up while on screen.
+  final ({
+    DateTime since,
+    DateTime Function() now,
+    String Function(Duration) text,
+  })?
+  elapsed;
   final VoidCallback? onTap;
   final double amountShare;
 
@@ -72,6 +84,11 @@ class EntryRow extends StatelessWidget {
     final withAvatar = showEntryAvatar(context);
     final badge = this.badge;
     final badgeText = this.badgeText;
+    final elapsed = this.elapsed;
+    // Shown when the icon is left out; else only for a screen reader.
+    Widget said(String text) => withAvatar
+        ? Semantics(label: text, child: const SizedBox.shrink())
+        : Text(text, style: textTheme.bodySmall);
     return InkWell(
       onTap: onTap,
       child: MergeSemantics(
@@ -94,14 +111,13 @@ class EntryRow extends StatelessWidget {
                       for (final line in lines)
                         Text(line, style: textTheme.bodySmall),
                       ?status,
-                      if (badgeText != null)
-                        withAvatar
-                            // The badge shows it; a screen reader reads it.
-                            ? Semantics(
-                                label: badgeText,
-                                child: const SizedBox.shrink(),
-                              )
-                            : Text(badgeText, style: textTheme.bodySmall),
+                      if (badgeText != null) said(badgeText),
+                      if (elapsed != null)
+                        ElapsedBuilder(
+                          since: elapsed.since,
+                          now: elapsed.now,
+                          builder: (context, d) => said(elapsed.text(d)),
+                        ),
                     ],
                   ),
                 ),

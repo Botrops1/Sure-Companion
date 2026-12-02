@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/app/theme.dart';
 import 'package:sure_companion/domain/entry.dart';
+import 'package:sure_companion/ui/widgets/bottom_actions.dart';
 import 'package:sure_companion/ui/widgets/entry_row.dart';
 import 'package:sure_companion/ui/widgets/section_heading.dart';
 
@@ -267,5 +268,61 @@ void main() {
     expect(inWaiting.amount, inHistory.amount);
     expect(inWaiting.amountColor, inHistory.amountColor);
     expect(inWaiting.badge, EntryBadge.waiting);
+  });
+
+  testWidgets('a message of the pinned bar is shown above its buttons', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: WithBottomActions(
+            content: ListView(children: const [SizedBox(height: 3000)]),
+            actions: BottomActions(
+              message: const Text('Could not save'),
+              primary: FilledButton(
+                onPressed: () {},
+                child: const Text('Save'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Could not save').hitTestable(), findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.text('Could not save')).dy,
+      lessThan(tester.getTopLeft(find.text('Save')).dy),
+    );
+  });
+
+  uiTest('U24 (review): at the largest text sizes the waiting time is '
+      'written out and counts up', (tester) async {
+    final h = await startedApp(
+      tester,
+      clock: () => now,
+      offlineAtStart: true,
+      size: const Size(400, 1600),
+      textScale: 1.6,
+    );
+    _current = h;
+    await h.env.entries.createLocal(
+      const EntryDraft(
+        type: EntryType.expense,
+        accountId: 'a1',
+        currency: 'EUR',
+        amountCents: 1250,
+        date: '2026-11-16',
+        categoryId: 'c-food',
+        name: 'Test bread',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openHistoryFromHome(tester);
+    expect(find.text('Waiting · unsynced for less than 1 min'), findsOneWidget);
+    now = now.add(const Duration(minutes: 5));
+    await tester.pump(const Duration(seconds: 31));
+    expect(find.text('Waiting · unsynced for less than 1 min'), findsNothing);
+    expect(find.textContaining('Waiting · unsynced for 5'), findsOneWidget);
   });
 }
