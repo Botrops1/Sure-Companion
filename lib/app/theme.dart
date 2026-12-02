@@ -8,11 +8,10 @@ const Color _seed = Color(0xFF2F7F79);
 /// cards and headings from the theme instead of setting them by hand.
 ThemeData buildTheme(Brightness brightness) {
   final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: brightness);
-  final dark = brightness == Brightness.dark;
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    extensions: [dark ? AppColors.dark : AppColors.light],
+    extensions: [AppColors.forScheme(scheme)],
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
       foregroundColor: scheme.onSurface,
@@ -51,8 +50,9 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.online,
   });
 
-  /// Expenses are not coloured: white in the dark theme (plan section 13).
-  final Color? expense;
+  /// Expenses are not coloured: white in the dark theme, the normal text
+  /// colour in the light one (plan section 13).
+  final Color expense;
   final Color income;
   final Color transfer;
 
@@ -68,11 +68,18 @@ class AppColors extends ThemeExtension<AppColors> {
   );
 
   static const light = AppColors(
-    expense: null, // the scheme's onSurface
+    expense: Color(0xFF191C1C), // replaced by the scheme's onSurface
     income: Color(0xFF2E7D32), // green 800
     transfer: Color(0xFF1565C0), // blue 800
     online: Color(0xFF2E7D32),
   );
+
+  /// The colours for [scheme]. In the light theme expenses take the scheme's
+  /// text colour, so a switch between light and dark blends two real colours.
+  static AppColors forScheme(ColorScheme scheme) =>
+      scheme.brightness == Brightness.dark
+      ? dark
+      : light.copyWith(expense: scheme.onSurface);
 
   static AppColors of(BuildContext context) =>
       Theme.of(context).extension<AppColors>() ??
@@ -95,7 +102,7 @@ class AppColors extends ThemeExtension<AppColors> {
   AppColors lerp(AppColors? other, double t) {
     if (other == null) return this;
     return AppColors(
-      expense: Color.lerp(expense, other.expense, t),
+      expense: Color.lerp(expense, other.expense, t)!,
       income: Color.lerp(income, other.income, t)!,
       transfer: Color.lerp(transfer, other.transfer, t)!,
       online: Color.lerp(online, other.online, t)!,

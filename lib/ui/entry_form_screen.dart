@@ -1303,7 +1303,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final usable = _usable(accounts);
     final account = _selectedAccount(usable, entries);
     final today = _today();
-    final yesterday = today.subtract(const Duration(days: 1));
+    // The calendar day before, not 24 hours before: on the day after a
+    // daylight-saving change those differ (review of issue #86).
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
     final category = [
       for (final c in entries.categories)
         if (c.id == _categoryId) c,

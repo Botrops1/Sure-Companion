@@ -47,6 +47,17 @@ void main() {
       }
     });
 
+    test('light expenses use the text colour, so a light/dark switch blends '
+        'two real colours', () {
+      final light = buildTheme(Brightness.light);
+      expect(
+        light.extension<AppColors>()!.expense,
+        light.colorScheme.onSurface,
+      );
+      final mid = AppColors.dark.lerp(light.extension<AppColors>(), 0.5);
+      expect(mid.expense.a, 1.0);
+    });
+
     test('amount colours are the ones the app always had', () {
       expect(AppColors.dark.expense, Colors.white);
       expect(AppColors.dark.income, Colors.green.shade400);
@@ -66,6 +77,18 @@ void main() {
     final style = tester.widget<Text>(find.text('Accounts')).style;
     final context = tester.element(find.text('Accounts'));
     expect(style?.color, Theme.of(context).colorScheme.primary);
+  });
+
+  uiTest('U14: no total line when one live account is left in a card', (
+    tester,
+  ) async {
+    final h = await openApp(tester);
+    expect(find.text('Total'), findsOneWidget, reason: 'two euro accounts');
+    h.sure.removeAccount('a2');
+    await h.controller.checkConnection(force: true);
+    await tester.pumpAndSettle();
+    expect(find.text('Test Savings'), findsOneWidget, reason: 'shown as gone');
+    expect(find.text('Total'), findsNothing);
   });
 
   uiTest('U1: the Waiting list writes the date in the family format', (

@@ -504,8 +504,10 @@ class _CurrencyCard extends StatelessWidget {
           for (final account in group.accounts)
             _AccountTile(account: account, money: money),
           // A card with one account shows no total: it would repeat the
-          // balance just above it (issue #86, U14).
-          if (total != null && group.accounts.length > 1) ...[
+          // balance just above it (issue #86, U14). Gone accounts are not in
+          // the total, so they do not count here either.
+          if (total != null &&
+              group.accounts.where((a) => !a.isGone).length > 1) ...[
             const Divider(height: 1, indent: 16, endIndent: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

@@ -12,7 +12,7 @@ Color amountColor(BuildContext context, AmountKind kind) {
   final colors = AppColors.of(context);
   switch (kind) {
     case AmountKind.expense:
-      return colors.expense ?? Theme.of(context).colorScheme.onSurface;
+      return colors.expense;
     case AmountKind.income:
       return colors.income;
     case AmountKind.transfer:
