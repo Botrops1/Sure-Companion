@@ -5,14 +5,22 @@ import '../support/app_harness.dart';
 import '../support/memory_secret_store.dart';
 
 void main() {
-  testWidgets('starts in dark mode', (tester) async {
+  testWidgets('follows the phone: dark (issue #88)', (tester) async {
     await AppHarness().start(tester);
 
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-    expect(app.themeMode, ThemeMode.dark);
+    expect(app.themeMode, ThemeMode.system);
     expect(
       Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
       Brightness.dark,
+    );
+  });
+
+  testWidgets('follows the phone: light (issue #88)', (tester) async {
+    await AppHarness().start(tester, phone: Brightness.light);
+    expect(
+      Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
+      Brightness.light,
     );
   });
 

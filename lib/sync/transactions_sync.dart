@@ -28,7 +28,7 @@ class DownloadReport {
 }
 
 /// The download of the current period's transactions (plan 6.2 step 5): one
-/// request for the chosen accounts and the family's current month (more pages
+/// request for the chosen accounts and the current calendar month (more pages
 /// only when a month holds more than 100), merged into the phone's copy by
 /// [EntriesRepository.mergeServerTransactions].
 ///
@@ -57,8 +57,13 @@ class TransactionsSync {
   Future<bool> hasChosenAccounts() async =>
       (await _accounts.loadAll()).any((a) => a.selected && !a.isGone);
 
-  /// The period this phone keeps up to date and shows in the history.
-  Future<DatePeriod> currentPeriodNow() async {
+  /// The period this phone keeps up to date and shows in the history: the
+  /// calendar month (issue #88; it was the family's month).
+  Future<DatePeriod> currentPeriodNow() async => calendarMonth(_clock());
+
+  /// The family's current month (plan 6.2 step 5): budgets are kept per
+  /// family month, also after the history moved to calendar months (#88).
+  Future<DatePeriod> familyPeriodNow() async {
     final family = await _family.load();
     return currentPeriod(_clock(), family?.monthStartDay ?? 1);
   }
@@ -122,10 +127,7 @@ class TransactionsSync {
     final oldest = await _entries.oldestOlderDate();
     final date = oldest == null ? null : parseIsoDate(oldest);
     if (date == null) return;
-    final family = await _family.load();
-    await _entries.keepHistoryFrom(
-      currentPeriod(date, family?.monthStartDay ?? 1).start,
-    );
+    await _entries.keepHistoryFrom(calendarMonth(date).start);
   }
 
   /// Issue #70: reads the months the phone keeps before [current] again, in
@@ -142,7 +144,7 @@ class TransactionsSync {
     _olderRefreshedThisSession = true;
     final from = await _entries.historyKeptFrom();
     if (from == null || from.compareTo(current.start) >= 0) return true;
-    final older = DatePeriod(from, periodBefore(current).end);
+    final older = DatePeriod(from, calendarMonthBefore(current.start).end);
     final result = await _client.fetchTransactions(
       session.choice.address,
       session.apiKey,

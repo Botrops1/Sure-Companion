@@ -133,7 +133,7 @@ class HistoryFilter {
   bool get isActive => activeCount > 0;
 
   /// The dates to keep, or null for all. [today] is the phone's day and
-  /// [current] the family's current "month".
+  /// [current] the calendar month the history starts from (issue #88).
   DatePeriod? range(DateTime today, DatePeriod current) {
     switch (dates) {
       case DatePreset.any:
@@ -151,7 +151,7 @@ class HistoryFilter {
       case DatePreset.thisPeriod:
         return current;
       case DatePreset.lastPeriod:
-        return periodBefore(current);
+        return calendarMonthBefore(current.start);
       case DatePreset.custom:
         if (customStart == null && customEnd == null) return null;
         return DatePeriod(

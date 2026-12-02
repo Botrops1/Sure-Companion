@@ -139,7 +139,7 @@ void main() {
       final status = top(find.byKey(const Key('status-line')));
       final shortcuts = top(find.text('Shortcuts'));
       final accounts = top(find.text('Accounts'));
-      final history = top(find.text('Transaction history'));
+      final history = top(find.text('Recent entries'));
       expect(status, lessThan(shortcuts));
       expect(shortcuts, lessThan(accounts));
       expect(accounts, lessThan(history));

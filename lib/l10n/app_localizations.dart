@@ -2986,17 +2986,23 @@ abstract class AppLocalizations {
   /// **'Only shown here.'**
   String get entryStatusReadOnly;
 
-  /// No description provided for @homeHistory.
+  /// No description provided for @homeRecentHeading.
   ///
   /// In en, this message translates to:
-  /// **'Transaction history'**
-  String get homeHistory;
+  /// **'Recent entries'**
+  String get homeRecentHeading;
 
-  /// No description provided for @homeHistoryBody.
+  /// No description provided for @homeRecentSeeAll.
   ///
   /// In en, this message translates to:
-  /// **'Entries of {from} to {to}'**
-  String homeHistoryBody(String from, String to);
+  /// **'See all'**
+  String get homeRecentSeeAll;
+
+  /// No description provided for @homeRecentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries yet in the accounts listed here.'**
+  String get homeRecentEmpty;
 
   /// No description provided for @entryResultConflict.
   ///

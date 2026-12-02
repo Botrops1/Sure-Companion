@@ -257,8 +257,19 @@ class EntriesController extends ChangeNotifier {
   /// about to be deleted are not in it.
   List<Entry> get history => _history;
 
-  /// The family's current "month" (plan 6.2 step 5).
+  /// The newest entries dated up to today, of any month, newest first (issue
+  /// #88): the home screen picks the last ones of the accounts it lists.
+  List<ListItem> get recentItems => _recentItems;
+  List<ListItem> _recentItems = const [];
+
+  /// The family's current "month" (plan 6.2 step 5). Budgets use it.
   DatePeriod get period => _period ?? currentPeriod(_clock(), 1);
+
+  /// The calendar month the history starts from (issue #88: calendar months,
+  /// whatever day the family's month starts on). "This month" and "Last
+  /// month" in the filters are this month and the one before.
+  DatePeriod get historyMonth => _historyMonth ?? calendarMonth(_clock());
+  DatePeriod? _historyMonth;
 
   /// The most months "Load older" goes back (issue #19): a safety stop for the
   /// request budget.
@@ -267,11 +278,11 @@ class EntriesController extends ChangeNotifier {
   /// How many older months are shown now.
   int get olderMonths {
     final start = historyPeriod.start;
-    var month = period;
+    var month = historyMonth;
     var count = 0;
     // The safety stop only matters for a date that is not a period start.
     while (month.start.compareTo(start) > 0 && count < 1000) {
-      month = periodBefore(month);
+      month = calendarMonthBefore(month.start);
       count++;
     }
     return count;
@@ -281,7 +292,7 @@ class EntriesController extends ChangeNotifier {
   /// the phone keeps (earlier current months, and the months loaded with "Load
   /// older").
   DatePeriod get historyPeriod {
-    return historyPeriodFor(period);
+    return historyPeriodFor(historyMonth);
   }
 
   bool get canLoadOlder => olderMonths < maxOlderMonths;
@@ -292,8 +303,8 @@ class EntriesController extends ChangeNotifier {
   /// [OlderResult.empty] nothing changes.
   Future<OlderResult> loadOlder() async {
     if (!canLoadOlder) return OlderResult.problem;
-    final current = period;
-    final month = periodBefore(DatePeriod(historyPeriod.start, current.end));
+    // The days before the oldest one shown, back to the 1st of their month.
+    final month = calendarMonthBefore(historyPeriod.start);
     final result = await _sync.loadOlderMonth(month);
     // The download stored the new start of the history (issue #70).
     if (result == OlderResult.loaded || result == OlderResult.empty) {
@@ -419,8 +430,8 @@ class EntriesController extends ChangeNotifier {
   /// `%d.%m.%Y`.
   String get dateFormat => _dateFormat;
 
-  /// [historyPeriod] for a given current [period] (the getter reads the one
-  /// stored by the last load).
+  /// [historyPeriod] for a given current [historyMonth] (the getter reads the
+  /// one stored by the last load).
   DatePeriod historyPeriodFor(DatePeriod current) =>
       _historyRange(current, _keptFrom);
 
@@ -464,12 +475,15 @@ class EntriesController extends ChangeNotifier {
       final period = currentPeriod(_clock(), family?.monthStartDay ?? 1);
       final budgetLines =
           await _budgets?.loadFor(period.start) ?? const <BudgetLineRow>[];
+      // Issue #88: the home screen's recent entries, not limited to a month.
+      final recent = await _entries.loadRecent(isoDate(_clock()));
       final keptFrom = await _entries.historyKeptFrom();
+      final historyMonth = calendarMonth(_clock());
       final history = await _entries.loadHistory(
-        _historyRange(period, keptFrom),
+        _historyRange(historyMonth, keptFrom),
       );
       final halves = await _entries.loadTransferHalves({
-        for (final e in [...notSynced, ...history])
+        for (final e in [...notSynced, ...history, ...recent])
           if (e.isTransferHalf) e.transferGroupId!,
       });
       if (_disposed) return;
@@ -486,7 +500,9 @@ class EntriesController extends ChangeNotifier {
       _halvesByGroup = halves;
       _notSyncedItems = groupTransfers(notSynced, halvesOf: halves);
       _historyItems = groupTransfers(history, halvesOf: halves);
+      _recentItems = groupTransfers(recent, halvesOf: halves);
       _period = period;
+      _historyMonth = historyMonth;
       _keptFrom = keptFrom;
       _waitingByAccount = byAccount;
       _lastUsedAccountId = last;

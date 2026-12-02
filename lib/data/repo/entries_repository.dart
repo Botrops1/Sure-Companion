@@ -257,6 +257,35 @@ class EntriesRepository extends ChangeNotifier {
     return rows.map(_toEntry).toList();
   }
 
+  /// The newest entries dated up to [today], whatever month they are in, for
+  /// the home screen's recent entries (issue #88). Newest first, at most
+  /// [limit]; the same entries are left out as in [loadHistory].
+  Future<List<Entry>> loadRecent(String today, {int limit = 200}) async {
+    final db = await _holder.get();
+    final rows =
+        await (db.select(db.entriesTable)
+              ..where(
+                (t) =>
+                    t.syncState.equals(SyncState.pendingDelete.dbName).not() &
+                    (t.syncState.equals(SyncState.needsAttention.dbName).not() |
+                        t.lastError.isNull() |
+                        t.lastError.isIn([
+                          EntryError.serverErrorDelete,
+                          EntryError.deleteRejected,
+                        ]).not()) &
+                    // A planned entry later this month is not "recent".
+                    t.date.isSmallerOrEqualValue(today),
+              )
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.date),
+                (t) => OrderingTerm.desc(t.createdAt),
+                (t) => OrderingTerm.asc(t.localId),
+              ])
+              ..limit(limit))
+            .get();
+    return rows.map(_toEntry).toList();
+  }
+
   Future<int> countPendingCreate() async {
     final db = await _holder.get();
     final count = db.entriesTable.localId.count();

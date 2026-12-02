@@ -325,4 +325,69 @@ void main() {
     expect(find.text('Waiting · unsynced for less than 1 min'), findsNothing);
     expect(find.textContaining('Waiting · unsynced for 5'), findsOneWidget);
   });
+
+  uiTest('issue #88: Home shows the last 4 entries of the accounts listed '
+      'there; "See all" opens the history with no filter', (tester) async {
+    final h = await openApp(tester);
+    Future<void> add(String name, String date, String account) =>
+        h.env.entries.createLocal(
+          EntryDraft(
+            type: EntryType.expense,
+            accountId: account,
+            currency: 'EUR',
+            amountCents: 100,
+            date: date,
+            categoryId: 'c-food',
+            name: name,
+          ),
+        );
+    await add('One', '2026-11-10', 'a1');
+    await add('Two', '2026-11-11', 'a1');
+    await add('Three', '2026-11-12', 'a2');
+    await add('Four', '2026-11-13', 'a1');
+    await add('Five', '2026-11-14', 'a1');
+    await tester.pumpAndSettle();
+    final recent = find
+        .ancestor(
+          of: find.byKey(const Key('home-see-all')),
+          matching: find.byType(Column),
+        )
+        .first;
+    bool shown(String name) => find
+        .descendant(of: recent, matching: find.text(name))
+        .evaluate()
+        .isNotEmpty;
+    expect(['Five', 'Four', 'Three', 'Two'].every(shown), isTrue);
+    expect(shown('One'), isFalse, reason: 'only four');
+
+    // Test Savings off the home screen: its entry is not among the recent.
+    await h.env.accounts.setShowOnHome('a2', false);
+    await tester.pumpAndSettle();
+    expect(shown('Three'), isFalse);
+    expect(shown('One'), isTrue);
+
+    // "See all": the history with every account, nothing filtered.
+    await openHistoryFromHome(tester);
+    expect(find.text('Three'), findsOneWidget);
+    expect(find.text('One'), findsOneWidget);
+  });
+
+  uiTest('issue #88: "+ New entry" has its text at the top and only "+" '
+      'once Home is scrolled', (tester) async {
+    await openApp(tester);
+    tester.view.physicalSize = const Size(400, 500);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpAndSettle();
+    bool extended() => tester
+        .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+        .isExtended;
+    expect(extended(), isTrue);
+    expect(find.text('New entry'), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(extended(), isFalse);
+    await tester.drag(find.byType(ListView).first, const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(extended(), isTrue);
+  });
 }

@@ -319,3 +319,15 @@ reviewed with the owner. **Decision (owner, 2026-12-02):**
 6. Names under the buttons can be **switched off in the widget's settings**.
 Settled while building (change them here if you disagree): two rows from 150 dp of height; a button at least 64 dp wide, a balance box at least
 76 dp; pictures drawn at 256 px; the strip gets a small settings screen only for the names switch. Details: plan "Widgets resized".
+
+### Q33. Interface review, part 3 (issue #88)
+The interface review (`docs/ui-review.md`) left five questions to the owner. **Decision (owner, 2026-12-02):**
+1. The app **follows the phone's light or dark mode** (it was always dark).
+2. Home shows the **last 4 entries**, only of the accounts listed on the home screen, instead of the "Transaction history" card. "See all"
+   opens the history with **no filter** (all accounts).
+3. Account names on Home stay **as large and bold as their balances** (#49).
+4. The "+" button says **"+ New entry"** and shrinks to "+" when the list is scrolled.
+5. History: **no day totals**; **real calendar months** (1st to last day) for the history, its download, "Load one older month" and the
+   "This month" / "Last month" filters, whatever day the family's month starts on; budgets keep the family's month. The title is the month
+   name; day headers are "Today", "Yesterday", then "Mon 16.11.".
+

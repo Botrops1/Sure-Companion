@@ -79,14 +79,19 @@ class AppHarness {
     WidgetTester tester, {
     Size size = const Size(400, 1200),
     double textScale = 1,
+    Brightness phone = Brightness.dark,
   }) async {
     // A tall screen by default, so nothing needs scrolling in tests.
     // [size] is in dp (logical pixels).
     tester.view.physicalSize = size * 2;
     tester.view.devicePixelRatio = 2;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    // The app follows the phone's light or dark mode (issue #88). The tests
+    // use a dark phone unless they say otherwise.
+    tester.platformDispatcher.platformBrightnessTestValue = phone;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
 
     controller = env.newConnection();
     accounts = env.newAccounts();

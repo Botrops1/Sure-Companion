@@ -37,6 +37,21 @@ DatePeriod currentPeriod(DateTime today, int monthStartDay) {
   return DatePeriod(isoDate(start), isoDate(end));
 }
 
+/// The calendar month around [today], 1st to last day (issue #88: the
+/// history and its download use calendar months, whatever day the family's
+/// month starts on; budgets keep the family's month).
+DatePeriod calendarMonth(DateTime today) => currentPeriod(today, 1);
+
+/// The days before [start] in its calendar month, back to the 1st: the whole
+/// calendar month before when [start] is a 1st (issue #88). A history kept from
+/// a family month that started mid-month is completed to the 1st this way.
+DatePeriod calendarMonthBefore(String start) {
+  final first = parseIsoDate(start);
+  if (first == null) return DatePeriod(start, start);
+  final last = DateTime(first.year, first.month, first.day - 1);
+  return DatePeriod(isoDate(DateTime(last.year, last.month, 1)), isoDate(last));
+}
+
 /// The period right before [period] (issue #19): it ends the day before
 /// [period] starts and starts on the same day of the month before. With the
 /// usual start day 1 it is the calendar month before.

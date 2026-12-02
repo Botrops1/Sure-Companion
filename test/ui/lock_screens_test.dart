@@ -95,7 +95,7 @@ void main() {
       expect(find.text('Sure Companion is locked'), findsOneWidget);
       expect(find.text('That did not work. Try again.'), findsOneWidget);
       expect(find.text('Test Wallet'), findsNothing);
-      expect(find.byTooltip('New entry'), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
       // The screen reader sees the lock screen and nothing of the app.
       expect(
         find.bySemanticsLabel(RegExp('Test Wallet')),
