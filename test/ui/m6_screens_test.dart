@@ -329,7 +329,8 @@ void main() {
     }
 
     bool enabled(WidgetTester tester, String key) =>
-        tester.widget<IconButton>(find.byKey(ValueKey(key))).onPressed != null;
+        tester.widget<ButtonStyleButton>(find.byKey(ValueKey(key))).onPressed !=
+        null;
 
     /// The app with four accounts chosen (one in dollars).
     Future<AppHarness> openSplitApp(WidgetTester tester) async {
@@ -614,19 +615,37 @@ void main() {
       expect(h.sure.createdBodies, isEmpty);
     });
 
-    m6Test('the account split button is a small icon button next to the '
-        'account field, like the one next to the category field', (
-      tester,
-    ) async {
+    m6Test('issue #87 (U19): both split buttons are labelled buttons under '
+        'their field, which keeps the full width', (tester) async {
       await openApp(tester);
       await openForm(tester);
       final account = find.byKey(const ValueKey('account-split-button'));
       final category = find.byKey(const ValueKey('split-button'));
       await scrollTo(tester, account);
-      expect(account, findsOneWidget);
-      expect(find.byTooltip('Split between accounts'), findsOneWidget);
-      expect(category, findsOneWidget);
-      expect(tester.getSize(account), tester.getSize(category));
+      expect(
+        find.descendant(
+          of: account,
+          matching: find.text('Split between accounts'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: category,
+          matching: find.text('Split between categories'),
+        ),
+        findsOneWidget,
+      );
+      // Under the field, not beside it: the field is as wide as the amount.
+      final field = find.byKey(const ValueKey('account-a1'));
+      expect(
+        tester.getTopLeft(account).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(field).dy),
+      );
+      expect(
+        tester.getSize(field).width,
+        tester.getSize(find.widgetWithText(TextField, 'Amount')).width,
+      );
     });
 
     m6Test('while the accounts are split the category split is off, and the '

@@ -1281,6 +1281,7 @@ transaction stays one, with its link to the real bank transaction, and Sure's ow
 
 - **What the owner sees (entry form).**
   1. A small split button (two-way arrow) sits right of the category field. The quick-category chips stay under the field.
+     *(Since issue #87: a labelled text button "Split between categories" under the field, which keeps the full width.)*
   2. Pressed: the chips and the field go away. Row 1 = `+` button, amount, category drop-down (the category chosen so far is kept);
      row 2 = `X` button, amount, category drop-down. Rows are labelled "Part 1", "Part 2" (the main field keeps "Amount").
   3. `+` adds one more row at the bottom (up to 20). `X` deletes that row. With **one** row left the form goes back to the plain
@@ -1657,7 +1658,8 @@ reviewed with the owner: `docs/mockups/widgets-review.html`.
 
 ### Split between accounts (issue #58, reworked by issue #69, decision Q29)
 - **What the owner sees (issue #69: the same rows as the split by category).** On a **new** expense or income, a **small outlined split button**
-  (the same two-way arrow as next to the category field) sits to the right of the account picker.
+  (the same two-way arrow as next to the category field) sits to the right of the account picker. *(Since issue #87: a labelled
+  text button "Split between accounts" under the account picker.)*
   1. The main amount field stays and is the **total** ("Total amount").
   2. Pressed: the account field gives way to rows. Row 1 = `+` button, amount, account drop-down (the account chosen so far is kept); row 2 =
      `X` button, amount, account drop-down (empty). `+` adds a row (never more rows than accounts that could fill them), `X` removes one; with

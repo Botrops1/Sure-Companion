@@ -1454,6 +1454,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                     ? l10n.entryAccountSplitTotal
                     : l10n.entryAmountLabel,
                 suffixText: money.symbolFor(currency),
+                // "0,00" in the user's number format, so the empty field
+                // says what it wants (issue #87, U18).
+                hintText: money.editable(Money(0, currency)),
                 errorText: _amountError(l10n, account),
                 errorMaxLines: 3,
                 helperText:
@@ -1488,57 +1491,48 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 formatMoney: (cents) => money.format(Money(cents, currency)),
               )
             else
-              Row(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: account.id,
-                      key: ValueKey('account-${account.id}'),
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: _isTransfer
-                            ? l10n.entryTransferFromLabel
-                            : l10n.entryAccountLabel,
-                      ),
-                      items: [
-                        for (final a in usable)
-                          DropdownMenuItem(
-                            value: a.id,
-                            child: Text(
-                              a.name,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                      ],
-                      onChanged: _saving
-                          ? null
-                          : (value) => setState(() {
-                              _accountId = value;
-                              _fillDraftAmount(accounts, value);
-                              _split?.recompute();
-                            }),
+                  DropdownButtonFormField<String>(
+                    initialValue: account.id,
+                    key: ValueKey('account-${account.id}'),
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: _isTransfer
+                          ? l10n.entryTransferFromLabel
+                          : l10n.entryAccountLabel,
                     ),
+                    items: [
+                      for (final a in usable)
+                        DropdownMenuItem(
+                          value: a.id,
+                          child: Text(a.name, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: _saving
+                        ? null
+                        : (value) => setState(() {
+                            _accountId = value;
+                            _fillDraftAmount(accounts, value);
+                            _split?.recompute();
+                          }),
                   ),
-                  // The same small button as next to the category field: the entry
-                  // is split between accounts (issue #58/#69).
+                  // A labelled button under the field, so the field keeps the
+                  // full width and the button says what it does (issue #87,
+                  // U19; was a small icon next to the field).
                   if (!_editing &&
                       !_isTransfer &&
-                      _canSplitAccounts(usable, account)) ...[
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      height: 56,
-                      child: IconButton.outlined(
-                        key: const ValueKey('account-split-button'),
-                        icon: const Icon(Icons.call_split),
-                        tooltip: l10n.entryAccountSplitAdd,
-                        // Not together with a split by category.
-                        onPressed: _saving || _split != null
-                            ? null
-                            : () => _startAccountSplit(account.id),
-                      ),
+                      _canSplitAccounts(usable, account))
+                    TextButton.icon(
+                      key: const ValueKey('account-split-button'),
+                      icon: const Icon(Icons.call_split),
+                      label: Text(l10n.entryAccountSplitAdd),
+                      // Not together with a split by category.
+                      onPressed: _saving || _split != null
+                          ? null
+                          : () => _startAccountSplit(account.id),
                     ),
-                  ],
                 ],
               ),
             if (!_editing &&
@@ -1645,68 +1639,61 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 formatMoney: (cents) => money.format(Money(cents, currency)),
               )
             else
-              Row(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: _saving ? null : _pickCategory,
-                      child: InputDecorator(
-                        decoration: InputDecoration(
-                          labelText: l10n.entryCategoryLabel,
-                          suffixIcon: const Icon(Icons.arrow_drop_down),
-                          errorText: _triedToSave && category == null
-                              ? l10n.entryCategoryRequired
-                              : null,
-                          // Issue #18: what is left of this category's budget.
-                          helperText: _budgetText(
-                            context,
-                            entries,
-                            account,
-                            category,
-                          ),
-                          helperMaxLines: 3,
+                  InkWell(
+                    onTap: _saving ? null : _pickCategory,
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: l10n.entryCategoryLabel,
+                        suffixIcon: const Icon(Icons.arrow_drop_down),
+                        errorText: _triedToSave && category == null
+                            ? l10n.entryCategoryRequired
+                            : null,
+                        // Issue #18: what is left of this category's budget.
+                        helperText: _budgetText(
+                          context,
+                          entries,
+                          account,
+                          category,
                         ),
-                        child: Row(
-                          children: [
-                            if (category != null) ...[
-                              CategoryAvatar(category, size: 24),
-                              const SizedBox(width: 12),
-                            ],
-                            Expanded(
-                              child: Text(
-                                category?.label ?? l10n.entryCategoryChoose,
-                                style: category == null
-                                    ? textTheme.bodyLarge?.copyWith(
-                                        color: scheme.onSurfaceVariant,
-                                      )
-                                    : textTheme.bodyLarge,
-                              ),
-                            ),
+                        helperMaxLines: 3,
+                      ),
+                      child: Row(
+                        children: [
+                          if (category != null) ...[
+                            CategoryAvatar(category, size: 24),
+                            const SizedBox(width: 12),
                           ],
-                        ),
+                          Expanded(
+                            child: Text(
+                              category?.label ?? l10n.entryCategoryChoose,
+                              style: category == null
+                                  ? textTheme.bodyLarge?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    )
+                                  : textTheme.bodyLarge,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  // The owner's design: a small split button next to the
-                  // category field.
-                  if (!_editing || _original?.isReadOnly != true) ...[
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      height: 56,
-                      child: IconButton.outlined(
-                        key: const ValueKey('split-button'),
-                        icon: const Icon(Icons.call_split),
-                        tooltip: l10n.entrySplitButton,
-                        onPressed:
-                            _saving ||
-                                entries.categories.isEmpty ||
-                                _accountSplitting
-                            ? null
-                            : _startSplit,
-                      ),
+                  // Under the field, labelled (issue #87, U19). It used to be
+                  // the owner's small icon button next to the field.
+                  if (!_editing || _original?.isReadOnly != true)
+                    TextButton.icon(
+                      key: const ValueKey('split-button'),
+                      icon: const Icon(Icons.call_split),
+                      label: Text(l10n.entrySplitButton),
+                      onPressed:
+                          _saving ||
+                              entries.categories.isEmpty ||
+                              _accountSplitting
+                          ? null
+                          : _startSplit,
                     ),
-                  ],
                 ],
               ),
             // Issue #36: the most used categories, one tap each (new entries).
