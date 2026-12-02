@@ -642,7 +642,9 @@ personal names out of a community-shared app, and does not look like an official
 2. **Connect**: paste the API key (with a short guide: Sure → Settings → API keys → New → `read_write`, name it after the phone). Validated with `GET /family_settings`.
 3. **Home** (changed by issues #29, #41 and #46), from the top: one status line, folded, in the form
    "icon Online/Offline, updated 14:32[, N pending]" (the date is added when the check was not today; "pending" counts
-   waiting entries plus those that need the user). Three looks: **green** online; **grey** offline with nothing pending;
+   waiting entries plus those that need the user). **Since issue #87, while all is well (green) the line is shorter:**
+   "Online · 14:32" or "Online · N waiting · 14:32" (only the date when the check was not today); the long form is kept
+   for offline and for every problem. Three looks: **green** online; **grey** offline with nothing pending;
    **red** offline with pending entries, and **red also while online** when an entry needs the user or the last try to send
    one failed (a problem must not hide behind a folded green line; decision Q5, issue #46). A problem such as a revoked key
    shows its short title in red instead. A tap expands the line **in place** into a box of the same colour with the full

@@ -24,3 +24,24 @@ String formatWhen(
       local.day == today.day;
   return sameDay ? time : '${formatSureDate(local, dateFormat)} $time';
 }
+
+/// Shorter than [formatWhen] for the quiet status line: the time for today,
+/// only the date for another day.
+String formatWhenShort(
+  BuildContext context,
+  DateTime when, {
+  required String dateFormat,
+  DateTime? now,
+}) {
+  final local = when.toLocal();
+  final today = (now ?? DateTime.now()).toLocal();
+  final sameDay =
+      local.year == today.year &&
+      local.month == today.month &&
+      local.day == today.day;
+  if (!sameDay) return formatSureDate(local, dateFormat);
+  return MaterialLocalizations.of(context).formatTimeOfDay(
+    TimeOfDay.fromDateTime(local),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  );
+}

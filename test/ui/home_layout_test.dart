@@ -53,7 +53,8 @@ void main() {
     uiTest('says Online and when it was checked; the card opens on a tap and '
         'has the time of the balances', (tester) async {
       await openApp(tester);
-      expect(find.textContaining('Online, updated'), findsOneWidget);
+      // All fine: the quiet line, "Online · <time>" (issue #87, U12).
+      expect(find.textContaining('Online · '), findsOneWidget);
       // The long card is not on the main screen any more.
       expect(find.text('Check again'), findsNothing);
       expect(find.textContaining('Balances updated'), findsNothing);

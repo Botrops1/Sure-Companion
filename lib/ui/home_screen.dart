@@ -838,6 +838,18 @@ class _StatusLineState extends State<_StatusLine> {
     }
     if (controller.isChecking && !_isSettled(phase)) {
       text = l10n.homeChecking;
+    } else if (tone == StatusTone.online && last != null) {
+      // All is well: one short, quiet line (issue #87, U12). Only a problem
+      // gets the long line below; a tap shows the details either way.
+      final when = formatWhenShort(
+        context,
+        last,
+        dateFormat: entries.dateFormat,
+        now: entries.now(),
+      );
+      text = waiting > 0
+          ? l10n.homeStatusQuietWaiting(waiting, when)
+          : l10n.homeStatusQuiet(when);
     } else if (pending > 0) {
       text = l10n.homeStatusWithPending(text, l10n.homeStatusPending(pending));
     }

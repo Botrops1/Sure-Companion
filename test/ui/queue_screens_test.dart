@@ -479,9 +479,9 @@ void main() {
       final scheme = Theme.of(
         tester.element(find.byKey(const Key('status-line'))),
       ).colorScheme;
-      expect(find.textContaining('Online, updated'), findsOneWidget);
+      expect(find.textContaining('Online · '), findsOneWidget);
       expect(find.textContaining('pending'), findsNothing);
-      final green = colorOf(tester, 'Online, updated');
+      final green = colorOf(tester, 'Online · ');
       expect(green, Colors.green.shade400); // dark theme is the default
       expect(green, isNot(scheme.error));
       closeApp(harness);

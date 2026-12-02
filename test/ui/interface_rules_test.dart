@@ -199,4 +199,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('budgets and reports'), findsOneWidget);
   });
+
+  uiTest('U12 (issue #87): while all is well the status line is short; '
+      'another day shows only the date', (tester) async {
+    await openApp(tester);
+    expect(find.text('Online · 9:15 AM'), findsOneWidget);
+    now = DateTime(2026, 11, 18, 8, 0);
+    await tester.tap(find.byKey(const Key('status-line')));
+    await tester.pumpAndSettle();
+    expect(find.text('Online · 17.11.2026'), findsOneWidget);
+  });
 }

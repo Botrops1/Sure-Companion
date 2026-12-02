@@ -934,6 +934,18 @@ abstract class AppLocalizations {
   /// **'{state}, updated {when}'**
   String homeStatusUpdated(String state, String when);
 
+  /// No description provided for @homeStatusQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Online · {when}'**
+  String homeStatusQuiet(String when);
+
+  /// No description provided for @homeStatusQuietWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Online · {count} waiting · {when}'**
+  String homeStatusQuietWaiting(int count, String when);
+
   /// No description provided for @homeStatusPending.
   ///
   /// In en, this message translates to:

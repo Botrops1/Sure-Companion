@@ -488,6 +488,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String homeStatusQuiet(String when) {
+    return 'Online · $when';
+  }
+
+  @override
+  String homeStatusQuietWaiting(int count, String when) {
+    return 'Online · $count waiting · $when';
+  }
+
+  @override
   String homeStatusPending(int count) {
     return '$count pending';
   }
