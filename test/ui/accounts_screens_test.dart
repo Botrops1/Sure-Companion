@@ -325,22 +325,21 @@ void main() {
       expect(find.text('1.284,56$nbsp€'), findsOneWidget);
     });
 
-    testWidgets('two currencies give two total lines', (tester) async {
-      final sure = serverWithAccounts()
-        ..setAccount('u1', 'Test Dollars', cents: 1000, currency: 'USD');
-      final harness = await startedApp(tester, sure: sure);
-      for (final id in ['a2', 'u1']) {
-        await harness.accountsRepo.setSelected(id, true);
-      }
-      await tester.pumpAndSettle();
-      expect(find.text('Total'), findsNWidgets(2));
-      expect(
-        find.text('10,00$nbsp\$'),
-        findsNWidgets(2),
-        reason: 'row + total',
-      );
-      expect(find.text('50,00$nbsp€'), findsNWidgets(2), reason: 'row + total');
-    });
+    testWidgets(
+      'two currencies with one account each give two cards without a total line (issue #86, U14)',
+      (tester) async {
+        final sure = serverWithAccounts()
+          ..setAccount('u1', 'Test Dollars', cents: 1000, currency: 'USD');
+        final harness = await startedApp(tester, sure: sure);
+        for (final id in ['a2', 'u1']) {
+          await harness.accountsRepo.setSelected(id, true);
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('Total'), findsNothing);
+        expect(find.text('10,00$nbsp\$'), findsOneWidget);
+        expect(find.text('50,00$nbsp€'), findsOneWidget);
+      },
+    );
 
     testWidgets('an English family gets €1,234.56', (tester) async {
       final harness = AppHarness(
@@ -366,7 +365,7 @@ void main() {
       // the bottom of the home screen.
       expect(find.textContaining('Balances updated'), findsNothing);
       await openStatusCard(tester);
-      // formatWhen adds the date unless it is really today, so match the time.
+      // Today (by the app's clock): only the time.
       expect(find.textContaining('9:05 AM'), findsWidgets);
       expect(find.textContaining('Balances updated'), findsOneWidget);
       await closeStatusCard(tester);
@@ -407,11 +406,9 @@ void main() {
       expect(find.text('1.234,56$nbsp€'), findsWidgets);
       await openStatusCard(tester);
       // Not today: the date comes with the time, so the age is clear. This is
-      // the time of the last download, not of the failed check.
-      expect(
-        find.text('Balances updated Nov 12, 2026 2:32 PM'),
-        findsOneWidget,
-      );
+      // the time of the last download, not of the failed check. The date is
+      // in the family's format, like every date in the app (issue #86, U1).
+      expect(find.text('Balances updated 12.11.2026 2:32 PM'), findsOneWidget);
     });
 
     testWidgets('never connected and no accounts yet: says so', (tester) async {

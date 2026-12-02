@@ -28,7 +28,7 @@ class CategoryPickerScreen extends StatelessWidget {
         actions: [
           PopupMenuButton<CategorySort>(
             tooltip: l10n.categoryPickerOrder,
-            icon: const Icon(Icons.sort),
+            icon: const Icon(Icons.swap_vert),
             initialValue: lookups.categorySort,
             onSelected: lookups.setCategorySort,
             itemBuilder: (context) => [

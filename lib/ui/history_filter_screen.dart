@@ -204,7 +204,9 @@ class _HistoryFilterScreenState extends State<HistoryFilterScreen> {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            // Room above and below, so the note does not touch the app bar
+            // or the first group (issue #86, U25).
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Text(l10n.historyFilterNote, style: textTheme.bodySmall),
           ),
           _MultiSelect(

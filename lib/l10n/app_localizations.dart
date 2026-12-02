@@ -1327,7 +1327,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectionTitle.
   ///
   /// In en, this message translates to:
-  /// **'Connection'**
+  /// **'Server and key'**
   String get connectionTitle;
 
   /// No description provided for @connectionKeySection.
@@ -1605,12 +1605,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown category'**
   String get waitingUnknownCategory;
-
-  /// No description provided for @waitingLaterNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap an entry to change it, delete it, or decide what to do with it.'**
-  String get waitingLaterNote;
 
   /// No description provided for @entryStatusWaiting.
   ///
@@ -3493,7 +3487,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutCategoryChoose.
   ///
   /// In en, this message translates to:
-  /// **'No category chosen'**
+  /// **'Choose a category'**
   String get shortcutCategoryChoose;
 
   /// No description provided for @shortcutMerchantLabel.
@@ -3505,7 +3499,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutMerchantChoose.
   ///
   /// In en, this message translates to:
-  /// **'No merchant chosen'**
+  /// **'Choose a merchant'**
   String get shortcutMerchantChoose;
 
   /// No description provided for @shortcutNoteLabel.
@@ -3547,7 +3541,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutTagsChoose.
   ///
   /// In en, this message translates to:
-  /// **'No tags chosen'**
+  /// **'Choose tags'**
   String get shortcutTagsChoose;
 
   /// No description provided for @shortcutClear.

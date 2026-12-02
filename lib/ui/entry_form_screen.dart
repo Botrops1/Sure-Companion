@@ -1728,10 +1728,15 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                       ? null
                       : (_) => setState(() => _date = yesterday),
                 ),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.calendar_today, size: 18),
+                // A chip like the two before it, highlighted only for a date
+                // picked in the calendar (issue #86, U21): one choice is
+                // highlighted at a time.
+                ChoiceChip(
+                  avatar: const Icon(Icons.calendar_today, size: 18),
                   label: Text(formatSureDate(_date, entries.dateFormat)),
-                  onPressed: _saving ? null : _pickDate,
+                  selected: _date != today && _date != yesterday,
+                  showCheckmark: false,
+                  onSelected: _saving ? null : (_) => _pickDate(),
                 ),
               ],
             ),

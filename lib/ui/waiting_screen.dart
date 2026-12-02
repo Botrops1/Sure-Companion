@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../domain/date_period.dart';
 import '../domain/entry.dart';
 import '../domain/money.dart';
+import '../domain/sure_date_format.dart';
 import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
@@ -60,13 +62,10 @@ class WaitingScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
+                // Each card says what a tap does; no second hint under the
+                // list (issue #86, U7).
                 for (final item in list)
                   _EntryCard(entry: item.entry, transfer: item.transfer),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.waitingLaterNote,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
               ],
             ),
     );
@@ -96,6 +95,11 @@ class _EntryCard extends StatelessWidget {
         : accounts.accountName(half.accountId) ?? l10n.waitingUnknownAccount;
     final accountName = nameOf(entry);
     final categoryName = entries.categoryLabel(entry.categoryId);
+    // The family's date format, like the history (issue #86, U1).
+    final day = parseIsoDate(entry.date);
+    final date = day == null
+        ? entry.date
+        : formatSureDate(day, entries.dateFormat);
     final amount = transfer == null
         ? accounts.money.format(Money(entry.signedCents, entry.currency))
         : accounts.money.format(Money(transfer.amountCents, transfer.currency));
@@ -155,11 +159,11 @@ class _EntryCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 transfer != null
-                    ? entry.date
+                    ? date
                     : [
                         accountName,
                         categoryName ?? l10n.waitingUnknownCategory,
-                        entry.date,
+                        date,
                       ].join(' · '),
                 style: textTheme.bodySmall,
               ),

@@ -103,11 +103,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Test Wallet').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('No category chosen'));
+      await tester.tap(find.text('Choose a category'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Food'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('No merchant chosen'));
+      await tester.tap(find.text('Choose a merchant'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bäckerei Müller'));
       await tester.pumpAndSettle();
@@ -172,13 +172,13 @@ void main() {
         find.widgetWithText(TextField, 'Name of the button'),
         'Kiosk',
       );
-      await tester.tap(find.text('No merchant chosen'));
+      await tester.tap(find.text('Choose a merchant'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Corner Kiosk');
       await tester.pump();
       await tester.tap(find.text('Add “Corner Kiosk” as a new merchant'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('No tags chosen'));
+      await tester.tap(find.text('Choose tags'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Trip'));
       await tester.pump();
@@ -474,7 +474,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Remove').first);
       await tester.pumpAndSettle();
-      expect(find.text('No category chosen'), findsOneWidget);
+      expect(find.text('Choose a category'), findsOneWidget);
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(h.shortcuts.shortcuts.single.categoryId, isNull);

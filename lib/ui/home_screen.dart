@@ -503,7 +503,9 @@ class _CurrencyCard extends StatelessWidget {
         children: [
           for (final account in group.accounts)
             _AccountTile(account: account, money: money),
-          if (total != null) ...[
+          // A card with one account shows no total: it would repeat the
+          // balance just above it (issue #86, U14).
+          if (total != null && group.accounts.length > 1) ...[
             const Divider(height: 1, indent: 16, endIndent: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -822,7 +824,15 @@ class _StatusLineState extends State<_StatusLine> {
           : l10n.homeOffline;
       text = last == null
           ? state
-          : l10n.homeStatusUpdated(state, formatWhen(context, last));
+          : l10n.homeStatusUpdated(
+              state,
+              formatWhen(
+                context,
+                last,
+                dateFormat: entries.dateFormat,
+                now: entries.now(),
+              ),
+            );
     }
     if (controller.isChecking && !_isSettled(phase)) {
       text = l10n.homeChecking;
@@ -995,7 +1005,14 @@ class _StatusDetails extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                l10n.homeLastChecked(formatWhen(context, last)),
+                l10n.homeLastChecked(
+                  formatWhen(
+                    context,
+                    last,
+                    dateFormat: entries.dateFormat,
+                    now: entries.now(),
+                  ),
+                ),
                 style: textTheme.bodySmall,
               ),
             ),
@@ -1004,7 +1021,14 @@ class _StatusDetails extends StatelessWidget {
             child: Text(
               balances == null
                   ? l10n.homeBalancesNotUpdated
-                  : l10n.homeBalancesUpdated(formatWhen(context, balances)),
+                  : l10n.homeBalancesUpdated(
+                      formatWhen(
+                        context,
+                        balances,
+                        dateFormat: entries.dateFormat,
+                        now: entries.now(),
+                      ),
+                    ),
               style: textTheme.bodySmall,
             ),
           ),

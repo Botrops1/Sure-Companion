@@ -300,6 +300,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ? l10n.settingsNotificationsSubtitleOn
                   : l10n.settingsNotificationsSubtitleOff,
             ),
+            trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const NotificationSettingsScreen(),
@@ -308,7 +309,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           _SectionHeader(l10n.settingsSectionDisplay),
           ListTile(
-            leading: const Icon(Icons.sort),
+            leading: const Icon(Icons.swap_vert),
             title: Text(l10n.settingsCategoryOrder),
             subtitle: Text(
               lookups.categorySort == CategorySort.use

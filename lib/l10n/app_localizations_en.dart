@@ -721,7 +721,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nothing was deleted. Try again. If it keeps failing, restart the phone. As a last resort, clear this app\'s storage in the Android settings. That removes everything the app keeps on this phone, including the key.';
 
   @override
-  String get connectionTitle => 'Connection';
+  String get connectionTitle => 'Server and key';
 
   @override
   String get connectionKeySection => 'API key';
@@ -901,10 +901,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waitingUnknownCategory => 'Unknown category';
-
-  @override
-  String get waitingLaterNote =>
-      'Tap an entry to change it, delete it, or decide what to do with it.';
 
   @override
   String get entryStatusWaiting => 'Waiting to be sent.';
@@ -2037,13 +2033,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutCategoryLabel => 'Category';
 
   @override
-  String get shortcutCategoryChoose => 'No category chosen';
+  String get shortcutCategoryChoose => 'Choose a category';
 
   @override
   String get shortcutMerchantLabel => 'Merchant';
 
   @override
-  String get shortcutMerchantChoose => 'No merchant chosen';
+  String get shortcutMerchantChoose => 'Choose a merchant';
 
   @override
   String get shortcutNoteLabel => 'Note';
@@ -2066,7 +2062,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutTagsLabel => 'Tags';
 
   @override
-  String get shortcutTagsChoose => 'No tags chosen';
+  String get shortcutTagsChoose => 'Choose tags';
 
   @override
   String get shortcutClear => 'Remove';

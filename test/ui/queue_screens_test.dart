@@ -541,14 +541,17 @@ void main() {
     });
 
     testWidgets('a day other than today is shown in the line', (tester) async {
-      // The fake clock is a few days before the real one, so the line shows
-      // the date as well as the time.
+      // The last check was yesterday by the app's clock, so the line shows
+      // the date (in the family's format, issue #86) as well as the time.
       final harness = await openApp(tester, offline: true);
+      now = DateTime(2026, 11, 14, 8, 0);
+      // Any rebuild shows the new day; the line has no timer of its own.
+      await tester.tap(find.byKey(const Key('status-line')));
       await tester.pumpAndSettle();
       final text = tester
-          .widget<Text>(find.textContaining('Offline, updated'))
+          .widget<Text>(find.textContaining('Offline, updated').first)
           .data!;
-      expect(text, matches(RegExp(r'updated .*2026.* 9:15 AM')));
+      expect(text, contains('updated 13.11.2026 9:15 AM'));
       closeApp(harness);
     });
   });

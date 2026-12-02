@@ -1,0 +1,148 @@
+// Issue #86 (interface review, part 1): the same rules on every screen. Widget
+// tests with a fake server and invented data.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/app/theme.dart';
+import 'package:sure_companion/domain/entry.dart';
+import 'package:sure_companion/ui/widgets/section_heading.dart';
+
+import '../support/app_harness.dart';
+import '../support/entry_steps.dart';
+
+AppHarness? _current;
+
+void uiTest(String name, Future<void> Function(WidgetTester tester) body) {
+  testWidgets(name, (tester) async {
+    await body(tester);
+    _current?.sync.appPaused();
+    await finish(tester);
+  });
+}
+
+void main() {
+  late DateTime now;
+  setUp(() => now = DateTime(2026, 11, 17, 9, 15));
+
+  Future<AppHarness> openApp(
+    WidgetTester tester, {
+    bool offline = false,
+  }) async {
+    final h = await startedApp(
+      tester,
+      clock: () => now,
+      offlineAtStart: offline,
+      size: const Size(400, 1600),
+    );
+    _current = h;
+    return h;
+  }
+
+  group('theme', () {
+    test('text fields are outlined boxes and cards have no margin', () {
+      for (final brightness in Brightness.values) {
+        final theme = buildTheme(brightness);
+        expect(theme.inputDecorationTheme.border, isA<OutlineInputBorder>());
+        expect(theme.cardTheme.margin, EdgeInsets.zero);
+        expect(theme.extension<AppColors>(), isNotNull);
+      }
+    });
+
+    test('amount colours are the ones the app always had', () {
+      expect(AppColors.dark.expense, Colors.white);
+      expect(AppColors.dark.income, Colors.green.shade400);
+      expect(AppColors.dark.transfer, Colors.blue.shade300);
+      expect(AppColors.light.income, Colors.green.shade800);
+      expect(AppColors.light.transfer, Colors.blue.shade800);
+    });
+  });
+
+  uiTest('U9: section headings on home are the shared teal heading', (
+    tester,
+  ) async {
+    await openApp(tester);
+    for (final text in ['Shortcuts', 'Accounts']) {
+      expect(find.widgetWithText(SectionHeading, text), findsOneWidget);
+    }
+    final style = tester.widget<Text>(find.text('Accounts')).style;
+    final context = tester.element(find.text('Accounts'));
+    expect(style?.color, Theme.of(context).colorScheme.primary);
+  });
+
+  uiTest('U1: the Waiting list writes the date in the family format', (
+    tester,
+  ) async {
+    final h = await openApp(tester, offline: true);
+    await h.env.entries.createLocal(
+      const EntryDraft(
+        type: EntryType.expense,
+        accountId: 'a1',
+        currency: 'EUR',
+        amountCents: 1250,
+        date: '2026-11-16',
+        categoryId: 'c-food',
+        name: 'Test bread',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openWaitingList(tester);
+    expect(find.textContaining('16.11.2026'), findsOneWidget);
+    expect(find.textContaining('2026-11-16'), findsNothing);
+    // U7: each card says what a tap does; no second hint under the list.
+    expect(find.text('Tap to change or delete.'), findsOneWidget);
+    expect(find.textContaining('Tap an entry to change it'), findsNothing);
+  });
+
+  uiTest('U4: Settings rows that open a page have an arrow, and the page '
+      'has the title of its row', (tester) async {
+    await openApp(tester);
+    tester.view.physicalSize = const Size(800, 4000);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    for (final row in ['Server and key', 'Payment notifications', 'About']) {
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListTile, row),
+          matching: find.byIcon(Icons.chevron_right),
+        ),
+        findsOneWidget,
+        reason: row,
+      );
+    }
+    await tester.tap(find.text('Server and key'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Server and key'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  uiTest('U6: History has a sort icon that differs from the filter icon', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await openHistoryFromHome(tester);
+    expect(find.byIcon(Icons.swap_vert), findsOneWidget);
+    expect(find.byIcon(Icons.filter_list), findsOneWidget);
+    expect(find.byIcon(Icons.sort), findsNothing);
+  });
+
+  uiTest('U21: only one date choice is highlighted', (tester) async {
+    await openApp(tester);
+    await openForm(tester);
+    bool selected(Finder chip) => tester.widget<ChoiceChip>(chip).selected;
+    final todayChip = find.widgetWithText(ChoiceChip, 'Today');
+    final dateChip = find.ancestor(
+      of: find.byIcon(Icons.calendar_today),
+      matching: find.byType(ChoiceChip),
+    );
+    expect(selected(todayChip), isTrue);
+    expect(selected(dateChip), isFalse);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Yesterday'));
+    await tester.pumpAndSettle();
+    expect(selected(todayChip), isFalse);
+    expect(selected(dateChip), isFalse);
+  });
+}
