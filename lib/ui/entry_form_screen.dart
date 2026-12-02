@@ -1480,6 +1480,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                   // "0,00" in the user's number format, so the empty field
                   // says what it wants (issue #87, U18).
                   hintText: money.editable(Money(0, currency)),
+                // Muted, so it is never mistaken for a typed amount.
+                hintStyle: textTheme.headlineMedium?.copyWith(
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                ),
                   errorText: _amountError(l10n, account),
                   errorMaxLines: 3,
                   helperText:

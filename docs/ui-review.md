@@ -85,6 +85,7 @@ into three, one PR each:
    U21, U25, U26, and no APK build for docs-only pushes. Owner chose: outlined text fields (U2), teal section
    headings (U9).
 2. **#87 UI part 2/3: layout** (needs #86). U7 shared entry row, U8 pinned main action, U12 quieter status,
-   U18/U19 form header, U20 shorter texts, U24 waiting badge, U27 Choose accounts icons.
+   U18/U19 form header, U20 shorter texts, U24 waiting badge, U27 Choose accounts icons. Owner chose: an
+   "On the home screen" switch instead of the eye (U27).
 3. **#88 UI part 3/3: decisions** (needs #87). U11 light/dark, U13 account row weight, U15 recent entries on
    Home, U16 labelled "+", U22/U23 history headers.
