@@ -1656,10 +1656,15 @@ Changes to the home-screen widgets (issue #30 section above stays the base; wher
   `EntriesController.historyPeriod` runs from that day to the end of the current month; "Load older" asks for the month before it.
 - **Update from the server.** `TransactionsSync.run` downloads the current month as before, then, on the first successful download of a
   session or when `SyncController.refresh` (pull down) asked for it, `refreshOlderMonths` reads all kept older months in one request series
-  and merges them view-only with the normal rules (a missing transaction is removed only when the list is complete). A failure is ignored
-  and tried again next time.
+  and merges them view-only with the normal rules (a missing transaction is removed only when the list is complete). A failure is ignored:
+  the automatic refresh is tried once per session (not again on every resume), a pull down tries again, and a pull down whose month
+  download failed asks again with the next download.
+- **Update from an earlier version.** Older months loaded before issue #70 have no `history_kept_from`; the first download after the
+  update starts the history at the first day of the period that holds the oldest of them (`oldestOlderDate`), so they show and are
+  refreshed.
 - **Known limits.** One request per 100 transactions of the kept history on each refresh (at most 20 pages; a longer list is not complete,
   so nothing is removed from it, only added and updated). A transaction dated before the oldest kept month (typed with an old date on the
   phone) still leaves the history once it is on the server. The kept months only grow; there is no button to drop them.
 - **Tests (fakes only):** `test/sync/older_history_test.dart` (kept across sessions, web change / delete / add arrive, one extra request per
-  session and per pull down, none without older months, the month that ends stays). Not run against a real Sure or on a phone.
+  session and per pull down, none without older months, the month that ends stays, a failed refresh is not repeated on every download,
+  a failed pull down asks again, older months of an earlier version are kept). Not run against a real Sure or on a phone.

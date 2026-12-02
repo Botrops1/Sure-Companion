@@ -301,7 +301,8 @@ Settled while building (change them here if you disagree):
 - **Updated from the server:** the first successful download of each app session, and every pull down, reads all kept older months again
   in one request series (the current month first, then `start_date` = the oldest kept day, `end_date` = the day before the current month).
   Changes made in the web app arrive; a transaction the server no longer lists goes, but only when the list was read completely (as for the
-  current month). A failure there changes nothing and is tried again next time; it does not show a problem on the home screen.
+  current month). A failure there changes nothing and is tried again by the next pull down or app start (not on every resume); it
+  does not show a problem on the home screen. Older months loaded with an earlier version are kept too.
 - **Older months stay view only** (Q22): change or delete them in the web app. That now also applies to the month that was current
   before, once it has been read again.
 - "Load one older month" goes on from the oldest kept month; the 24-month safety stop still counts from the current month.
