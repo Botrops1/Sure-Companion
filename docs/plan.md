@@ -540,8 +540,9 @@ the home server is trusted by its own certificate's fingerprint. Server setup: `
   never `/budget_categories`) after each month download, shown as "€X left in Groceries" under the category field.
   Not yet checked against a real Sure.
 - **Deeper history** (built, issue #19, decision Q22): "Load one older month" on the history screen downloads one month
-  per tap (`TransactionsSync.runOlder`), stored view-only (`read_only_reason = older`), dropped again by the first
-  download of the next session (`pruneSyncedBefore`).
+  per tap (`TransactionsSync.runOlder`), stored view-only (`read_only_reason = older`). **Since issue #70 (Q31)** the
+  older months are kept for good (`settings` key `history_kept_from`) and read again by the first download of each
+  session and by every pull down (`TransactionsSync.refreshOlderMonths`); nothing is dropped any more.
 - **More languages / currencies / formats**: all text in ARB files from M0 on. All money goes through `Money` +
   `MoneyFormat`, and the locale comes from settings (default: family locale).
 - **Email/password login** (built, issue #15): the "key" the whole app passes around is one string; `ApiCredential` (`lib/api/api_credential.dart`)
@@ -898,7 +899,8 @@ and resolve screen, missing-reference prompts, read-only reasons.
   down downloads again, entries not on the server are marked with how long they have waited, entries that need a decision say
   so. It also shows every entry that is not on the server in its final form whatever its date, so nothing waiting is ever hidden.
   Tap = edit (or the resolve screen); swipe = delete, always after "sure?"; the swipe is also offered as a screen-reader action.
-  Under the list, "Load one older month" (issue #19) adds the month before the oldest one shown, view-only.
+  Under the list, "Load one older month" (issue #19) adds the month before the oldest one shown, view-only. Since issue #70
+  (Q31) the older months the phone has (loaded ones and months that were current before) stay in the history.
   Splits and web transfers say why they cannot be changed. "Outside the cached month" is reached by the screen only showing
   the current month (no separate reason is stored).
 - **Download merge** (6.2 step 5, `mergeServerTransactions`): new transactions are added (`origin = server`); an entry the
@@ -909,7 +911,7 @@ and resolve screen, missing-reference prompts, read-only reasons.
   like the accounts list.
 - **Known limits (on purpose):**
   - Tags and merchants cannot be edited before M6; they are kept as the web app has them.
-  - A transaction dated in another month than the current one disappears from the history once it is on the server.
+  - A transaction dated before the oldest month the phone keeps disappears from the history once it is on the server.
   - The "waiting on this phone" line under an account (Q18) only counts entries the server does not have; a waiting edit or
     delete of a synced entry is not added to it (the server balance changes when it is sent).
   - Read-only detection uses `split_parent`, `parent_entry_id` / `split_parent_id`, a non-empty `transfer` and the kinds
@@ -1529,7 +1531,7 @@ owner chose the "full notification access" way over Samsung Routines (Routines c
 
 ### History filters (issue #50, decision Q26)
 The history (screen 7) has a search box, a filters button and a sort button. Everything works on the entries the phone already holds (the
-current month plus the older months loaded with "Load one older month"): nothing is sent to the server, nothing is stored, no schema change.
+current month plus the older months the phone keeps, issue #70): nothing is sent to the server, nothing is stored, no schema change.
 The choice is kept only while the screen is open.
 - **Search box** (always visible): free text, any case; every word has to be found somewhere on the line: the note, the category (with its
   parent), the merchant (also one not created yet), the tags and the account names. Works at once while typing.
@@ -1646,3 +1648,18 @@ Changes to the home-screen widgets (issue #30 section above stays the base; wher
 - **Tested only with fakes.** The repository, the sync with two accounts (including one account refusing), the drafts and the form (`test/data/entries_repository_test.dart`,
   `test/sync/split_test.dart`, `test/data/drafts_repository_test.dart`, `test/ui/split_editor_test.dart`, `test/ui/m6_screens_test.dart`) run against fakes.
   Not run against a real Sure or on a phone.
+
+### Keep the transaction history (issue #70, decision Q31)
+- **What changed.** The older months are no longer dropped at the start of a session (`pruneSyncedBefore` is gone). `EntriesRepository`
+  stores the first day of the oldest month downloaded (`historyKeptFrom` / `keepHistoryFrom`, `settings` key `history_kept_from`; it only
+  ever moves back). Every successful download of the current month and every "Load one older month" (also an empty one) moves it.
+  `EntriesController.historyPeriod` runs from that day to the end of the current month; "Load older" asks for the month before it.
+- **Update from the server.** `TransactionsSync.run` downloads the current month as before, then, on the first successful download of a
+  session or when `SyncController.refresh` (pull down) asked for it, `refreshOlderMonths` reads all kept older months in one request series
+  and merges them view-only with the normal rules (a missing transaction is removed only when the list is complete). A failure is ignored
+  and tried again next time.
+- **Known limits.** One request per 100 transactions of the kept history on each refresh (at most 20 pages; a longer list is not complete,
+  so nothing is removed from it, only added and updated). A transaction dated before the oldest kept month (typed with an old date on the
+  phone) still leaves the history once it is on the server. The kept months only grow; there is no button to drop them.
+- **Tests (fakes only):** `test/sync/older_history_test.dart` (kept across sessions, web change / delete / add arrive, one extra request per
+  session and per pull down, none without older months, the month that ends stays). Not run against a real Sure or on a phone.
