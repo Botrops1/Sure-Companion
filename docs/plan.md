@@ -1616,6 +1616,42 @@ Changes to the home-screen widgets (issue #30 section above stays the base; wher
   run**: the sandbox has no Android SDK, so only the Actions build checks that it compiles. English only. Widgets of an older version redraw on the next
   start of the app.
 
+### Widgets resized (issue #67, decision Q32)
+Changes to the three home-screen widgets (the two sections above stay the base; where they differ, this section wins). Mock-ups that were
+reviewed with the owner: `docs/mockups/widgets-review.html`.
+- **Size is read, not guessed.** The old rule "a cell is about 70 dp" is gone (Samsung cells are bigger and change with the grid). `WidgetData.size()`
+  takes the size Android reports for the current orientation (portrait: smallest width, largest height; landscape: the other way). A widget at least
+  **150 dp high counts as two rows**. Before Android has told the size, each widget draws its size when added.
+- **The strip** can be **one or two rows** high (`resizeMode` both ways, up to 240 dp high). A row holds as many buttons as fit at **64 dp or more** each
+  (at most 5), the second row continues the same order (Add, Drafts, shortcuts), so a full two-row strip has up to 10 buttons. On a Samsung 4×5 grid a
+  4-cell strip may hold 5 buttons per row (as before). The pictures take the room they have: 28 to 60 dp, names 11 or 12 sp.
+- **The single button** can be resized from **1×1 to 2×2**. Square or tall: picture over the name, 32 to 80 dp, name up to 16 sp at 2×2. Wide (about
+  2×1, with the name on): the name sits right of the picture. The whole widget is the tap area.
+- **Names on or off** per widget (`names_<id>` in the widget preferences, on unless switched off). The strip has a small settings screen for it
+  (`StripSettingsActivity`, "Settings" on a long press; on Android 12 and newer the strip is placed without it, `configuration_optional`; older
+  Android shows it once when the strip is added). The single button has the switch at the top of its picker. Without names the pictures get bigger.
+  Choosing and ordering the strip's buttons is **not** part of this (owner: "not yet").
+- **The balance widget, "each account".** One row high: the accounts side by side, as many as fit at **76 dp** each (at most 5); accounts that do not fit
+  are **not** shown and there is **no "+ more" box** (the owner resizes the widget, or adds a second one with other accounts). Two rows high: a **list**,
+  one account per line (name left, amount right), up to 8 lines as the height allows, under a "Balances … as of" header. A tap on a line or a box opens a
+  new entry with that account (as before). "One total" is unchanged. Amounts **get smaller to fit** (Android auto-size, Android 8 and newer) instead of
+  being cut with "…"; in the list the name gives way to the amount. Up to 240 dp high (was 150 dp, too low for two Samsung rows).
+- **Look.** The widgets **follow the phone's light or dark mode** (`values/widget_colors.xml`, `values-night/widget_colors.xml`), neutral colours,
+  background 95% opaque, names in a medium-weight font. On Android 12 and newer the corners match the phone's own widgets
+  (`drawable-v31/widget_background.xml`) and the widget picker shows a preview (`widget_strip_preview.xml`, `widget_balance_preview.xml`, the single
+  button's own layout). No wallpaper colours and no transparency setting (owner: follow the phone).
+- **Sharper pictures.** Shortcut and Drafts pictures are drawn at **256 px** (`widgetTilePx`, was 96), sharp up to about 72 dp on a 3.5× screen. At most
+  10 pictures of about 10 to 20 KB each are stored, and at most 10 are in one widget update (about 2.6 MB of bitmap memory, well under Android's limit).
+- **Android versions.** Picture sizes are set from code only on **Android 12 and newer** (`setViewLayoutWidth`); older phones keep 40 dp pictures, but
+  get the rows, the list and the names switch.
+- **Files.** Dart: `widget_tiles.dart`, test `test/ui/widget_tiles_test.dart`. Kotlin: `WidgetData.kt`, `ShortcutsStripWidget.kt`,
+  `SingleShortcutWidget.kt`, `BalanceWidget.kt`, `PickShortcutActivity.kt`, new `StripSettingsActivity.kt`, `AndroidManifest.xml`; resources:
+  `widget_strip.xml`, `widget_single.xml`, `widget_balance.xml`, the two preview layouts, `widget_background.xml` (+ `-v31`), `widget_colors.xml`
+  (+ night), the three `widget_info_*.xml`, `strings.xml`.
+- **Known limits / not run here.** Only the picture size is tested here. **The Kotlin side, the layouts, the resizing, the light/dark look and the
+  settings screens were not run**: no Android SDK in the sandbox, so only the Actions build checks that it compiles. The dp limits (150, 64, 76) are
+  estimates for Galaxy phones; launchers differ. Widgets placed before this version keep working (names on) and redraw on the next app start.
+
 
 ### Split between accounts (issue #58, reworked by issue #69, decision Q29)
 - **What the owner sees (issue #69: the same rows as the split by category).** On a **new** expense or income, a **small outlined split button**

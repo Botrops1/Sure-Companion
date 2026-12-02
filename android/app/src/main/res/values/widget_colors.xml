@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget colours (issue #67): light here, dark in values-night.
+     The widgets follow the phone's light or dark mode. -->
+<resources>
+    <color name="widget_bg">#F2F5F6F6</color>
+    <color name="widget_text">#FF1A1C1C</color>
+    <color name="widget_text_muted">#FF5D6463</color>
+</resources>

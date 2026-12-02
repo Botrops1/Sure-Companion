@@ -1,0 +1,355 @@
+<title>Widget redesign review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a review the owner decides from
+   IDEA a Samsung home screen on the desk, the widgets live on it, resizable like the real thing
+   PICTURE the phone with the selected widget, redrawn as size, theme and version change
+   COLOUR white ground, ink #14110f, ultramarine #1d2bd8 for "proposed", grey for "current"
+   TYPE Spectral 600 headings + Inter
+   LAYOUT laptop: phone left, controls and what-changed right; phone: title, phone, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5d5a66,#a3a1b3);--line:light-dark(#e3e2ea,#262838);--acc:light-dark(#1d2bd8,#8d97ff);--accbg:light-dark(#eef0ff,#171a3a);--panel:light-dark(#f7f7fa,#141626);--warn:light-dark(#a3330f,#ff9a73)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(24px,2.8vw,32px);margin-bottom:14px}
+h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px}
+.band{padding-block:clamp(26px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;max-width:62ch;color:var(--mute);margin-top:12px}
+.alt{background:var(--panel)}
+.top{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;margin-top:26px}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+/* phone */
+.phone{width:340px;max-width:100%;margin:0 auto;border-radius:44px;padding:10px;background:#111;box-shadow:0 0 0 2px #333 inset}
+.screen{position:relative;border-radius:36px;overflow:hidden;height:660px;background:linear-gradient(160deg,#6f5bd8 0%,#3b6fd8 45%,#1aa6b7 100%);padding:34px 10px 0}
+.screen.dk{background:linear-gradient(160deg,#2a1f63 0%,#14306b 50%,#0b4a55 100%)}
+.sbar{position:absolute;top:10px;left:22px;right:22px;display:flex;justify-content:space-between;color:#fff;font-size:12px;font-weight:600}
+.grid{display:grid;gap:0;position:relative}
+.app{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff;font-size:10px;text-shadow:0 1px 2px #0006}
+.app i{display:block;width:46%;aspect-ratio:1;border-radius:32%;background:#ffffff3a}
+.dock{position:absolute;left:18px;right:18px;bottom:18px;display:flex;justify-content:space-around}
+.dock i{width:44px;height:44px;border-radius:32%;background:#ffffff40;display:block}
+.dots{position:absolute;bottom:80px;left:0;right:0;text-align:center;color:#fff;font-size:10px;letter-spacing:4px}
+.wslot{padding:5px;position:relative}
+.w{position:relative;width:100%;height:100%;border-radius:22px;overflow:hidden;color:var(--wt)}
+.w .bgl{position:absolute;inset:0;background:var(--wb);opacity:var(--wa)}
+.w .in{position:relative;width:100%;height:100%}
+.w.cur{border-radius:20px}
+.ring{position:absolute;inset:3px;border:2px solid #fff;border-radius:24px;pointer-events:none;box-shadow:0 0 0 1px #0003}
+.knob{position:absolute;width:12px;height:12px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0005}
+.sg .in{display:grid}
+.btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 2px;text-align:center;line-height:1.15}
+.btn .lb{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%}
+.tile{position:relative;border-radius:50%;display:grid;place-items:center;flex:none}
+.tile svg{width:56%;height:56%}
+.badge{position:absolute;top:-6%;right:-10%;min-width:44%;height:44%;padding:0 3px;border-radius:999px;background:#fff;color:#1b5e20;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 1.5px #2e7d32}
+.shad .lb,.shad .tx{text-shadow:0 1px 3px #000a}
+.note{font-size:13px;color:var(--mute)}
+.warnline{color:var(--warn);font-size:14px;margin-top:10px;min-height:1.5em}
+/* controls */
+.ctl{display:grid;gap:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>span.k{width:100%;font-size:14px;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--ink);padding:9px 14px;min-height:40px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.step{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.step button{font:inherit;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:18px;cursor:pointer}
+.step b{min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+input[type=range]{width:200px;accent-color:var(--acc)}
+.changes{border-top:1px solid var(--line);padding-top:14px}
+.changes ul{margin:6px 0 0;padding-left:18px}
+.changes li{margin-bottom:6px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--accbg);color:var(--acc)}
+.tag.c{background:color-mix(in srgb,var(--mute) 15%,transparent);color:var(--mute)}
+/* findings table */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:600;width:24%}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0;width:auto}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);font-weight:600}}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:900px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.card .mini{height:150px;border-radius:12px;background:linear-gradient(160deg,#6f5bd8,#3b6fd8 50%,#1aa6b7);display:grid;place-items:center;margin-bottom:14px;padding:10px}
+.card dl{margin:10px 0 0;font-size:14px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px}
+.card dt{color:var(--mute)}
+.card dd{margin:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+ol.mech{padding-left:20px;margin:0}
+ol.mech li{margin-bottom:12px}
+.sharp{display:flex;gap:24px;align-items:center;margin:12px 0 4px;flex-wrap:wrap}
+.sharp figure{margin:0;text-align:center;font-size:13px;color:var(--mute)}
+.sharp canvas,.sharp svg{width:84px;height:84px;display:block;margin:0 auto 6px}
+/* settings mock */
+.set{width:300px;max-width:100%;margin:0 auto;border-radius:36px;background:#111;padding:9px}
+.set .s{border-radius:28px;background:#f6f6f9;color:#1a1a22;padding:22px 16px 18px;font-size:13px}
+.set h4{margin:0 0 10px;font-size:17px;font-weight:600}
+.set .pv{border-radius:14px;background:linear-gradient(160deg,#6f5bd8,#3b6fd8 50%,#1aa6b7);height:84px;display:grid;place-items:center;margin-bottom:14px;padding:6px}
+.set .grp{background:#fff;border-radius:16px;padding:4px 12px;margin-bottom:10px}
+.set .it{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ececf2}
+.set .it:last-child{border:0}
+.set .it .gr{color:#b5b5c0;letter-spacing:-2px}
+.set .it .nm{flex:1}
+.set .chk{width:18px;height:18px;border-radius:5px;background:#3a55d8;color:#fff;display:grid;place-items:center;font-size:12px}
+.set .chk.off{background:#fff;border:1.5px solid #b5b5c0}
+.set .lbl{font-weight:600;color:#6c6c7a;font-size:12px;margin:10px 4px 6px}
+.set .pill{display:flex;background:#ececf2;border-radius:10px;padding:3px;gap:3px}
+.set .pill span{flex:1;text-align:center;padding:6px 0;border-radius:8px}
+.set .pill .on{background:#fff;font-weight:600;box-shadow:0 1px 2px #0002}
+.set .bar{height:4px;background:#d7d9ee;border-radius:2px;position:relative;margin:12px 4px}
+.set .bar::after{content:"";position:absolute;left:72%;top:-6px;width:16px;height:16px;border-radius:50%;background:#3a55d8}
+.set .bar::before{content:"";position:absolute;left:0;width:72%;height:4px;background:#3a55d8;border-radius:2px}
+.set .done{margin-top:12px;background:#3a55d8;color:#fff;text-align:center;padding:11px;border-radius:999px;font-weight:600}
+.qs{display:grid;gap:14px;counter-reset:q}
+.q{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--bg)}
+.q h3{font-family:Inter,sans-serif;font-size:17px;letter-spacing:0;line-height:1.3}
+.q h3::before{counter-increment:q;content:"Q" counter(q) "  ";color:var(--acc)}
+.q ul{margin:6px 0 0;padding-left:18px}
+.q li{margin-bottom:4px}
+.rec{color:var(--acc);font-weight:600}
+@media(prefers-reduced-motion:no-preference){.w{transition:none}}
+</style>
+
+<section class="band">
+  <div class="wrap">
+    <h1>Home-screen widgets: proposed redesign</h1>
+    <p class="lead">For issue #67 (sharper pictures, resizing in height). Try the widgets on the phone below and compare them with today's version.</p>
+    <p style="max-width:70ch;margin-top:10px;padding:10px 14px;border-left:3px solid var(--acc);background:var(--accbg)"><b>Decided 2026-12-02 (decision Q32):</b> second row; no button choice yet; follow the phone's light or dark mode (no wallpaper colours, no transparency); balance list at two rows and no "+ more" in one row; one button up to 2×2; names can be switched off in settings. The look options below are kept only for comparison.</p>
+
+    <div class="top">
+      <div>
+        <div class="phone"><div class="screen" id="screen"><div class="sbar"><span>12:30</span><span>5G ▮▮▮ 82%</span></div><div class="grid" id="grid"></div><div class="dots">● ○ ○</div><div class="dock"><i></i><i></i><i></i><i></i></div></div></div>
+        <p class="note" style="text-align:center;margin-top:10px">A Samsung home screen (One UI grid). The white frame is what you see while resizing.</p>
+      </div>
+      <div class="ctl">
+        <div class="row"><span class="k">Widget</span><div class="seg" id="wsel"><button data-v="strip">Quick add strip</button><button data-v="single">One button</button><button data-v="balance">Balance</button></div></div>
+        <div class="row"><span class="k">Version</span><div class="seg" id="vsel"><button data-v="new">Proposed</button><button data-v="cur">Today</button></div></div>
+        <div class="row"><span class="k">Size on the home screen</span>
+          <span class="step">Width <button id="wm" aria-label="Narrower">−</button><b id="wv">4</b><button id="wp" aria-label="Wider">+</button></span>
+          <span class="step">Height <button id="hm" aria-label="Lower">−</button><b id="hv">1</b><button id="hp" aria-label="Taller">+</button></span>
+        </div>
+        <div class="row"><span class="k">Home-screen grid</span><div class="seg" id="gsel"><button data-v="4">4 × 5</button><button data-v="5">5 × 5</button></div></div>
+        <div class="row" id="optTheme"><span class="k">Look (proposed only)</span><div class="seg" id="tsel"><button data-v="light">Phone light</button><button data-v="dark">Phone dark</button></div><div class="seg" id="csel"><button data-v="neutral">Neutral</button><button data-v="wall">Wallpaper colours</button></div></div>
+        <div class="row" id="optAlpha"><span class="k">Background <span id="av">90</span>%</span><input type="range" id="alpha" min="0" max="100" step="10" value="90" aria-label="Background opacity"></div>
+        <div class="row" id="optLabels"><span class="k">Names under the buttons</span><div class="seg" id="lsel"><button data-v="on">Show</button><button data-v="off">Hide</button></div></div>
+        <div class="row" id="optMode"><span class="k">Balance shows</span><div class="seg" id="msel"><button data-v="each">Each account</button><button data-v="total">One total</button></div></div>
+        <div class="warnline" id="warn"></div>
+        <div class="changes"><span class="tag" id="vtag">Proposed</span><ul id="clist"></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>What is wrong today</h2>
+    <p style="max-width:70ch">The widgets work, but they were laid out for a small "standard" Android cell of about 70 dp. Samsung cells are bigger and taller, so the pictures look small and soft, and the widgets cannot use the extra room.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Problem</th><th>Where</th><th>Why it matters</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Problem">Pictures are a fixed 32 dp</td><td data-l="Where"><code>widget_strip.xml</code>, <code>widget_single.xml</code></td><td data-l="Why it matters">On a tall Samsung cell the button is a small dot in a big box. Making the widget bigger does not make the button bigger.</td></tr>
+        <tr><td data-l="Problem">Pictures drawn at 96 px</td><td data-l="Where"><code>lib/ui/widget_tiles.dart</code></td><td data-l="Why it matters">A Galaxy screen packs about 3 to 3.5 pixels per dp, so even a 32 dp button needs about 110 px. Bigger buttons need about 220 px. Below that they look blurry.</td></tr>
+        <tr><td data-l="Problem">Strip and one-button cannot grow in height</td><td data-l="Where"><code>widget_info_strip.xml</code> (horizontal), <code>widget_info_single.xml</code> (none)</td><td data-l="Why it matters">You cannot make them taller, and the one-button widget cannot be resized at all, so it does not match other 2×2 widgets or fit a Samsung widget stack.</td></tr>
+        <tr><td data-l="Problem">Size is guessed from a 70 dp rule</td><td data-l="Where"><code>WidgetData.cells()</code></td><td data-l="Why it matters">Samsung cells are not 70 dp and change with the grid (4×5, 5×5, 4×6). The balance widget also reads the landscape height in portrait, so it can show one row when there is room for two.</td></tr>
+        <tr><td data-l="Problem">Amounts are cut with "…"</td><td data-l="Where"><code>widget_balance.xml</code></td><td data-l="Why it matters">"1 284,1…" looks like a different number. An amount should get smaller, never cut.</td></tr>
+        <tr><td data-l="Problem">Always dark, 10 sp names</td><td data-l="Where"><code>widget_background.xml</code>, layouts</td><td data-l="Why it matters">It does not follow the phone's light or dark mode or the wallpaper colours like Samsung's own widgets, and 10 sp names are hard to read.</td></tr>
+        <tr><td data-l="Problem">Strip has no settings</td><td data-l="Where"><code>widget_info_strip.xml</code></td><td data-l="Why it matters">It always shows the first shortcuts in the app's order. You cannot choose which ones, and a long press offers no "Settings".</td></tr>
+        <tr><td data-l="Problem">No preview in the widget picker</td><td data-l="Where">all three <code>widget_info_*.xml</code></td><td data-l="Why it matters">The picker shows the app icon instead of what the widget looks like.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="sharp">
+      <figure><canvas id="soft" width="28" height="28"></canvas>Picture too small, stretched (today)</figure>
+      <figure><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#2e7d32"/><path d="M14 30h20M14 23h20M14 16h14" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>Drawn for the screen (proposed)</figure>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>The three widgets, proposed</h2>
+    <p style="max-width:70ch">Keep the same three widgets: they already cover what you asked for in issues #30 and #57. Each one gets new sizes, a layout for each size, and settings. No new widget is proposed.</p>
+    <div class="cards">
+      <div class="card"><div class="mini" id="m1"></div><h3>Quick add strip</h3><p>Add, Drafts and your shortcuts. Taller means a second row of buttons, so a 4×2 strip holds 8 buttons.</p>
+        <dl><dt>Sizes</dt><dd>1×1 to 5×2 (today 1×1 to 5×1)</dd><dt>Starts at</dt><dd>4×1, as today</dd><dt>Settings</dt><dd>which buttons and their order, names on or off, look</dd></dl></div>
+      <div class="card"><div class="mini" id="m2"></div><h3>One button</h3><p>Add, Drafts or one shortcut. Can be made 2×2 to match other square widgets; at 2×1 the name sits next to the picture.</p>
+        <dl><dt>Sizes</dt><dd>1×1 to 2×2 (today only 1×1)</dd><dt>Starts at</dt><dd>1×1</dd><dt>Settings</dt><dd>which button, names on or off, look</dd></dl></div>
+      <div class="card"><div class="mini" id="m3"></div><h3>Balance</h3><p>One row: accounts side by side. Two rows: a list with names on the left and amounts on the right, easier to read than tiny boxes.</p>
+        <dl><dt>Sizes</dt><dd>2×1 to 5×2, as today</dd><dt>Starts at</dt><dd>2×1</dd><dt>Settings</dt><dd>accounts, each or total, look</dd></dl></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap two">
+    <div>
+      <h2>How it would work</h2>
+      <ol class="mech">
+        <li><b>Android picks the layout, not our guess.</b> On Android 12 and newer (every current Samsung) the app gives Android a few ready layouts, for example "narrow", "one row" and "two rows". The launcher picks the one that fits while you resize. No more 70 dp maths. Phones with Android 8 to 11 keep today's way of choosing.</li>
+        <li><b>Pictures grow with the widget.</b> Each layout sets its own button size, from about 36 dp in a small strip to about 64 dp in a 2×2 button.</li>
+        <li><b>Pictures drawn sharp.</b> The app draws each button picture at 256 px instead of 96 px. That is sharp up to about 72 dp on the densest Galaxy screen. About 5 pictures of 10 to 20 KB each, which is small.</li>
+        <li><b>Amounts shrink, never cut.</b> The amount text scales down to fit its box (a standard Android text setting). Account names may still end with "…".</li>
+        <li><b>Long press, then Settings.</b> All three widgets offer "Settings" on a long press, like Samsung's own. When you add the strip, it is placed at once with today's buttons; the settings screen is optional.</li>
+        <li><b>Real preview in the picker.</b> The widget picker shows a drawing of the widget instead of the app icon.</li>
+        <li><b>Nothing changes about privacy.</b> Same data file as today; with the app lock on, balances stay hidden.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Settings screen</h2>
+      <div class="set"><div class="s">
+        <h4>Quick add strip</h4>
+        <div class="pv" id="pv"></div>
+        <div class="lbl">Buttons (drag to reorder)</div>
+        <div class="grp">
+          <div class="it"><span class="chk">✓</span><span class="nm">Add</span><span class="gr">⋮⋮</span></div>
+          <div class="it"><span class="chk">✓</span><span class="nm">Drafts</span><span class="gr">⋮⋮</span></div>
+          <div class="it"><span class="chk">✓</span><span class="nm">Groceries</span><span class="gr">⋮⋮</span></div>
+          <div class="it"><span class="chk">✓</span><span class="nm">Coffee</span><span class="gr">⋮⋮</span></div>
+          <div class="it"><span class="chk off"></span><span class="nm">Fuel</span><span class="gr">⋮⋮</span></div>
+        </div>
+        <div class="lbl">Names under the buttons</div><div class="pill"><span class="on">Show</span><span>Hide</span></div>
+        <div class="lbl">Background</div><div class="pill"><span class="on">Follow phone</span><span>Light</span><span>Dark</span></div>
+        <div class="lbl">Colours</div><div class="pill"><span class="on">Neutral</span><span>Wallpaper</span></div>
+        <div class="lbl">Transparency</div><div class="bar"></div>
+        <div class="done">Save</div>
+      </div></div>
+      <p class="note" style="text-align:center;margin-top:10px">Example names. A new shortcut is added at the end, ticked, until you change the list.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Six decisions before building</h2>
+    <div class="qs">
+      <div class="q"><h3>When the strip is made taller, what happens?</h3><ul><li><span class="rec">Recommended:</span> a second row of buttons (more shortcuts in the same space).</li><li>Or: the same buttons, just bigger.</li></ul></div>
+      <div class="q"><h3>Should the strip have its own settings (which buttons, their order)?</h3><ul><li><span class="rec">Recommended:</span> yes, optional; without settings it shows today's buttons.</li><li>Or: keep "first shortcuts in the app's order", no settings.</li></ul></div>
+      <div class="q"><h3>What look should the widgets have by default?</h3><ul><li><span class="rec">Recommended:</span> follow the phone's light or dark mode, neutral colours, 90% background, with a per-widget setting for light, dark, wallpaper colours and transparency.</li><li>Or: keep today's dark look only.</li></ul></div>
+      <div class="q"><h3>Balance widget, two rows high: list or boxes?</h3><ul><li><span class="rec">Recommended:</span> a list (name left, amount right), with "+2 more" when not all fit.</li><li>Or: today's grid of up to 5 × 2 boxes.</li></ul></div>
+      <div class="q"><h3>May the one-button widget be resized up to 2×2?</h3><ul><li><span class="rec">Recommended:</span> yes (1×1, 2×1, 1×2, 2×2).</li><li>Or: keep it 1×1 only.</li></ul></div>
+      <div class="q"><h3>Option to hide the names under the buttons?</h3><ul><li><span class="rec">Recommended:</span> yes, per widget; the pictures then get bigger.</li><li>Or: names always shown.</li></ul></div>
+    </div>
+    <p class="note" style="margin-top:18px">Mock-ups only: shortcut names, amounts and accounts are invented examples. Sizes are close to a Galaxy phone with the default grid, not exact. Real look and resizing can only be checked on your phone after the APK is built.</p>
+  </div>
+</section>
+
+<script>
+{
+const S={w:'strip',v:'new',W:4,H:1,g:4,t:'light',c:'neutral',a:90,l:'on',m:'each'};
+const LIM={strip:{new:[1,5,1,2],cur:[1,5,1,1]},single:{new:[1,2,1,2],cur:[1,1,1,1]},balance:{new:[2,5,1,2],cur:[2,5,1,2]}};
+const DEF={strip:[4,1],single:[1,1],balance:[2,1]};
+const IC={
+ add:'<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/>',
+ drafts:'<path d="M5 8h14M5 12h14M5 16h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>',
+ cart:'<path d="M3 5h3l2 10h10l2-7H7" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="9" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/>',
+ cup:'<path d="M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z M16 10h2a2 2 0 0 1 0 4h-2" stroke="currentColor" stroke-width="2" fill="none"/>',
+ fuel:'<path d="M5 20V5h9v15M3 20h13M14 9l4 3v6a1.5 1.5 0 0 0 3 0V9l-3-3M8 8h3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+ fork:'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 7 0 9v9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+ pill:'<rect x="4" y="9" width="16" height="7" rx="3.5" stroke="currentColor" stroke-width="2" fill="none" transform="rotate(-35 12 12)"/><path d="M10 7.5l4.5 6.5" stroke="currentColor" stroke-width="2"/>',
+ bus:'<rect x="5" y="4" width="14" height="13" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M5 11h14M8 20v-3M16 20v-3" stroke="currentColor" stroke-width="2"/>',
+ home:'<path d="M4 11l8-7 8 7v9H4z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/>',
+ gift:'<rect x="4" y="9" width="16" height="11" rx="1.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 9v11M4 13h16" stroke="currentColor" stroke-width="2"/>'
+};
+const BTN=[{n:'Add',i:'add',c:'#3a55d8'},{n:'Drafts',i:'drafts',c:'#2e7d32',b:3},{n:'Groceries',i:'cart',c:'#e07a1f'},{n:'Coffee',i:'cup',c:'#8d5a3c'},{n:'Fuel',i:'fuel',c:'#c62828'},{n:'Lunch with colleagues',i:'fork',c:'#00897b'},{n:'Pharmacy',i:'pill',c:'#d81b60'},{n:'Transport',i:'bus',c:'#5e35b1'},{n:'Rent',i:'home',c:'#546e7a'},{n:'Gifts',i:'gift',c:'#f9a825'}];
+const ACC=[{n:'Test Wallet',v:'412,50 €'},{n:'Daily account',v:'1 284,10 €'},{n:'Savings',v:'5 000,00 €'},{n:'Credit card',v:'−230,75 €'},{n:'Holiday pot',v:'640,00 €'}];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function look(){
+  if(S.v==='cur')return{bg:'#181c1c',tx:'#ffffff',mu:'#b0b8b7',a:.95};
+  const d=S.t==='dark';
+  if(S.c==='wall')return d?{bg:'#2b2a45',tx:'#e6e4ff',mu:'#b9b6dc',a:S.a/100}:{bg:'#e7e5ff',tx:'#1d1b3a',mu:'#55527a',a:S.a/100};
+  return d?{bg:'#1f2324',tx:'#f1f3f3',mu:'#a9b2b1',a:S.a/100}:{bg:'#f5f6f6',tx:'#1a1c1c',mu:'#5d6463',a:S.a/100};
+}
+function tile(b,px,cur){
+  const bg=cur&&b.i!=='add'&&b.i!=='drafts'?b.c:b.c;
+  const badge=b.b?`<span class="badge" style="font-size:${Math.max(8,px*.26)}px">${b.b}</span>`:'';
+  return `<span class="tile" style="width:${px}px;height:${px}px;background:${bg};color:#fff"><svg viewBox="0 0 24 24">${IC[b.i]}</svg>${badge}</span>`;
+}
+function stripHTML(Wpx,Hpx,cols,rows,cur,labels,list){
+  const per=cols*rows;const sw=Wpx/cols,sh=Hpx/rows;
+  const lab=labels?(cur?22:28):0;
+  const icon=cur?30:Math.round(Math.max(24,Math.min(sw*.62,sh-lab-12,64)));
+  const fs=cur?9:11.5;
+  let h=`<div class="in" style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">`;
+  for(let k=0;k<per;k++){const b=list[k];if(!b){h+='<div></div>';continue;}
+    h+=`<div class="btn">${tile(b,icon,cur)}${labels?`<span class="lb" style="font-size:${fs}px">${esc(b.n)}</span>`:''}</div>`;}
+  return h+'</div>';
+}
+function singleHTML(Wpx,Hpx,cols,rows,cur,labels){
+  const b=BTN[2];
+  if(!cur&&cols===2&&rows===1){const px=Math.min(Hpx-24,52);return `<div class="in" style="display:flex;align-items:center;gap:10px;padding:0 14px">${tile(b,px)}${labels?`<span class="tx" style="font-size:14px;font-weight:600">${esc(b.n)}</span>`:''}</div>`;}
+  const lab=labels?28:0;const px=cur?30:Math.round(Math.max(28,Math.min(Wpx*.55,Hpx-lab-16,96)));
+  return `<div class="in btn" style="gap:6px">${tile(b,px,cur)}${labels?`<span class="lb" style="font-size:${cur?9:cols>1?14:11.5}px;${cols>1?'font-weight:600':''}">${esc(b.n)}</span>`:''}</div>`;
+}
+function balHTML(Wpx,Hpx,cols,rows,cur,L){
+  const mu=`color:${L.mu}`;
+  if(S.m==='total'){const fs=cur?18:Math.min(34,Math.max(16,Wpx/7.5));
+    return `<div class="in" style="display:flex;flex-direction:column;justify-content:center;padding:0 14px"><span class="tx" style="font-size:11px;${mu}">Total of 3 accounts</span><span class="tx" style="font-size:${fs}px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">6 696,60 €</span><span class="tx" style="font-size:10px;${mu}">as of 12:05</span></div>`;}
+  if(cur){let h=`<div class="in" style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr));padding:4px">`;
+    for(let k=0;k<cols*rows;k++){const a=ACC[k];h+=a?`<div style="padding:3px;display:flex;flex-direction:column;justify-content:center;overflow:hidden"><span class="tx" style="font-size:10px;${mu};display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(a.n)}</span><span class="tx" style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.v)}</span></div>`:'<div></div>';}
+    return h+'</div>';}
+  if(rows===1){const show=Math.min(ACC.length,cols);const more=ACC.length-show;
+    let h=`<div class="in" style="display:grid;grid-template-columns:repeat(${show},minmax(0,1fr));padding:6px 8px;gap:4px">`;
+    for(let k=0;k<show;k++){const last=more>0&&k===show-1;const a=ACC[k];const cw=(Wpx-16)/show;
+      if(last){h+=`<div style="display:grid;place-items:center"><span class="tx" style="font-size:13px;font-weight:600">+${more+1} more</span></div>`;continue;}
+      const fs=Math.min(15,Math.max(10,cw/6.2));
+      h+=`<div style="display:flex;flex-direction:column;justify-content:center;overflow:hidden"><span class="tx" style="font-size:11px;${mu};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.n)}</span><span class="tx" style="font-size:${fs}px;font-weight:700;white-space:nowrap">${esc(a.v)}</span></div>`;}
+    return h+'</div>';}
+  const fit=Math.floor((Hpx-34)/24);const show=ACC.length>fit?fit-1:ACC.length;
+  let h=`<div class="in" style="padding:10px 14px;display:flex;flex-direction:column;gap:2px"><div class="tx" style="display:flex;justify-content:space-between;font-size:11px;${mu};margin-bottom:2px"><span>Balances</span><span>as of 12:05</span></div>`;
+  for(let k=0;k<show;k++){const a=ACC[k];h+=`<div class="tx" style="display:flex;justify-content:space-between;gap:8px;font-size:${cols<3?12:13.5}px;line-height:22px"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.n)}</span><b style="white-space:nowrap;font-variant-numeric:tabular-nums">${esc(a.v)}</b></div>`;}
+  if(show<ACC.length)h+=`<div class="tx" style="font-size:12px;${mu}">+${ACC.length-show} more</div>`;
+  return h+'</div>';
+}
+function widget(kind,Wpx,Hpx,cols,rows,cur,labels){
+  const L=look();const shad=!cur&&L.a<.5?' shad':'';
+  const inner=kind==='strip'?stripHTML(Wpx,Hpx,cols,rows,cur,labels,BTN):kind==='single'?singleHTML(Wpx,Hpx,cols,rows,cur,labels):balHTML(Wpx,Hpx,cols,rows,cur,L);
+  return `<div class="w${cur?' cur':''}${shad}" style="--wb:${L.bg};--wt:${L.tx};--wa:${L.a};width:${Wpx}px;height:${Hpx}px"><div class="bgl"></div>${inner}</div>`;
+}
+function draw(){
+  const lim=LIM[S.w][S.v];S.W=Math.min(Math.max(S.W,lim[0]),lim[1]);S.H=Math.min(Math.max(S.H,lim[2]),lim[3]);
+  $('wv').textContent=S.W;$('hv').textContent=S.H;
+  $('screen').classList.toggle('dk',S.t==='dark'&&S.v==='new');
+  const cols=S.g,rows=5,gw=300,ch=96,cw=gw/cols;
+  const g=$('grid');g.style.gridTemplateColumns=`repeat(${cols},${cw}px)`;g.style.gridTemplateRows=`repeat(${rows},${ch}px)`;
+  const cur=S.v==='cur';const labels=cur||S.l==='on';
+  let h=`<div class="wslot" style="grid-column:1/span ${S.W};grid-row:1/span ${S.H}">${widget(S.w,S.W*cw-10,S.H*ch-10,S.W,S.H,cur,labels)}<div class="ring"></div><span class="knob" style="left:calc(50% - 6px);top:-3px"></span><span class="knob" style="left:calc(50% - 6px);bottom:-3px"></span><span class="knob" style="top:calc(50% - 6px);left:-3px"></span><span class="knob" style="top:calc(50% - 6px);right:-3px"></span></div>`;
+  const names=['Phone','Gallery','Calendar','Camera','Notes','Clock','Maps','Mail','Music','Weather','Files','Wallet'];let n=0;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(r<S.H&&c<S.W)continue;if(r>=3)continue;h+=`<div class="app" style="grid-column:${c+1};grid-row:${r+1}"><i></i>${names[n++%names.length]}</div>`;}
+  g.innerHTML=h;
+  [['wsel','w'],['vsel','v'],['gsel','g'],['tsel','t'],['csel','c'],['lsel','l'],['msel','m']].forEach(([id,k])=>{for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v==String(S[k])));});
+  $('optTheme').hidden=cur;$('optAlpha').hidden=cur;$('optLabels').hidden=cur||S.w==='balance';$('optMode').hidden=S.w!=='balance';
+  $('av').textContent=S.a;
+  const atLimit=(cur&&S.w!=='balance')?(S.w==='single'?'Today this widget cannot be resized at all.':'Today this widget cannot be made taller.'):'';
+  $('warn').textContent=atLimit;
+  $('vtag').textContent=cur?'Today':'Proposed';$('vtag').className='tag'+(cur?' c':'');
+  const C={strip:{new:['Button pictures grow with the cell; two rows when taller (up to 10 buttons).','Names 11–12 sp, two lines; can be hidden.','Follows light or dark mode; transparency and wallpaper colours in settings.','You choose which buttons, in which order.'],cur:['Pictures fixed at 32 dp, drawn at 96 px.','Width 1 to 5 cells, height always 1.','Always dark; names 10 sp.','Shows the first shortcuts in the app order.']},
+    single:{new:['1×1, 2×1, 1×2 or 2×2: fits a Samsung widget stack.','At 2×1 the name sits next to the picture.','Same look settings as the strip.'],cur:['Only 1×1.','Picture fixed at 32 dp.','Always dark.']},
+    balance:{new:['One row: accounts side by side; amounts shrink to fit instead of being cut.','Two rows: a list, name left, amount right, "+n more" when not all fit.','Uses the real size Android reports for portrait.'],cur:['Grid of up to 5 × 2 boxes.','Amounts are cut with "…" in narrow boxes.','Can miss the second row in portrait (reads the landscape height).']}};
+  $('clist').innerHTML=C[S.w][S.v].map(t=>`<li>${esc(t)}</li>`).join('');
+  // small static previews
+  const save={...S};Object.assign(S,{v:'new',l:'on'});
+  $('m1').innerHTML=widget('strip',250,100,4,2,false,true);
+  $('m2').innerHTML=widget('single',112,112,2,2,false,true);
+  $('m3').innerHTML=widget('balance',250,120,4,2,false,true);
+  $('pv').innerHTML=widget('strip',240,70,4,1,false,true);
+  Object.assign(S,save);
+}
+function seg(id,k,num){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[k]=num?Number(b.dataset.v):b.dataset.v;if(k==='w'){[S.W,S.H]=DEF[S.w];}draw();});}
+seg('wsel','w');seg('vsel','v');seg('gsel','g',true);seg('tsel','t');seg('csel','c');seg('lsel','l');seg('msel','m');
+$('wm').onclick=()=>{S.W--;draw();};$('wp').onclick=()=>{S.W++;draw();};$('hm').onclick=()=>{S.H--;draw();};$('hp').onclick=()=>{S.H++;draw();};
+$('alpha').addEventListener('input',e=>{S.a=Number(e.target.value);draw();});
+const cv=$('soft');const x=cv.getContext('2d');x.fillStyle='#2e7d32';x.beginPath();x.arc(14,14,14,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=1.9;x.lineCap='round';x.beginPath();x.moveTo(8,17.5);x.lineTo(20,17.5);x.moveTo(8,13.5);x.lineTo(20,13.5);x.moveTo(8,9.5);x.lineTo(16,9.5);x.stroke();
+draw();
+}
+</script>

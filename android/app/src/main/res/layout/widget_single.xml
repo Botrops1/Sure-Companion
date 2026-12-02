@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Issue #67: the one-button widget, 1x1 to 2x2. Picture over the name, or
+     (wide, 2x1) the name next to the picture. SingleShortcutWidget picks one and
+     sets the sizes. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:orientation="horizontal">
+    android:background="@drawable/widget_background">
     <LinearLayout
         android:id="@+id/single_slot"
-        android:layout_width="0dp" android:layout_weight="1"
+        android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="4dp">
+        android:padding="6dp">
         <ImageView
             android:id="@+id/single_img"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="@string/widget_add_description"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_widget_add" />
@@ -22,11 +25,42 @@
             android:id="@+id/single_lbl"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
             android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:maxLines="2"
             android:text="@string/widget_add_label"
-            android:textColor="#FFFFFF"
-            android:textSize="10sp" />
+            android:textColor="@color/widget_text"
+            android:textSize="11sp" />
     </LinearLayout>
-</LinearLayout>
+    <LinearLayout
+        android:id="@+id/single_wide"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp">
+        <ImageView
+            android:id="@+id/single_wimg"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/widget_add_description"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_widget_add" />
+        <TextView
+            android:id="@+id/single_wlbl"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="2"
+            android:text="@string/widget_add_label"
+            android:textColor="@color/widget_text"
+            android:textSize="15sp" />
+    </LinearLayout>
+</FrameLayout>

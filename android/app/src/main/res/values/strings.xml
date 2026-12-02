@@ -2,7 +2,7 @@
 <!-- Texts of the home-screen widgets (issue #30). English only, like the app. -->
 <resources>
     <string name="widget_strip_name">Sure Companion: add, drafts and shortcuts</string>
-    <string name="widget_strip_description">Add a transaction, your drafts, and your shortcuts when the widget is wide</string>
+    <string name="widget_strip_description">Add a transaction, your drafts and your shortcuts, in one or two rows</string>
     <string name="widget_single_name">Sure Companion: one button</string>
     <string name="widget_single_description">Add, drafts or one shortcut as a button</string>
     <string name="widget_balance_name">Sure Companion: balance</string>
@@ -21,6 +21,12 @@
     <string name="widget_balance_total">Total of %1$d accounts</string>
     <string name="widget_balance_as_of">as of %1$s</string>
 
+    <string name="widget_balance_list_title">Balances</string>
+    <string name="widget_balance_preview_amount">1 234,56</string>
+    <string name="widget_names_single">Show the name under the button</string>
+    <string name="strip_settings_title">Widget settings</string>
+    <string name="strip_settings_names">Show names under the buttons</string>
+    <string name="strip_settings_save">Save</string>
     <string name="pick_shortcut_title">Choose a button</string>
     <string name="pick_shortcut_add">Add transaction</string>
     <string name="pick_shortcut_drafts">Drafts</string>
