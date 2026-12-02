@@ -84,6 +84,8 @@ class _ShortcutTile extends StatelessWidget {
     final summary = shortcutSummary(context, shortcut, problems);
     final lines = shortcutProblemLines(l10n, problems);
     return Card(
+      // A gap to the next card in the list (cards have no margin, U5).
+      margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         onTap: onTap,
         leading: shortcutIcon(context, shortcut, problems, size: 32),

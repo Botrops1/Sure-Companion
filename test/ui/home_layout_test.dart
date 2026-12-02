@@ -149,9 +149,8 @@ void main() {
   });
 
   group('accounts grouped by currency', () {
-    uiTest('one card per currency, with its accounts and its total', (
-      tester,
-    ) async {
+    uiTest('one card per currency, with its accounts and its total '
+        '(only when it has more than one account)', (tester) async {
       final sure = serverWithAccountsAndCategories()
         ..setAccount('u1', 'Test Dollars', cents: 1000, currency: 'USD');
       final h = await openApp(tester, sure: sure, chooseAccounts: false);
@@ -189,11 +188,12 @@ void main() {
         of: find.text('Test Dollars'),
         matching: find.byType(Card),
       );
+      // One account only: no total that repeats its balance (issue #86, U14).
       expect(
         find.descendant(of: dollarCard, matching: find.text('Total')),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(find.text('Total'), findsNWidgets(2));
+      expect(find.text('Total'), findsOneWidget);
     });
   });
 

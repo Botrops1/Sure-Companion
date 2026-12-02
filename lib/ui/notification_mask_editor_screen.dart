@@ -11,6 +11,7 @@ import '../state/drafts_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/notification_reader_controller.dart';
 import 'category_picker_screen.dart';
+import 'widgets/section_heading.dart';
 
 /// Creates or changes one mask of a watched app (decision Q25), with a test box
 /// that shows what the mask reads from an example before it is saved.
@@ -287,10 +288,7 @@ class _NotificationMaskEditorScreenState
               ),
             ),
             const SizedBox(height: 24),
-            Semantics(
-              header: true,
-              child: Text(l10n.maskTestHeading, style: textTheme.titleMedium),
-            ),
+            SectionHeading(l10n.maskTestHeading),
             if (_recent.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(l10n.maskTestRecent, style: textTheme.bodySmall),

@@ -60,6 +60,28 @@ void main() {
   }
 
   group('the form', () {
+    uiTest('issue #86 (U17): the note hint of a transfer does not speak of '
+        'a category', (tester) async {
+      await openApp(tester);
+      await openForm(tester);
+      expect(
+        find.text('If you leave this empty, the category name is used.'),
+        findsOneWidget,
+      );
+      await pickTransfer(tester);
+      expect(
+        find.text('If you leave this empty, the category name is used.'),
+        findsNothing,
+      );
+      expect(find.textContaining('"Transfer to …"'), findsOneWidget);
+      await tester.tap(find.text('Income'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('If you leave this empty, the category name is used.'),
+        findsOneWidget,
+      );
+    });
+
     uiTest('M7 step 1: Transfer hides category, merchant and tags, asks for '
         'From and To, and sends two entries', (tester) async {
       final h = await openApp(tester);
@@ -473,13 +495,7 @@ void main() {
       await h.sync.refresh();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'home');
-      await tester.scrollUntilVisible(
-        find.text('Transaction history'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Transaction history'));
-      await tester.pumpAndSettle();
+      await openHistoryFromHome(tester);
       expect(tester.takeException(), isNull, reason: 'history');
       await tester.ensureVisible(find.textContaining('Transfer: Test Wallet'));
       await tester.pumpAndSettle();

@@ -19,6 +19,7 @@ import '../state/notification_reader_controller.dart';
 import 'about_screen.dart';
 import 'connection_settings_screen.dart';
 import 'notification_settings_screen.dart';
+import 'widgets/section_heading.dart';
 
 /// Plan 13, screen 12: everything the user can set, in one list. The server
 /// addresses and the key have their own screen (it came with M1); the rest is
@@ -299,6 +300,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ? l10n.settingsNotificationsSubtitleOn
                   : l10n.settingsNotificationsSubtitleOff,
             ),
+            trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const NotificationSettingsScreen(),
@@ -307,7 +309,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           _SectionHeader(l10n.settingsSectionDisplay),
           ListTile(
-            leading: const Icon(Icons.sort),
+            leading: const Icon(Icons.swap_vert),
             title: Text(l10n.settingsCategoryOrder),
             subtitle: Text(
               lookups.categorySort == CategorySort.use
@@ -353,18 +355,9 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-      child: Semantics(
-        header: true,
-        child: Text(
-          text,
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: theme.colorScheme.primary,
-          ),
-        ),
-      ),
+      child: SectionHeading(text),
     );
   }
 }

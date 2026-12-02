@@ -19,6 +19,8 @@ import 'merchant_picker_screen.dart';
 import 'shortcut_checks.dart';
 import 'tag_picker_screen.dart';
 import 'widgets/category_avatar.dart';
+import 'widgets/section_heading.dart';
+import 'widgets/destructive.dart';
 
 /// Makes a shortcut, or changes one ([shortcutId]). Everything except the name
 /// is optional: a shortcut fills in what it holds. A part that points at
@@ -267,6 +269,7 @@ class _ShortcutEditorScreenState extends State<ShortcutEditorScreen> {
             child: Text(l10n.commonCancel),
           ),
           FilledButton(
+            style: destructiveFilledStyle(context),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.shortcutDelete),
           ),
@@ -381,10 +384,7 @@ class _ShortcutEditorScreenState extends State<ShortcutEditorScreen> {
                     }),
             ),
             const SizedBox(height: 24),
-            Semantics(
-              header: true,
-              child: Text(l10n.shortcutFillsIn, style: textTheme.titleMedium),
-            ),
+            SectionHeading(l10n.shortcutFillsIn),
             const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
               key: ValueKey(

@@ -1,9 +1,14 @@
 name: Build APK
 
 # Builds on every branch push (not only main) and on manual runs, so each
-# milestone can be tested on the phone before it is merged.
+# milestone can be tested on the phone before it is merged. A push that only
+# changes documentation (docs/ or Markdown files) starts no run, to save
+# Actions minutes (issue #86); any code change still runs everything.
 on:
   push:
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
   workflow_dispatch:
 
 # A newer push to the same branch cancels the older, still-running build.

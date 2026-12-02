@@ -167,7 +167,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         actions: [
           PopupMenuButton<HistorySort>(
             key: const ValueKey('history-sort'),
-            icon: const Icon(Icons.sort),
+            icon: const Icon(Icons.swap_vert),
             tooltip: l10n.historySortButton,
             initialValue: _sort,
             onSelected: (sort) => setState(() => _sort = sort),

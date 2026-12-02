@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/theme.dart';
 import '../state/connection_controller.dart';
 
 /// The three looks of the status line at the top of home (issue #41), plus the
@@ -52,10 +53,9 @@ StatusTone statusTone(
 /// readable on the dark (default) and the light theme.
 Color statusColor(BuildContext context, StatusTone tone) {
   final theme = Theme.of(context);
-  final dark = theme.brightness == Brightness.dark;
   switch (tone) {
     case StatusTone.online:
-      return dark ? Colors.green.shade400 : Colors.green.shade800;
+      return AppColors.of(context).online;
     case StatusTone.offline:
       return theme.colorScheme.onSurfaceVariant;
     case StatusTone.alert:

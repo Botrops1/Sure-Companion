@@ -652,7 +652,7 @@ personal names out of a community-shared app, and does not look like an official
    "Show list" (the waiting-and-problems screen) and "Try now". The queue part is only there while something is pending. A
    second tap folds the box again (before #41 this was a bottom sheet; before #46 the queue was a separate red/amber
    "N waiting" card under the line, which is gone). Then the **drafts** (only while there are any; decision Q25), the shortcut chips, the chosen accounts **grouped by
-   currency** (one card per currency: its accounts in the user's order, then the total of that currency), and last the
+   currency** (one card per currency: its accounts in the user's order, then the total of that currency; a card with one account has no total line, issue #86), and last the
    "Transaction history" card. Big "+" button. Tap an account → new entry for that account.
 4. **Entry form** (new/edit): type (expense default / income / transfer), amount with numeric keypad,
    account (default: last used), category, date (today; quick "yesterday"), merchant, note with 3 suggestions, tags. Save.

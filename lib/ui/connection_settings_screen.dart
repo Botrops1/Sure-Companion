@@ -8,6 +8,8 @@ import '../sync/connection_service.dart';
 import 'api_key_screen.dart';
 import 'sign_in_screen.dart';
 import 'widgets/address_editor.dart';
+import 'widgets/section_heading.dart';
+import 'widgets/destructive.dart';
 
 /// Addresses and key, reachable from the home screen. (The full settings
 /// screen arrives in M9; this is the part M1 needs.)
@@ -55,6 +57,7 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
             child: Text(l10n.commonCancel),
           ),
           FilledButton(
+            style: destructiveFilledStyle(context),
             onPressed: () => Navigator.pop(context, true),
             child: Text(
               login ? l10n.connectionSignOut : l10n.connectionKeyRemove,
@@ -106,9 +109,8 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
           children: [
             const AddressEditor(),
             const Divider(height: 40),
-            Text(
+            SectionHeading(
               login ? l10n.connectionLoginSection : l10n.connectionKeySection,
-              style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             if (controller.hasKey)
@@ -146,6 +148,7 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
                     child: Text(l10n.connectionUseKeyInstead),
                   ),
                   OutlinedButton(
+                    style: destructiveOutlinedStyle(context),
                     onPressed: _remove,
                     child: Text(l10n.connectionSignOut),
                   ),
@@ -159,6 +162,7 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
                     child: Text(l10n.connectionKeyReplace),
                   ),
                   OutlinedButton(
+                    style: destructiveOutlinedStyle(context),
                     onPressed: _remove,
                     child: Text(l10n.connectionKeyRemove),
                   ),

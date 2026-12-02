@@ -34,6 +34,7 @@ import 'split_editor.dart';
 import 'tag_picker_screen.dart';
 import 'widgets/category_avatar.dart';
 import 'widgets/split_rows.dart';
+import 'widgets/section_heading.dart';
 
 /// The entry form (plan 13, screen 4): expense or income, amount, account,
 /// category, date, merchant, note (with earlier notes as suggestions) and tags,
@@ -1302,7 +1303,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final usable = _usable(accounts);
     final account = _selectedAccount(usable, entries);
     final today = _today();
-    final yesterday = today.subtract(const Duration(days: 1));
+    // The calendar day before, not 24 hours before: on the day after a
+    // daylight-saving change those differ (review of issue #86).
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
     final category = [
       for (final c in entries.categories)
         if (c.id == _categoryId) c,
@@ -1706,7 +1709,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 onPick: (id) => setState(() => _categoryId = id),
               ),
             const SizedBox(height: 16),
-            Text(l10n.entryDateLabel, style: textTheme.labelLarge),
+            SectionHeading(l10n.entryDateLabel),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -1727,10 +1730,15 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                       ? null
                       : (_) => setState(() => _date = yesterday),
                 ),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.calendar_today, size: 18),
+                // A chip like the two before it, highlighted only for a date
+                // picked in the calendar (issue #86, U21): one choice is
+                // highlighted at a time.
+                ChoiceChip(
+                  avatar: const Icon(Icons.calendar_today, size: 18),
                   label: Text(formatSureDate(_date, entries.dateFormat)),
-                  onPressed: _saving ? null : _pickDate,
+                  selected: _date != today && _date != yesterday,
+                  showCheckmark: false,
+                  onSelected: _saving ? null : (_) => _pickDate(),
                 ),
               ],
             ),
@@ -1764,7 +1772,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               inputFormatters: [LengthLimitingTextInputFormatter(200)],
               decoration: InputDecoration(
                 labelText: l10n.entryNoteLabel,
-                helperText: l10n.entryNoteHelper,
+                helperText: _isTransfer
+                    ? l10n.entryNoteHelperTransfer
+                    : l10n.entryNoteHelper,
                 helperMaxLines: 2,
               ),
             ),
