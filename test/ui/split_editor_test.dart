@@ -17,12 +17,12 @@ void main() {
     return '$whole,$fraction';
   }
 
-  SplitEditor make({String? firstCategory = 'c-1'}) => SplitEditor(
+  SplitEditor make({String? firstChoice = 'c-1'}) => SplitEditor(
     onChanged: () => changes++,
     totalCents: () => total,
     currency: () => 'EUR',
     formatCents: format,
-    firstCategory: firstCategory,
+    firstChoice: firstChoice,
   );
 
   setUp(() {
@@ -38,8 +38,8 @@ void main() {
   group('starting', () {
     test('two rows; the first keeps the category that was chosen', () {
       expect(editor.rows, hasLength(2));
-      expect(editor.rows[0].categoryId, 'c-1');
-      expect(editor.rows[1].categoryId, isNull);
+      expect(editor.rows[0].choiceId, 'c-1');
+      expect(editor.rows[1].choiceId, isNull);
       expect(editor.rows.every((r) => r.amount.text.isEmpty), isTrue);
     });
   });
@@ -81,7 +81,7 @@ void main() {
     });
 
     test('manual edits are allowed and then kept', () {
-      editor.rows[1].categoryId = 'c-2';
+      editor.rows[1].choiceId = 'c-2';
       type(0, '30,00');
       type(1, '15,00'); // the user overrides the suggestion
       type(0, '25,00');
@@ -109,7 +109,7 @@ void main() {
     test('a new empty row at the end', () {
       editor.add();
       expect(editor.rows, hasLength(3));
-      expect(editor.rows.last.categoryId, isNull);
+      expect(editor.rows.last.choiceId, isNull);
       expect(changes, greaterThan(0));
     });
 
@@ -152,17 +152,17 @@ void main() {
     });
 
     test('two rows: one row left is no split any more', () {
-      editor.rows[0].categoryId = 'c-7';
+      editor.rows[0].choiceId = 'c-7';
       expect(editor.remove(1), isTrue);
       expect(editor.rows, hasLength(1));
       // The form takes this category over as the plain category field.
-      expect(editor.firstCategory, 'c-7');
+      expect(editor.firstChoice, 'c-7');
     });
 
     test('removing the first row keeps the second as the first', () {
-      editor.rows[1].categoryId = 'c-2';
+      editor.rows[1].choiceId = 'c-2';
       expect(editor.remove(0), isTrue);
-      expect(editor.firstCategory, 'c-2');
+      expect(editor.firstChoice, 'c-2');
     });
 
     test('removing the last of three: the new last row takes the rest', () {
@@ -186,8 +186,8 @@ void main() {
 
   group('rule 8: the check before saving', () {
     void ready() {
-      editor.rows[0].categoryId = 'c-1';
-      editor.rows[1].categoryId = 'c-2';
+      editor.rows[0].choiceId = 'c-1';
+      editor.rows[1].choiceId = 'c-2';
     }
 
     test('rows that add up to the total are accepted, with their lines', () {
@@ -221,9 +221,9 @@ void main() {
       ready();
       expect(editor.problem(), SplitProblem.needAmounts);
       type(0, '30,00');
-      editor.rows[1].categoryId = null;
-      expect(editor.problem(), SplitProblem.needCategories);
-      editor.rows[1].categoryId = 'c-2';
+      editor.rows[1].choiceId = null;
+      expect(editor.problem(), SplitProblem.needChoices);
+      editor.rows[1].choiceId = 'c-2';
       total = null;
       expect(editor.problem(), SplitProblem.needTotal);
     });
@@ -259,12 +259,57 @@ void main() {
         formatCents: format,
       );
       expect(back.rows.map((r) => r.amount.text), ['30,00', '20,50']);
-      expect(back.rows.map((r) => r.categoryId), ['c-1', 'c-2']);
+      expect(back.rows.map((r) => r.choiceId), ['c-1', 'c-2']);
       expect(back.problem(), isNull);
       // The last row counts as typed: it is not overwritten when the total is
       // edited.
       expect(back.rows.last.manual, isTrue);
       back.dispose();
+    });
+  });
+
+  group('issue #69: a draft split by account', () {
+    SplitEditor fromParts(List<(String?, int?)> parts) => SplitEditor.fromParts(
+      parts,
+      onChanged: () {},
+      totalCents: () => total,
+      currency: () => 'EUR',
+      formatCents: format,
+    );
+
+    test('rows come back with what was kept; an empty last row is filled in '
+        'again', () {
+      total = 1000;
+      final back = fromParts(const [('a1', 700), ('a2', null)]);
+      expect(back.rows.map((r) => r.choiceId), ['a1', 'a2']);
+      expect(back.rows.map((r) => r.amount.text), ['7,00', '3,00']);
+      expect(back.rows.last.manual, isFalse);
+      back.dispose();
+    });
+
+    test('a single kept part still gives two rows', () {
+      final back = fromParts(const [('a1', null)]);
+      expect(back.rows, hasLength(2));
+      back.dispose();
+    });
+
+    test('the draft keeps each row, also when they do not add up', () {
+      total = 1000;
+      editor.rows[0].choiceId = 'a1';
+      type(0, '6');
+      editor.rows.last.manual = true;
+      type(1, '3');
+      editor.rows[1].choiceId = 'a3';
+      expect(editor.problem(), SplitProblem.sumMismatch);
+      expect(editor.parts(), isNull, reason: 'cannot be sent');
+      expect(editor.draftParts(), [('a1', 600), ('a3', 300)]);
+    });
+
+    test('an amount that is not valid is found (an empty one is fine)', () {
+      type(0, '');
+      expect(editor.hasInvalidAmount, isFalse);
+      type(0, '1,234');
+      expect(editor.hasInvalidAmount, isTrue);
     });
   });
 }

@@ -1288,8 +1288,11 @@ transaction stays one, with its link to the real bank transaction, and Sure's ow
   5. A line under the rows says "x still to assign" / "x too much" / "The parts add up to the total". **Saving needs the parts to add
      up to the total exactly**, every part an amount above zero and a category; otherwise nothing is saved and red text says what is
      missing.
-  6. Not available for transfers (the Transfer switch drops the split). **A split cannot be a draft** (a draft has one category): the
-     "Save as draft" button gives way to a short note while the split is on.
+  6. Not available for transfers (the Transfer switch drops the split). **A split can be kept as a draft** (owner, issue #69, 2026-12-01),
+     also while the parts do not add up or a row is empty; only a typed part must be a valid amount. The draft keeps the rows in
+     `drafts.category_split` (JSON `[{category_id?, amount_cents?, currency?}]`, schema version 13) and its `category_id` is the first
+     part's. The home screen lists it by its categories ("Food + Salary"). Opening it brings the rows back; a category that is gone, or
+     an amount in another currency than the chosen account's, comes back empty.
 - **Data.** `entries.split_lines` (JSON `[{category_id, amount_cents, server_id?}]`, two or more, adding up to `amount_cents`) and
   `entries.split_sent` (schema version 12; drift migration and test). `category_id` of the entry = the first part's category, so
   every place that knows one category keeps working; the parent on the server therefore carries the first part's category (it is
@@ -1445,7 +1448,8 @@ owner chose the "full notification access" way over Samsung Routines (Routines c
   (schema version 10), not a state of `entries`, so the sync code cannot see it by mistake.
 - **Columns of `drafts`:** `id` (UUID), `type` (`expense`, `income`, `transfer_out`), `account_id`, `to_account_id` (transfer only),
   `amount_cents` + `currency` (integer minor units, both set or both empty, never a double), `date` (`yyyy-MM-dd`, always set),
-  `category_id`, `merchant_id`, `new_merchant_name`, `note`, `tag_ids` (JSON list), `origin` (`form` or `notification`),
+  `category_id`, `merchant_id`, `new_merchant_name`, `note`, `tag_ids` (JSON list), `account_split` and `category_split` (issue #69,
+  schema version 13: an unfinished split by account or by category, JSON `[{account_id?|category_id?, amount_cents?, currency?}]`, or empty), `origin` (`form` or `notification`),
   `source_app` (the package name of the app whose notification made it), `source_text` (the notification's title and text, at most
   1000 characters; only for `notification` drafts, see below), `capture_id` (unique; the id of the notification capture it was made
   from, so one capture never makes two drafts), `created_at`, `updated_at`.
@@ -1611,14 +1615,23 @@ Changes to the home-screen widgets (issue #30 section above stays the base; wher
   start of the app.
 
 
-### Split between two accounts (issue #58, decision Q29)
-- **What the owner sees.** On a **new** expense or income, a **small outlined split button** (the same two-way arrow as next to the category field) sits
-  to the right of the account picker. It adds a **second account** (any usable account except the first) and an **amount for the second account**; the first
-  amount field then reads "Amount for the first account". Each amount is typed on its own, in its own account's currency. "Remove the split" takes it away
-  again. Date, category, merchant, tags and note are shared. **Not together with a split by category** (see "Split entries" above): while one is on, the other's
-  button is off and a line says so. Not for transfers, not when changing an entry, and **a split cannot be kept as a draft** (the draft button is off while a
-  split is on, with a line saying so; nothing is lost silently).
-- **What is made.** Two ordinary entries in **one database write** (`EntriesRepository.createSplitLocal`): never one without the other. Each has its own
+### Split between accounts (issue #58, reworked by issue #69, decision Q29)
+- **What the owner sees (issue #69: the same rows as the split by category).** On a **new** expense or income, a **small outlined split button**
+  (the same two-way arrow as next to the category field) sits to the right of the account picker.
+  1. The main amount field stays and is the **total** ("Total amount").
+  2. Pressed: the account field gives way to rows. Row 1 = `+` button, amount, account drop-down (the account chosen so far is kept); row 2 =
+     `X` button, amount, account drop-down (empty). `+` adds a row (never more rows than accounts that could fill them), `X` removes one; with
+     **one** row left the split is off and the plain account field comes back with that row's account.
+  3. **The last row fills itself in** exactly like the category split (total minus the other rows, until the user types there).
+  4. The line under the rows says "x still to assign" / "x too much" / "The parts add up to the total". **Sending needs the parts to add up
+     exactly**, every part an amount and an account; otherwise nothing is saved and red text says what is missing.
+  5. **It can be kept as a draft**, also while the parts do not add up or rows are empty (only a typed amount must be valid). Opening the draft
+     brings the rows back; an account that is gone or in another currency comes back empty. (The split by category can be a draft too.)
+  6. **Only accounts in the first row's currency** can be chosen in the other rows (the parts add up to one total). The button only shows when
+     there is such an account. Changing the first row to another currency empties the rows whose account no longer fits.
+  7. Date, category, merchant, tags and note are shared. **Not together with a split by category**: while one is on, the other's button is off
+     and a line says so. Not for transfers (the Transfer switch drops the split), not when changing an entry.
+- **What is made.** One ordinary entry per row, all in **one database write** (`EntriesRepository.createSplitLocal`): never one without the others. Each has its own
   local id, its own `external_id`, its own account and amount, and sends, changes and deletes on its own like any entry. **Nothing links them afterwards**
   (no group id, no schema change). The "most used" count counts both; the note for the suggestions is remembered once; the account the form opens with
   next time is the first one.
@@ -1627,5 +1640,9 @@ Changes to the home-screen widgets (issue #30 section above stays the base; wher
 - **Known limits.** Because the two entries are not linked, editing or deleting one does not touch the other. A split with a new merchant or a new tag
   uses the same name or local tag for both: the server finds or creates the merchant by name, and a new tag is made once (the first entry that is sent
   replaces the local id in both). English only.
-- **Tested only with fakes.** The repository, the sync with two accounts (including one account refusing) and the form (`test/data/entries_repository_test.dart`,
-  `test/sync/split_test.dart`, `test/ui/m6_screens_test.dart`) run against fakes. Not run against a real Sure or on a phone.
+- **Files (issue #69).** The rows reuse `SplitEditor` (`lib/ui/split_editor.dart`, a row's `choiceId` is a category or an account) and `SplitRows`
+  (`lib/ui/widgets/split_rows.dart`, the field right of the amount is passed in). Drafts: `DraftSplitPart` in `lib/domain/draft.dart`, the columns
+  `drafts.account_split` and `drafts.category_split` (schema version 13; drift migration and test).
+- **Tested only with fakes.** The repository, the sync with two accounts (including one account refusing), the drafts and the form (`test/data/entries_repository_test.dart`,
+  `test/sync/split_test.dart`, `test/data/drafts_repository_test.dart`, `test/ui/split_editor_test.dart`, `test/ui/m6_screens_test.dart`) run against fakes.
+  Not run against a real Sure or on a phone.

@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:sure_companion/domain/draft.dart';
 import 'package:sure_companion/domain/entry.dart';
 import 'package:sure_companion/domain/note_suggestions.dart';
 import 'package:sure_companion/ui/widgets/category_avatar.dart';
@@ -288,65 +289,234 @@ void main() {
     });
   });
 
-  group('Issue #58: an entry split between two accounts', () {
-    Future<void> chooseSecond(WidgetTester tester, String name) async {
-      final field = find.widgetWithText(
-        DropdownButtonFormField<String>,
-        'Second account',
-      );
-      await scrollTo(tester, field);
-      await tester.ensureVisible(field);
-      await tester.tap(field);
+  group('Issue #69: an entry split between accounts, like the category '
+      'split', () {
+    FakeSure splitServer() => m6Server()
+      ..setAccount('a3', 'Test Card', cents: 900)
+      ..setAccount('a4', 'Test Dollars', cents: 700, currency: 'USD');
+
+    Finder accountField(int i) => find.byWidgetPredicate(
+      (w) =>
+          w is DropdownButtonFormField<String> &&
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('split-account-$i-'),
+    );
+    Finder amountField(int i) => find.byKey(ValueKey('split-amount-$i'));
+    String amountText(WidgetTester tester, int i) =>
+        tester.widget<TextField>(amountField(i)).controller!.text;
+
+    Future<void> chooseAccount(WidgetTester tester, int i, String name) async {
+      await scrollTo(tester, accountField(i));
+      await tester.ensureVisible(accountField(i));
+      await tester.tap(accountField(i));
       await tester.pumpAndSettle();
       await tester.tap(find.text(name).last);
       await tester.pumpAndSettle();
     }
 
-    Future<void> startSplit(WidgetTester tester) async {
-      await typeAmount(tester, '8');
-      await pickCategory(tester, 'Bakery');
-      final button = find.byKey(const ValueKey('account-split-button'));
-      await scrollTo(tester, button);
-      await tester.ensureVisible(button);
-      await tester.tap(button);
+    Future<void> tapKey(WidgetTester tester, String key) async {
+      final f = find.byKey(ValueKey(key));
+      await scrollTo(tester, f);
+      await tester.ensureVisible(f);
+      await tester.tap(f);
       await tester.pumpAndSettle();
+    }
+
+    Future<void> startSplit(WidgetTester tester, {String total = '10'}) async {
+      await typeAmount(tester, total);
+      await pickCategory(tester, 'Bakery');
+      await tapKey(tester, 'account-split-button');
     }
 
     bool enabled(WidgetTester tester, String key) =>
         tester.widget<IconButton>(find.byKey(ValueKey(key))).onPressed != null;
 
-    m6Test('two entries are made, one per account, with their own amounts', (
-      tester,
-    ) async {
-      final h = await openApp(tester);
+    /// The app with four accounts chosen (one in dollars).
+    Future<AppHarness> openSplitApp(WidgetTester tester) async {
+      final h = await openApp(tester, sure: splitServer());
+      await h.env.accounts.setSelected('a3', true);
+      await h.env.accounts.setSelected('a4', true);
+      await tester.pumpAndSettle();
+      return h;
+    }
+
+    m6Test('the main amount stays the total; the first row keeps the account, '
+        'the second fills itself in; one entry per account', (tester) async {
+      final h = await openSplitApp(tester);
       await openForm(tester);
       await startSplit(tester);
-      await chooseSecond(tester, 'Test Savings');
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Amount for the second account'),
-        '3,50',
+
+      expect(find.widgetWithText(TextField, 'Total amount'), findsOneWidget);
+      expect(amountField(0), findsOneWidget);
+      expect(amountField(1), findsOneWidget);
+      expect(
+        tester
+            .widget<DropdownButtonFormField<String>>(accountField(0))
+            .initialValue,
+        'a1',
+        reason: 'the account chosen before stays in the first row',
       );
+      expect(find.byKey(const ValueKey('split-add')), findsOneWidget);
+      expect(find.byKey(const ValueKey('split-remove-1')), findsOneWidget);
+
+      await tester.enterText(amountField(0), '6');
       await tester.pump();
+      expect(amountText(tester, 1), '4,00', reason: 'the last row is the rest');
+      await chooseAccount(tester, 1, 'Test Savings');
+      expect(find.text('The parts add up to the total.'), findsOneWidget);
       await save(tester);
 
-      final bodies = h.sure.createdBodies;
-      expect(bodies, hasLength(2));
-      final byAccount = {for (final b in bodies) b['account_id']: b};
-      expect(byAccount['a1']!['amount'], '8.00');
-      expect(byAccount['a2']!['amount'], '3.50');
-      expect({for (final b in bodies) b['category_id']}, {'c-bakery'});
-      expect({for (final b in bodies) b['external_id']}, hasLength(2));
+      final byAccount = {
+        for (final b in h.sure.createdBodies) b['account_id']: b,
+      };
+      expect(byAccount.keys.toSet(), {'a1', 'a2'});
+      expect(byAccount['a1']!['amount'], '6.00');
+      expect(byAccount['a2']!['amount'], '4.00');
+      expect(
+        {for (final b in h.sure.createdBodies) b['category_id']},
+        {'c-bakery'},
+      );
+      expect({
+        for (final b in h.sure.createdBodies) b['external_id'],
+      }, hasLength(2));
     });
 
-    m6Test('without a second account or amount nothing is saved and the form '
-        'says what is missing', (tester) async {
-      final h = await openApp(tester);
+    m6Test('parts that do not add up: red text, nothing is sent, but it can '
+        'be kept as a draft with its parts', (tester) async {
+      final h = await openSplitApp(tester);
       await openForm(tester);
       await startSplit(tester);
+      await tester.enterText(amountField(0), '6');
+      await tester.pump();
+      await tester.enterText(amountField(1), '3');
+      await tester.pump();
+      await chooseAccount(tester, 1, 'Test Card');
+      expect(find.textContaining('still to assign'), findsOneWidget);
+
       await save(tester);
-      expect(find.text('Choose the second account.'), findsOneWidget);
       expect(h.sure.createdBodies, isEmpty);
+      expect(find.byKey(const ValueKey('split-error')), findsOneWidget);
       expect(find.text('Save'), findsOneWidget, reason: 'still on the form');
+
+      final draftButton = find.widgetWithText(TextButton, 'Save as draft');
+      await scrollTo(tester, draftButton);
+      await scrollIntoReach(tester, draftButton);
+      await tester.tap(draftButton);
+      await tester.pumpAndSettle();
+      final drafts = await h.env.drafts.loadAll();
+      expect(drafts, hasLength(1));
+      final c = drafts.single.content;
+      expect(c.accountId, 'a1');
+      expect(c.amountCents, 1000);
+      expect(c.accountSplit, const [
+        DraftSplitPart(id: 'a1', amountCents: 600, currency: 'EUR'),
+        DraftSplitPart(id: 'a3', amountCents: 300, currency: 'EUR'),
+      ]);
+      expect(h.sure.createdBodies, isEmpty, reason: 'a draft is never sent');
+    });
+
+    m6Test('a draft with a split opens with its rows, and can be finished', (
+      tester,
+    ) async {
+      final h = await openSplitApp(tester);
+      await h.env.drafts.create(
+        const DraftContent(
+          type: EntryType.expense,
+          date: '2026-11-13',
+          accountId: 'a1',
+          amountCents: 1000,
+          currency: 'EUR',
+          accountSplit: [
+            DraftSplitPart(id: 'a1', amountCents: 700, currency: 'EUR'),
+            DraftSplitPart(id: 'a2'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Draft'));
+      await tester.pumpAndSettle();
+      expect(amountText(tester, 0), '7,00');
+      await pickCategory(tester, 'Bakery');
+      expect(amountText(tester, 1), '3,00', reason: 'filled in again');
+      expect(
+        tester
+            .widget<DropdownButtonFormField<String>>(accountField(1))
+            .initialValue,
+        'a2',
+      );
+      await save(tester);
+      final byAccount = {
+        for (final b in h.sure.createdBodies) b['account_id']: b['amount'],
+      };
+      expect(byAccount, {'a1': '7.00', 'a2': '3.00'});
+      expect(await h.env.drafts.loadAll(), isEmpty);
+    });
+
+    m6Test('"+" adds a row (three entries), "X" removes rows, and with one row '
+        'left the split is off and the account stays', (tester) async {
+      final h = await openSplitApp(tester);
+      await openForm(tester);
+      await startSplit(tester, total: '12');
+      await tapKey(tester, 'split-add');
+      expect(amountField(2), findsOneWidget);
+      await tester.enterText(amountField(0), '5');
+      await tester.pump();
+      await tester.enterText(amountField(1), '4');
+      await tester.pump();
+      expect(amountText(tester, 2), '3,00');
+      await chooseAccount(tester, 1, 'Test Savings');
+      await chooseAccount(tester, 2, 'Test Card');
+      await save(tester);
+      expect(
+        {for (final b in h.sure.createdBodies) b['account_id']: b['amount']},
+        {'a1': '5.00', 'a2': '4.00', 'a3': '3.00'},
+      );
+    });
+
+    m6Test('removing the second row ends the split', (tester) async {
+      await openSplitApp(tester);
+      await openForm(tester);
+      await startSplit(tester);
+      await chooseAccount(tester, 0, 'Test Card');
+      await tapKey(tester, 'split-remove-1');
+      expect(amountField(0), findsNothing);
+      expect(find.widgetWithText(TextField, 'Amount'), findsOneWidget);
+      expect(
+        tester
+            .widget<DropdownButtonFormField<String>>(
+              find.byKey(const ValueKey('account-a3')),
+            )
+            .initialValue,
+        'a3',
+        reason: 'the first row\'s account stays',
+      );
+    });
+
+    m6Test('only accounts in the first account\'s currency can join', (
+      tester,
+    ) async {
+      await openSplitApp(tester);
+      await openForm(tester);
+      await startSplit(tester);
+      await scrollTo(tester, accountField(1));
+      await tester.ensureVisible(accountField(1));
+      await tester.tap(accountField(1));
+      await tester.pumpAndSettle();
+      expect(find.text('Test Savings'), findsWidgets);
+      expect(find.text('Test Dollars'), findsNothing);
+    });
+
+    m6Test('without an account for every part nothing is saved', (
+      tester,
+    ) async {
+      final h = await openSplitApp(tester);
+      await openForm(tester);
+      await startSplit(tester);
+      await tester.enterText(amountField(0), '6');
+      await tester.pump();
+      await save(tester);
+      expect(find.text('Choose an account for every part.'), findsOneWidget);
+      expect(h.sure.createdBodies, isEmpty);
     });
 
     m6Test('the account split button is a small icon button next to the '
@@ -359,14 +529,14 @@ void main() {
       final category = find.byKey(const ValueKey('split-button'));
       await scrollTo(tester, account);
       expect(account, findsOneWidget);
-      expect(find.byTooltip('Split between two accounts'), findsOneWidget);
+      expect(find.byTooltip('Split between accounts'), findsOneWidget);
       expect(category, findsOneWidget);
       expect(tester.getSize(account), tester.getSize(category));
     });
 
     m6Test('while the accounts are split the category split is off, and the '
         'other way round', (tester) async {
-      await openApp(tester);
+      await openSplitApp(tester);
       await openForm(tester);
       await startSplit(tester);
       expect(enabled(tester, 'split-button'), isFalse);
@@ -374,16 +544,11 @@ void main() {
         find.textContaining('Splitting by category is off'),
         findsOneWidget,
       );
-      await scrollTo(tester, find.text('Remove the split'));
-      await tester.ensureVisible(find.text('Remove the split'));
-      await tester.tap(find.text('Remove the split'));
-      await tester.pumpAndSettle();
+      await tapKey(tester, 'split-remove-1');
       expect(enabled(tester, 'split-button'), isTrue);
 
       // Now the other way round: split by category first.
-      await tester.ensureVisible(find.byKey(const ValueKey('split-button')));
-      await tester.tap(find.byKey(const ValueKey('split-button')));
-      await tester.pumpAndSettle();
+      await tapKey(tester, 'split-button');
       final account = find.byKey(const ValueKey('account-split-button'));
       await scrollTo(tester, account);
       expect(enabled(tester, 'account-split-button'), isFalse);
@@ -393,23 +558,6 @@ void main() {
         ),
         findsOneWidget,
       );
-    });
-
-    m6Test('a split cannot be kept as a draft, and removing it brings the '
-        'draft button back', (tester) async {
-      await openApp(tester);
-      await openForm(tester);
-      await startSplit(tester);
-      expect(
-        find.text('A split cannot be kept as a draft. Remove the split first.'),
-        findsOneWidget,
-      );
-      await scrollTo(tester, find.text('Remove the split'));
-      await tester.ensureVisible(find.text('Remove the split'));
-      await tester.tap(find.text('Remove the split'));
-      await tester.pumpAndSettle();
-      expect(find.text('Second account'), findsNothing);
-      expect(find.textContaining('A split cannot be kept'), findsNothing);
     });
   });
 

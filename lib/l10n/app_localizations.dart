@@ -1825,56 +1825,26 @@ abstract class AppLocalizations {
   /// No description provided for @entryAccountSplitAdd.
   ///
   /// In en, this message translates to:
-  /// **'Split between two accounts'**
+  /// **'Split between accounts'**
   String get entryAccountSplitAdd;
 
-  /// No description provided for @entryAccountSplitRemove.
+  /// No description provided for @entryAccountSplitTotal.
   ///
   /// In en, this message translates to:
-  /// **'Remove the split'**
-  String get entryAccountSplitRemove;
+  /// **'Total amount'**
+  String get entryAccountSplitTotal;
 
-  /// No description provided for @entryAccountSplitFirstAmount.
+  /// No description provided for @entryAccountSplitNeedAccounts.
   ///
   /// In en, this message translates to:
-  /// **'Amount for the first account'**
-  String get entryAccountSplitFirstAmount;
-
-  /// No description provided for @entryAccountSplitSecondAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'Amount for the second account'**
-  String get entryAccountSplitSecondAmount;
-
-  /// No description provided for @entryAccountSplitSecondLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Second account'**
-  String get entryAccountSplitSecondLabel;
-
-  /// No description provided for @entryAccountSplitSecondChoose.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose the second account'**
-  String get entryAccountSplitSecondChoose;
-
-  /// No description provided for @entryAccountSplitSecondRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose the second account.'**
-  String get entryAccountSplitSecondRequired;
+  /// **'Choose an account for every part.'**
+  String get entryAccountSplitNeedAccounts;
 
   /// No description provided for @entryAccountSplitNote.
   ///
   /// In en, this message translates to:
-  /// **'Two separate entries are made, one per account, with the same date, category, merchant, tags and note. Later each one is changed or deleted on its own. Splitting by category is off while the accounts are split.'**
+  /// **'One entry is made per account, with the same date, category, merchant, tags and note. Later each one is changed or deleted on its own. Only accounts in the same currency can share a split. Splitting by category is off while the accounts are split.'**
   String get entryAccountSplitNote;
-
-  /// No description provided for @entryAccountSplitNoDraft.
-  ///
-  /// In en, this message translates to:
-  /// **'A split cannot be kept as a draft. Remove the split first.'**
-  String get entryAccountSplitNoDraft;
 
   /// No description provided for @entryAccountSplitBlocked.
   ///
@@ -2031,12 +2001,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The parts add up to {parts}, but the total is {total}.'**
   String entrySplitSumError(String parts, String total);
-
-  /// No description provided for @entrySplitDraftNote.
-  ///
-  /// In en, this message translates to:
-  /// **'A split cannot be kept as a draft. Save it, or take the split away first.'**
-  String get entrySplitDraftNote;
 
   /// No description provided for @entryNoCategoriesTitle.
   ///

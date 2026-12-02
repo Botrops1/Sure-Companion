@@ -2,6 +2,7 @@
 // the real one). The numbers are the owner's rules for the form.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/domain/draft.dart';
 
 import '../support/entry_steps.dart';
 
@@ -237,18 +238,72 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('a split cannot be a draft: the draft button gives way to a '
-      'note', (tester) async {
-    await startedApp(tester);
+  testWidgets('issue #69: a split by category can be kept as a draft, also '
+      'when the parts do not add up, and comes back when the draft is opened', (
+    tester,
+  ) async {
+    final h = await startedApp(tester);
     await openForm(tester);
     await typeAmount(tester, '50,50');
-    await scrollTo(tester, find.text('Save as draft'));
-    expect(find.text('Save as draft'), findsOneWidget);
     await tester.tap(splitButton());
     await tester.pumpAndSettle();
-    await scrollTo(tester, find.text('Save'));
-    expect(find.text('Save as draft'), findsNothing);
-    expect(find.textContaining('cannot be kept as a draft'), findsOneWidget);
+    await typeIn(tester, amountOf(0), '20');
+    await typeIn(tester, amountOf(1), '10');
+    await chooseRowCategory(tester, 0, 'Food');
+    await chooseRowCategory(tester, 1, 'Salary');
+    expect(find.textContaining('still to assign'), findsOneWidget);
+
+    // Save sends nothing while the parts do not add up...
+    await save(tester);
+    expect(h.sure.createdBodies, isEmpty);
+    expect(find.text('Save'), findsOneWidget, reason: 'still on the form');
+
+    // ...but the draft button is there and keeps the rows.
+    final draft = find.widgetWithText(TextButton, 'Save as draft');
+    await scrollTo(tester, draft);
+    await scrollIntoReach(tester, draft);
+    await tester.tap(draft);
+    await tester.pumpAndSettle();
+    final kept = (await h.env.drafts.loadAll()).single.content;
+    expect(kept.amountCents, 5050);
+    expect(kept.categoryId, 'c-food', reason: 'the first part\'s category');
+    expect(kept.categorySplit, const [
+      DraftSplitPart(id: 'c-food', amountCents: 2000, currency: 'EUR'),
+      DraftSplitPart(id: 'c-pay', amountCents: 1000, currency: 'EUR'),
+    ]);
+    expect(h.sure.createdBodies, isEmpty, reason: 'a draft is never sent');
+
+    // Opened again (listed by its categories): the rows are back; fixing the
+    // last amount lets it be sent.
+    await tester.tap(find.text('Food + Salary'));
+    await tester.pumpAndSettle();
+    expect(fieldText(tester, amountOf(0)), '20,00');
+    expect(fieldText(tester, amountOf(1)), '10,00');
+    await typeIn(tester, amountOf(1), '30,50');
+    expect(find.text('The parts add up to the total.'), findsOneWidget);
+    await save(tester);
+    await tester.pumpAndSettle();
+    expect(await h.env.drafts.loadAll(), isEmpty);
+    final parts = h.sure.splitBodies.single['splits'] as List;
+    expect(parts.map((p) => p['amount']), ['20.00', '30.50']);
+    await finish(tester);
+  });
+
+  testWidgets('a part that is not a valid amount keeps the draft from being '
+      'saved', (tester) async {
+    final h = await startedApp(tester);
+    await openForm(tester);
+    await typeAmount(tester, '50,50');
+    await tester.tap(splitButton());
+    await tester.pumpAndSettle();
+    await typeIn(tester, amountOf(0), '1,234');
+    final draft = find.widgetWithText(TextButton, 'Save as draft');
+    await scrollTo(tester, draft);
+    await scrollIntoReach(tester, draft);
+    await tester.tap(draft);
+    await tester.pumpAndSettle();
+    expect(await h.env.drafts.loadAll(), isEmpty);
+    expect(find.text('Save'), findsOneWidget, reason: 'still on the form');
     await finish(tester);
   });
 

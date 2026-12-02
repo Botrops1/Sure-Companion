@@ -326,10 +326,19 @@ class _DraftTile extends StatelessWidget {
     final amount = cents != null && currency != null
         ? accounts.money.format(Money(cents, currency))
         : l10n.draftNoAmount;
-    final category = [
+    String? nameOf(String? id) => [
       for (final cat in entries.categories)
-        if (cat.id == c.categoryId) cat.name,
+        if (cat.id == id) cat.name,
     ].firstOrNull;
+    // A draft split by category is named after its categories, like a saved
+    // split entry (issue #69).
+    final splitNames = <String>{
+      for (final part in c.categorySplit ?? const <DraftSplitPart>[])
+        ?nameOf(part.id),
+    };
+    final category = splitNames.length > 1
+        ? splitNames.join(' + ')
+        : nameOf(c.categoryId);
     final what =
         c.newMerchantName ??
         lookups.merchantById(c.merchantId)?.name ??

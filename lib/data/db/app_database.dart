@@ -46,8 +46,9 @@ class AppDatabase extends _$AppDatabase {
   /// Version 10 = Q25 (drafts, watched notification apps and their masks).
   /// Version 11 = issue #61 (`pending_tags`: tags made on the phone).
   /// Version 12 = split entries (`entries.split_lines`, `entries.split_sent`).
+  /// Version 13 = issue #69 (`drafts.account_split`, `drafts.category_split`).
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -125,6 +126,16 @@ class AppDatabase extends _$AppDatabase {
           if (!await _columnExists('entries', 'split_sent')) {
             await m.addColumn(entriesTable, entriesTable.splitSent);
           }
+        }
+      }
+      // Only a phone that already had the drafts table (version 10 or later)
+      // needs the columns; `createTable` above builds it the way it looks now.
+      if (from >= 10 && from < 13) {
+        if (!await _columnExists('drafts', 'account_split')) {
+          await m.addColumn(draftsTable, draftsTable.accountSplit);
+        }
+        if (!await _columnExists('drafts', 'category_split')) {
+          await m.addColumn(draftsTable, draftsTable.categorySplit);
         }
       }
     },

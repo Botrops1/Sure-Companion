@@ -7062,6 +7062,28 @@ class $DraftsTableTable extends DraftsTable
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
+  static const VerificationMeta _accountSplitMeta = const VerificationMeta(
+    'accountSplit',
+  );
+  @override
+  late final GeneratedColumn<String> accountSplit = GeneratedColumn<String>(
+    'account_split',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categorySplitMeta = const VerificationMeta(
+    'categorySplit',
+  );
+  @override
+  late final GeneratedColumn<String> categorySplit = GeneratedColumn<String>(
+    'category_split',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _originMeta = const VerificationMeta('origin');
   @override
   late final GeneratedColumn<String> origin = GeneratedColumn<String>(
@@ -7141,6 +7163,8 @@ class $DraftsTableTable extends DraftsTable
     newMerchantName,
     note,
     tagIds,
+    accountSplit,
+    categorySplit,
     origin,
     sourceApp,
     sourceText,
@@ -7242,6 +7266,24 @@ class $DraftsTableTable extends DraftsTable
         tagIds.isAcceptableOrUnknown(data['tag_ids']!, _tagIdsMeta),
       );
     }
+    if (data.containsKey('account_split')) {
+      context.handle(
+        _accountSplitMeta,
+        accountSplit.isAcceptableOrUnknown(
+          data['account_split']!,
+          _accountSplitMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category_split')) {
+      context.handle(
+        _categorySplitMeta,
+        categorySplit.isAcceptableOrUnknown(
+          data['category_split']!,
+          _categorySplitMeta,
+        ),
+      );
+    }
     if (data.containsKey('origin')) {
       context.handle(
         _originMeta,
@@ -7341,6 +7383,14 @@ class $DraftsTableTable extends DraftsTable
         DriftSqlType.string,
         data['${effectivePrefix}tag_ids'],
       )!,
+      accountSplit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_split'],
+      ),
+      categorySplit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_split'],
+      ),
       origin: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}origin'],
@@ -7399,6 +7449,16 @@ class DraftRow extends DataClass implements Insertable<DraftRow> {
   /// JSON list of tag ids.
   final String tagIds;
 
+  /// Issue #69: a split between accounts that is not finished yet, as JSON
+  /// `[{account_id, amount_cents?, currency?}]` (two or more), or null. Added
+  /// in schema version 13.
+  final String? accountSplit;
+
+  /// The same for an unfinished split between categories:
+  /// `[{category_id, amount_cents?, currency?}]`, or null. Added in schema
+  /// version 13.
+  final String? categorySplit;
+
   /// `form` (saved from the entry form) or `notification`.
   final String origin;
 
@@ -7427,6 +7487,8 @@ class DraftRow extends DataClass implements Insertable<DraftRow> {
     this.newMerchantName,
     this.note,
     required this.tagIds,
+    this.accountSplit,
+    this.categorySplit,
     required this.origin,
     this.sourceApp,
     this.sourceText,
@@ -7465,6 +7527,12 @@ class DraftRow extends DataClass implements Insertable<DraftRow> {
       map['note'] = Variable<String>(note);
     }
     map['tag_ids'] = Variable<String>(tagIds);
+    if (!nullToAbsent || accountSplit != null) {
+      map['account_split'] = Variable<String>(accountSplit);
+    }
+    if (!nullToAbsent || categorySplit != null) {
+      map['category_split'] = Variable<String>(categorySplit);
+    }
     map['origin'] = Variable<String>(origin);
     if (!nullToAbsent || sourceApp != null) {
       map['source_app'] = Variable<String>(sourceApp);
@@ -7508,6 +7576,12 @@ class DraftRow extends DataClass implements Insertable<DraftRow> {
           : Value(newMerchantName),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       tagIds: Value(tagIds),
+      accountSplit: accountSplit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountSplit),
+      categorySplit: categorySplit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categorySplit),
       origin: Value(origin),
       sourceApp: sourceApp == null && nullToAbsent
           ? const Value.absent()
@@ -7541,6 +7615,8 @@ class DraftRow extends DataClass implements Insertable<DraftRow> {
       newMerchantName: serializer.fromJson<String?>(json['newMerchantName']),
       note: serializer.fromJson<String?>(json['note']),
       tagIds: serializer.fromJson<String>(json['tagIds']),
+      accountSplit: serializer.fromJson<String?>(json['accountSplit']),
+      categorySplit: serializer.fromJson<String?>(json['categorySplit']),
       origin: serializer.fromJson<String>(json['origin']),
       sourceApp: serializer.fromJson<String?>(json['sourceApp']),
       sourceText: serializer.fromJson<String?>(json['sourceText']),
@@ -7565,6 +7641,8 @@ class DraftRow extends DataClass implements Insertable<DraftRow> {
       'newMerchantName': serializer.toJson<String?>(newMerchantName),
       'note': serializer.toJson<String?>(note),
       'tagIds': serializer.toJson<String>(tagIds),
+      'accountSplit': serializer.toJson<String?>(accountSplit),
+      'categorySplit': serializer.toJson<String?>(categorySplit),
       'origin': serializer.toJson<String>(origin),
       'sourceApp': serializer.toJson<String?>(sourceApp),
       'sourceText': serializer.toJson<String?>(sourceText),
@@ -7587,6 +7665,8 @@ class DraftRow extends DataClass implements Insertable<DraftRow> {
     Value<String?> newMerchantName = const Value.absent(),
     Value<String?> note = const Value.absent(),
     String? tagIds,
+    Value<String?> accountSplit = const Value.absent(),
+    Value<String?> categorySplit = const Value.absent(),
     String? origin,
     Value<String?> sourceApp = const Value.absent(),
     Value<String?> sourceText = const Value.absent(),
@@ -7608,6 +7688,10 @@ class DraftRow extends DataClass implements Insertable<DraftRow> {
         : this.newMerchantName,
     note: note.present ? note.value : this.note,
     tagIds: tagIds ?? this.tagIds,
+    accountSplit: accountSplit.present ? accountSplit.value : this.accountSplit,
+    categorySplit: categorySplit.present
+        ? categorySplit.value
+        : this.categorySplit,
     origin: origin ?? this.origin,
     sourceApp: sourceApp.present ? sourceApp.value : this.sourceApp,
     sourceText: sourceText.present ? sourceText.value : this.sourceText,
@@ -7639,6 +7723,12 @@ class DraftRow extends DataClass implements Insertable<DraftRow> {
           : this.newMerchantName,
       note: data.note.present ? data.note.value : this.note,
       tagIds: data.tagIds.present ? data.tagIds.value : this.tagIds,
+      accountSplit: data.accountSplit.present
+          ? data.accountSplit.value
+          : this.accountSplit,
+      categorySplit: data.categorySplit.present
+          ? data.categorySplit.value
+          : this.categorySplit,
       origin: data.origin.present ? data.origin.value : this.origin,
       sourceApp: data.sourceApp.present ? data.sourceApp.value : this.sourceApp,
       sourceText: data.sourceText.present
@@ -7665,6 +7755,8 @@ class DraftRow extends DataClass implements Insertable<DraftRow> {
           ..write('newMerchantName: $newMerchantName, ')
           ..write('note: $note, ')
           ..write('tagIds: $tagIds, ')
+          ..write('accountSplit: $accountSplit, ')
+          ..write('categorySplit: $categorySplit, ')
           ..write('origin: $origin, ')
           ..write('sourceApp: $sourceApp, ')
           ..write('sourceText: $sourceText, ')
@@ -7689,6 +7781,8 @@ class DraftRow extends DataClass implements Insertable<DraftRow> {
     newMerchantName,
     note,
     tagIds,
+    accountSplit,
+    categorySplit,
     origin,
     sourceApp,
     sourceText,
@@ -7712,6 +7806,8 @@ class DraftRow extends DataClass implements Insertable<DraftRow> {
           other.newMerchantName == this.newMerchantName &&
           other.note == this.note &&
           other.tagIds == this.tagIds &&
+          other.accountSplit == this.accountSplit &&
+          other.categorySplit == this.categorySplit &&
           other.origin == this.origin &&
           other.sourceApp == this.sourceApp &&
           other.sourceText == this.sourceText &&
@@ -7733,6 +7829,8 @@ class DraftsTableCompanion extends UpdateCompanion<DraftRow> {
   final Value<String?> newMerchantName;
   final Value<String?> note;
   final Value<String> tagIds;
+  final Value<String?> accountSplit;
+  final Value<String?> categorySplit;
   final Value<String> origin;
   final Value<String?> sourceApp;
   final Value<String?> sourceText;
@@ -7753,6 +7851,8 @@ class DraftsTableCompanion extends UpdateCompanion<DraftRow> {
     this.newMerchantName = const Value.absent(),
     this.note = const Value.absent(),
     this.tagIds = const Value.absent(),
+    this.accountSplit = const Value.absent(),
+    this.categorySplit = const Value.absent(),
     this.origin = const Value.absent(),
     this.sourceApp = const Value.absent(),
     this.sourceText = const Value.absent(),
@@ -7774,6 +7874,8 @@ class DraftsTableCompanion extends UpdateCompanion<DraftRow> {
     this.newMerchantName = const Value.absent(),
     this.note = const Value.absent(),
     this.tagIds = const Value.absent(),
+    this.accountSplit = const Value.absent(),
+    this.categorySplit = const Value.absent(),
     required String origin,
     this.sourceApp = const Value.absent(),
     this.sourceText = const Value.absent(),
@@ -7799,6 +7901,8 @@ class DraftsTableCompanion extends UpdateCompanion<DraftRow> {
     Expression<String>? newMerchantName,
     Expression<String>? note,
     Expression<String>? tagIds,
+    Expression<String>? accountSplit,
+    Expression<String>? categorySplit,
     Expression<String>? origin,
     Expression<String>? sourceApp,
     Expression<String>? sourceText,
@@ -7820,6 +7924,8 @@ class DraftsTableCompanion extends UpdateCompanion<DraftRow> {
       if (newMerchantName != null) 'new_merchant_name': newMerchantName,
       if (note != null) 'note': note,
       if (tagIds != null) 'tag_ids': tagIds,
+      if (accountSplit != null) 'account_split': accountSplit,
+      if (categorySplit != null) 'category_split': categorySplit,
       if (origin != null) 'origin': origin,
       if (sourceApp != null) 'source_app': sourceApp,
       if (sourceText != null) 'source_text': sourceText,
@@ -7843,6 +7949,8 @@ class DraftsTableCompanion extends UpdateCompanion<DraftRow> {
     Value<String?>? newMerchantName,
     Value<String?>? note,
     Value<String>? tagIds,
+    Value<String?>? accountSplit,
+    Value<String?>? categorySplit,
     Value<String>? origin,
     Value<String?>? sourceApp,
     Value<String?>? sourceText,
@@ -7864,6 +7972,8 @@ class DraftsTableCompanion extends UpdateCompanion<DraftRow> {
       newMerchantName: newMerchantName ?? this.newMerchantName,
       note: note ?? this.note,
       tagIds: tagIds ?? this.tagIds,
+      accountSplit: accountSplit ?? this.accountSplit,
+      categorySplit: categorySplit ?? this.categorySplit,
       origin: origin ?? this.origin,
       sourceApp: sourceApp ?? this.sourceApp,
       sourceText: sourceText ?? this.sourceText,
@@ -7913,6 +8023,12 @@ class DraftsTableCompanion extends UpdateCompanion<DraftRow> {
     if (tagIds.present) {
       map['tag_ids'] = Variable<String>(tagIds.value);
     }
+    if (accountSplit.present) {
+      map['account_split'] = Variable<String>(accountSplit.value);
+    }
+    if (categorySplit.present) {
+      map['category_split'] = Variable<String>(categorySplit.value);
+    }
     if (origin.present) {
       map['origin'] = Variable<String>(origin.value);
     }
@@ -7952,6 +8068,8 @@ class DraftsTableCompanion extends UpdateCompanion<DraftRow> {
           ..write('newMerchantName: $newMerchantName, ')
           ..write('note: $note, ')
           ..write('tagIds: $tagIds, ')
+          ..write('accountSplit: $accountSplit, ')
+          ..write('categorySplit: $categorySplit, ')
           ..write('origin: $origin, ')
           ..write('sourceApp: $sourceApp, ')
           ..write('sourceText: $sourceText, ')
@@ -12821,6 +12939,8 @@ typedef $$DraftsTableTableCreateCompanionBuilder =
       Value<String?> newMerchantName,
       Value<String?> note,
       Value<String> tagIds,
+      Value<String?> accountSplit,
+      Value<String?> categorySplit,
       required String origin,
       Value<String?> sourceApp,
       Value<String?> sourceText,
@@ -12843,6 +12963,8 @@ typedef $$DraftsTableTableUpdateCompanionBuilder =
       Value<String?> newMerchantName,
       Value<String?> note,
       Value<String> tagIds,
+      Value<String?> accountSplit,
+      Value<String?> categorySplit,
       Value<String> origin,
       Value<String?> sourceApp,
       Value<String?> sourceText,
@@ -12918,6 +13040,16 @@ class $$DraftsTableTableFilterComposer
 
   ColumnFilters<String> get tagIds => $composableBuilder(
     column: $table.tagIds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountSplit => $composableBuilder(
+    column: $table.accountSplit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categorySplit => $composableBuilder(
+    column: $table.categorySplit,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13021,6 +13153,16 @@ class $$DraftsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get accountSplit => $composableBuilder(
+    column: $table.accountSplit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categorySplit => $composableBuilder(
+    column: $table.categorySplit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get origin => $composableBuilder(
     column: $table.origin,
     builder: (column) => ColumnOrderings(column),
@@ -13107,6 +13249,16 @@ class $$DraftsTableTableAnnotationComposer
   GeneratedColumn<String> get tagIds =>
       $composableBuilder(column: $table.tagIds, builder: (column) => column);
 
+  GeneratedColumn<String> get accountSplit => $composableBuilder(
+    column: $table.accountSplit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categorySplit => $composableBuilder(
+    column: $table.categorySplit,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get origin =>
       $composableBuilder(column: $table.origin, builder: (column) => column);
 
@@ -13171,6 +13323,8 @@ class $$DraftsTableTableTableManager
                 Value<String?> newMerchantName = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String> tagIds = const Value.absent(),
+                Value<String?> accountSplit = const Value.absent(),
+                Value<String?> categorySplit = const Value.absent(),
                 Value<String> origin = const Value.absent(),
                 Value<String?> sourceApp = const Value.absent(),
                 Value<String?> sourceText = const Value.absent(),
@@ -13191,6 +13345,8 @@ class $$DraftsTableTableTableManager
                 newMerchantName: newMerchantName,
                 note: note,
                 tagIds: tagIds,
+                accountSplit: accountSplit,
+                categorySplit: categorySplit,
                 origin: origin,
                 sourceApp: sourceApp,
                 sourceText: sourceText,
@@ -13213,6 +13369,8 @@ class $$DraftsTableTableTableManager
                 Value<String?> newMerchantName = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String> tagIds = const Value.absent(),
+                Value<String?> accountSplit = const Value.absent(),
+                Value<String?> categorySplit = const Value.absent(),
                 required String origin,
                 Value<String?> sourceApp = const Value.absent(),
                 Value<String?> sourceText = const Value.absent(),
@@ -13233,6 +13391,8 @@ class $$DraftsTableTableTableManager
                 newMerchantName: newMerchantName,
                 note: note,
                 tagIds: tagIds,
+                accountSplit: accountSplit,
+                categorySplit: categorySplit,
                 origin: origin,
                 sourceApp: sourceApp,
                 sourceText: sourceText,
