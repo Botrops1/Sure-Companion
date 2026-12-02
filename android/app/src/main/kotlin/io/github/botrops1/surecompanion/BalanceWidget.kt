@@ -15,9 +15,9 @@ import android.widget.RemoteViews
  * Issue #57: two ways, chosen when it is added.
  * - **Total** (what it always did): one account shows its balance, several show
  *   their total (so they must share a currency). A tap opens the app.
- * - **Each**: the accounts are shown next to each other, as many as fit the
- *   widget's size (up to five side by side and two rows). A tap on one account
- *   opens a new entry with that account chosen. The accounts may differ in currency.
+ * - **Each**: the accounts are shown next to each other (one row high) or one per
+ *   line (two rows high, issue #67), as many as fit the widget's size. A tap on
+ *   one account opens a new entry with that account chosen. The accounts may differ in currency.
  *
  * With the app lock on the app writes no balances, and this widget shows only
  * "Open Sure Companion" (the owner's decision for issue #30).
@@ -41,25 +41,37 @@ class BalanceWidget : AppWidgetProvider() {
     }
 
     companion object {
-        private const val COLUMNS = 5
-        private const val ROWS = 2
-        private val ROW_IDS = intArrayOf(R.id.balance_row1, R.id.balance_row2)
+        /** Accounts side by side (one row high): at most five, each at least this wide (dp). */
+        private const val MIN_CELL_DP = 76
         private val CELLS = intArrayOf(
             R.id.balance_cell1, R.id.balance_cell2, R.id.balance_cell3, R.id.balance_cell4, R.id.balance_cell5,
-            R.id.balance_cell6, R.id.balance_cell7, R.id.balance_cell8, R.id.balance_cell9, R.id.balance_cell10,
         )
         private val NAMES = intArrayOf(
             R.id.balance_name1, R.id.balance_name2, R.id.balance_name3, R.id.balance_name4, R.id.balance_name5,
-            R.id.balance_name6, R.id.balance_name7, R.id.balance_name8, R.id.balance_name9, R.id.balance_name10,
         )
         private val AMOUNTS = intArrayOf(
             R.id.balance_amt1, R.id.balance_amt2, R.id.balance_amt3, R.id.balance_amt4, R.id.balance_amt5,
-            R.id.balance_amt6, R.id.balance_amt7, R.id.balance_amt8, R.id.balance_amt9, R.id.balance_amt10,
+        )
+
+        /** One account per line (two rows high): at most eight lines of 26 dp under a header. */
+        private const val LINE_DP = 26
+        private const val LIST_HEADER_DP = 40
+        private val LINES = intArrayOf(
+            R.id.balance_lrow1, R.id.balance_lrow2, R.id.balance_lrow3, R.id.balance_lrow4,
+            R.id.balance_lrow5, R.id.balance_lrow6, R.id.balance_lrow7, R.id.balance_lrow8,
+        )
+        private val LINE_NAMES = intArrayOf(
+            R.id.balance_lname1, R.id.balance_lname2, R.id.balance_lname3, R.id.balance_lname4,
+            R.id.balance_lname5, R.id.balance_lname6, R.id.balance_lname7, R.id.balance_lname8,
+        )
+        private val LINE_AMOUNTS = intArrayOf(
+            R.id.balance_lamt1, R.id.balance_lamt2, R.id.balance_lamt3, R.id.balance_lamt4,
+            R.id.balance_lamt5, R.id.balance_lamt6, R.id.balance_lamt7, R.id.balance_lamt8,
         )
 
         fun render(context: Context, manager: AppWidgetManager, widgetId: Int) {
             val views = RemoteViews(context.packageName, R.layout.widget_balance)
-            views.setOnClickPendingIntent(R.id.balance_root, WidgetData.openAppPending(context))
+            views.setOnClickPendingIntent(android.R.id.background, WidgetData.openAppPending(context))
 
             val snapshot = WidgetData.snapshot(context)
             if (snapshot == null) {
@@ -81,8 +93,7 @@ class BalanceWidget : AppWidgetProvider() {
 
         /** The one-line message in the big box: nothing to show, and why. */
         private fun showMessage(context: Context, views: RemoteViews, caption: String) {
-            views.setViewVisibility(R.id.balance_total, View.VISIBLE)
-            views.setViewVisibility(R.id.balance_grid, View.GONE)
+            showOnly(views, R.id.balance_total)
             views.setTextViewText(R.id.balance_title, context.getString(R.string.widget_balance_name))
             views.setTextViewText(R.id.balance_amount, context.getString(R.string.widget_open_app))
             views.setTextViewText(R.id.balance_caption, caption)
@@ -93,8 +104,7 @@ class BalanceWidget : AppWidgetProvider() {
             val first = accounts.firstOrNull()
             val withBalance = accounts.filter { it.currency == first?.currency && it.balance != null }
             if (first == null || withBalance.isEmpty()) {
-                views.setViewVisibility(R.id.balance_total, View.VISIBLE)
-                views.setViewVisibility(R.id.balance_grid, View.GONE)
+                showOnly(views, R.id.balance_total)
                 views.setTextViewText(R.id.balance_title, context.getString(R.string.widget_balance_name))
                 views.setTextViewText(R.id.balance_amount, "–")
                 views.setTextViewText(R.id.balance_caption, context.getString(R.string.widget_balance_gone))
@@ -108,25 +118,41 @@ class BalanceWidget : AppWidgetProvider() {
                 context.getString(R.string.widget_balance_total, withBalance.size)
             }
             val amount = WidgetData.formatMoney(total, first.digits, first.currency, WidgetData.locale(context))
-            val at = WidgetData.balancesAt(context)
-            val caption = if (at == null) {
-                ""
-            } else {
-                val flags = if (DateUtils.isToday(at)) {
-                    DateUtils.FORMAT_SHOW_TIME
-                } else {
-                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL
-                }
-                context.getString(R.string.widget_balance_as_of, DateUtils.formatDateTime(context, at, flags))
-            }
-            views.setViewVisibility(R.id.balance_total, View.VISIBLE)
-            views.setViewVisibility(R.id.balance_grid, View.GONE)
+            val caption = asOf(context)
+            showOnly(views, R.id.balance_total)
             views.setTextViewText(R.id.balance_title, title)
             views.setTextViewText(R.id.balance_amount, amount)
             views.setTextViewText(R.id.balance_caption, caption)
             views.setViewVisibility(R.id.balance_caption, if (caption.isEmpty()) View.GONE else View.VISIBLE)
         }
 
+        /** Shows one of the three ways (total, side by side, list) and hides the other two. */
+        private fun showOnly(views: RemoteViews, container: Int) {
+            for (id in intArrayOf(R.id.balance_total, R.id.balance_row, R.id.balance_list)) {
+                views.setViewVisibility(id, if (id == container) View.VISIBLE else View.GONE)
+            }
+        }
+
+        /** "as of 12:05" (today) or with the date, or "" when the server never confirmed the balances. */
+        private fun asOf(context: Context): String {
+            val at = WidgetData.balancesAt(context) ?: return ""
+            val flags = if (DateUtils.isToday(at)) {
+                DateUtils.FORMAT_SHOW_TIME
+            } else {
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL
+            }
+            return context.getString(R.string.widget_balance_as_of, DateUtils.formatDateTime(context, at, flags))
+        }
+
+        private fun amountText(account: WidgetAccountInfo, locale: String): String =
+            account.balance?.let { WidgetData.formatMoney(it, account.digits, account.currency, locale) } ?: "–"
+
+        /**
+         * Issue #67. One row high: the accounts side by side, as many as fit (the
+         * rest are not shown; there is no "more" box, the owner resizes the widget or
+         * adds a second one). Two rows high: one account per line, as many lines
+         * as fit. In the order of the app's home screen.
+         */
         private fun renderEach(
             context: Context,
             manager: AppWidgetManager,
@@ -138,39 +164,39 @@ class BalanceWidget : AppWidgetProvider() {
                 showMessage(context, views, context.getString(R.string.widget_balance_gone))
                 return
             }
-            val options = manager.getAppWidgetOptions(widgetId)
-            val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
-            // Before Android has told the size, show the two cells by one the widget is added with.
-            val columns = if (width <= 0) 2 else WidgetData.cells(width, COLUMNS)
-            val rows = if (height <= 0) 1 else WidgetData.cells(height, ROWS)
-            val shown = minOf(accounts.size, columns * rows)
-
-            views.setViewVisibility(R.id.balance_total, View.GONE)
-            views.setViewVisibility(R.id.balance_grid, View.VISIBLE)
+            val size = WidgetData.size(context, manager, widgetId)
             val locale = WidgetData.locale(context)
-            for (row in 0 until ROWS) {
-                val rowUsed = row < rows && row * columns < shown
-                views.setViewVisibility(ROW_IDS[row], if (rowUsed) View.VISIBLE else View.GONE)
-                for (col in 0 until COLUMNS) {
-                    val cell = row * COLUMNS + col
-                    val index = row * columns + col
-                    if (!rowUsed || col >= columns) {
-                        views.setViewVisibility(CELLS[cell], View.GONE)
-                    } else if (index >= shown) {
-                        // Room for another account, but there is none: keep the width.
-                        views.setViewVisibility(CELLS[cell], View.INVISIBLE)
-                    } else {
-                        val account = accounts[index]
-                        views.setViewVisibility(CELLS[cell], View.VISIBLE)
-                        views.setTextViewText(NAMES[cell], account.name)
-                        val amount = account.balance?.let {
-                            WidgetData.formatMoney(it, account.digits, account.currency, locale)
-                        } ?: "–"
-                        views.setTextViewText(AMOUNTS[cell], amount)
-                        views.setOnClickPendingIntent(CELLS[cell], WidgetData.accountPending(context, account.id))
+            if (size != null && size.heightDp >= WidgetData.TWO_ROWS_DP) {
+                showOnly(views, R.id.balance_list)
+                views.setTextViewText(R.id.balance_list_at, asOf(context))
+                val fit = ((size.heightDp - LIST_HEADER_DP) / LINE_DP).coerceIn(1, LINES.size)
+                for (line in LINES.indices) {
+                    val account = if (line < fit) accounts.getOrNull(line) else null
+                    if (account == null) {
+                        views.setViewVisibility(LINES[line], View.GONE)
+                        continue
                     }
+                    views.setViewVisibility(LINES[line], View.VISIBLE)
+                    views.setTextViewText(LINE_NAMES[line], account.name)
+                    views.setTextViewText(LINE_AMOUNTS[line], amountText(account, locale))
+                    views.setOnClickPendingIntent(LINES[line], WidgetData.accountPending(context, account.id))
                 }
+                return
+            }
+            // Before Android has told the size: two side by side, as the widget is added.
+            val columns = if (size == null) 2 else (size.widthDp / MIN_CELL_DP).coerceIn(1, CELLS.size)
+            showOnly(views, R.id.balance_row)
+            for (cell in CELLS.indices) {
+                val account = if (cell < columns) accounts.getOrNull(cell) else null
+                if (account == null) {
+                    // Fewer accounts than room: the others share the width.
+                    views.setViewVisibility(CELLS[cell], View.GONE)
+                    continue
+                }
+                views.setViewVisibility(CELLS[cell], View.VISIBLE)
+                views.setTextViewText(NAMES[cell], account.name)
+                views.setTextViewText(AMOUNTS[cell], amountText(account, locale))
+                views.setOnClickPendingIntent(CELLS[cell], WidgetData.accountPending(context, account.id))
             }
         }
     }

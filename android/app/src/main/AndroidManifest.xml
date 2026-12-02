@@ -82,6 +82,15 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".StripSettingsActivity"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault.Dialog">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
+        <activity
             android:name=".PickAccountsActivity"
             android:exported="true"
             android:taskAffinity=""

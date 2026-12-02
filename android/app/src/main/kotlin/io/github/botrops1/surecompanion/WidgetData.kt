@@ -5,9 +5,12 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
+import android.util.TypedValue
 import android.widget.RemoteViews
 import org.json.JSONObject
 import java.io.File
@@ -15,6 +18,9 @@ import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
+
+/** How big a widget is on the home screen now, in dp (issue #67). */
+data class WidgetSize(val widthDp: Int, val heightDp: Int)
 
 /** A shortcut as the widgets know it: only an id and the button's text. */
 data class WidgetShortcutInfo(val id: String, val label: String)
@@ -174,9 +180,17 @@ object WidgetData {
         prefs(c).edit().putString("balance_mode_$widgetId", mode).apply()
     }
 
+    /** Issue #67: whether the strip or the single button shows names under the pictures (on unless switched off). */
+    fun showNames(c: Context, widgetId: Int): Boolean = prefs(c).getBoolean("names_$widgetId", true)
+
+    fun setShowNames(c: Context, widgetId: Int, show: Boolean) {
+        prefs(c).edit().putBoolean("names_$widgetId", show).apply()
+    }
+
     fun forget(c: Context, widgetIds: IntArray) {
         val editor = prefs(c).edit()
         for (id in widgetIds) {
+            editor.remove("names_$id")
             editor.remove("single_$id")
             editor.remove("balance_$id")
             editor.remove("balance_mode_$id")
@@ -256,8 +270,37 @@ object WidgetData {
 
     // ---- sizes and the drafts button ------------------------------------------
 
-    /** How many cells a widget is wide or high now (Android's usual cell is about 70 dp). */
-    fun cells(sizeDp: Int, max: Int): Int = ((sizeDp + 30) / 70).coerceIn(1, max)
+    /** A widget at least this high (dp) counts as two rows. One row is about 100 to 120 dp, two about 210 to 240 dp. */
+    const val TWO_ROWS_DP = 150
+
+    /**
+     * The widget's size now, or null before Android has told it. Android gives a
+     * range: in portrait the width is the smallest and the height the largest
+     * value, in landscape the other way round (AppWidgetManager docs). Issue #67:
+     * the earlier code read the landscape height in portrait.
+     */
+    fun size(c: Context, manager: AppWidgetManager, widgetId: Int): WidgetSize? {
+        val o = manager.getAppWidgetOptions(widgetId)
+        val minW = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        val maxW = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)
+        val minH = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        val maxH = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        val landscape = c.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val w = if (landscape) (if (maxW > 0) maxW else minW) else (if (minW > 0) minW else maxW)
+        val h = if (landscape) (if (minH > 0) minH else maxH) else (if (maxH > 0) maxH else minH)
+        return if (w <= 0 || h <= 0) null else WidgetSize(w, h)
+    }
+
+    /**
+     * Sets a view's width and height in dp. Only Android 12 and newer can change
+     * them in a widget; older phones keep the size from the layout file.
+     */
+    fun setSizeDp(views: RemoteViews, viewId: Int, widthDp: Int, heightDp: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setViewLayoutWidth(viewId, widthDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            views.setViewLayoutHeight(viewId, heightDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+        }
+    }
 
     /** Draws the drafts button into [image] and [label]: grey with none waiting, green with the number otherwise. */
     fun bindDrafts(c: Context, views: RemoteViews, image: Int, label: Int) {

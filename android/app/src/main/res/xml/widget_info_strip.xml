@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Issue #67: one or two rows high. "Settings" on a long press (names on or off);
+     on Android 12 and newer the widget is placed without asking first. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="io.github.botrops1.surecompanion.StripSettingsActivity"
     android:description="@string/widget_strip_description"
     android:initialLayout="@layout/widget_strip"
+    android:maxResizeHeight="240dp"
     android:maxResizeWidth="350dp"
     android:minHeight="40dp"
+    android:minResizeHeight="40dp"
     android:minResizeWidth="40dp"
     android:minWidth="250dp"
-    android:resizeMode="horizontal"
+    android:previewLayout="@layout/widget_strip_preview"
+    android:resizeMode="horizontal|vertical"
     android:targetCellHeight="1"
     android:targetCellWidth="4"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

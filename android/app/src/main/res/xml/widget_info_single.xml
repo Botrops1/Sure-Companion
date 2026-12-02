@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Issue #67: 1x1 up to 2x2. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="io.github.botrops1.surecompanion.PickShortcutActivity"
     android:description="@string/widget_single_description"
     android:initialLayout="@layout/widget_single"
+    android:maxResizeHeight="240dp"
+    android:maxResizeWidth="180dp"
     android:minHeight="40dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="40dp"
     android:minWidth="40dp"
-    android:resizeMode="none"
+    android:previewLayout="@layout/widget_single"
+    android:resizeMode="horizontal|vertical"
     android:targetCellHeight="1"
     android:targetCellWidth="1"
     android:updatePeriodMillis="0"
