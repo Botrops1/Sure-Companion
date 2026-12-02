@@ -93,6 +93,10 @@ class SyncController extends ChangeNotifier {
 
   /// Some trigger asked for the month to be downloaded in the next run.
   bool _wantDownload = false;
+
+  /// The pull down asked for the older months to be read again too (issue
+  /// #70). Cleared by the next download that runs.
+  bool _wantOlderRefresh = false;
   DateTime? _lastDownloadAt;
 
   /// The last download had a problem (for example the connection broke), so
@@ -212,7 +216,11 @@ class SyncController extends ChangeNotifier {
   }
 
   Future<void> _download(ServerSession session) async {
-    final report = await _downloader.run(session);
+    final refreshOlder = _wantOlderRefresh;
+    _wantOlderRefresh = false;
+    final report = await _downloader.run(session, refreshOlder: refreshOlder);
+    // A pull down whose download did not get through asks again next time.
+    if (refreshOlder && report.stop != null) _wantOlderRefresh = true;
     _lastDownloadStop = report.stop;
     _lastDownloadAt = _clock();
     switch (report.stop) {
@@ -285,8 +293,10 @@ class SyncController extends ChangeNotifier {
   }
 
   /// The pull-down and "Check again": ask the server about the connection
-  /// (and refresh the categories), then send what is waiting.
+  /// (and refresh the categories), then send what is waiting and download the
+  /// current month and the older months the phone keeps (issue #70).
   Future<void> refresh() async {
+    _wantOlderRefresh = true;
     try {
       await _connection.checkConnection(force: true, refreshLookups: true);
     } catch (e) {

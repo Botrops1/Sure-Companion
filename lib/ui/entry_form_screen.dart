@@ -272,21 +272,33 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
     // Issue #69: the draft's split by account comes back as it was left. An
     // account that is gone (or in another currency than the first) is left
-    // empty, an amount in another currency too: the user chooses again.
+    // empty, an amount in another currency too: the user chooses again. Also
+    // when the first account is gone and no other one could take its place:
+    // the rows come back with an empty first row, so saving the draft again
+    // never loses them.
     final parts = c.accountSplit;
-    if (parts != null && account != null && !c.type.isTransfer) {
+    if (parts != null && parts.isNotEmpty && !c.type.isTransfer) {
+      final firstId = account?.id;
+      final rowCurrency =
+          account?.currency ??
+          currency ??
+          parts.map((p) => p.currency).nonNulls.firstOrNull ??
+          [for (final p in parts.skip(1)) pick(p.id)?.currency]
+              .nonNulls
+              .firstOrNull;
       _accountSplit = _makeSplit(
         parts: [
           for (var i = 0; i < parts.length; i++)
             (
               i == 0
-                  ? account.id
-                  : pick(parts[i].id)?.currency == account.currency &&
-                        parts[i].id != account.id &&
+                  ? firstId
+                  : rowCurrency != null &&
+                        pick(parts[i].id)?.currency == rowCurrency &&
+                        parts[i].id != firstId &&
                         !parts.take(i).skip(1).any((p) => p.id == parts[i].id)
                   ? parts[i].id
                   : null,
-              parts[i].currency == account.currency
+              rowCurrency != null && parts[i].currency == rowCurrency
                   ? parts[i].amountCents
                   : null,
             ),
@@ -750,6 +762,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           ? null
           : (id) => setState(() {
               if (index == 0) {
+                final before = _currency();
                 _accountId = id;
                 _fillDraftAmount(accounts, id);
                 split.rows[0].choiceId = id;
@@ -761,12 +774,38 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                     row.choiceId = null;
                   }
                 }
-                split.recompute();
+                // Amounts typed for the old currency may not fit the new
+                // one (`12,50` in yen): those rows ask for an amount again.
+                final after = _currency();
+                if (after != before) {
+                  split.clearAmountsInvalidIn(after);
+                } else {
+                  split.recompute();
+                }
               } else {
                 split.setChoice(index, id);
               }
             }),
     );
+  }
+
+  /// Takes out of the account split every account that can no longer be used:
+  /// gone, not added any more, in another currency than the first row's (rows
+  /// after the first), or chosen twice.
+  void _dropUnusableSplitAccounts(List<Account> usable) {
+    final split = _accountSplit;
+    if (split == null) return;
+    Account? byId(String? id) => [
+      for (final a in usable)
+        if (a.id == id) a,
+    ].firstOrNull;
+    final first = byId(split.firstChoice);
+    final changed = split.clearChoices((index, id) {
+      final a = byId(id);
+      if (a == null) return false;
+      return index == 0 || first == null || a.currency == first.currency;
+    });
+    if (changed) setState(() {});
   }
 
   /// The usable accounts that could join [first] in a split by account.
@@ -871,7 +910,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final split = _split;
     final splitLines = split?.lines();
     if (split != null && splitLines == null) return;
-    // The same for a split by account: the parts must add up to the total.
+    // The same for a split by account: the parts must add up to the total. A
+    // row whose account is gone by now (or repeats another row's) asks for an
+    // account again, so the red text says what is missing.
+    if (_accountSplitting) _dropUnusableSplitAccounts(usable);
     final accountParts = _accountSplitting ? _accountSplit!.parts() : null;
     if (_accountSplitting && accountParts == null) return;
     if (accountParts != null &&

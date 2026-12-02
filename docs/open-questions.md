@@ -198,6 +198,8 @@ Open design points were: how many requests per tap, whether older entries are ed
   are **view only** (stored with `read_only_reason = older`, no swipe, tap says why); they are a cache that the first successful
   download of the next app session drops again (only entries the server has and the phone did not change; anything that waits or
   needs attention stays). Loaded months survive saving and pull-down within a session.
+- **Changed by issue #70 (owner, 2026-12-02):** "Once loaded, keep history of transactions in the app, do not clean it up. Update it
+  from server when online." Older months are no longer dropped; see Q31.
 
 ### Q23. Remaining budget while entering (issue #18)
 - **Decision (2026-11-15):** only the **household** budget of the family's current month, no setting. Cached in the `budgets`
@@ -289,3 +291,19 @@ so the link to the real bank transaction stays.
   - It was built on 2026-11-22 on a branch that was never merged; it came to `main` on 2026-11-27 (database change now **schema version 12**).
   - **Not together with the account split** (Q29): while one is on, the other is off. Combining them (every account part with its own category parts)
     is left for later.
+
+### Q31. Keep the transaction history (issue #70)
+The owner asked (2026-12-02): "Once loaded, keep history of transactions in the app, do not clean it up. Update it from server when online."
+Settled while building (change them here if you disagree):
+- **Nothing is cleaned up any more.** The phone remembers the first day of the oldest month it has downloaded (`settings` key
+  `history_kept_from`, no schema change). The history shows everything from there to the end of the current month, also after the app
+  restarts. When a month ends, the month that was current stays in the history.
+- **Updated from the server:** the first successful download of each app session, and every pull down, reads all kept older months again
+  in one request series (the current month first, then `start_date` = the oldest kept day, `end_date` = the day before the current month).
+  Changes made in the web app arrive; a transaction the server no longer lists goes, but only when the list was read completely (as for the
+  current month). A failure there changes nothing and is tried again by the next pull down or app start (not on every resume); it
+  does not show a problem on the home screen. Older months loaded with an earlier version are kept too.
+- **Older months stay view only** (Q22): change or delete them in the web app. That now also applies to the month that was current
+  before, once it has been read again.
+- "Load one older month" goes on from the oldest kept month; the 24-month safety stop still counts from the current month.
+

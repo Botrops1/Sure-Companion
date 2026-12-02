@@ -506,6 +506,101 @@ void main() {
       expect(find.text('Test Dollars'), findsNothing);
     });
 
+    m6Test('a draft whose first account is gone keeps its rows: the first '
+        'row asks for an account, and saving the draft again keeps them', (
+      tester,
+    ) async {
+      final h = await openSplitApp(tester);
+      await h.env.drafts.create(
+        const DraftContent(
+          type: EntryType.expense,
+          date: '2026-11-13',
+          accountId: 'a3',
+          accountSplit: [
+            DraftSplitPart(id: 'a3'),
+            DraftSplitPart(id: 'a2', amountCents: 300, currency: 'EUR'),
+          ],
+        ),
+      );
+      // Test Card is taken out of the app.
+      await h.env.accounts.setSelected('a3', false);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Draft'));
+      await tester.pumpAndSettle();
+      expect(amountField(1), findsOneWidget, reason: 'the rows came back');
+      expect(
+        tester
+            .widget<DropdownButtonFormField<String>>(accountField(0))
+            .initialValue,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<DropdownButtonFormField<String>>(accountField(1))
+            .initialValue,
+        'a2',
+      );
+      expect(amountText(tester, 1), '3,00');
+
+      final draftButton = find.widgetWithText(TextButton, 'Save as draft');
+      await scrollTo(tester, draftButton);
+      await scrollIntoReach(tester, draftButton);
+      await tester.tap(draftButton);
+      await tester.pumpAndSettle();
+      final kept = (await h.env.drafts.loadAll()).single.content.accountSplit;
+      expect(kept, hasLength(2));
+      expect(
+        kept![1],
+        const DraftSplitPart(id: 'a2', amountCents: 300, currency: 'EUR'),
+      );
+    });
+
+    m6Test('an account that is gone while the form is open: Save says which '
+        'part needs an account instead of doing nothing', (tester) async {
+      final h = await openSplitApp(tester);
+      await openForm(tester);
+      await startSplit(tester);
+      await tester.enterText(amountField(0), '6');
+      await tester.pump();
+      await chooseAccount(tester, 1, 'Test Card');
+      await h.env.accounts.setSelected('a3', false);
+      await tester.pumpAndSettle();
+      await save(tester);
+      expect(find.text('Choose an account for every part.'), findsOneWidget);
+      expect(h.sure.createdBodies, isEmpty);
+      await chooseAccount(tester, 1, 'Test Savings');
+      await save(tester);
+      expect(
+        {for (final b in h.sure.createdBodies) b['account_id']: b['amount']},
+        {'a1': '6.00', 'a2': '4.00'},
+      );
+    });
+
+    m6Test('a first row in another currency empties the amounts that no '
+        'longer fit and the accounts of the other rows', (tester) async {
+      final h = await openApp(
+        tester,
+        sure: splitServer()
+          ..setAccount('a5', 'Test Yen', cents: 5000, currency: 'JPY'),
+      );
+      await h.env.accounts.setSelected('a3', true);
+      await h.env.accounts.setSelected('a5', true);
+      await tester.pumpAndSettle();
+      await openForm(tester);
+      await startSplit(tester, total: '12');
+      await tester.enterText(amountField(0), '7,50');
+      await tester.pump();
+      await chooseAccount(tester, 1, 'Test Card');
+      await chooseAccount(tester, 0, 'Test Yen');
+      expect(amountText(tester, 0), '', reason: '7,50 yen is no amount');
+      expect(
+        tester
+            .widget<DropdownButtonFormField<String>>(accountField(1))
+            .initialValue,
+        isNull,
+      );
+    });
+
     m6Test('without an account for every part nothing is saved', (
       tester,
     ) async {

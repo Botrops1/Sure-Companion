@@ -245,12 +245,51 @@ class SplitEditor {
   }).toList();
 
   /// What a draft keeps of the rows: each row's choice and amount, whatever is
-  /// missing (an empty or unreadable amount is null).
+  /// missing (an empty or unreadable amount is null). The amount the form
+  /// filled into the last row by itself is not kept: reopened, that row
+  /// follows the total again.
   List<(String?, int?)> draftParts() {
     final bal = balance();
     return [
-      for (var i = 0; i < rows.length; i++) (rows[i].choiceId, bal.amounts[i]),
+      for (var i = 0; i < rows.length; i++)
+        (
+          rows[i].choiceId,
+          i == rows.length - 1 && !rows[i].manual ? null : bal.amounts[i],
+        ),
     ];
+  }
+
+  /// Takes the choice out of every row whose choice [keep] refuses (an account
+  /// that is gone or in another currency), and out of a row that repeats an
+  /// earlier row's choice. The row then asks for a choice again. Returns true
+  /// when something changed.
+  bool clearChoices(bool Function(int index, String id) keep) {
+    var changed = false;
+    final seen = <String>{};
+    for (var i = 0; i < rows.length; i++) {
+      final id = rows[i].choiceId;
+      if (id == null) continue;
+      if (!keep(i, id) || !seen.add(id)) {
+        rows[i].choiceId = null;
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  /// Empties every amount that is not valid in [currency] (after the currency
+  /// of the rows changed, a typed `12,50` may not fit any more), then fills
+  /// the last row in again.
+  void clearAmountsInvalidIn(String currency) {
+    for (final row in rows) {
+      final text = row.amount.text;
+      if (text.trim().isNotEmpty && parseAmount(text, currency).cents == null) {
+        _set(row, '');
+        if (identical(row, rows.last)) row.manual = false;
+      }
+    }
+    recompute();
+    onChanged();
   }
 
   void dispose() {
