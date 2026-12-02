@@ -127,52 +127,52 @@ class _AddedTile extends StatelessWidget {
     return Card(
       // A gap to the next card in the list (cards have no margin, U5).
       margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        title: Text(account.name),
-        subtitle: account.isGone
-            ? Text(l10n.accountsGone, style: TextStyle(color: scheme.error))
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_subtitle(l10n, account)),
-                  if (!account.showOnHome) Text(l10n.accountsNotOnHome),
-                ],
-              ),
-        isThreeLine: !account.isGone && !account.showOnHome,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Open eye: listed on the home screen. Crossed-out eye: added to
-            // the app, but not listed on the home screen.
-            IconButton(
-              icon: Icon(
-                account.showOnHome
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-              ),
-              tooltip: account.showOnHome
-                  ? l10n.accountsHideFromHome(account.name)
-                  : l10n.accountsShowOnHome(account.name),
-              onPressed: onToggleHome,
-            ),
-            IconButton(
-              icon: Icon(Icons.remove_circle_outline, color: scheme.error),
-              tooltip: l10n.accountsRemove(account.name),
-              onPressed: onRemove,
-            ),
-            ReorderableDragStartListener(
-              index: index,
-              child: Tooltip(
-                message: l10n.accountsDragHandle,
-                child: const SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Icon(Icons.drag_handle),
+      child: Column(
+        children: [
+          ListTile(
+            title: Text(account.name),
+            subtitle: account.isGone
+                ? Text(l10n.accountsGone, style: TextStyle(color: scheme.error))
+                : Text(_subtitle(l10n, account)),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: Icon(Icons.remove_circle_outline, color: scheme.error),
+                  tooltip: l10n.accountsRemove(account.name),
+                  onPressed: onRemove,
                 ),
-              ),
+                ReorderableDragStartListener(
+                  index: index,
+                  child: Tooltip(
+                    message: l10n.accountsDragHandle,
+                    child: const SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Icon(Icons.drag_handle),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          // Listed on the home screen or not: a switch on its own line, so
+          // the name has room and the choice says what it does (issue #87,
+          // U27; it was an eye icon). A screen reader names the account.
+          Semantics(
+            label: l10n.accountsOnHomeFor(account.name),
+            excludeSemantics: true,
+            toggled: account.showOnHome,
+            onTap: onToggleHome,
+            child: SwitchListTile(
+              key: ValueKey('on-home-${account.id}'),
+              dense: true,
+              title: Text(l10n.accountsOnHome),
+              value: account.showOnHome,
+              onChanged: (_) => onToggleHome(),
+            ),
+          ),
+        ],
       ),
     );
   }

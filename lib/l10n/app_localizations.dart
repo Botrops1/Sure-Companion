@@ -1183,8 +1183,20 @@ abstract class AppLocalizations {
   /// No description provided for @accountsAddedIntro.
   ///
   /// In en, this message translates to:
-  /// **'You can add entries and transfers to these accounts. The eye decides whether an account is also listed on the home screen.'**
+  /// **'You can add entries and transfers to these accounts. The switch decides whether an account is also listed on the home screen.'**
   String get accountsAddedIntro;
+
+  /// No description provided for @accountsOnHome.
+  ///
+  /// In en, this message translates to:
+  /// **'On the home screen'**
+  String get accountsOnHome;
+
+  /// No description provided for @accountsOnHomeFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} on the home screen'**
+  String accountsOnHomeFor(String name);
 
   /// No description provided for @accountsAddedEmpty.
   ///
@@ -1239,24 +1251,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove {name} from the app'**
   String accountsRemove(String name);
-
-  /// No description provided for @accountsShowOnHome.
-  ///
-  /// In en, this message translates to:
-  /// **'Show {name} on the home screen'**
-  String accountsShowOnHome(String name);
-
-  /// No description provided for @accountsHideFromHome.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide {name} from the home screen'**
-  String accountsHideFromHome(String name);
-
-  /// No description provided for @accountsNotOnHome.
-  ///
-  /// In en, this message translates to:
-  /// **'Not on the home screen'**
-  String get accountsNotOnHome;
 
   /// No description provided for @accountsDragHandle.
   ///

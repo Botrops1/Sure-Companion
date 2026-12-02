@@ -210,7 +210,16 @@
 
   "accountsTitle": "Choose accounts",
   "accountsAddedHeading": "Your accounts",
-  "accountsAddedIntro": "You can add entries and transfers to these accounts. The eye decides whether an account is also listed on the home screen.",
+  "accountsAddedIntro": "You can add entries and transfers to these accounts. The switch decides whether an account is also listed on the home screen.",
+  "accountsOnHome": "On the home screen",
+  "accountsOnHomeFor": "{name} on the home screen",
+  "@accountsOnHomeFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "accountsAddedEmpty": "None yet. Tap an account below to add it.",
   "accountsOtherHeading": "Other accounts on your Sure server",
   "accountsOtherEmpty": "No other accounts to choose from.",
@@ -222,11 +231,6 @@
   "@accountsAdd": { "placeholders": { "name": { "type": "String" } } },
   "accountsRemove": "Remove {name} from the app",
   "@accountsRemove": { "placeholders": { "name": { "type": "String" } } },
-  "accountsShowOnHome": "Show {name} on the home screen",
-  "@accountsShowOnHome": { "placeholders": { "name": { "type": "String" } } },
-  "accountsHideFromHome": "Hide {name} from the home screen",
-  "@accountsHideFromHome": { "placeholders": { "name": { "type": "String" } } },
-  "accountsNotOnHome": "Not on the home screen",
   "accountsDragHandle": "Drag to change the order",
   "accountsGone": "Not found on the server any more",
   "accountsSubtitle": "{currency} · {kind}",

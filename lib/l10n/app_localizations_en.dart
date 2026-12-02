@@ -635,7 +635,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountsAddedIntro =>
-      'You can add entries and transfers to these accounts. The eye decides whether an account is also listed on the home screen.';
+      'You can add entries and transfers to these accounts. The switch decides whether an account is also listed on the home screen.';
+
+  @override
+  String get accountsOnHome => 'On the home screen';
+
+  @override
+  String accountsOnHomeFor(String name) {
+    return '$name on the home screen';
+  }
 
   @override
   String get accountsAddedEmpty => 'None yet. Tap an account below to add it.';
@@ -669,19 +677,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String accountsRemove(String name) {
     return 'Remove $name from the app';
   }
-
-  @override
-  String accountsShowOnHome(String name) {
-    return 'Show $name on the home screen';
-  }
-
-  @override
-  String accountsHideFromHome(String name) {
-    return 'Hide $name from the home screen';
-  }
-
-  @override
-  String get accountsNotOnHome => 'Not on the home screen';
 
   @override
   String get accountsDragHandle => 'Drag to change the order';

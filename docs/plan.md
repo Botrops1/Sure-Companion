@@ -667,7 +667,7 @@ personal names out of a community-shared app, and does not look like an official
    marked with their unsynced time; tap → edit; swipe/delete with confirmation.
 8. **Waiting & problems**: every entry not yet synced, with its state and the error in plain words; "retry now".
 9. **Resolve**: the conflict / missing-reference sheet (section 7, 6.2 step 3).
-10. **Accounts setup** ("Choose accounts"): "Your accounts" = the accounts added to the app, in the user's order, each with an eye (listed on the home screen or not), a red minus in a circle (remove it from the app) and a drag handle; "Other accounts on your Sure server" = the offered accounts not added yet, ordered by kind (cash and bank, credit card, other asset, property, vehicle, then unknown kinds) and then by name; tap one to add it (investment, crypto, loan accounts hidden). *(Issue #42.)*
+10. **Accounts setup** ("Choose accounts"): "Your accounts" = the accounts added to the app, in the user's order, each with a red minus in a circle (remove it from the app), a drag handle and, on its own line, an "On the home screen" switch (listed on the home screen or not; an eye icon before issue #87); "Other accounts on your Sure server" = the offered accounts not added yet, ordered by kind (cash and bank, credit card, other asset, property, vehicle, then unknown kinds) and then by name; tap one to add it (investment, crypto, loan accounts hidden). *(Issue #42.)*
 11. **Shortcuts**: create, edit, reorder shop buttons.
 12. **Settings**: server addresses, API key (replace / log out), app lock, payment notifications (watched apps and masks, Q25), category order, number format & language,
     copy diagnostics, About (version, build time, licence, source link, "unofficial").

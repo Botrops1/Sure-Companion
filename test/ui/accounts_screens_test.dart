@@ -69,9 +69,18 @@ List<String> shownOnSetup(WidgetTester tester) {
     for (final tile in tester.widgetList<ListTile>(
       find.descendant(of: reorderable, matching: find.byType(ListTile)),
     ))
-      (tile.title! as Text).data!,
+      // The card's second tile is the "On the home screen" switch.
+      if ((tile.title! as Text).data! != 'On the home screen')
+        (tile.title! as Text).data!,
   ];
 }
+
+/// The "On the home screen" switch of an added account (issue #87, U27).
+Finder homeSwitch(String accountId) =>
+    find.byKey(ValueKey('on-home-$accountId'));
+
+bool onHome(WidgetTester tester, String accountId) =>
+    tester.widget<SwitchListTile>(homeSwitch(accountId)).value;
 
 void main() {
   group('M2 step 1: pick accounts and order them', () {
@@ -171,16 +180,13 @@ void main() {
       await tester.tap(find.text('Test Savings'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Hide Test Wallet from the home screen'));
+      await tester.tap(homeSwitch('a1'));
       await tester.pumpAndSettle();
-      // Still added: it stays in "Your accounts", marked, with an eye that now
-      // offers to show it again. It is not offered in the other list.
+      // Still added: it stays in "Your accounts" with its switch off
+      // (issue #87: a switch instead of the eye). It is not offered in the
+      // other list.
       expect(shownOnSetup(tester), ['Test Wallet', 'Test Savings']);
-      expect(find.text('Not on the home screen'), findsOneWidget);
-      expect(
-        find.byTooltip('Show Test Wallet on the home screen'),
-        findsOneWidget,
-      );
+      expect(onHome(tester, 'a1'), isFalse);
       expect(find.byTooltip('Add Test Wallet to the app'), findsNothing);
 
       await goBack(tester);
@@ -196,9 +202,9 @@ void main() {
       await tester.pumpAndSettle();
 
       await openChooser(tester);
-      await tester.tap(find.byTooltip('Show Test Wallet on the home screen'));
+      await tester.tap(homeSwitch('a1'));
       await tester.pumpAndSettle();
-      expect(find.text('Not on the home screen'), findsNothing);
+      expect(onHome(tester, 'a1'), isTrue);
       await goBack(tester);
       expect(find.text('Test Wallet'), findsOneWidget);
     });
@@ -210,21 +216,21 @@ void main() {
       await openChooser(tester);
       await tester.tap(find.text('Test Wallet'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Hide Test Wallet from the home screen'));
+      await tester.tap(homeSwitch('a1'));
       await tester.pumpAndSettle();
       await goBack(tester);
       expect(find.text('No accounts on the home screen'), findsOneWidget);
       expect(find.text('No accounts chosen yet'), findsNothing);
     });
 
-    testWidgets('the choice of the eye survives restarting the app', (
+    testWidgets('the choice of the switch survives restarting the app', (
       tester,
     ) async {
       final harness = await startedApp(tester);
       await openChooser(tester);
       await tester.tap(find.text('Test Wallet'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Hide Test Wallet from the home screen'));
+      await tester.tap(homeSwitch('a1'));
       await tester.pumpAndSettle();
       await goBack(tester);
 
@@ -232,7 +238,7 @@ void main() {
       expect(find.text('No accounts on the home screen'), findsOneWidget);
       await openChooser(tester);
       expect(shownOnSetup(tester), ['Test Wallet']);
-      expect(find.text('Not on the home screen'), findsOneWidget);
+      expect(onHome(tester, 'a1'), isFalse);
     });
 
     testWidgets('an account added again is on the home screen again', (
@@ -242,17 +248,13 @@ void main() {
       await openChooser(tester);
       await tester.tap(find.text('Test Wallet'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Hide Test Wallet from the home screen'));
+      await tester.tap(homeSwitch('a1'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Remove Test Wallet from the app'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Test Wallet'));
       await tester.pumpAndSettle();
-      expect(find.text('Not on the home screen'), findsNothing);
-      expect(
-        find.byTooltip('Hide Test Wallet from the home screen'),
-        findsOneWidget,
-      );
+      expect(onHome(tester, 'a1'), isTrue);
     });
 
     testWidgets('the other list is ordered by kind, then by name', (
