@@ -22,6 +22,7 @@ import 'history_filter_screen.dart';
 import 'l10n_text.dart';
 import 'widgets/category_avatar.dart';
 import 'widgets/entry_row.dart';
+import 'time_text.dart';
 
 /// Plan 13, screen 7: the current month (the family's month start day), newest
 /// day first. Search, filters and sorting (issue #50, decision Q26) work on the
@@ -152,7 +153,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       entries.historyItems,
       names,
       today: entries.now(),
-      current: period,
+      // "This month" is the calendar month, not every month kept.
+      current: entries.historyMonth,
     );
     final visible = [
       for (final item in sortHistory(filtered, _sort))
@@ -194,12 +196,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text(
-                l10n.homeHistoryBody(
-                  _day(period.start, entries.dateFormat),
-                  _day(period.end, entries.dateFormat),
+              // The months shown, by name (issue #88: calendar months).
+              child: Semantics(
+                header: true,
+                child: Text(
+                  monthRangeTitle(period),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),
           ),
@@ -445,6 +448,7 @@ class _EntryList extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = context.watch<EntriesController>();
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     // Headers and entries in one flat list, so the list can be built lazily.
     final rows = <Object>[];
@@ -470,10 +474,17 @@ class _EntryList extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Semantics(
               header: true,
+              // "Today", "Yesterday", "Mon 16.11." (issue #88).
               child: Text(
                 date == null
                     ? row
-                    : formatSureDate(date, controller.dateFormat),
+                    : dayHeader(
+                        date,
+                        controller.now(),
+                        dateFormat: controller.dateFormat,
+                        todayText: l10n.entryDateToday,
+                        yesterdayText: l10n.entryDateYesterday,
+                      ),
                 style: textTheme.titleSmall,
               ),
             ),
@@ -499,6 +510,7 @@ class _EntryList extends StatelessWidget {
 
 class _EntryTile extends StatelessWidget {
   const _EntryTile({
+    this.swipe = true,
     required this.entry,
     required this.onDeleted,
     this.showDate = false,
@@ -508,6 +520,9 @@ class _EntryTile extends StatelessWidget {
 
   /// The date is written in the line (when the list has no day headers).
   final bool showDate;
+
+  /// Swipe to delete (the history); not on the home screen's recent entries.
+  final bool swipe;
   final void Function(Iterable<String> localIds) onDeleted;
 
   Future<bool> _confirm(BuildContext context) async {
@@ -614,7 +629,7 @@ class _EntryTile extends StatelessWidget {
     );
 
     // Entries that are only shown cannot be deleted, so they cannot be swiped.
-    if (!entry.canEdit) return tile;
+    if (!swipe || !entry.canEdit) return tile;
     // MergeSemantics: one element for a screen reader, read as the entry's
     // text, with "open" and the delete action on it (without the merge the
     // swipe wrapper hid the text from the tappable element).
@@ -646,6 +661,7 @@ class _EntryTile extends StatelessWidget {
 /// delete both halves.
 class _TransferTile extends StatelessWidget {
   const _TransferTile({
+    this.swipe = true,
     required this.transfer,
     required this.onDeleted,
     this.showDate = false,
@@ -653,6 +669,7 @@ class _TransferTile extends StatelessWidget {
 
   final Transfer transfer;
   final bool showDate;
+  final bool swipe;
   final void Function(Iterable<String> localIds) onDeleted;
 
   Future<bool> _confirm(BuildContext context) async {
@@ -733,7 +750,7 @@ class _TransferTile extends StatelessWidget {
 
     // A split or web transfer is never part of a transfer made here, but a
     // half may be held read-only for another reason: then it is only shown.
-    if (transfer.halves.any((h) => h.isReadOnly)) return tile;
+    if (!swipe || transfer.halves.any((h) => h.isReadOnly)) return tile;
     return MergeSemantics(
       child: Semantics(
         customSemanticsActions: {
@@ -773,4 +790,31 @@ String? historyMerchantLine({
   if (merchant == null || merchant.isEmpty) return null;
   if (entryName.trim().toLowerCase() == merchant.toLowerCase()) return null;
   return merchant;
+}
+
+/// One line of the history, with its date, for the home screen's recent
+/// entries (issue #88). The same row as in the history; a tap opens the entry,
+/// but there is no swipe to delete on the home screen.
+class RecentEntryTile extends StatelessWidget {
+  const RecentEntryTile({super.key, required this.item});
+
+  final ListItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final transfer = item.transfer;
+    return transfer != null
+        ? _TransferTile(
+            transfer: transfer,
+            onDeleted: (_) {},
+            showDate: true,
+            swipe: false,
+          )
+        : _EntryTile(
+            entry: item.entry!,
+            onDeleted: (_) {},
+            showDate: true,
+            swipe: false,
+          );
+  }
 }

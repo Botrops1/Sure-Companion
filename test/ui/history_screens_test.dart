@@ -80,7 +80,7 @@ void main() {
   }
 
   Future<void> openHistory(WidgetTester tester) async {
-    await tester.tap(find.text('Transaction history'));
+    await tester.tap(find.text('See all'));
     await tester.pumpAndSettle();
   }
 
@@ -101,9 +101,10 @@ void main() {
     uiTest('home has a way in; the month and the family\'s date format '
         'are shown', (tester) async {
       await openApp(tester);
-      expect(find.text('Transaction history'), findsOneWidget);
-      expect(find.text('Entries of 01.11.2026 to 30.11.2026'), findsOneWidget);
+      // Issue #88: the recent entries and "See all" instead of a card.
+      expect(find.text('Recent entries'), findsOneWidget);
       await openHistory(tester);
+      expect(find.text('November 2026'), findsOneWidget);
       expect(find.text('No entries in this period'), findsOneWidget);
     });
 
@@ -144,8 +145,8 @@ void main() {
       await tester.pumpAndSettle();
       await openHistory(tester);
 
-      expect(find.text('12.11.2026'), findsOneWidget);
-      expect(find.text('05.11.2026'), findsOneWidget);
+      expect(find.text('Yesterday'), findsOneWidget);
+      expect(find.text('Thu 05.11.'), findsOneWidget);
       expect(find.text('Web shop'), findsOneWidget);
       expect(find.text('Jar top-up'), findsOneWidget);
       expect(find.text('Coffee'), findsOneWidget);
@@ -153,8 +154,8 @@ void main() {
       expect(find.text(money('-19,99')), findsOneWidget);
       expect(find.text(money('5,00')), findsOneWidget); // income, no minus
       expect(
-        tester.getTopLeft(find.text('12.11.2026')).dy,
-        lessThan(tester.getTopLeft(find.text('05.11.2026')).dy),
+        tester.getTopLeft(find.text('Yesterday')).dy,
+        lessThan(tester.getTopLeft(find.text('Thu 05.11.')).dy),
         reason: 'newest day first',
       );
 
@@ -238,7 +239,7 @@ void main() {
           categoryId: 'c-food',
         );
       await openHistory(tester);
-      expect(find.text('Entries of 01.11.2026 to 30.11.2026'), findsOneWidget);
+      expect(find.text('November 2026'), findsOneWidget);
       expect(find.text('October lunch'), findsNothing);
 
       final button = find.text('Load one older month');
@@ -249,7 +250,7 @@ void main() {
       );
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(find.text('Entries of 01.10.2026 to 30.11.2026'), findsOneWidget);
+      expect(find.text('October – November 2026'), findsOneWidget);
       expect(find.text('October lunch'), findsOneWidget);
       expect(find.text('Older month · view only'), findsOneWidget);
       expect(find.text('August lunch'), findsNothing);
@@ -266,7 +267,7 @@ void main() {
         find.text('The server has no entries in that month.'),
         findsOneWidget,
       );
-      expect(find.text('Entries of 01.09.2026 to 30.11.2026'), findsOneWidget);
+      expect(find.text('September – November 2026'), findsOneWidget);
 
       // Tapping the older entry says why it cannot be changed.
       await tapEntry(tester, 'October lunch');
@@ -290,7 +291,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Entries of 01.09.2026 to 30.11.2026'), findsOneWidget);
+      expect(find.text('September – November 2026'), findsOneWidget);
     });
   });
 

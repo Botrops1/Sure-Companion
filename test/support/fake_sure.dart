@@ -175,6 +175,9 @@ class FakeSure {
   String familyName = 'Test Family';
   String familyLocale = 'de';
 
+  /// The family's month start day (Sure allows 1 to 28).
+  int familyMonthStartDay = 1;
+
   /// If set, `/api/v1/family_settings` answers with this status.
   int? familyStatus;
 
@@ -1216,7 +1219,7 @@ class FakeSure {
           'date_format': '%d.%m.%Y',
           'country': 'DE',
           'timezone': 'Europe/Berlin',
-          'month_start_day': 1,
+          'month_start_day': familyMonthStartDay,
         }),
         200,
         headers: {'content-type': 'application/json'},

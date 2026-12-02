@@ -69,7 +69,7 @@ void main() {
     current = h;
     await h.sync.refresh();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Transaction history'));
+    await tester.tap(find.text('See all'));
     await tester.pumpAndSettle();
   }
 
@@ -374,13 +374,13 @@ void main() {
       tester,
     ) async {
       await openHistory(tester);
-      expect(top(tester, '12.11.2026'), lessThan(top(tester, '05.11.2026')));
+      expect(top(tester, 'Yesterday'), lessThan(top(tester, 'Thu 05.11.')));
       await sortBy(tester, 'Date, oldest first');
-      expect(top(tester, '02.11.2026'), lessThan(top(tester, '05.11.2026')));
-      expect(top(tester, '05.11.2026'), lessThan(top(tester, '12.11.2026')));
+      expect(top(tester, 'Mon 02.11.'), lessThan(top(tester, 'Thu 05.11.')));
+      expect(top(tester, 'Thu 05.11.'), lessThan(top(tester, 'Yesterday')));
       expect(top(tester, 'Rent'), lessThan(top(tester, 'Coffee')));
       await sortBy(tester, 'Date, newest first');
-      expect(top(tester, '12.11.2026'), lessThan(top(tester, '02.11.2026')));
+      expect(top(tester, 'Yesterday'), lessThan(top(tester, 'Mon 02.11.')));
     });
 
     uiTest('by amount: one flat list, each line says its date', (tester) async {

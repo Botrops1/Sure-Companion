@@ -2,7 +2,6 @@ import '../api/api_result.dart';
 import '../api/sure_api_client.dart';
 import '../data/repo/accounts_repository.dart';
 import '../data/repo/entries_repository.dart';
-import '../data/repo/family_settings_repository.dart';
 import '../domain/date_period.dart';
 import '../security/safe_logger.dart';
 import 'connection_service.dart';
@@ -28,7 +27,7 @@ class DownloadReport {
 }
 
 /// The download of the current period's transactions (plan 6.2 step 5): one
-/// request for the chosen accounts and the family's current month (more pages
+/// request for the chosen accounts and the current calendar month (more pages
 /// only when a month holds more than 100), merged into the phone's copy by
 /// [EntriesRepository.mergeServerTransactions].
 ///
@@ -38,7 +37,6 @@ class TransactionsSync {
   TransactionsSync(
     this._client,
     this._accounts,
-    this._family,
     this._entries, {
     SafeLogger? logger,
     DateTime Function()? clock,
@@ -47,7 +45,6 @@ class TransactionsSync {
 
   final SureApiClient _client;
   final AccountsRepository _accounts;
-  final FamilySettingsRepository _family;
   final EntriesRepository _entries;
   final SafeLogger _log;
   final DateTime Function() _clock;
@@ -57,11 +54,9 @@ class TransactionsSync {
   Future<bool> hasChosenAccounts() async =>
       (await _accounts.loadAll()).any((a) => a.selected && !a.isGone);
 
-  /// The period this phone keeps up to date and shows in the history.
-  Future<DatePeriod> currentPeriodNow() async {
-    final family = await _family.load();
-    return currentPeriod(_clock(), family?.monthStartDay ?? 1);
-  }
+  /// The period this phone keeps up to date and shows in the history: the
+  /// calendar month (issue #88; it was the family's month).
+  Future<DatePeriod> currentPeriodNow() async => calendarMonth(_clock());
 
   /// Downloads the current period. The first successful download of a session,
   /// and every one with [refreshOlder] (pull down), also reads the older
@@ -122,10 +117,7 @@ class TransactionsSync {
     final oldest = await _entries.oldestOlderDate();
     final date = oldest == null ? null : parseIsoDate(oldest);
     if (date == null) return;
-    final family = await _family.load();
-    await _entries.keepHistoryFrom(
-      currentPeriod(date, family?.monthStartDay ?? 1).start,
-    );
+    await _entries.keepHistoryFrom(calendarMonth(date).start);
   }
 
   /// Issue #70: reads the months the phone keeps before [current] again, in
@@ -142,7 +134,7 @@ class TransactionsSync {
     _olderRefreshedThisSession = true;
     final from = await _entries.historyKeptFrom();
     if (from == null || from.compareTo(current.start) >= 0) return true;
-    final older = DatePeriod(from, periodBefore(current).end);
+    final older = DatePeriod(from, calendarMonthBefore(current.start).end);
     final result = await _client.fetchTransactions(
       session.choice.address,
       session.apiKey,

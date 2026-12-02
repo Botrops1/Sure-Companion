@@ -71,13 +71,7 @@ void main() {
         logger: env.log,
       ),
       uploader,
-      TransactionsSync(
-        api,
-        env.accounts,
-        env.family,
-        env.entries,
-        logger: env.log,
-      ),
+      TransactionsSync(api, env.accounts, env.entries, logger: env.log),
       logger: env.log,
     );
   });
