@@ -2,6 +2,7 @@ import '../api/api_result.dart';
 import '../api/sure_api_client.dart';
 import '../data/repo/accounts_repository.dart';
 import '../data/repo/entries_repository.dart';
+import '../data/repo/family_settings_repository.dart';
 import '../domain/date_period.dart';
 import '../security/safe_logger.dart';
 import 'connection_service.dart';
@@ -37,6 +38,7 @@ class TransactionsSync {
   TransactionsSync(
     this._client,
     this._accounts,
+    this._family,
     this._entries, {
     SafeLogger? logger,
     DateTime Function()? clock,
@@ -45,6 +47,7 @@ class TransactionsSync {
 
   final SureApiClient _client;
   final AccountsRepository _accounts;
+  final FamilySettingsRepository _family;
   final EntriesRepository _entries;
   final SafeLogger _log;
   final DateTime Function() _clock;
@@ -57,6 +60,13 @@ class TransactionsSync {
   /// The period this phone keeps up to date and shows in the history: the
   /// calendar month (issue #88; it was the family's month).
   Future<DatePeriod> currentPeriodNow() async => calendarMonth(_clock());
+
+  /// The family's current month (plan 6.2 step 5): budgets are kept per
+  /// family month, also after the history moved to calendar months (#88).
+  Future<DatePeriod> familyPeriodNow() async {
+    final family = await _family.load();
+    return currentPeriod(_clock(), family?.monthStartDay ?? 1);
+  }
 
   /// Downloads the current period. The first successful download of a session,
   /// and every one with [refreshOlder] (pull down), also reads the older

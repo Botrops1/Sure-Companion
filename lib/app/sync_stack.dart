@@ -66,7 +66,7 @@ class SyncStack {
         EntryChangeUploader(api, entries, uploader, merchants, tags),
       ),
       uploader,
-      TransactionsSync(api, accounts, entries),
+      TransactionsSync(api, accounts, family, entries),
       budgets: BudgetsSync(api, budgets),
     );
   }

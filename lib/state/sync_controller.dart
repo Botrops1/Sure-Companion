@@ -228,7 +228,8 @@ class SyncController extends ChangeNotifier {
         // Issue #18: after the month, what is left of the budgets. Whatever
         // happens there stays there.
         try {
-          await _budgets?.run(session, await _downloader.currentPeriodNow());
+          // The family's month, not the history's calendar month (#88).
+          await _budgets?.run(session, await _downloader.familyPeriodNow());
         } catch (e) {
           _log.log(LogEvent.uiError, error: e);
         }

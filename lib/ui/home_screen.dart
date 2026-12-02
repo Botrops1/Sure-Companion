@@ -82,7 +82,9 @@ class _HomeScreenState extends State<HomeScreen> {
       floatingActionButton: ValueListenableBuilder<bool>(
         valueListenable: _extended,
         builder: (context, extended, _) => FloatingActionButton.extended(
-          tooltip: l10n.homeNewEntry,
+          // With its text showing, a tooltip would only repeat it for a
+          // screen reader.
+          tooltip: extended ? null : l10n.homeNewEntry,
           isExtended: extended,
           onPressed: () => _open(context, const EntryFormScreen()),
           icon: const Icon(Icons.add),
@@ -90,10 +92,17 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       // Pull down = check again and send what waits (plan 6.1: manual trigger).
-      body: NotificationListener<ScrollUpdateNotification>(
+      // Scrolling, and a list that changes its length (it can jump back to
+      // the top without scrolling), both decide whether the text shows.
+      body: NotificationListener<Notification>(
         onNotification: (n) {
-          if (n.metrics.axis == Axis.vertical) {
-            _extended.value = n.metrics.pixels <= 8;
+          final metrics = switch (n) {
+            ScrollUpdateNotification(:final metrics) => metrics,
+            ScrollMetricsNotification(:final metrics) => metrics,
+            _ => null,
+          };
+          if (metrics != null && metrics.axis == Axis.vertical) {
+            _extended.value = metrics.pixels <= 8;
           }
           return false;
         },
@@ -458,8 +467,10 @@ class _RecentSection extends StatelessWidget {
       return item.transfer!.halves.any((h) => onHome.contains(h.accountId));
     }
 
+    // Not only this month: on the 1st, last month's entries are still the
+    // recent ones (entries dated after today are left out).
     final recent = sortHistory([
-      for (final item in entries.historyItems)
+      for (final item in entries.recentItems)
         if (listed(item)) item,
     ], HistorySort.newest).take(count).toList();
 

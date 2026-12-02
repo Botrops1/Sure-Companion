@@ -52,7 +52,7 @@ Future<AppHarness> startedApp(
 }
 
 Future<void> openForm(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('New entry'));
+  await tester.tap(find.byType(FloatingActionButton));
   await tester.pumpAndSettle();
 }
 

@@ -104,4 +104,33 @@ void main() {
       const DatePeriod('2026-10-01', '2026-10-31'),
     );
   });
+
+  test('budgets keep the family month: the budget from the 15th is found '
+      '(review of issue #88)', () async {
+    sure.setBudget('b1', '2026-10-15', left: {'c-food': 4500});
+    await env.sync!.syncNow(download: true);
+    await entries.load();
+    final left = entries.budgetLeft('c-food', 'EUR', '2026-11-13');
+    expect(left, isNotNull);
+  });
+
+  test('recent entries: last month counts on the 1st, a planned entry '
+      'later this month does not (review of issue #88)', () async {
+    web('2026-11-28', 'Planned rent');
+    web('2026-11-12', 'Last week');
+    now = DateTime.utc(2026, 11, 13, 9, 15);
+    await env.sync!.syncNow(download: true);
+    await entries.load();
+    final names = [for (final i in entries.recentItems) i.entry!.name];
+    expect(names, ['Last week']);
+
+    // A new month: November's entries stay among the recent ones, also
+    // without "Load older".
+    now = DateTime.utc(2026, 12, 1, 8, 0);
+    await entries.load();
+    expect(entries.historyMonth, const DatePeriod('2026-12-01', '2026-12-31'));
+    expect([
+      for (final i in entries.recentItems) i.entry!.name,
+    ], containsAll(['Planned rent', 'Last week']));
+  });
 }

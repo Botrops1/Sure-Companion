@@ -438,7 +438,7 @@ void main() {
     ) async {
       await startedApp(tester, size: const Size(360, 640), textScale: 1.6);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byTooltip('New entry'));
+      await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.scrollUntilVisible(

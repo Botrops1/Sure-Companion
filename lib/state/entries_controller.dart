@@ -257,6 +257,11 @@ class EntriesController extends ChangeNotifier {
   /// about to be deleted are not in it.
   List<Entry> get history => _history;
 
+  /// The newest entries dated up to today, of any month, newest first (issue
+  /// #88): the home screen picks the last ones of the accounts it lists.
+  List<ListItem> get recentItems => _recentItems;
+  List<ListItem> _recentItems = const [];
+
   /// The family's current "month" (plan 6.2 step 5). Budgets use it.
   DatePeriod get period => _period ?? currentPeriod(_clock(), 1);
 
@@ -470,13 +475,15 @@ class EntriesController extends ChangeNotifier {
       final period = currentPeriod(_clock(), family?.monthStartDay ?? 1);
       final budgetLines =
           await _budgets?.loadFor(period.start) ?? const <BudgetLineRow>[];
+      // Issue #88: the home screen's recent entries, not limited to a month.
+      final recent = await _entries.loadRecent(isoDate(_clock()));
       final keptFrom = await _entries.historyKeptFrom();
       final historyMonth = calendarMonth(_clock());
       final history = await _entries.loadHistory(
         _historyRange(historyMonth, keptFrom),
       );
       final halves = await _entries.loadTransferHalves({
-        for (final e in [...notSynced, ...history])
+        for (final e in [...notSynced, ...history, ...recent])
           if (e.isTransferHalf) e.transferGroupId!,
       });
       if (_disposed) return;
@@ -493,6 +500,7 @@ class EntriesController extends ChangeNotifier {
       _halvesByGroup = halves;
       _notSyncedItems = groupTransfers(notSynced, halvesOf: halves);
       _historyItems = groupTransfers(history, halvesOf: halves);
+      _recentItems = groupTransfers(recent, halvesOf: halves);
       _period = period;
       _historyMonth = historyMonth;
       _keptFrom = keptFrom;
