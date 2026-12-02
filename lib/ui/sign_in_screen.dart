@@ -180,10 +180,7 @@ class _SignInScreenState extends State<SignInScreen> {
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [],
             textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: l10n.signInEmail,
-              border: const OutlineInputBorder(),
-            ),
+            decoration: InputDecoration(labelText: l10n.signInEmail),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -202,7 +199,6 @@ class _SignInScreenState extends State<SignInScreen> {
               labelText: l10n.signInPassword,
               errorText: _needsCode ? null : _error,
               errorMaxLines: 5,
-              border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 tooltip: _passwordHidden
                     ? l10n.signInShowPassword
@@ -241,7 +237,6 @@ class _SignInScreenState extends State<SignInScreen> {
                 labelText: l10n.signInCode,
                 errorText: _error,
                 errorMaxLines: 5,
-                border: const OutlineInputBorder(),
               ),
             ),
           ],

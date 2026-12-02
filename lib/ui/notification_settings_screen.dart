@@ -6,6 +6,7 @@ import '../security/notification_reader.dart';
 import '../security/safe_logger.dart';
 import '../state/notification_reader_controller.dart';
 import 'notification_mask_editor_screen.dart';
+import 'widgets/section_heading.dart';
 
 /// "Payment notifications" (decision Q25): the switch, whether Android allows
 /// notification access, and the apps whose messages become drafts.
@@ -106,13 +107,7 @@ class _NotificationSettingsScreenState
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  l10n.notificationsAppsHeading,
-                  style: textTheme.titleMedium,
-                ),
-              ),
+              child: SectionHeading(l10n.notificationsAppsHeading),
             ),
             if (controller.apps.isEmpty)
               Padding(
@@ -302,13 +297,7 @@ class _WatchedAppScreen extends StatelessWidget {
           const Divider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Semantics(
-              header: true,
-              child: Text(
-                l10n.notificationsMasksHeading,
-                style: textTheme.titleMedium,
-              ),
-            ),
+            child: SectionHeading(l10n.notificationsMasksHeading),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),

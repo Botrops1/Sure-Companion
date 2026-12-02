@@ -7,6 +7,7 @@ import '../domain/history_filter.dart';
 import '../domain/money.dart';
 import '../domain/sure_date_format.dart';
 import '../l10n/app_localizations.dart';
+import 'widgets/section_heading.dart';
 
 /// What the filter screen lets the user choose from.
 class HistoryFilterOptions {
@@ -163,10 +164,7 @@ class _HistoryFilterScreenState extends State<HistoryFilterScreen> {
 
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-      child: Semantics(
-        header: true,
-        child: Text(text, style: textTheme.titleSmall),
-      ),
+      child: SectionHeading(text),
     );
 
     Widget chips<T>(

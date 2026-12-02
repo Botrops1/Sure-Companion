@@ -6,6 +6,7 @@ import '../../domain/server_address.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/connection_controller.dart';
 import '../l10n_text.dart';
+import 'section_heading.dart';
 
 enum _TestState { testing, reachable, notReachable, untrusted }
 
@@ -92,7 +93,7 @@ class _AddressEditorState extends State<AddressEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.addressesHeading, style: theme.textTheme.titleMedium),
+        SectionHeading(l10n.addressesHeading),
         const SizedBox(height: 8),
         for (var i = 0; i < settings.addresses.length; i++)
           _AddressCard(
@@ -129,7 +130,6 @@ class _AddressEditorState extends State<AddressEditor> {
                     hintText: l10n.addressFieldHint,
                     errorText: _error,
                     errorMaxLines: 4,
-                    border: const OutlineInputBorder(),
                   ),
                 ),
               ),

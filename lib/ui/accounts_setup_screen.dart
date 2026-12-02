@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import 'l10n_text.dart';
+import 'widgets/section_heading.dart';
 
 /// Add accounts to the app, choose which of them the home screen lists (the
 /// eye), remove them (the red minus) and drag them into order (plan 13,
@@ -92,12 +93,9 @@ class _Heading extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    header: true,
-    child: Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-    ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: SectionHeading(text),
   );
 }
 
@@ -127,6 +125,8 @@ class _AddedTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Card(
+      // A gap to the next card in the list (cards have no margin, U5).
+      margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         title: Text(account.name),
         subtitle: account.isGone
@@ -188,6 +188,8 @@ class _OtherTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Card(
+      // A gap to the next card in the list (cards have no margin, U5).
+      margin: const EdgeInsets.only(bottom: 8),
       child: Semantics(
         // Read out as "Add <name> to the app", not just the name.
         label: l10n.accountsAdd(account.name),
@@ -220,6 +222,8 @@ class _NothingDownloaded extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
     return Card(
+      // A gap to the next card in the list (cards have no margin, U5).
+      margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

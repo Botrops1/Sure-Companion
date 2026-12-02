@@ -30,6 +30,7 @@ import 'shortcuts_screen.dart';
 import 'status_tone.dart';
 import 'time_text.dart';
 import 'waiting_screen.dart';
+import 'widgets/section_heading.dart';
 
 /// Home: the connection status, then the chosen accounts with their balances.
 class HomeScreen extends StatelessWidget {
@@ -99,7 +100,6 @@ class _AccountsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final accounts = context.watch<AccountsController>();
     if (!accounts.loaded) return const SizedBox.shrink();
 
@@ -112,13 +112,7 @@ class _AccountsSection extends StatelessWidget {
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.homeAccountsHeading,
-                style: textTheme.titleMedium,
-              ),
-            ),
+            SectionHeading(l10n.homeAccountsHeading),
             TextButton(
               onPressed: onChoose,
               child: Text(l10n.homeChooseAccounts),
@@ -180,13 +174,7 @@ class _ShortcutsSection extends StatelessWidget {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  l10n.shortcutsHeading,
-                  style: textTheme.titleMedium,
-                ),
-              ),
+              SectionHeading(l10n.shortcutsHeading),
               TextButton(onPressed: manage, child: Text(l10n.shortcutsManage)),
             ],
           ),
@@ -268,13 +256,7 @@ class _DraftsSectionState extends State<_DraftsSection> {
                   spacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        l10n.draftsHeading,
-                        style: textTheme.titleMedium,
-                      ),
-                    ),
+                    SectionHeading(l10n.draftsHeading),
                     Text(
                       count,
                       key: const Key('drafts-count'),

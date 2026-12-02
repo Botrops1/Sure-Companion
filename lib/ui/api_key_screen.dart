@@ -111,7 +111,6 @@ class _ApiKeyScreenState extends State<ApiKeyScreen> {
               labelText: l10n.keyFieldLabel,
               errorText: _error,
               errorMaxLines: 5,
-              border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 tooltip: _hidden ? l10n.keyShow : l10n.keyHide,
                 icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),

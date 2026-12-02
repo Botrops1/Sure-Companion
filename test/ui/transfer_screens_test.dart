@@ -495,13 +495,7 @@ void main() {
       await h.sync.refresh();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'home');
-      await tester.scrollUntilVisible(
-        find.text('Transaction history'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Transaction history'));
-      await tester.pumpAndSettle();
+      await openHistoryFromHome(tester);
       expect(tester.takeException(), isNull, reason: 'history');
       await tester.ensureVisible(find.textContaining('Transfer: Test Wallet'));
       await tester.pumpAndSettle();

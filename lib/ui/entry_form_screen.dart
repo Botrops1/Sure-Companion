@@ -34,6 +34,7 @@ import 'split_editor.dart';
 import 'tag_picker_screen.dart';
 import 'widgets/category_avatar.dart';
 import 'widgets/split_rows.dart';
+import 'widgets/section_heading.dart';
 
 /// The entry form (plan 13, screen 4): expense or income, amount, account,
 /// category, date, merchant, note (with earlier notes as suggestions) and tags,
@@ -1706,7 +1707,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 onPick: (id) => setState(() => _categoryId = id),
               ),
             const SizedBox(height: 16),
-            Text(l10n.entryDateLabel, style: textTheme.labelLarge),
+            SectionHeading(l10n.entryDateLabel),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
