@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/app/theme.dart';
 import 'package:sure_companion/domain/entry.dart';
+import 'package:sure_companion/ui/widgets/entry_row.dart';
 import 'package:sure_companion/ui/widgets/section_heading.dart';
 
 import '../support/app_harness.dart';
@@ -225,5 +226,46 @@ void main() {
     expect(save.hitTestable(), findsOneWidget);
     expect(tester.getBottomLeft(save).dy, lessThanOrEqualTo(640 - 320));
     expect(find.text('Save as draft').hitTestable(), findsOneWidget);
+  });
+
+  uiTest('U7/U24 (issue #87): a waiting entry is the same row with a clock '
+      'badge in History and in Waiting', (tester) async {
+    final h = await openApp(tester, offline: true);
+    await h.env.entries.createLocal(
+      const EntryDraft(
+        type: EntryType.expense,
+        accountId: 'a1',
+        currency: 'EUR',
+        amountCents: 1250,
+        date: '2026-11-16',
+        categoryId: 'c-food',
+        name: 'Test bread',
+      ),
+    );
+    await tester.pumpAndSettle();
+    final row = find.ancestor(
+      of: find.text('Test bread'),
+      matching: find.byType(EntryRow),
+    );
+
+    await openHistoryFromHome(tester);
+    expect(row, findsOneWidget);
+    final inHistory = tester.widget<EntryRow>(row);
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.byKey(const ValueKey('entry-badge-waiting')),
+      ),
+      findsOneWidget,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await openWaitingList(tester);
+    expect(row, findsOneWidget);
+    final inWaiting = tester.widget<EntryRow>(row);
+    expect(inWaiting.amount, inHistory.amount);
+    expect(inWaiting.amountColor, inHistory.amountColor);
+    expect(inWaiting.badge, EntryBadge.waiting);
   });
 }

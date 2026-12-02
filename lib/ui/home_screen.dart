@@ -31,6 +31,10 @@ import 'status_tone.dart';
 import 'time_text.dart';
 import 'waiting_screen.dart';
 import 'widgets/section_heading.dart';
+import '../domain/entry.dart';
+import 'amount_colors.dart';
+import 'widgets/category_avatar.dart';
+import 'widgets/entry_row.dart';
 
 /// Home: the connection status, then the chosen accounts with their balances.
 class HomeScreen extends StatelessWidget {
@@ -318,34 +322,54 @@ class _DraftTile extends StatelessWidget {
       for (final part in c.categorySplit ?? const <DraftSplitPart>[])
         ?nameOf(part.id),
     };
-    final category = splitNames.length > 1
+    final categoryName = splitNames.length > 1
         ? splitNames.join(' + ')
         : nameOf(c.categoryId);
     final what =
         c.newMerchantName ??
         lookups.merchantById(c.merchantId)?.name ??
         c.note ??
-        category ??
+        categoryName ??
         (draft.fromNotification ? l10n.draftReminder : l10n.draftUntitled);
     final day = parseIsoDate(c.date);
     final date = day == null ? c.date : formatSureDate(day, entries.dateFormat);
-    return ListTile(
-      leading: Icon(
-        draft.fromNotification
-            ? Icons.notifications_outlined
-            : Icons.edit_note_outlined,
-        color: scheme.onSurfaceVariant,
-        semanticLabel: draft.fromNotification
-            ? l10n.draftFromNotificationTooltip
-            : null,
+    final category = splitNames.length > 1
+        ? null
+        : entries.categoryById(c.categoryId);
+    // The same row as an entry in the history (issue #87, U7). A draft without
+    // a category shows what it came from: a notification or the form.
+    final icon = PlainEntryAvatar(
+      icon: draft.fromNotification
+          ? Icons.notifications_outlined
+          : Icons.edit_note_outlined,
+    );
+    return EntryRow(
+      avatar: category != null
+          ? CategoryAvatar(category, size: entryAvatarSize)
+          : (draft.fromNotification
+                ? Semantics(
+                    label: l10n.draftFromNotificationTooltip,
+                    child: icon,
+                  )
+                : icon),
+      title: Text(
+        what,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodyLarge,
       ),
-      title: Text(what, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(date),
-      trailing: Text(
-        amount,
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(color: cents == null ? scheme.onSurfaceVariant : null),
-      ),
+      lines: [date],
+      amount: amount,
+      amountColor: cents == null
+          ? scheme.onSurfaceVariant
+          : amountColor(
+              context,
+              c.type == EntryType.income
+                  ? AmountKind.income
+                  : (c.type.isTransfer
+                        ? AmountKind.transfer
+                        : AmountKind.expense),
+            ),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => EntryFormScreen(draftId: draft.id),
