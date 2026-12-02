@@ -209,4 +209,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Online · 17.11.2026'), findsOneWidget);
   });
+
+  uiTest('U8 (issue #87): Save stays in reach with the keyboard open', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await openForm(tester);
+    // A keyboard that takes half of a small screen.
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(FilledButton, 'Save');
+    expect(save.hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(save).dy, lessThanOrEqualTo(640 - 320));
+    expect(find.text('Save as draft').hitTestable(), findsOneWidget);
+  });
 }

@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../state/shortcuts_controller.dart';
 import 'shortcut_checks.dart';
 import 'shortcut_editor_screen.dart';
+import 'widgets/bottom_actions.dart';
 
 /// The user's shortcuts (plan 13, screen 11): create, change and drag into
 /// order. A shortcut that points at something deleted on the server is marked.
@@ -25,40 +26,43 @@ class ShortcutsScreen extends StatelessWidget {
     final list = controller.shortcuts;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.shortcutsTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(l10n.shortcutsIntro),
-          const SizedBox(height: 16),
-          if (list.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(l10n.shortcutsNone),
-            )
-          else
-            ReorderableListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              buildDefaultDragHandles: false,
-              itemCount: list.length,
-              onReorderItem: controller.reorder,
-              itemBuilder: (context, index) => _ShortcutTile(
-                key: ValueKey(list[index].id),
-                shortcut: list[index],
-                index: index,
-                onTap: () => _edit(context, list[index].id),
-              ),
-            ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
+      body: SafeArea(
+        child: WithBottomActions(
+          // "New shortcut" is pinned at the bottom, full width (issue #87, U8).
+          actions: BottomActions(
+            primary: FilledButton.icon(
               icon: const Icon(Icons.add),
               label: Text(l10n.shortcutsAdd),
               onPressed: () => _edit(context),
             ),
           ),
-        ],
+          content: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(l10n.shortcutsIntro),
+              const SizedBox(height: 16),
+              if (list.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(l10n.shortcutsNone),
+                )
+              else
+                ReorderableListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  itemCount: list.length,
+                  onReorderItem: controller.reorder,
+                  itemBuilder: (context, index) => _ShortcutTile(
+                    key: ValueKey(list[index].id),
+                    shortcut: list[index],
+                    index: index,
+                    onTap: () => _edit(context, list[index].id),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

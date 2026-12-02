@@ -12,6 +12,7 @@ import '../state/entries_controller.dart';
 import '../state/notification_reader_controller.dart';
 import 'category_picker_screen.dart';
 import 'widgets/section_heading.dart';
+import 'widgets/bottom_actions.dart';
 
 /// Creates or changes one mask of a watched app (decision Q25), with a test box
 /// that shows what the mask reads from an example before it is saved.
@@ -213,129 +214,133 @@ class _NotificationMaskEditorScreenState
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              l10n.maskEditorHelp(_amountTag, _merchantTag),
-              style: textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _title,
-              decoration: InputDecoration(labelText: l10n.maskTitleLabel),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _text,
-              minLines: 1,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: l10n.maskTextLabel,
-                errorText: problem,
-                errorMaxLines: 3,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(l10n.maskTypeLabel, style: textTheme.labelLarge),
-            const SizedBox(height: 8),
-            SegmentedButton<EntryType>(
-              segments: [
-                ButtonSegment(
-                  value: EntryType.expense,
-                  label: Text(l10n.entryTypeExpense),
-                ),
-                ButtonSegment(
-                  value: EntryType.income,
-                  label: Text(l10n.entryTypeIncome),
-                ),
-              ],
-              selected: {_type},
-              onSelectionChanged: (v) => setState(() => _type = v.first),
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String?>(
-              initialValue: usable.any((a) => a.id == _accountId)
-                  ? _accountId
-                  : null,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.maskAccountLabel),
-              items: [
-                DropdownMenuItem<String?>(child: Text(l10n.maskAccountNone)),
-                for (final a in usable)
-                  DropdownMenuItem<String?>(
-                    value: a.id,
-                    child: Text(a.name, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (v) => setState(() => _accountId = v),
-            ),
-            const SizedBox(height: 16),
-            InkWell(
-              onTap: entries.categories.isEmpty ? null : _pickCategory,
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: l10n.maskCategoryLabel,
-                  suffixIcon: _categoryId == null
-                      ? const Icon(Icons.arrow_drop_down)
-                      : IconButton(
-                          icon: const Icon(Icons.clear),
-                          tooltip: l10n.maskCategoryNone,
-                          onPressed: () => setState(() => _categoryId = null),
-                        ),
-                ),
-                child: Text(category?.label ?? l10n.maskCategoryNone),
-              ),
-            ),
-            const SizedBox(height: 24),
-            SectionHeading(l10n.maskTestHeading),
-            if (_recent.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(l10n.maskTestRecent, style: textTheme.bodySmall),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final r in _recent)
-                    ActionChip(
-                      label: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 260),
-                        child: Text(
-                          r.replaceAll('\n', ' · '),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      onPressed: () => _useExample(r),
-                    ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 8),
-            TextField(
-              controller: _exampleTitle,
-              decoration: InputDecoration(labelText: l10n.maskTestTitleLabel),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _exampleText,
-              minLines: 1,
-              maxLines: 4,
-              decoration: InputDecoration(labelText: l10n.maskTestTextLabel),
-            ),
-            if (result != null) ...[
-              const SizedBox(height: 12),
-              Text(result, style: textTheme.bodyLarge),
-            ],
-            const SizedBox(height: 24),
-            FilledButton(
+        child: WithBottomActions(
+          // Pinned under the form, above the keyboard (issue #87, U8).
+          actions: BottomActions(
+            primary: FilledButton(
               onPressed: _saving ? null : _save,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(l10n.maskSave),
               ),
             ),
-          ],
+          ),
+          content: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                l10n.maskEditorHelp(_amountTag, _merchantTag),
+                style: textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _title,
+                decoration: InputDecoration(labelText: l10n.maskTitleLabel),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _text,
+                minLines: 1,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  labelText: l10n.maskTextLabel,
+                  errorText: problem,
+                  errorMaxLines: 3,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(l10n.maskTypeLabel, style: textTheme.labelLarge),
+              const SizedBox(height: 8),
+              SegmentedButton<EntryType>(
+                segments: [
+                  ButtonSegment(
+                    value: EntryType.expense,
+                    label: Text(l10n.entryTypeExpense),
+                  ),
+                  ButtonSegment(
+                    value: EntryType.income,
+                    label: Text(l10n.entryTypeIncome),
+                  ),
+                ],
+                selected: {_type},
+                onSelectionChanged: (v) => setState(() => _type = v.first),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String?>(
+                initialValue: usable.any((a) => a.id == _accountId)
+                    ? _accountId
+                    : null,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l10n.maskAccountLabel),
+                items: [
+                  DropdownMenuItem<String?>(child: Text(l10n.maskAccountNone)),
+                  for (final a in usable)
+                    DropdownMenuItem<String?>(
+                      value: a.id,
+                      child: Text(a.name, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _accountId = v),
+              ),
+              const SizedBox(height: 16),
+              InkWell(
+                onTap: entries.categories.isEmpty ? null : _pickCategory,
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: l10n.maskCategoryLabel,
+                    suffixIcon: _categoryId == null
+                        ? const Icon(Icons.arrow_drop_down)
+                        : IconButton(
+                            icon: const Icon(Icons.clear),
+                            tooltip: l10n.maskCategoryNone,
+                            onPressed: () => setState(() => _categoryId = null),
+                          ),
+                  ),
+                  child: Text(category?.label ?? l10n.maskCategoryNone),
+                ),
+              ),
+              const SizedBox(height: 24),
+              SectionHeading(l10n.maskTestHeading),
+              if (_recent.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(l10n.maskTestRecent, style: textTheme.bodySmall),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final r in _recent)
+                      ActionChip(
+                        label: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 260),
+                          child: Text(
+                            r.replaceAll('\n', ' · '),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        onPressed: () => _useExample(r),
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 8),
+              TextField(
+                controller: _exampleTitle,
+                decoration: InputDecoration(labelText: l10n.maskTestTitleLabel),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _exampleText,
+                minLines: 1,
+                maxLines: 4,
+                decoration: InputDecoration(labelText: l10n.maskTestTextLabel),
+              ),
+              if (result != null) ...[
+                const SizedBox(height: 12),
+                Text(result, style: textTheme.bodyLarge),
+              ],
+            ],
+          ),
         ),
       ),
     );

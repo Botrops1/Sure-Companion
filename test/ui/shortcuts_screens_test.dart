@@ -761,6 +761,9 @@ void main() {
       await tester.tap(find.text('Manage'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      // The list builds only what is near the screen: scroll to it first.
+      // (A drag could start on a drag handle and move a shortcut instead.)
+      await scrollTo(tester, find.text('Bus'));
       await tester.ensureVisible(find.text('Bus'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bus'));

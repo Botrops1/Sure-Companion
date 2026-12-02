@@ -13,6 +13,7 @@ import '../state/sync_controller.dart';
 import 'entry_actions.dart';
 import 'home_screen.dart' show ElapsedText;
 import 'l10n_text.dart';
+import 'widgets/bottom_actions.dart';
 
 /// Plan 13, screen 8: every entry the server does not have yet, with its state
 /// and the reason in plain words, and "try again". Nothing here is deleted by
@@ -47,26 +48,30 @@ class WaitingScreen extends StatelessWidget {
                 ),
               ),
             )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              children: [
-                Text(l10n.waitingIntro),
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton(
+          : SafeArea(
+              child: WithBottomActions(
+                // "Try sending now" is pinned at the bottom, full width
+                // (issue #87, U8).
+                actions: BottomActions(
+                  primary: FilledButton(
                     onPressed: sync.isSyncing ? null : sync.syncNow,
                     child: Text(
                       sync.isSyncing ? l10n.waitingSending : l10n.waitingTryNow,
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                // Each card says what a tap does; no second hint under the
-                // list (issue #86, U7).
-                for (final item in list)
-                  _EntryCard(entry: item.entry, transfer: item.transfer),
-              ],
+                content: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  children: [
+                    Text(l10n.waitingIntro),
+                    const SizedBox(height: 8),
+                    // Each card says what a tap does; no second hint under the
+                    // list (issue #86, U7).
+                    for (final item in list)
+                      _EntryCard(entry: item.entry, transfer: item.transfer),
+                  ],
+                ),
+              ),
             ),
     );
   }
