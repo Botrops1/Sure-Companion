@@ -33,6 +33,10 @@ class EntriesRepository extends ChangeNotifier {
   /// form starts with it.
   static const String lastUsedAccountKey = 'last_used_account_id';
 
+  /// Key in the `settings` table: the first day of the oldest month the phone
+  /// keeps in its history (issue #70).
+  static const String historyKeptFromKey = 'history_kept_from';
+
   /// Saves a new entry on the phone as `pending_create`, together with "this
   /// was the last used account", in one transaction. Returns only after the
   /// data is in the database: the screen may say "Saved" afterwards, not
@@ -1564,22 +1568,35 @@ class EntriesRepository extends ChangeNotifier {
     );
   }
 
-  /// Removes the entries from before [date] that the server has in the form the
-  /// phone has (`synced`): the older months loaded earlier (issue #19) are only
-  /// a copy. Anything that waits, is unclear or needs the user stays. Returns
-  /// how many were removed.
-  Future<int> pruneSyncedBefore(String date) async {
+  /// The first day of the oldest month the phone has downloaded (issue #70):
+  /// the history shows everything from there on, and the refresh of the older
+  /// months reads from there. Null before the first download.
+  Future<String?> historyKeptFrom() async {
     final db = await _holder.get();
-    final removed =
-        await (db.delete(db.entriesTable)..where(
-              (t) =>
-                  t.syncState.equals(SyncState.synced.dbName) &
-                  t.serverId.isNotNull() &
-                  t.date.isSmallerThanValue(date),
-            ))
-            .go();
-    if (removed > 0) notifyListeners();
-    return removed;
+    final row = await (db.select(
+      db.settingsTable,
+    )..where((t) => t.key.equals(historyKeptFromKey))).getSingleOrNull();
+    final value = row?.value;
+    return value != null && parseIsoDate(value) != null ? value : null;
+  }
+
+  /// The phone now holds the months from [date] on: moves [historyKeptFrom]
+  /// back to [date] if it is earlier (never forward, issue #70: what was
+  /// loaded once stays).
+  Future<void> keepHistoryFrom(String date) async {
+    if (parseIsoDate(date) == null) return;
+    final old = await historyKeptFrom();
+    if (old != null && old.compareTo(date) <= 0) return;
+    final db = await _holder.get();
+    await db
+        .into(db.settingsTable)
+        .insertOnConflictUpdate(
+          SettingsTableCompanion(
+            key: const Value(historyKeptFromKey),
+            value: Value(date),
+          ),
+        );
+    notifyListeners();
   }
 
   bool _sameAsRow(EntryRow r, ApiTransaction t) =>

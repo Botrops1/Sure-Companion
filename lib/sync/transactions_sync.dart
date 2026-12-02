@@ -63,7 +63,13 @@ class TransactionsSync {
     return currentPeriod(_clock(), family?.monthStartDay ?? 1);
   }
 
-  Future<DownloadReport> run(ServerSession session) async {
+  /// Downloads the current period. The first successful download of a session,
+  /// and every one with [refreshOlder] (pull down), also reads the older
+  /// months the phone keeps again (issue #70), see [refreshOlderMonths].
+  Future<DownloadReport> run(
+    ServerSession session, {
+    bool refreshOlder = false,
+  }) async {
     final accounts = [
       for (final a in await _accounts.loadAll())
         if (a.selected && !a.isGone) a.id,
@@ -92,22 +98,61 @@ class TransactionsSync {
           complete: value.complete,
         );
         _log.log(LogEvent.transactionsStored, count: value.items.length);
-        // Issue #19: the older months loaded in an earlier session are only a
-        // copy. The first successful download of a session drops them again,
-        // unless the user has loaded some already in this session.
-        if (!_olderLoadedThisSession && !_prunedThisSession) {
-          _prunedThisSession = true;
-          await _entries.pruneSyncedBefore(period.start);
+        // Issue #70: what the phone downloaded once stays. When the period
+        // moves on, the month that was current stays in the history.
+        await _entries.keepHistoryFrom(period.start);
+        if (refreshOlder || !_olderRefreshedThisSession) {
+          await refreshOlderMonths(session, accounts, period);
         }
         return DownloadReport(merged: merged);
     }
   }
 
-  bool _prunedThisSession = false;
-  bool _olderLoadedThisSession = false;
+  bool _olderRefreshedThisSession = false;
 
-  /// "Load older" (issue #19): downloads one month before the current one and
-  /// stores it view-only. [month] is the period to fetch.
+  /// Issue #70: reads the months the phone keeps before [current] again, in
+  /// one request series (`start_date` = the oldest kept day), and merges them
+  /// view-only like "Load older": changes made in the web app arrive, and what
+  /// the server no longer lists goes (only when the list is complete). A
+  /// problem here changes nothing and is not reported: the next session or
+  /// pull down tries again.
+  Future<void> refreshOlderMonths(
+    ServerSession session,
+    List<String> accounts,
+    DatePeriod current,
+  ) async {
+    final from = await _entries.historyKeptFrom();
+    if (from == null || from.compareTo(current.start) >= 0) {
+      _olderRefreshedThisSession = true;
+      return;
+    }
+    final older = DatePeriod(from, periodBefore(current).end);
+    final result = await _client.fetchTransactions(
+      session.choice.address,
+      session.apiKey,
+      accountIds: accounts,
+      startDate: older.start,
+      endDate: older.end,
+    );
+    switch (result) {
+      case ApiErr():
+        return;
+      case ApiOk(:final value):
+        _olderRefreshedThisSession = true;
+        await _entries.mergeServerTransactions(
+          value.items,
+          accountIds: accounts.toSet(),
+          period: older,
+          complete: value.complete,
+          viewOnly: true,
+        );
+        _log.log(LogEvent.transactionsStored, count: value.items.length);
+    }
+  }
+
+  /// "Load older" (issue #19): downloads one month before the oldest one the
+  /// phone keeps and stores it view-only, for good (issue #70). [month] is the
+  /// period to fetch.
   Future<DownloadReport> runOlder(
     ServerSession session,
     DatePeriod month,
@@ -128,7 +173,6 @@ class TransactionsSync {
       case ApiErr(:final failure):
         return DownloadReport(stop: outcomeFor(failure));
       case ApiOk(:final value):
-        _olderLoadedThisSession = true;
         final merged = await _entries.mergeServerTransactions(
           value.items,
           accountIds: accounts.toSet(),
@@ -136,6 +180,8 @@ class TransactionsSync {
           complete: value.complete,
           viewOnly: true,
         );
+        // Issue #70: the month stays on the phone, also when it was empty.
+        await _entries.keepHistoryFrom(month.start);
         _log.log(LogEvent.transactionsStored, count: value.items.length);
         return DownloadReport(merged: merged, found: value.items.length);
     }

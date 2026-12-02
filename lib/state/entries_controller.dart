@@ -193,9 +193,10 @@ class EntriesController extends ChangeNotifier {
   Map<String, List<Entry>> _halvesByGroup = const {};
   DatePeriod? _period;
 
-  /// How many months before the current one "Load older" has loaded in this
-  /// session (issue #19). Not stored: a new session starts at the current month.
-  int _olderMonths = 0;
+  /// The first day of the oldest month the phone keeps (issue #70), or null
+  /// before the first download. Stored, so the history keeps its older months
+  /// across sessions.
+  String? _keptFrom;
   Map<String, int> _waitingByAccount = const {};
   String? _lastUsedAccountId;
   String _dateFormat = '%Y-%m-%d';
@@ -264,15 +265,26 @@ class EntriesController extends ChangeNotifier {
   static const int maxOlderMonths = 24;
 
   /// How many older months are shown now.
-  int get olderMonths => _olderMonths;
+  int get olderMonths {
+    final start = historyPeriod.start;
+    var month = period;
+    var count = 0;
+    // The safety stop only matters for a date that is not a period start.
+    while (month.start.compareTo(start) > 0 && count < 1000) {
+      month = periodBefore(month);
+      count++;
+    }
+    return count;
+  }
 
-  /// The range the history shows: the current period, and the months loaded
-  /// with "Load older" before it.
+  /// The range the history shows: the current period, and the older months
+  /// the phone keeps (earlier current months, and the months loaded with "Load
+  /// older").
   DatePeriod get historyPeriod {
     return historyPeriodFor(period);
   }
 
-  bool get canLoadOlder => _olderMonths < maxOlderMonths;
+  bool get canLoadOlder => olderMonths < maxOlderMonths;
 
   /// "Load older": one more month before the oldest one shown (decision of
   /// issue #19: one month per tap, view-only). Reads the server, so the
@@ -280,13 +292,11 @@ class EntriesController extends ChangeNotifier {
   /// [OlderResult.empty] nothing changes.
   Future<OlderResult> loadOlder() async {
     if (!canLoadOlder) return OlderResult.problem;
-    var month = period;
-    for (var i = 0; i <= _olderMonths; i++) {
-      month = periodBefore(month);
-    }
+    final current = period;
+    final month = periodBefore(DatePeriod(historyPeriod.start, current.end));
     final result = await _sync.loadOlderMonth(month);
+    // The download stored the new start of the history (issue #70).
     if (result == OlderResult.loaded || result == OlderResult.empty) {
-      _olderMonths++;
       await load();
     }
     return result;
@@ -411,12 +421,14 @@ class EntriesController extends ChangeNotifier {
 
   /// [historyPeriod] for a given current [period] (the getter reads the one
   /// stored by the last load).
-  DatePeriod historyPeriodFor(DatePeriod current) {
-    var start = current;
-    for (var i = 0; i < _olderMonths; i++) {
-      start = periodBefore(start);
-    }
-    return DatePeriod(start.start, current.end);
+  DatePeriod historyPeriodFor(DatePeriod current) =>
+      _historyRange(current, _keptFrom);
+
+  static DatePeriod _historyRange(DatePeriod current, String? keptFrom) {
+    final start = keptFrom != null && keptFrom.compareTo(current.start) < 0
+        ? keptFrom
+        : current.start;
+    return DatePeriod(start, current.end);
   }
 
   /// Reads the database again. A call while a read is running makes that read
@@ -452,7 +464,10 @@ class EntriesController extends ChangeNotifier {
       final period = currentPeriod(_clock(), family?.monthStartDay ?? 1);
       final budgetLines =
           await _budgets?.loadFor(period.start) ?? const <BudgetLineRow>[];
-      final history = await _entries.loadHistory(historyPeriodFor(period));
+      final keptFrom = await _entries.historyKeptFrom();
+      final history = await _entries.loadHistory(
+        _historyRange(period, keptFrom),
+      );
       final halves = await _entries.loadTransferHalves({
         for (final e in [...notSynced, ...history])
           if (e.isTransferHalf) e.transferGroupId!,
@@ -472,6 +487,7 @@ class EntriesController extends ChangeNotifier {
       _notSyncedItems = groupTransfers(notSynced, halvesOf: halves);
       _historyItems = groupTransfers(history, halvesOf: halves);
       _period = period;
+      _keptFrom = keptFrom;
       _waitingByAccount = byAccount;
       _lastUsedAccountId = last;
       _dateFormat = family?.dateFormat ?? '%Y-%m-%d';

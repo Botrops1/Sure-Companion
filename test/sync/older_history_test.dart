@@ -1,6 +1,7 @@
 // Issue #19: "Load older" with a fake server (not a real Sure). Decisions: one
-// month per tap, older entries are view-only, and they are dropped again by the
-// first download of a new session.
+// month per tap, older entries are view-only. Issue #70: the older months stay
+// on the phone across sessions and are read again from the server (the first
+// download of a session, and every pull down).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/data/repo/entries_repository.dart';
 import 'package:sure_companion/domain/date_period.dart';
@@ -18,8 +19,11 @@ void main() {
   late ConnectionController connection;
   late EntriesController entries;
 
+  var now = DateTime.utc(2026, 11, 13, 9, 15);
+
   setUp(() async {
-    env = AppEnv(clock: () => DateTime.utc(2026, 11, 13, 9, 15));
+    now = DateTime.utc(2026, 11, 13, 9, 15);
+    env = AppEnv(clock: () => now);
     sure = env.sure;
     sure
       ..setAccount('a1', 'Test Wallet', cents: 10000)
@@ -133,8 +137,12 @@ void main() {
     expect((await env.entries.byId(old.localId)), isNotNull);
   });
 
-  test('the first download of a new session drops the older copies, but '
-      'keeps what waits', () async {
+  List<Uri> listRequests() => [
+    for (final r in sure.requests)
+      if (r.url.path.endsWith('/api/v1/transactions')) r.url,
+  ];
+
+  test('a new session keeps the older months, and keeps what waits', () async {
     web('2026-10-20');
     await entries.loadOlder();
     // An old entry that has not been sent stays whatever its date.
@@ -150,13 +158,103 @@ void main() {
       ),
     );
     await env.entries.markNeedsAttention(unsent.localId, 'validation_failed');
-    // A new session: a new controller and a new download.
-    final sync2 = env.newSync(connection);
-    await sync2.syncNow(download: true);
-    final rows = await env.entries.loadHistory(
-      const DatePeriod('2026-01-01', '2026-12-31'),
+    // A new session: new controllers and a new download.
+    final entries2 = env.newEntries(connection);
+    await env.sync!.syncNow(download: true);
+    await entries2.load();
+    expect(
+      entries2.historyPeriod,
+      const DatePeriod('2026-10-01', '2026-11-30'),
     );
-    expect(rows.map((e) => e.name), ['Unsent']);
+    expect(entries2.olderMonths, 1);
+    expect(entries2.history.map((e) => e.name), ['Old bread', 'Unsent']);
+    expect(entries2.history.first.readOnlyReason, EntryReadOnly.older);
+    entries2.dispose();
+  });
+
+  test('the first download of a new session reads the older months again: '
+      'web changes arrive, deleted ones go, new ones come', () async {
+    final changed = web('2026-10-20');
+    final deleted = web('2026-10-05', name: 'Deleted on the web');
+    await entries.loadOlder();
+    expect(entries.history, hasLength(2));
+
+    sure.transactionById(changed)!['name'] = 'Renamed on the web';
+    sure.transactions.removeWhere((t) => t['id'] == deleted);
+    web('2026-10-12', name: 'Added on the web');
+
+    sure.requests.clear();
+    final entries2 = env.newEntries(connection);
+    await env.sync!.syncNow(download: true);
+    await entries2.load();
+    expect(entries2.history.map((e) => e.name), [
+      'Renamed on the web',
+      'Added on the web',
+    ]);
+    expect(
+      entries2.history.every((e) => e.readOnlyReason == EntryReadOnly.older),
+      isTrue,
+    );
+    // The current month, then one request for all older months together.
+    final lists = listRequests();
+    expect(lists, hasLength(2));
+    expect(lists[1].queryParameters['start_date'], '2026-10-01');
+    expect(lists[1].queryParameters['end_date'], '2026-10-31');
+
+    // Later downloads of the same session read only the current month ...
+    sure.requests.clear();
+    await env.sync!.syncNow(download: true);
+    expect(listRequests(), hasLength(1));
+    // ... but a pull down reads the older months again.
+    sure.requests.clear();
+    await env.sync!.refresh();
+    expect(listRequests(), hasLength(2));
+    entries2.dispose();
+  });
+
+  test('no older months kept: no extra request', () async {
+    sure.requests.clear();
+    final entries2 = env.newEntries(connection);
+    await env.sync!.syncNow(download: true);
+    expect(listRequests(), hasLength(1));
+    expect(listRequests().single.queryParameters['start_date'], '2026-11-01');
+    entries2.dispose();
+  });
+
+  test('when the month ends, the month that was current stays (view only)', () async {
+    web('2026-11-10', name: 'November bread');
+    await env.sync!.syncNow(download: true);
+    await entries.load();
+    expect(entries.history.single.canEdit, isTrue);
+
+    // December: a new session downloads the new month and reads November again.
+    now = DateTime.utc(2026, 12, 2, 9, 15);
+    sure.requests.clear();
+    final entries2 = env.newEntries(connection);
+    await env.sync!.syncNow(download: true);
+    await entries2.load();
+    expect(entries2.period, const DatePeriod('2026-12-01', '2026-12-31'));
+    expect(
+      entries2.historyPeriod,
+      const DatePeriod('2026-11-01', '2026-12-31'),
+    );
+    final kept = entries2.history.single;
+    expect(kept.name, 'November bread');
+    expect(kept.readOnlyReason, EntryReadOnly.older);
+    final lists = listRequests();
+    expect(lists, hasLength(2));
+    expect(lists[1].queryParameters['start_date'], '2026-11-01');
+    expect(lists[1].queryParameters['end_date'], '2026-11-30');
+
+    // "Load older" goes on from the oldest kept month.
+    sure.requests.clear();
+    expect(await entries2.loadOlder(), OlderResult.empty);
+    expect(listRequests().single.queryParameters['start_date'], '2026-10-01');
+    expect(
+      entries2.historyPeriod,
+      const DatePeriod('2026-10-01', '2026-12-31'),
+    );
+    entries2.dispose();
   });
 
   test(
