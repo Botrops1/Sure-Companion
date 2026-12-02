@@ -307,3 +307,15 @@ Settled while building (change them here if you disagree):
   before, once it has been read again.
 - "Load one older month" goes on from the oldest kept month; the 24-month safety stop still counts from the current month.
 
+### Q32. Widget sizes, rows and look (issue #67)
+Issue #67 asked for sharper button pictures and widgets that can also be made taller. Mock-ups (`docs/mockups/widgets-review.html`) were
+reviewed with the owner. **Decision (owner, 2026-12-02):**
+1. A taller strip shows a **second row of buttons** (not just bigger buttons).
+2. Choosing and ordering the strip's buttons: **not yet**.
+3. The widgets **follow the phone's light or dark mode** (no wallpaper colours, no transparency setting).
+4. Balance widget, two rows high: a **list**; which accounts are shown is chosen in the widget's settings. One row high: **no "+ more"** box (it
+   takes a place); accounts that do not fit are not shown, and the owner resizes the widget or adds another one.
+5. The single button can be resized **up to 2×2**, kept clean, with well-sized text and picture.
+6. Names under the buttons can be **switched off in the widget's settings**.
+Settled while building (change them here if you disagree): two rows from 150 dp of height; a button at least 64 dp wide, a balance box at least
+76 dp; pictures drawn at 256 px; the strip gets a small settings screen only for the names switch. Details: plan "Widgets resized".
