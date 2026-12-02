@@ -1633,6 +1633,11 @@ Changes to the home-screen widgets (issue #30 section above stays the base; wher
      there is such an account. Changing the first row to another currency empties the rows whose account no longer fits.
   7. Date, category, merchant, tags and note are shared. **Not together with a split by category**: while one is on, the other's button is off
      and a line says so. Not for transfers (the Transfer switch drops the split), not when changing an entry.
+  8. **Fixes from the review of PR #72:** a draft whose first account is gone (and no other account can take its place) still opens
+     with its rows, the first row empty, so saving the draft again keeps them; the amount the form filled into the last row is not
+     kept in a draft, so a reopened draft's last row follows the total again; Save never does nothing silently: a row whose account
+     is gone by now (or repeats another row's) asks for an account again ("Choose an account for every part."); choosing a first row
+     in another currency also empties the amounts that do not fit that currency (`12,50` in yen).
 - **What is made.** One ordinary entry per row, all in **one database write** (`EntriesRepository.createSplitLocal`): never one without the others. Each has its own
   local id, its own `external_id`, its own account and amount, and sends, changes and deletes on its own like any entry. **Nothing links them afterwards**
   (no group id, no schema change). The "most used" count counts both; the note for the suggestions is remembered once; the account the form opens with
