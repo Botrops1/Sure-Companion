@@ -76,9 +76,11 @@ the app feel less "one piece" than it is. Most fixes are small and need no chang
 - Offline status that is honest and explains what happens to waiting entries.
 - Filters screen: pinned main button and "Reset" at top right. A good model for other screens (U8).
 
-## Suggested order
+## Order and issues
 
-1. **Quick wins** (one PR, no plan change): U1, U3, U4, U5, U6, U14, U17, U21, U25, plus the duplicate hint from U7.
-2. **Design rules** (one PR): U10 theme + U2 one field style + U9 headings. After this, screens look aligned almost by themselves.
-3. **Layout** (one PR each): U7 shared entry row, U8 pinned main action, U12 quieter status, U18/U19 form header, U20 shorter texts.
-4. **Needs a decision first** (plan / open-questions): U11 light mode, U13 account row weight, U15 recent entries on home, U16 extended "+", U22/U23 history headers.
+Tracking issue: #85. One PR per issue, top to bottom.
+
+1. **Fixes** (no plan change): #74 U17 bug; #75 U1, U3, U4, U5, U6, U7 (duplicate hint), U14, U21, U25.
+2. **Design rules**: #76 U10 theme, U2 one field style, U9 headings, U26 destructive colour. After this, screens look aligned almost by themselves.
+3. **Layout** (each needs #76): #77 U7/U24 shared entry row; #78 U8 pinned main action; #79 U18/U19 form header; #80 U12 quieter status; #81 U20/U27 shorter texts.
+4. **Needs a decision first** (plan / open-questions): #82 U11 light mode; #83 U13, U15, U16 Home; #84 U22/U23 history headers.
