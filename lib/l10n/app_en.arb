@@ -389,6 +389,7 @@
   "entryDatePick": "Pick a date",
   "entryNoteLabel": "Note (optional)",
   "entryNoteHelper": "If you leave this empty, the category name is used.",
+  "entryNoteHelperTransfer": "If you leave this empty, the entries are named \"Transfer to …\" and \"Transfer from …\".",
   "entrySave": "Save",
   "entrySaving": "Saving…",
   "entrySaveError": "The entry could not be saved on this phone. Nothing was changed. Try again.",

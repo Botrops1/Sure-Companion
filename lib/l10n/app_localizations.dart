@@ -2050,6 +2050,12 @@ abstract class AppLocalizations {
   /// **'If you leave this empty, the category name is used.'**
   String get entryNoteHelper;
 
+  /// No description provided for @entryNoteHelperTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'If you leave this empty, the entries are named \"Transfer to …\" and \"Transfer from …\".'**
+  String get entryNoteHelperTransfer;
+
   /// No description provided for @entrySave.
   ///
   /// In en, this message translates to:

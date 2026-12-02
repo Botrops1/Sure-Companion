@@ -1764,7 +1764,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               inputFormatters: [LengthLimitingTextInputFormatter(200)],
               decoration: InputDecoration(
                 labelText: l10n.entryNoteLabel,
-                helperText: l10n.entryNoteHelper,
+                helperText: _isTransfer
+                    ? l10n.entryNoteHelperTransfer
+                    : l10n.entryNoteHelper,
                 helperMaxLines: 2,
               ),
             ),

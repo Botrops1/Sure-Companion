@@ -1178,6 +1178,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'If you leave this empty, the category name is used.';
 
   @override
+  String get entryNoteHelperTransfer =>
+      'If you leave this empty, the entries are named \"Transfer to …\" and \"Transfer from …\".';
+
+  @override
   String get entrySave => 'Save';
 
   @override
