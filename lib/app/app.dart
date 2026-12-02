@@ -106,8 +106,9 @@ class SureCompanionApp extends StatelessWidget {
         onGenerateTitle: (context) => AppLocalizations.of(context).appName,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
-        // Dark by default (plan section 13). A setting for this may come later.
-        themeMode: ThemeMode.dark,
+        // The phone's light or dark mode (issue #88, owner's decision; it was
+        // always dark), like the home-screen widgets.
+        themeMode: ThemeMode.system,
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,

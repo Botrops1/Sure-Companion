@@ -23,6 +23,7 @@ Future<AppHarness> startedApp(
   DateTime Function()? clock,
   Size size = const Size(400, 1200),
   double textScale = 1,
+  Brightness phone = Brightness.dark,
   bool chooseAccounts = true,
   bool offlineAtStart = false,
   WidgetLaunchAction? widgetStart,
@@ -36,7 +37,7 @@ Future<AppHarness> startedApp(
   harness.env.balanceRefreshDelay = const Duration(seconds: 10);
   // Accounts and categories are downloaded by a first start; the choice of
   // accounts is the user's (M2).
-  await harness.start(tester, size: size, textScale: textScale);
+  await harness.start(tester, size: size, textScale: textScale, phone: phone);
   if (chooseAccounts) {
     await harness.env.accounts.setSelected('a1', true);
     await harness.env.accounts.setSelected('a2', true);
