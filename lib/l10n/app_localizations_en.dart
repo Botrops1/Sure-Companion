@@ -88,6 +88,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLockGraceFiveMinutes => 'After 5 minutes away';
 
   @override
+  String get settingsLockShort =>
+      'Fingerprint or screen lock when the app opens.';
+
+  @override
   String get settingsLockGraceNote =>
       'A fresh start of the app always asks. The time away is counted by the phone\'s own clock, so changing the date or time does not unlock.';
 
@@ -131,6 +135,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDiagnosticsTitle => 'Copy diagnostics';
 
   @override
+  String get settingsDiagnosticsShort =>
+      'For bug reports. Nothing private is copied.';
+
+  @override
   String get settingsDiagnosticsSubtitle =>
       'For bug reports: the last events as codes and counts. No amounts, names, notes, keys or addresses.';
 
@@ -149,6 +157,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonClose => 'Close';
+
+  @override
+  String infoMoreAbout(String topic) {
+    return 'More about $topic';
+  }
 
   @override
   String get settingsAboutSubtitle => 'Version, licence and source code';
@@ -979,6 +992,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get entryTransferNoTarget =>
       'A transfer needs a second account with the same currency. Add more accounts under Choose accounts first.';
+
+  @override
+  String get entryTransferShort =>
+      'Saved as two entries. Confirm the pair once in the web app.';
 
   @override
   String get entryTransferNote =>
@@ -2101,6 +2118,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBackgroundTitle => 'Check in the background';
 
   @override
+  String get settingsBackgroundShort =>
+      'Android may wake the app to send waiting entries.';
+
+  @override
   String get settingsBackgroundSubtitle =>
       'Every few hours Android may wake the app to send waiting entries. You get a notification only if something needs you: entries waiting for more than a day, entries that need your attention, or a key the server refuses. The notification never shows amounts or names. Android decides the exact times.';
 
@@ -2229,6 +2250,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notificationsIntro =>
       'Sure Companion can read the notifications of apps you choose, for example Google Wallet or your bank app, and turn each payment message into a draft for you to finish. Android only offers one permission for this, and it shows the app every notification. So Sure Companion drops the notifications of all other apps at once, without reading them, keeps only the title and text of the apps you chose, stores them encrypted on this phone, and never sends them anywhere.';
+
+  @override
+  String get notificationsShort =>
+      'Payment messages of the apps you choose become drafts. Kept on this phone only.';
 
   @override
   String get notificationsSwitch => 'Read payment notifications';

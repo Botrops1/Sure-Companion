@@ -46,6 +46,16 @@ String withoutTimes(String report) => report
     .replaceAll(RegExp(r'^\S+Z ', multiLine: true), '')
     .replaceAll(RegExp(r'ms=\d+'), 'ms=N');
 
+/// The switch of a setting row in Settings (a row with an ⓘ and a switch since
+/// issue #87).
+Switch settingSwitch(WidgetTester tester, String title) =>
+    tester.widget<Switch>(
+      find.descendant(
+        of: find.widgetWithText(ListTile, title),
+        matching: find.byType(Switch),
+      ),
+    );
+
 void main() {
   group('the Settings screen', () {
     testWidgets('lists every setting of plan screen 12', (tester) async {
@@ -336,14 +346,27 @@ void main() {
     ) async {
       final app = await startedApp(tester);
       await openSettings(tester);
-      Finder tile() =>
-          find.widgetWithText(SwitchListTile, 'Check in the background');
-      expect(tester.widget<SwitchListTile>(tile()).value, isFalse);
+      Finder tile() => find.widgetWithText(ListTile, 'Check in the background');
+      expect(
+        tester
+            .widget<Switch>(
+              find.descendant(of: tile(), matching: find.byType(Switch)),
+            )
+            .value,
+        isFalse,
+      );
 
       await tester.tap(tile());
       await tester.pumpAndSettle();
 
-      expect(tester.widget<SwitchListTile>(tile()).value, isTrue);
+      expect(
+        tester
+            .widget<Switch>(
+              find.descendant(of: tile(), matching: find.byType(Switch)),
+            )
+            .value,
+        isTrue,
+      );
       expect(app.env.notifier.permissionAsked, 1);
       expect(app.env.scheduler.scheduled, 1);
     });
@@ -356,18 +379,11 @@ void main() {
       await openSettings(tester);
 
       await tester.tap(
-        find.widgetWithText(SwitchListTile, 'Check in the background'),
+        find.widgetWithText(ListTile, 'Check in the background'),
       );
       await tester.pumpAndSettle();
 
-      expect(
-        tester
-            .widget<SwitchListTile>(
-              find.widgetWithText(SwitchListTile, 'Check in the background'),
-            )
-            .value,
-        isFalse,
-      );
+      expect(settingSwitch(tester, 'Check in the background').value, isFalse);
       expect(
         find.textContaining('notifications are not allowed'),
         findsOneWidget,
@@ -378,17 +394,21 @@ void main() {
     testWidgets('switching off cancels the job', (tester) async {
       final app = await startedApp(tester);
       await openSettings(tester);
-      final tile = find.widgetWithText(
-        SwitchListTile,
-        'Check in the background',
+      final tile = find.widgetWithText(ListTile, 'Check in the background');
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<Switch>(
+              find.descendant(of: tile, matching: find.byType(Switch)),
+            )
+            .value,
+        isFalse,
       );
-      await tester.tap(tile);
-      await tester.pumpAndSettle();
-
-      await tester.tap(tile);
-      await tester.pumpAndSettle();
-
-      expect(tester.widget<SwitchListTile>(tile).value, isFalse);
       expect(app.env.scheduler.cancelled, 1);
     });
   });

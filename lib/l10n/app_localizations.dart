@@ -238,6 +238,12 @@ abstract class AppLocalizations {
   /// **'After 5 minutes away'**
   String get settingsLockGraceFiveMinutes;
 
+  /// No description provided for @settingsLockShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint or screen lock when the app opens.'**
+  String get settingsLockShort;
+
   /// No description provided for @settingsLockGraceNote.
   ///
   /// In en, this message translates to:
@@ -310,6 +316,12 @@ abstract class AppLocalizations {
   /// **'Copy diagnostics'**
   String get settingsDiagnosticsTitle;
 
+  /// No description provided for @settingsDiagnosticsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'For bug reports. Nothing private is copied.'**
+  String get settingsDiagnosticsShort;
+
   /// No description provided for @settingsDiagnosticsSubtitle.
   ///
   /// In en, this message translates to:
@@ -345,6 +357,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get commonClose;
+
+  /// No description provided for @infoMoreAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'More about {topic}'**
+  String infoMoreAbout(String topic);
 
   /// No description provided for @settingsAboutSubtitle.
   ///
@@ -1737,6 +1755,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A transfer needs a second account with the same currency. Add more accounts under Choose accounts first.'**
   String get entryTransferNoTarget;
+
+  /// No description provided for @entryTransferShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as two entries. Confirm the pair once in the web app.'**
+  String get entryTransferShort;
 
   /// No description provided for @entryTransferNote.
   ///
@@ -3616,6 +3640,12 @@ abstract class AppLocalizations {
   /// **'Check in the background'**
   String get settingsBackgroundTitle;
 
+  /// No description provided for @settingsBackgroundShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Android may wake the app to send waiting entries.'**
+  String get settingsBackgroundShort;
+
   /// No description provided for @settingsBackgroundSubtitle.
   ///
   /// In en, this message translates to:
@@ -3825,6 +3855,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sure Companion can read the notifications of apps you choose, for example Google Wallet or your bank app, and turn each payment message into a draft for you to finish. Android only offers one permission for this, and it shows the app every notification. So Sure Companion drops the notifications of all other apps at once, without reading them, keeps only the title and text of the apps you chose, stores them encrypted on this phone, and never sends them anywhere.'**
   String get notificationsIntro;
+
+  /// No description provided for @notificationsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment messages of the apps you choose become drafts. Kept on this phone only.'**
+  String get notificationsShort;
 
   /// No description provided for @notificationsSwitch.
   ///

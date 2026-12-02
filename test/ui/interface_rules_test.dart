@@ -168,4 +168,35 @@ void main() {
     expect(selected(todayChip), isFalse);
     expect(selected(dateChip), isFalse);
   });
+
+  uiTest('U20 (issue #87): Settings shows short lines; the full text is '
+      'behind the ⓘ', (tester) async {
+    await openApp(tester);
+    tester.view.physicalSize = const Size(800, 4000);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Fingerprint or screen lock when the app opens.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('screenshots are blocked'), findsNothing);
+    await tester.tap(find.byTooltip('More about App lock'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('screenshots are blocked'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('screenshots are blocked'), findsNothing);
+  });
+
+  uiTest('U20 (issue #87): a new transfer shows one short line and the '
+      'full explanation behind the ⓘ', (tester) async {
+    await openApp(tester);
+    await openForm(tester);
+    await tester.tap(find.text('Transfer'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('budgets and reports'), findsNothing);
+    await tester.tap(find.byTooltip('More about Transfer'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('budgets and reports'), findsOneWidget);
+  });
 }

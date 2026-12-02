@@ -7,6 +7,7 @@ import '../security/safe_logger.dart';
 import '../state/notification_reader_controller.dart';
 import 'notification_mask_editor_screen.dart';
 import 'widgets/section_heading.dart';
+import 'widgets/info_button.dart';
 
 /// "Payment notifications" (decision Q25): the switch, whether Android allows
 /// notification access, and the apps whose messages become drafts.
@@ -56,16 +57,23 @@ class _NotificationSettingsScreenState
     final controller = context.watch<NotificationReaderController>();
     final status = controller.status;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.notificationsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.notificationsTitle),
+        // The full explanation, privacy included, one tap away (issue #87,
+        // U20); the screen starts with the switch.
+        actions: [
+          InfoButton(
+            title: l10n.notificationsTitle,
+            text: l10n.notificationsIntro,
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Text(l10n.notificationsIntro, style: textTheme.bodyMedium),
-          ),
           SwitchListTile(
             title: Text(l10n.notificationsSwitch),
+            subtitle: Text(l10n.notificationsShort),
             value: controller.enabled,
             onChanged: _busy || !controller.loaded ? null : _toggle,
           ),

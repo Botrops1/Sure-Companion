@@ -35,6 +35,7 @@ import 'tag_picker_screen.dart';
 import 'widgets/category_avatar.dart';
 import 'widgets/split_rows.dart';
 import 'widgets/section_heading.dart';
+import 'widgets/info_button.dart';
 
 /// The entry form (plan 13, screen 4): expense or income, amount, account,
 /// category, date, merchant, note (with earlier notes as suggestions) and tags,
@@ -1586,14 +1587,29 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                       ? null
                       : (value) => setState(() => _toAccountId = value),
                 ),
+              // A short line; the full explanation behind the ⓘ (issue
+              // #87, U20). A change to a transfer keeps its own short note.
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _editing
-                      ? l10n.entryTransferEditNote
-                      : l10n.entryTransferNote,
-                  style: textTheme.bodySmall,
-                ),
+                child: _editing
+                    ? Text(
+                        l10n.entryTransferEditNote,
+                        style: textTheme.bodySmall,
+                      )
+                    : Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.entryTransferShort,
+                              style: textTheme.bodySmall,
+                            ),
+                          ),
+                          InfoButton(
+                            title: l10n.entryTypeTransfer,
+                            text: l10n.entryTransferNote,
+                          ),
+                        ],
+                      ),
               ),
             ] else if (_original?.serverId != null &&
                 account.id != _original!.accountId)
