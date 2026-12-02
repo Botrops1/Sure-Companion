@@ -101,6 +101,7 @@ class TransactionsSync {
         // Issue #70: what the phone downloaded once stays. When the period
         // moves on, the month that was current stays in the history.
         await _entries.keepHistoryFrom(period.start);
+        await _adoptEarlierOlderMonths();
         if (refreshOlder || !_olderRefreshedThisSession) {
           await refreshOlderMonths(session, accounts, period);
         }
@@ -108,24 +109,39 @@ class TransactionsSync {
     }
   }
 
+  /// The automatic refresh of the older months was tried in this session
+  /// (also when it failed: a failure is tried again only by a pull down or the
+  /// next session, so a server problem does not cost the whole history on
+  /// every resume).
   bool _olderRefreshedThisSession = false;
+
+  /// Older months loaded by a version before issue #70 have no
+  /// `history_kept_from`: the history starts at the first day of the period
+  /// that holds the oldest of them, so they are shown and refreshed again.
+  Future<void> _adoptEarlierOlderMonths() async {
+    final oldest = await _entries.oldestOlderDate();
+    final date = oldest == null ? null : parseIsoDate(oldest);
+    if (date == null) return;
+    final family = await _family.load();
+    await _entries.keepHistoryFrom(
+      currentPeriod(date, family?.monthStartDay ?? 1).start,
+    );
+  }
 
   /// Issue #70: reads the months the phone keeps before [current] again, in
   /// one request series (`start_date` = the oldest kept day), and merges them
   /// view-only like "Load older": changes made in the web app arrive, and what
   /// the server no longer lists goes (only when the list is complete). A
   /// problem here changes nothing and is not reported: the next session or
-  /// pull down tries again.
-  Future<void> refreshOlderMonths(
+  /// pull down tries again. Returns false when the server could not be read.
+  Future<bool> refreshOlderMonths(
     ServerSession session,
     List<String> accounts,
     DatePeriod current,
   ) async {
+    _olderRefreshedThisSession = true;
     final from = await _entries.historyKeptFrom();
-    if (from == null || from.compareTo(current.start) >= 0) {
-      _olderRefreshedThisSession = true;
-      return;
-    }
+    if (from == null || from.compareTo(current.start) >= 0) return true;
     final older = DatePeriod(from, periodBefore(current).end);
     final result = await _client.fetchTransactions(
       session.choice.address,
@@ -136,9 +152,8 @@ class TransactionsSync {
     );
     switch (result) {
       case ApiErr():
-        return;
+        return false;
       case ApiOk(:final value):
-        _olderRefreshedThisSession = true;
         await _entries.mergeServerTransactions(
           value.items,
           accountIds: accounts.toSet(),
@@ -147,6 +162,7 @@ class TransactionsSync {
           viewOnly: true,
         );
         _log.log(LogEvent.transactionsStored, count: value.items.length);
+        return true;
     }
   }
 

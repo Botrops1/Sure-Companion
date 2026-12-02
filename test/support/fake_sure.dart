@@ -624,6 +624,10 @@ class FakeSure {
   /// If set, `GET /api/v1/transactions` (the list) answers with this status.
   int? listStatus;
 
+  /// If set, list calls whose `start_date` is before this date answer 500
+  /// (issue #70: only the refresh of the older months fails).
+  String? listFailsBefore;
+
   /// The next list calls throw a network error.
   int failListCalls = 0;
 
@@ -777,6 +781,13 @@ class FakeSure {
 
   http.Response _list(http.Request request) {
     if (listStatus != null) return _json({'error': 'x'}, listStatus!);
+    final failBefore = listFailsBefore;
+    final listStart = request.url.queryParameters['start_date'];
+    if (failBefore != null &&
+        listStart != null &&
+        listStart.compareTo(failBefore) < 0) {
+      return _json({'error': 'x'}, 500);
+    }
     if (!authorized(request)) {
       return _json({'error': 'unauthorized'}, 401);
     }

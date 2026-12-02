@@ -3,6 +3,7 @@
 // on the phone across sessions and are read again from the server (the first
 // download of a session, and every pull down).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/api/api_transaction.dart';
 import 'package:sure_companion/data/repo/entries_repository.dart';
 import 'package:sure_companion/domain/date_period.dart';
 import 'package:sure_companion/domain/entry.dart';
@@ -254,6 +255,79 @@ void main() {
       entries2.historyPeriod,
       const DatePeriod('2026-10-01', '2026-12-31'),
     );
+    entries2.dispose();
+  });
+
+  test('a failed refresh of the older months is not repeated on every '
+      'download, only by a pull down', () async {
+    web('2026-10-20');
+    await entries.loadOlder();
+    sure.listFailsBefore = '2026-11-01';
+    final entries2 = env.newEntries(connection);
+    sure.requests.clear();
+    await env.sync!.syncNow(download: true);
+    expect(listRequests(), hasLength(2)); // month, then the failed refresh
+    // Nothing was lost.
+    await entries2.load();
+    expect(entries2.history.map((e) => e.name), ['Old bread']);
+    expect(env.sync!.lastDownloadStop, isNull);
+
+    sure.requests.clear();
+    await env.sync!.syncNow(download: true);
+    expect(listRequests(), hasLength(1));
+
+    sure.listFailsBefore = null;
+    sure.requests.clear();
+    await env.sync!.refresh();
+    expect(listRequests(), hasLength(2));
+    entries2.dispose();
+  });
+
+  test('a pull down whose month download fails asks for the older months '
+      'again with the next download', () async {
+    web('2026-10-20');
+    await entries.loadOlder();
+    await env.sync!.syncNow(download: true); // the session's refresh is done
+    sure.listStatus = 500;
+    await env.sync!.refresh();
+    sure.listStatus = null;
+    sure.requests.clear();
+    await env.sync!.syncNow(download: true);
+    final lists = listRequests();
+    expect(lists, hasLength(2));
+    expect(lists[1].queryParameters['start_date'], '2026-10-01');
+  });
+
+  test('older months loaded by an earlier version are kept and refreshed '
+      'after the update', () async {
+    final id = web('2026-09-15', name: 'Loaded before the update');
+    // What the earlier version left: a view-only copy, no kept-from date.
+    await env.entries.mergeServerTransactions(
+      [
+        ApiTransaction.fromJson(
+          sure.transactionById(id)!,
+          alreadyExisted: true,
+        )!,
+      ],
+      accountIds: {'a1'},
+      period: const DatePeriod('2026-09-01', '2026-09-30'),
+      complete: true,
+      viewOnly: true,
+    );
+    expect(await env.entries.historyKeptFrom(), isNull);
+    sure.transactionById(id)!['name'] = 'Renamed on the web';
+
+    final entries2 = env.newEntries(connection);
+    sure.requests.clear();
+    await env.sync!.syncNow(download: true);
+    await entries2.load();
+    expect(await env.entries.historyKeptFrom(), '2026-09-01');
+    expect(
+      entries2.historyPeriod,
+      const DatePeriod('2026-09-01', '2026-11-30'),
+    );
+    expect(entries2.history.map((e) => e.name), ['Renamed on the web']);
+    expect(listRequests()[1].queryParameters['start_date'], '2026-09-01');
     entries2.dispose();
   });
 

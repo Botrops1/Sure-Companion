@@ -219,6 +219,8 @@ class SyncController extends ChangeNotifier {
     final refreshOlder = _wantOlderRefresh;
     _wantOlderRefresh = false;
     final report = await _downloader.run(session, refreshOlder: refreshOlder);
+    // A pull down whose download did not get through asks again next time.
+    if (refreshOlder && report.stop != null) _wantOlderRefresh = true;
     _lastDownloadStop = report.stop;
     _lastDownloadAt = _clock();
     switch (report.stop) {

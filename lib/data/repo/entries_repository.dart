@@ -1580,6 +1580,23 @@ class EntriesRepository extends ChangeNotifier {
     return value != null && parseIsoDate(value) != null ? value : null;
   }
 
+  /// The date of the oldest entry stored view-only as an older month
+  /// ([EntryReadOnly.older]) that the server has (`synced`), or null.
+  Future<String?> oldestOlderDate() async {
+    final db = await _holder.get();
+    final oldest = db.entriesTable.date.min();
+    final row =
+        await (db.selectOnly(db.entriesTable)
+              ..addColumns([oldest])
+              ..where(
+                db.entriesTable.syncState.equals(SyncState.synced.dbName) &
+                    db.entriesTable.serverId.isNotNull() &
+                    db.entriesTable.readOnlyReason.equals(EntryReadOnly.older),
+              ))
+            .getSingle();
+    return row.read(oldest);
+  }
+
   /// The phone now holds the months from [date] on: moves [historyKeptFrom]
   /// back to [date] if it is earlier (never forward, issue #70: what was
   /// loaded once stays).
