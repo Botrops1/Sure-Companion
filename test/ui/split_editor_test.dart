@@ -305,6 +305,51 @@ void main() {
       expect(editor.draftParts(), [('a1', 600), ('a3', 300)]);
     });
 
+    test('a draft does not keep the amount the form filled into the last '
+        'row: reopened, that row follows the total again', () {
+      total = 3000;
+      editor.rows[0].choiceId = 'a1';
+      editor.rows[1].choiceId = 'a2';
+      type(0, '10');
+      expect(text(1), '20,00', reason: 'filled in by the form');
+      final kept = editor.draftParts();
+      expect(kept, [('a1', 1000), ('a2', null)]);
+      final back = fromParts(kept);
+      expect(back.rows.map((r) => r.amount.text), ['10,00', '20,00']);
+      total = 4000;
+      back.recompute();
+      expect(back.rows.last.amount.text, '30,00');
+      expect(back.problem(), isNull);
+      back.dispose();
+    });
+
+    test('a last row the user typed is kept by the draft', () {
+      total = 3000;
+      type(0, '10');
+      type(1, '5');
+      expect(editor.draftParts().last.$2, 500);
+    });
+
+    test('clearChoices: a refused choice and a repeated one ask again', () {
+      final three = fromParts(const [('a1', null), ('a2', null), ('a1', null)]);
+      expect(three.clearChoices((i, id) => id != 'a2'), isTrue);
+      expect(three.rows.map((r) => r.choiceId), ['a1', null, null]);
+      expect(three.problem(), isNot(isNull));
+      expect(three.clearChoices((i, id) => true), isFalse);
+      three.dispose();
+    });
+
+    test('clearAmountsInvalidIn: amounts that do not fit the new currency '
+        'are emptied, the last row is filled in again', () {
+      total = 3000;
+      type(0, '12,50');
+      type(1, '');
+      editor.clearAmountsInvalidIn('JPY');
+      expect(text(0), '', reason: '12,50 yen is not an amount');
+      type(0, '10');
+      expect(text(1), '20,00', reason: 'the last row follows again');
+    });
+
     test('an amount that is not valid is found (an empty one is fine)', () {
       type(0, '');
       expect(editor.hasInvalidAmount, isFalse);
