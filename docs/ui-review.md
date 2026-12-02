@@ -78,9 +78,13 @@ the app feel less "one piece" than it is. Most fixes are small and need no chang
 
 ## Order and issues
 
-Tracking issue: #85. One PR per issue, top to bottom.
+The first plan had 11 issues (#74 to #84, tracking #85). To need fewer PRs and APK builds they were merged
+into three, one PR each:
 
-1. **Fixes** (no plan change): #74 U17 bug; #75 U1, U3, U4, U5, U6, U7 (duplicate hint), U14, U21, U25.
-2. **Design rules**: #76 U10 theme, U2 one field style, U9 headings, U26 destructive colour. After this, screens look aligned almost by themselves.
-3. **Layout** (each needs #76): #77 U7/U24 shared entry row; #78 U8 pinned main action; #79 U18/U19 form header; #80 U12 quieter status; #81 U20/U27 shorter texts.
-4. **Needs a decision first** (plan / open-questions): #82 U11 light mode; #83 U13, U15, U16 Home; #84 U22/U23 history headers.
+1. **#86 UI part 1/3: fixes and design rules.** U1, U2, U3, U4, U5, U6, U7 (duplicate hint), U9, U10, U14, U17,
+   U21, U25, U26, and no APK build for docs-only pushes. Owner chose: outlined text fields (U2), teal section
+   headings (U9).
+2. **#87 UI part 2/3: layout** (needs #86). U7 shared entry row, U8 pinned main action, U12 quieter status,
+   U18/U19 form header, U20 shorter texts, U24 waiting badge, U27 Choose accounts icons.
+3. **#88 UI part 3/3: decisions** (needs #87). U11 light/dark, U13 account row weight, U15 recent entries on
+   Home, U16 labelled "+", U22/U23 history headers.
