@@ -7,6 +7,11 @@ import '../domain/widget_snapshot.dart';
 import 'category_icon_table.dart';
 import 'widgets/category_avatar.dart';
 
+/// Width and height of the button pictures, in pixels (issue #67). The widgets
+/// show them at up to about 72 dp; a Galaxy screen has about 3.5 pixels per dp,
+/// so 256 px stays sharp. About 10 to 20 KB per PNG.
+const int widgetTilePx = 256;
+
 /// Draws the small round picture of a shortcut button for the home-screen
 /// widgets (issue #30): the same look as the category tile in the app, as PNG
 /// bytes, because a widget cannot use the app's icon font.
@@ -15,7 +20,7 @@ import 'widgets/category_avatar.dart';
 /// make the picture (the widget then shows a plain letter tile instead).
 Future<Uint8List?> renderWidgetTile(
   WidgetShortcut shortcut, {
-  int px = 96,
+  int px = widgetTilePx,
 }) async {
   final size = px.toDouble();
   final Color background;
@@ -95,7 +100,7 @@ const int draftsBadgeMax = 99;
 /// #57): grey with no drafts waiting; green with the number on a white badge
 /// when some wait. PNG bytes, [px] pixels square; null if the engine could not
 /// make it.
-Future<Uint8List?> renderDraftsTile(int count, {int px = 96}) async {
+Future<Uint8List?> renderDraftsTile(int count, {int px = widgetTilePx}) async {
   final size = px.toDouble();
   final waiting = count > 0;
   final background = waiting
