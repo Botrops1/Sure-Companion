@@ -1,5 +1,10 @@
 # Sure Companion
 
+[![Build APK](https://github.com/Botrops1/Sure-Companion/actions/workflows/build-apk.yml/badge.svg?branch=main)](https://github.com/Botrops1/Sure-Companion/actions/workflows/build-apk.yml)
+[![Latest release](https://img.shields.io/github/v/release/Botrops1/Sure-Companion)](https://github.com/Botrops1/Sure-Companion/releases/latest)
+[![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)](LICENSE)
+![Android 7+](https://img.shields.io/badge/Android-7.0%2B-3ddc84)
+
 **Add transactions to your self-hosted [Sure](https://github.com/we-promise/sure) finance server from your phone, even
 without a connection.**
 
@@ -9,20 +14,29 @@ train or in a basement, and the app sends it to your Sure server as soon as it c
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/home.png" alt="Home screen with shortcuts and account balances" width="220"></td>
-    <td><img src="docs/screenshots/new-entry.png" alt="New entry form" width="220"></td>
-    <td><img src="docs/screenshots/history.png" alt="Transaction history" width="220"></td>
-    <td><img src="docs/screenshots/offline.png" alt="Offline with one entry waiting to be sent" width="220"></td>
+    <td><img src="docs/screenshots/home.png" alt="Home screen with shortcuts, account balances and recent entries" width="240"></td>
+    <td><img src="docs/screenshots/new-entry.png" alt="New entry form" width="240"></td>
+    <td><img src="docs/screenshots/history.png" alt="Transaction history grouped by day" width="240"></td>
   </tr>
   <tr>
     <td align="center">Home</td>
     <td align="center">New entry</td>
     <td align="center">History</td>
-    <td align="center">Offline</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/offline.png" alt="Offline, with one entry waiting on the phone" width="240"></td>
+    <td><img src="docs/screenshots/split.png" alt="One purchase split between two categories" width="240"></td>
+    <td><img src="docs/screenshots/home-light.png" alt="Home screen in light mode with a draft" width="240"></td>
+  </tr>
+  <tr>
+    <td align="center">Offline, one entry waiting</td>
+    <td align="center">Split between categories</td>
+    <td align="center">Light mode, with a draft</td>
   </tr>
 </table>
 
-*The pictures show invented data. They are made by `tool/screenshots/` from the real screens.*
+*The pictures show invented data. They are made by `tool/screenshots/` from the real screens (see
+[Building it yourself](#building-it-yourself)).*
 
 ## Contents
 
@@ -30,9 +44,11 @@ train or in a basement, and the app sends it to your Sure server as soon as it c
 - [Security and privacy](#security-and-privacy)
 - [What you need on the Sure side](#what-you-need-on-the-sure-side)
 - [Getting the app](#getting-the-app)
+- [First start](#first-start)
 - [Known limits](#known-limits)
 - [Reporting a problem](#reporting-a-problem)
 - [Building it yourself](#building-it-yourself)
+- [Contributing](#contributing)
 - [Licence](#licence)
 
 ## Key features
@@ -53,13 +69,15 @@ train or in a basement, and the app sends it to your Sure server as soon as it c
   currency). Your most used categories are one tap away, and earlier notes are suggested after three letters.
 - **Split by category:** one purchase, several categories (for example an online order with gifts and household items). It stays
   one transaction in Sure, using Sure's own split feature; the last part fills itself in with what is left.
-- **Split by account:** pay one purchase from two accounts. This makes two ordinary entries, saved together.
+- **Split by account:** pay one purchase from two or more accounts in the same currency, with the same rows as the split by
+  category. This makes one ordinary entry per account, all saved in one step (never one without the others).
+- A split by category and a split by account cannot be combined in one entry.
 - **Remaining budget:** for an expense in the current month the form shows "€X left in Groceries" from the household budget in Sure.
 
 ### Drafts
 
-- **Save as draft** keeps an unfinished entry on the phone: every field may be empty except the date. A draft is never sent and
-  never counted in balances.
+- **Save as draft** keeps an unfinished entry on the phone: every field may be empty except the date, and an unfinished split
+  (by category or by account) is kept with its rows. A draft is never sent and never counted in balances.
 - Drafts appear on the home screen above the shortcuts (the oldest first, "Show all" for the rest). Tap one to finish it; saving
   it turns it into a real entry and removes the draft in the same step.
 - **Payment notifications (optional, off by default):** the app can turn the notifications of apps you pick (a wallet or a bank
@@ -88,23 +106,28 @@ train or in a basement, and the app sends it to your Sure server as soon as it c
 ### Accounts and history
 
 - Balances grouped by currency, with a total per currency and a note for what is still waiting on the phone. Credit cards are
-  supported.
-- The history shows the current month grouped by day, including what other people entered in the web app. Load older months one
-  at a time. Search, filter (account, category, merchant, tag, type, period, amount) and sort by date or amount.
+  supported. **Choose accounts** decides which accounts the app uses, their order, and which ones the home screen lists.
+- **Recent entries** on the home screen: the last four entries of the listed accounts, one tap from "See all".
+- The **history** shows the current calendar month grouped by day ("Today", "Yesterday", then the date), including what other
+  people entered in the web app. "Load one older month" goes further back; months loaded once **stay on the phone** and are
+  refreshed from the server at the start of each session and when you pull down. Search, filter (account, category, merchant,
+  tag, type, period, amount) and sort by date or amount.
 - **Edit or delete** an entry from the phone. Before it changes or deletes anything that is already on the server, the app reads
   it again. If someone changed it in the web app in the meantime, you see both versions and choose.
 
 ### Home-screen widgets
 
-- **Add, drafts and shortcuts** (resizable, 1 to 5 cells): an Add button, a Drafts button (grey when there are none, green with
-  the number when some wait; a tap opens the oldest), then your first shortcuts.
-- **One button** (1x1): you choose Add, Drafts or one shortcut when you place it.
-- **Balance:** either your chosen accounts side by side (a tap on one opens a new entry for that account), or one total of
-  several accounts with the same currency.
+- **Add, drafts and shortcuts:** an Add button, a Drafts button (grey when there are none, green with the number when some wait;
+  a tap opens the oldest), then your first shortcuts. Resize it to one or two rows; it shows as many buttons as fit (up to 10).
+- **One button:** you choose Add, Drafts or one shortcut when you place it. Resizable from 1x1 to 2x2.
+- **Balance:** either your chosen accounts side by side (two rows high: a list, one account per line; a tap opens a new entry
+  for that account), or one total of several accounts with the same currency.
+- Names under the buttons can be switched off per widget. Widgets follow the phone's light or dark mode.
 - Widgets never talk to the server and never change data by themselves; a tap only opens the app.
 
 ### Everything else
 
+- **Light and dark mode:** the app follows the phone's setting.
 - **App lock** with fingerprint, face or screen lock, optionally only after the app was away for 1 or 5 minutes.
 - **Check in the background (optional, off by default):** Android wakes the app every few hours to send waiting entries, and shows
   one notification if something has waited more than a day or needs your attention.
@@ -208,6 +231,17 @@ you to allow installing from your browser or file manager the first time.
   [Actions runs](https://github.com/Botrops1/Sure-Companion/actions). They need a GitHub login, are kept for 2 days, and
   are meant for testing. Without signing secrets they are named `…-UNSIGNED-debug`.
 
+## First start
+
+1. **Connect to Sure:** add the address of your Sure server (for example `https://sure.example.ts.net`) and tap **Test**. You
+   can add up to three addresses (for example Tailscale and the home network). If the server uses its own certificate, the app
+   shows its fingerprint so you can compare it and trust it. Nothing secret is sent before that.
+2. **API key:** paste a key with the `read_write` scope (or choose to sign in with email and password instead).
+3. **Choose accounts:** pick the accounts you enter into from the phone, put them in your order, and decide which ones the home
+   screen lists.
+4. Tap **+ New entry**. That is all; the rest (shortcuts, widgets, app lock, payment notifications) is optional and lives under
+   Settings and **Manage**.
+
 ## Known limits
 
 - Tested against **Sure v0.7.6** only. Expect rough edges, and use it at your own risk (see the licence: no warranty). It is not
@@ -261,6 +295,14 @@ To refresh the pictures above: `flutter test tool/screenshots/screenshots_test.d
 The design is in [`docs/plan.md`](docs/plan.md) and the decisions behind it in
 [`docs/open-questions.md`](docs/open-questions.md). [`CLAUDE.md`](CLAUDE.md) holds the rules for AI-assisted coding sessions
 on this repository.
+
+## Contributing
+
+This is a small hobby project, built for one family's setup and shared in case it helps other Sure self-hosters. Issues with
+clear reports (see [Reporting a problem](#reporting-a-problem)) are welcome. For anything bigger than a small fix, please open
+an issue first so we can agree on it before you spend time on code. Keep to the rules in [`CLAUDE.md`](CLAUDE.md) (they apply
+to people too): money is integer cents, screens only read the local database, nothing private in logs, and tests for any change
+to the queue or the sync.
 
 ## Licence
 
