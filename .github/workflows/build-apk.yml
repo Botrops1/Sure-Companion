@@ -174,12 +174,38 @@ jobs:
         id: certificate
         if: steps.build.outputs.signed == 'true'
         continue-on-error: ${{ steps.build.outputs.release != 'true' }}
+        env:
+          # Only to read the certificate when apksigner's text cannot be parsed. Never printed.
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
-          LINE="$("$APKSIGNER" verify --print-certs dist/*.apk | grep -E "Signer #1 certificate SHA-256")"
-          echo "$LINE" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "sha256=${LINE##*: }" >> "$GITHUB_OUTPUT"
+          echo "apksigner: $APKSIGNER"
+          # Fails (and stops a release) if the APK's signature does not verify. The
+          # certificate and its digests are public, so the whole output is shown.
+          OUT="$("$APKSIGNER" verify --verbose --print-certs dist/*.apk 2>&1)" || { echo "$OUT"; exit 1; }
+          echo "$OUT"
+          SHA="$(printf '%s\n' "$OUT" | sed -nE 's/.*certificate SHA-256 digest: *([0-9a-fA-F:]+).*/\1/p' | head -n 1)"
+          if [ -z "$SHA" ]; then
+            # Older and newer apksigner versions word this differently. Read the same
+            # certificate from the signing key instead.
+            echo "::warning::apksigner printed no certificate digest; reading it from the signing key."
+            KS="$RUNNER_TEMP/release.jks"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KS"
+            SHA="$(keytool -list -v -keystore "$KS" -alias "$ANDROID_KEY_ALIAS" \
+                     -storepass:env ANDROID_KEYSTORE_PASSWORD 2>/dev/null \
+                   | sed -nE 's/^[[:space:]]*SHA256: *([0-9A-Fa-f:]+).*/\1/p' | head -n 1)"
+            rm -f "$KS"
+          fi
+          SHA="$(printf '%s' "$SHA" | tr -d ':' | tr 'A-F' 'a-f')"
+          if [ "${#SHA}" -ne 64 ]; then
+            echo "::error::Could not read the signing certificate's SHA-256."
+            exit 1
+          fi
+          echo "Signing certificate SHA-256: $SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "sha256=${SHA}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
         with:
