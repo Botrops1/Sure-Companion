@@ -1,0 +1,20 @@
+name: Feature request
+description: An idea for the app.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a small hobby project, so not every idea can be built. Please check the
+        [known limits](https://github.com/Botrops1/Sure-Companion#known-limits) first: some come from Sure's API.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do
+      description: The situation and what is hard today, in plain words.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
