@@ -17,7 +17,7 @@ verified against Sure v0.7.6).
 - **Small steps:** small commits with clear messages. Each issue ends with a pull request.
 - If a decision in `docs/open-questions.md` is still open and the work needs it, ask before coding.
 - Never change the design silently. Record new features and decisions in `docs/plan.md` and `docs/open-questions.md` in
-  the same PR, and say so.
+  the same PR, and say so. Add a user-facing line to `CHANGELOG.md` under "Unreleased".
 - Develop on a branch. Never push to `main` directly. Open a PR only when asked or when the issue is done.
 - Read `docs/plan.md` sections 0–2 plus the sections the work needs, not everything every time.
 - **Tests before phone tests:** queue, sync, edit/delete, transfer and split logic needs automated tests,

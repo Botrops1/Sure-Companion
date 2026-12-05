@@ -100,6 +100,11 @@ jobs:
               echo "::error::A release needs the four signing secrets. Nothing was released."
               exit 1
             fi
+            # The release notes come from CHANGELOG.md; stop before the long build if they are missing.
+            if ! grep -qF "## [${VERSION}]" CHANGELOG.md; then
+              echo "::error::CHANGELOG.md has no section '## [${VERSION}]'. Add it before tagging."
+              exit 1
+            fi
           fi
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] \
              && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
@@ -155,6 +160,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Only CHANGELOG.md is read from the tagged commit.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+
       - uses: actions/download-artifact@v7
         with:
           name: ${{ needs.build.outputs.name }}
@@ -171,6 +182,12 @@ jobs:
           set -euo pipefail
           APK="$(ls dist/*.apk)"
           CHECKSUM="$(cut -d' ' -f1 dist/*.sha256)"
+          # This version's section of CHANGELOG.md: from its heading to the next "## [".
+          awk -v head="## [${VERSION}]" '
+            index($0, head) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > changes.md
           cat > notes.md <<NOTES
           Sure Companion ${VERSION}, an unofficial offline-first Android companion for a self-hosted [Sure](https://github.com/we-promise/sure) server. Checked against **Sure v0.7.6** only.
 
@@ -182,10 +199,11 @@ jobs:
 
           Features, security and known limits: see the [README](https://github.com/${GH_REPO}/blob/${TAG}/README.md).
 
+          ## What changed
           NOTES
+          cat changes.md >> notes.md
           gh release create "$TAG" dist/* \
             --draft \
             --verify-tag \
             --title "Sure Companion ${VERSION}" \
-            --notes-file notes.md \
-            --generate-notes
+            --notes-file notes.md

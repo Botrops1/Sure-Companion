@@ -608,10 +608,11 @@ to 3.50.x on purpose later, in its own small step.
    - **Releases (added before the first public release):** pushing a tag `v<version>` runs the same workflow, which then
      refuses to build unless the tag equals `v` + the `pubspec.yaml` version and all four signing secrets exist, and a third job
      `release` (the only one with `contents: write`) makes a **draft** GitHub release with the APK, its SHA-256 and the signing
-     certificate's SHA-256 in the notes, plus GitHub's generated list of merged PRs. The owner publishes the draft by hand. Kept in
+     certificate's SHA-256 in the notes, followed by the version's section of `CHANGELOG.md` (a tag without such a section stops the
+     build early). The owner publishes the draft by hand. GitHub does not apply the docs-only `paths-ignore` to tag pushes. Kept in
      this workflow on purpose: the build number is this workflow's run counter, so a release always installs over an earlier
-     test build. Steps for a release: raise `version:` in `pubspec.yaml` (merged to `main`), then tag that commit on `main`
-     and push the tag.
+     test build. Steps for a release: raise `version:` in `pubspec.yaml` and move the "Unreleased" notes of `CHANGELOG.md` under
+     `## [<version>]` (merged to `main`), then tag that commit on `main` and push the tag.
 5. **Your one-time key setup** (on your laptop, with Docker, which you already have; nothing secret goes through the cloud session):
    ```
    docker run --rm -it -v "$PWD":/out eclipse-temurin:17 \
