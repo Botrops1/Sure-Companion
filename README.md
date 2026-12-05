@@ -284,10 +284,12 @@ with your own key, add the four secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYS
 `ANDROID_KEY_PASSWORD` to your fork. Never commit a keystore.
 
 **Releases:** raise `version:` in `pubspec.yaml`, move the "Unreleased" notes in [`CHANGELOG.md`](CHANGELOG.md) under a
-`## [<version>]` heading, merge to `main`, then tag that commit and push the tag (`git tag v0.1.0 && git push origin v0.1.0`).
-The same workflow then builds the signed APK and makes a **draft** release with the APK, its checksum, the certificate
-fingerprint and the changelog section. Nothing is public until the draft is published on GitHub. A tag that does not match
-`pubspec.yaml`, a missing changelog section, or missing signing secrets stops the release.
+`## [<version>]` heading and merge to `main`. Then either, in the browser, open **Actions, Build APK, Run workflow**, pick
+branch `main` and tick **Make a release**, or tag that commit and push the tag (`git tag v0.1.0 && git push origin v0.1.0`).
+The workflow builds the signed APK and makes a **draft** release with the APK, its checksum, the certificate fingerprint and
+the changelog section. Nothing is public until the draft is published on GitHub; from the browser way, publishing it also makes
+the tag. A version that is already tagged, a tag that does not match `pubspec.yaml`, a missing changelog section, or missing
+signing secrets stops the release.
 
 `.github/workflows/contract-tests.yml` starts a real Sure v0.7.6 in Docker behind Caddy and checks the API calls the app relies on.
 
