@@ -1,0 +1,49 @@
+# Changelog
+
+What changed in each release of Sure Companion. The newest release is at the top.
+
+The release workflow copies the section of a version into its GitHub release notes, so every release needs a section here
+with a heading of the form `## [0.1.0]` before its tag is pushed.
+
+## [Unreleased]
+
+## [0.1.0]
+
+The first public release. Checked against **Sure v0.7.6** only.
+
+### Entering transactions
+- Expenses, incomes and transfers between two of your accounts (same currency), with the most used categories one tap away
+  and suggestions from earlier notes.
+- Split one purchase between categories (one transaction in Sure) or between accounts (one entry per account, saved together).
+- Drafts: keep an unfinished entry, including an unfinished split, and finish it later.
+- Optional payment notifications: notifications of apps you pick (a wallet or a bank app) become drafts, using patterns you
+  write and test in the app.
+- Shortcuts for entries you make often, in the colour and icon of their category.
+- Create merchants and tags on the phone, also offline.
+
+### Offline first
+- Every entry is saved in the phone's encrypted database before the app says "Saved", and sent when the server can be reached.
+- Nothing is dropped automatically; an entry the server refuses is kept and marked "needs attention".
+- No duplicates: each entry carries its own id, and a lost answer is checked before anything is sent again.
+- Optional background check that sends waiting entries every few hours.
+
+### Accounts and history
+- Balances per currency, recent entries on the home screen.
+- History in calendar months, grouped by day, with search, filters and sorting. Months loaded once stay on the phone and are
+  refreshed from the server.
+- Edit and delete entries; a change made meanwhile in the web app is shown and you choose.
+
+### Widgets
+- Add, drafts and shortcuts (one or two rows), one button (1x1 to 2x2), and balance (accounts side by side, a list, or one
+  total). They follow the phone's light or dark mode.
+
+### Security and privacy
+- HTTPS only, with certificate pinning for a home server with its own certificate.
+- Encrypted database (SQLCipher), keys in the Android Keystore, Google backups off.
+- App lock with fingerprint, face or screen lock.
+- No analytics, no crash reporting, no ads; logs never hold amounts, names, keys or addresses.
+
+### Known limits
+- Transfers arrive in Sure as two entries that Sure suggests as a transfer; confirm them once in the web app.
+- Splits and transfers that are already on the server are changed in the web app, not on the phone.
+- English only. Shortcuts, drafts and settings are not synced between phones.

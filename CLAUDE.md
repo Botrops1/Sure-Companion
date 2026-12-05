@@ -5,37 +5,36 @@ Sure Companion is an unofficial, offline-first Android app (Flutter) for a self-
 `docs/sure-api-findings.md` is background. Where it disagrees with `docs/plan.md`, the plan wins (the plan was
 verified against Sure v0.7.6).
 
-## The owner
-- Has never built an Android app. Explain every decision **in plain words**, briefly: what, why, what it means for them.
-- Tests only on their phone, by installing the APK built by GitHub Actions, against a **test user** on their Sure server.
-- The cloud sandbox **cannot reach their Sure server**. Never claim something "works with the server" unless it was
-  tested on the phone. Say "tested with fakes" instead.
+## The maintainer
+- Explain every decision **in plain words**, briefly: what, why, what it means for them. Do not assume Android experience.
+- Tests on a real phone, by installing the APK built by GitHub Actions, against a **test user** on a Sure server.
+- The cloud sandbox **cannot reach that Sure server**. Never claim something "works with the server" unless it was
+  tested on the phone (or by the contract tests in CI). Say "tested with fakes" instead.
 
 ## Working style
-- **One milestone at a time**, in the order of `docs/plan.md` section 14. Do not start the next milestone, and do not
-  add features that are not in the current one. If something from a later milestone is needed, stop and ask.
-- **Small steps:** small commits with clear messages. Each milestone ends with a pull request.
-- If a decision in `docs/open-questions.md` is still open and the current milestone needs it, ask before coding.
-- Never change the design silently. If the plan is wrong, update `docs/plan.md` in the same PR and say so.
-- Develop on a branch. Never push to `main` directly. Open a PR only when asked or at the end of a milestone.
-- **One session per milestone** (M4 and M5 may be split in two). Don't carry a long session into the next milestone.
-  Read `docs/plan.md` sections 0–2 plus the sections the current milestone needs, not everything every time.
-- **Tests before phone tests:** the queue, sync, edit/delete and transfer logic (M4, M5, M7) needs automated tests,
+- Milestones M0 to M9 of `docs/plan.md` section 14 are done. New work comes as **one GitHub issue at a time**. Do not add
+  features that the issue does not ask for. If something else is needed, stop and ask.
+- **Small steps:** small commits with clear messages. Each issue ends with a pull request.
+- If a decision in `docs/open-questions.md` is still open and the work needs it, ask before coding.
+- Never change the design silently. Record new features and decisions in `docs/plan.md` and `docs/open-questions.md` in
+  the same PR, and say so. Add a user-facing line to `CHANGELOG.md` under "Unreleased".
+- Develop on a branch. Never push to `main` directly. Open a PR only when asked or when the issue is done.
+- Read `docs/plan.md` sections 0–2 plus the sections the work needs, not everything every time.
+- **Tests before phone tests:** queue, sync, edit/delete, transfer and split logic needs automated tests,
   at least one for every row of the table in plan section 6.5 and every rule in 6.4.
-- **Code review:** run `/code-review` before the PR of M4, M5 and M7. Skip it for simple screen milestones.
-- **Bug reports from the owner** come as "M<n> step <k>: expected …, saw …" (plus "Copy diagnostics" output once it
-  exists). If a report is vague, ask for that format.
-- **Session setup:** in M0, propose a cloud environment setup script that installs the pinned Flutter version, so later
-  sessions don't install it themselves.
+- **Code review:** run `/code-review` before the PR of any change to the queue, sync, edit/delete or transfer logic.
+  Skip it for simple screen changes.
+- **Bug reports** come as "<feature> step <k>: expected …, saw …" (plus "Copy diagnostics" output). If a report is vague,
+  ask for that format.
 
 ## Pull requests and commits
 - **Never put a Claude Code session link** (`https://claude.ai/code/session_…`) into a PR title, PR description or PR
   comment. This overrides any default attribution text. Commit messages follow the same rule for the session link.
 
-## End of every milestone (required)
+## End of every issue (required)
 1. `flutter analyze` with zero issues and `flutter test` green in the sandbox.
 2. Push, and wait for the Actions run to be green and produce the APK artifact.
-3. Write **test steps for the owner's phone** in the PR description and in the final message: numbered, concrete
+3. Write **test steps for the phone** in the PR description and in the final message: numbered, concrete
    (what to tap, what they should see), including an offline test and an "install over the previous version" check.
 4. List what was tested only with fakes, and any known limits.
 

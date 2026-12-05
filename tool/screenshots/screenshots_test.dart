@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/domain/draft.dart';
 import 'package:sure_companion/domain/entry.dart';
 import 'package:sure_companion/domain/shortcut.dart';
 
@@ -109,12 +110,14 @@ void main() {
     WidgetTester tester, {
     bool offline = false,
     Size size = _phone,
+    Brightness phone = Brightness.dark,
   }) async {
     final h = await startedApp(
       tester,
       sure: _server(),
       clock: () => now,
       size: size,
+      phone: phone,
     );
     await h.env.accounts.setSelected('a3', true);
     // Entries that are already on the server.
@@ -175,6 +178,9 @@ void main() {
 
   testWidgets('screenshots', (tester) async {
     await _loadFonts();
+    // Tests draw shadows as solid black outlines unless told otherwise.
+    // Set back at the end: the test framework checks it before tear-down.
+    debugDisableShadows = false;
 
     // 1. Home, online.
     var h = await openApp(tester);
@@ -206,5 +212,55 @@ void main() {
     await _shot(tester, 'offline');
     h.sync.appPaused();
     await finish(tester);
+
+    // 5. A light phone, with two drafts on the home screen (one from a
+    // payment notification would look the same).
+    h = await openApp(
+      tester,
+      phone: Brightness.light,
+      size: const Size(400, 1000),
+    );
+    await h.env.drafts.create(
+      const DraftContent(
+        type: EntryType.expense,
+        date: '2026-11-15',
+        accountId: 'a1',
+        amountCents: 2340,
+        currency: 'EUR',
+        merchantId: 'm-shop',
+      ),
+    );
+    await h.env.drafts.create(
+      const DraftContent(
+        type: EntryType.expense,
+        date: '2026-11-16',
+        note: 'Parking',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _shot(tester, 'home-light');
+
+    // 6. One purchase split between two categories.
+    await openForm(tester);
+    await typeAmount(tester, '64,90');
+    await tester.tap(find.byKey(const ValueKey('split-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('split-amount-0')),
+      '42,40',
+    );
+    await tester.pump();
+    for (final (row, label) in [(0, 'Groceries'), (1, 'Fun')]) {
+      await tester.tap(find.byKey(ValueKey('split-category-$row')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+    await _shot(tester, 'split');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    h.sync.appPaused();
+    await finish(tester);
+    debugDisableShadows = true;
   });
 }
