@@ -613,6 +613,11 @@ to 3.50.x on purpose later, in its own small step.
      this workflow on purpose: the build number is this workflow's run counter, so a release always installs over an earlier
      test build. Steps for a release: raise `version:` in `pubspec.yaml` and move the "Unreleased" notes of `CHANGELOG.md` under
      `## [<version>]` (merged to `main`), then tag that commit on `main` and push the tag.
+   - **Release from the browser (the owner has no local git):** "Run workflow" on `main` with the box **Make a release** does the
+     same without a tag. It refuses other branches and a version whose tag exists; the draft gets `--target <built commit>`, and
+     GitHub makes the tag on that commit when the draft is published. That tag push starts one more run, which sees the published
+     release and only builds. A release run has its own concurrency group, so a push to `main` does not cancel it. The release job
+     also refuses when a release or draft of the version exists already.
 5. **Your one-time key setup** (on your laptop, with Docker, which you already have; nothing secret goes through the cloud session):
    ```
    docker run --rm -it -v "$PWD":/out eclipse-temurin:17 \

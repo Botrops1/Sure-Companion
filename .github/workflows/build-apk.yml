@@ -5,24 +5,36 @@ name: Build APK
 # changes documentation (docs/ or Markdown files) starts no run, to save
 # Actions minutes (issue #86); any code change still runs everything.
 #
-# A pushed tag v<version> (for example v0.1.0) also makes a DRAFT GitHub release
-# with the signed APK, its SHA-256 checksum and the signing certificate's
-# fingerprint. The owner reviews the draft and publishes it by hand. GitHub does
-# not apply path filters to tag pushes, so a tag always runs. Releases live in
-# this workflow (not a separate one) so that their build number comes from the
-# same run counter as the test builds: a release then always installs over an
-# earlier test build (Android refuses a lower build number).
+# Releases make a DRAFT GitHub release with the signed APK, its SHA-256 checksum,
+# the signing certificate's fingerprint and the version's CHANGELOG.md section.
+# The owner reviews the draft and publishes it by hand. Two ways to start one:
+#  - in the browser: Actions, Build APK, Run workflow, branch main, tick
+#    "Make a release". The tag v<version> is made by GitHub when the draft is
+#    published, on exactly the commit that was built (no git needed);
+#  - with git: push a tag v<version>. GitHub does not apply path filters to tag
+#    pushes, so a tag always runs.
+# Publishing a draft from the first way pushes its tag, which starts one more
+# run; that run sees the release exists and only builds (no second release).
+# Releases live in this workflow (not a separate one) so that their build number
+# comes from the same run counter as the test builds: a release then always
+# installs over an earlier test build (Android refuses a lower build number).
 on:
   push:
     paths-ignore:
       - 'docs/**'
       - '**.md'
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Make a release (draft) of the version in pubspec.yaml. Only on main.'
+        type: boolean
+        default: false
 
-# A newer push to the same branch cancels the older, still-running build.
+# A newer push to the same branch cancels the older, still-running build. A
+# release run has a group of its own, so a push never cancels it.
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
+  group: build-${{ github.ref }}${{ inputs.release && '-release' || '' }}
+  cancel-in-progress: ${{ !inputs.release }}
 
 permissions:
   contents: read
@@ -56,6 +68,8 @@ jobs:
     outputs:
       name: ${{ steps.build.outputs.name }}
       version: ${{ steps.build.outputs.version }}
+      release: ${{ steps.build.outputs.release }}
+      tag: ${{ steps.build.outputs.tag }}
       certificate: ${{ steps.certificate.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v7
@@ -82,19 +96,45 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           RUN_NUMBER: ${{ github.run_number }}
-          IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
-          TAG: ${{ github.ref_name }}
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          ASKED: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           BUILD_TIME="$(date -u +'%Y-%m-%d %H:%M:%S UTC')"
           VERSION="$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+)\+.*/\1/p' pubspec.yaml)"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          if [ "$IS_RELEASE" = "true" ]; then
-            # A release must be signed and its tag must match pubspec.yaml.
-            if [ "$TAG" != "v${VERSION}" ]; then
-              echo "::error::Tag $TAG does not match the version in pubspec.yaml (v${VERSION}). Change one of them."
+          TAG="v${VERSION}"
+          IS_RELEASE=false
+          if [ "$ASKED" = "true" ]; then
+            if [ "$REF" != "refs/heads/main" ]; then
+              echo "::error::A release is made only from main. Run the workflow again with branch main."
               exit 1
             fi
+            if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" > /dev/null; then
+              echo "::error::${TAG} exists already. Raise version: in pubspec.yaml (and CHANGELOG.md) for a new release."
+              exit 1
+            fi
+            IS_RELEASE=true
+          elif [ "$IS_TAG" = "true" ]; then
+            # A tag must match pubspec.yaml.
+            if [ "$REF_NAME" != "$TAG" ]; then
+              echo "::error::Tag $REF_NAME does not match the version in pubspec.yaml (${TAG}). Change one of them."
+              exit 1
+            fi
+            # The tag of a draft that was published from the browser: already released.
+            if gh release view "$TAG" > /dev/null 2>&1; then
+              echo "::notice::${TAG} is already released. This run only builds."
+            else
+              IS_RELEASE=true
+            fi
+          fi
+          echo "release=${IS_RELEASE}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          if [ "$IS_RELEASE" = "true" ]; then
             if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] \
                || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
               echo "::error::A release needs the four signing secrets. Nothing was released."
@@ -133,7 +173,7 @@ jobs:
       - name: Show signing certificate fingerprint
         id: certificate
         if: steps.build.outputs.signed == 'true'
-        continue-on-error: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        continue-on-error: ${{ steps.build.outputs.release != 'true' }}
         run: |
           set -euo pipefail
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
@@ -150,11 +190,11 @@ jobs:
           retention-days: 2
           if-no-files-found: error
 
-  # 3) Only for a pushed tag v<version>: a DRAFT release with the APK. Nothing is
+  # 3) Only for a release (see the top): a DRAFT release with the APK. Nothing is
   #    public until the owner presses "Publish release" on GitHub.
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: needs.build.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -175,9 +215,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.build.outputs.tag }}
           VERSION: ${{ needs.build.outputs.version }}
           CERTIFICATE: ${{ needs.build.outputs.certificate }}
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: |
           set -euo pipefail
           APK="$(ls dist/*.apk)"
@@ -202,8 +243,16 @@ jobs:
           ## What changed
           NOTES
           cat changes.md >> notes.md
+          # A draft of this version that is still waiting would otherwise get a twin.
+          if gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -qxF "$TAG"; then
+            echo "::error::A release or draft for ${TAG} exists already (Releases page). Publish or delete it first."
+            exit 1
+          fi
+          # A pushed tag must exist; from the browser, GitHub makes the tag on this
+          # very commit when the draft is published.
+          if [ "$IS_TAG" = "true" ]; then WHERE=(--verify-tag); else WHERE=(--target "$GITHUB_SHA"); fi
           gh release create "$TAG" dist/* \
             --draft \
-            --verify-tag \
+            "${WHERE[@]}" \
             --title "Sure Companion ${VERSION}" \
             --notes-file notes.md
