@@ -58,8 +58,8 @@ Future<BackgroundOutcome> runBackgroundCheck() async {
       sendWaiting: () => sendWaitingWith(built.connection, built.sync),
     );
     return await check.run();
-  } catch (e) {
-    log.log(LogEvent.backgroundCheckDone, error: e);
+  } catch (e, s) {
+    log.log(LogEvent.backgroundCheckDone, error: e, stack: s);
     return BackgroundOutcome.failed;
   } finally {
     stack?.sync.dispose();

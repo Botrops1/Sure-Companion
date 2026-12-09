@@ -58,9 +58,9 @@ class BackgroundCheck {
   Future<BackgroundOutcome> run() async {
     try {
       return await _run();
-    } catch (e) {
+    } catch (e, s) {
       // Only the type of the error is logged.
-      _log.log(LogEvent.backgroundCheckDone, error: e);
+      _log.log(LogEvent.backgroundCheckDone, error: e, stack: s);
       return BackgroundOutcome.failed;
     }
   }

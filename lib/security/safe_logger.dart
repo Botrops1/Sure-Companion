@@ -175,6 +175,7 @@ class SafeLogger {
     int? count,
     Duration? duration,
     Object? error,
+    StackTrace? stack,
   }) {
     final entry = LogEntry(
       time: _clock(),
@@ -190,7 +191,7 @@ class SafeLogger {
           : null,
       count: count,
       durationMs: duration?.inMilliseconds,
-      errorType: error == null ? null : _safeTypeName(error),
+      errorType: error == null ? null : _safeErrorLabel(error, stack),
     );
     _entries.addLast(entry);
     while (_entries.length > capacity) {
@@ -231,9 +232,63 @@ class SafeLogger {
       ..addAll(merged.sublist(start));
   }
 
+  /// Replaces the list by what the database holds ([saved], the background
+  /// check's events included) plus the entries that could not be saved yet.
+  /// "Copy diagnostics" uses it, because the background check runs in another
+  /// process and writes to the database behind this list's back.
+  ///
+  /// [saved] is put in time order (a stable sort, so equal times keep their
+  /// order): the app and the background check save at different moments.
+  void reloadFrom(List<LogEntry> saved) {
+    final ordered = List<LogEntry>.of(saved);
+    final indexed = {for (var i = 0; i < ordered.length; i++) ordered[i]: i};
+    ordered.sort((a, b) {
+      final byTime = a.time.compareTo(b.time);
+      return byTime != 0 ? byTime : indexed[a]!.compareTo(indexed[b]!);
+    });
+    final merged = <LogEntry>[...ordered, ..._unsaved];
+    final start = merged.length > capacity ? merged.length - capacity : 0;
+    _entries
+      ..clear()
+      ..addAll(merged.sublist(start));
+  }
+
   static String _safeTypeName(Object error) {
     final name = error.runtimeType.toString();
     return _typeNamePattern.hasMatch(name) ? name : invalidPlaceholder;
+  }
+
+  /// A frame of this app in a stack trace, such as
+  /// `(package:sure_companion/ui/home_screen.dart:123:5)`. Only the file name
+  /// and the line number are taken from it.
+  static final RegExp _appFramePattern = RegExp(
+    r'package:sure_companion/(?:[a-z0-9_]+/)*([a-z0-9_]+\.dart):(\d{1,5})',
+  );
+
+  /// The first [_maxFrames] places in this app's own code that a stack trace
+  /// goes through, as `file.dart:123`, or an empty list. Issue #97: the type
+  /// alone (`_TypeError`) did not say where the error was thrown. A file name
+  /// and a line number are code, never data; the message and the arguments of
+  /// the frames are not looked at.
+  static List<String> _appPlaces(StackTrace? stack) {
+    if (stack == null) return const [];
+    final places = <String>[];
+    for (final match in _appFramePattern.allMatches(stack.toString())) {
+      final place = '${match.group(1)}:${match.group(2)}';
+      if (!places.contains(place)) places.add(place);
+      if (places.length == _maxFrames) break;
+    }
+    return places;
+  }
+
+  static const int _maxFrames = 2;
+
+  /// The type name, followed by `@file.dart:123>other.dart:45` when the stack
+  /// trace shows where in this app the error came from.
+  static String _safeErrorLabel(Object error, StackTrace? stack) {
+    final type = _safeTypeName(error);
+    final places = _appPlaces(stack);
+    return places.isEmpty ? type : '$type@${places.join('>')}';
   }
 
   void clear() {
@@ -247,10 +302,14 @@ class SafeLogger {
 /// and messages can contain data (for example the text that failed to parse).
 void installSafeErrorHandlers(SafeLogger logger) {
   FlutterError.onError = (FlutterErrorDetails details) {
-    logger.log(LogEvent.uiError, error: details.exception);
+    logger.log(
+      LogEvent.uiError,
+      error: details.exception,
+      stack: details.stack,
+    );
   };
   PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
-    logger.log(LogEvent.platformError, error: error);
+    logger.log(LogEvent.platformError, error: error, stack: stack);
     return true;
   };
 }

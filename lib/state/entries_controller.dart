@@ -561,8 +561,8 @@ class EntriesController extends ChangeNotifier {
         if (!report.isSent) worst ??= report;
       }
       return worst ?? const SendReport(SendResult.sent);
-    } catch (e) {
-      _log.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      _log.log(LogEvent.uiError, error: e, stack: s);
       return const SendReport(SendResult.saved);
     }
   }
@@ -603,8 +603,8 @@ class EntriesController extends ChangeNotifier {
       await _sync.syncNow();
       final transfer = await _entries.loadTransfer(groupId);
       return reportFor(transfer?.focus);
-    } catch (e) {
-      _log.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      _log.log(LogEvent.uiError, error: e, stack: s);
       return const SendReport(SendResult.saved);
     }
   }
@@ -613,10 +613,10 @@ class EntriesController extends ChangeNotifier {
     try {
       await _sync.syncNow();
       return reportFor(await _entries.byId(localId));
-    } catch (e) {
+    } catch (e, s) {
       // The entry is saved. Whatever went wrong while sending is not allowed to
       // reach the screen as an unhandled error. Only the type is logged.
-      _log.log(LogEvent.uiError, error: e);
+      _log.log(LogEvent.uiError, error: e, stack: s);
       return const SendReport(SendResult.saved);
     }
   }
@@ -675,8 +675,8 @@ class EntriesController extends ChangeNotifier {
       }
       if (left.any((e) => e.needsAttention)) return DeleteReport.problem;
       return DeleteReport.waiting;
-    } catch (e) {
-      _log.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      _log.log(LogEvent.uiError, error: e, stack: s);
       return DeleteReport.waiting;
     }
   }

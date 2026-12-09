@@ -141,10 +141,10 @@ class SyncController extends ChangeNotifier {
         _again = false;
         await _once();
       } while (_again && !_disposed);
-    } catch (e) {
+    } catch (e, s) {
       // The entries are in the database whatever happens here. Only the type
       // of the error is logged.
-      _log.log(LogEvent.uiError, error: e);
+      _log.log(LogEvent.uiError, error: e, stack: s);
     } finally {
       _running = null;
       _setSyncing(false);
@@ -230,8 +230,8 @@ class SyncController extends ChangeNotifier {
         try {
           // The family's month, not the history's calendar month (#88).
           await _budgets?.run(session, await _downloader.familyPeriodNow());
-        } catch (e) {
-          _log.log(LogEvent.uiError, error: e);
+        } catch (e, s) {
+          _log.log(LogEvent.uiError, error: e, stack: s);
         }
       case ConnectionOutcome.keyRejected:
       case ConnectionOutcome.forbidden:
@@ -285,8 +285,8 @@ class SyncController extends ChangeNotifier {
         case ConnectionOutcome.serverProblem:
           return OlderResult.problem;
       }
-    } catch (e) {
-      _log.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      _log.log(LogEvent.uiError, error: e, stack: s);
       return OlderResult.problem;
     } finally {
       _olderBusy = false;
@@ -300,8 +300,8 @@ class SyncController extends ChangeNotifier {
     _wantOlderRefresh = true;
     try {
       await _connection.checkConnection(force: true, refreshLookups: true);
-    } catch (e) {
-      _log.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      _log.log(LogEvent.uiError, error: e, stack: s);
     }
     await syncNow(download: true);
   }
@@ -312,9 +312,9 @@ class SyncController extends ChangeNotifier {
   Future<void> appResumed() async {
     try {
       await _connection.checkConnection();
-    } catch (e) {
+    } catch (e, s) {
       // Called without anyone waiting for it: nothing may escape.
-      _log.log(LogEvent.uiError, error: e);
+      _log.log(LogEvent.uiError, error: e, stack: s);
     }
     final last = _lastDownloadAt;
     final due = last == null || _clock().difference(last) >= downloadThrottle;

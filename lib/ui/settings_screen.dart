@@ -11,6 +11,7 @@ import '../security/safe_logger.dart';
 import '../state/accounts_controller.dart';
 import '../state/background_controller.dart';
 import '../state/connection_controller.dart';
+import '../state/diagnostics_persister.dart';
 import '../state/diagnostics_builder.dart';
 import '../state/entries_controller.dart';
 import '../state/lock_controller.dart';
@@ -180,7 +181,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final logger = context.read<SafeLogger>();
+    final persister = context.read<DiagnosticsPersister?>();
     final info = await widget.appInfo;
+    // The background check saves its events from another process (issue #96):
+    // read them back before the text is made.
+    await persister?.refresh();
     if (!mounted) return;
     final report = buildDiagnostics(
       info: info,
