@@ -7,6 +7,7 @@ import '../security/safe_logger.dart';
 import '../state/accounts_controller.dart';
 import '../state/background_controller.dart';
 import '../state/connection_controller.dart';
+import '../state/diagnostics_persister.dart';
 import '../state/drafts_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/lock_controller.dart';
@@ -36,6 +37,7 @@ class SureCompanionApp extends StatelessWidget {
     required this.drafts,
     required this.notificationReader,
     this.logger,
+    this.diagnostics,
   });
 
   /// Loaded once at start; the About screen reads it.
@@ -81,6 +83,11 @@ class SureCompanionApp extends StatelessWidget {
   /// unless a test hands in its own.
   final SafeLogger? logger;
 
+  /// Created in `main()`. "Copy diagnostics" asks it to reload the saved events
+  /// first, so the background check's events are in the text (issue #96). Null
+  /// in tests that only look at the in-memory list.
+  final DiagnosticsPersister? diagnostics;
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -101,6 +108,7 @@ class SureCompanionApp extends StatelessWidget {
           value: widgetLaunch,
         ),
         Provider<SafeLogger>.value(value: logger ?? SafeLogger.instance),
+        Provider<DiagnosticsPersister?>.value(value: diagnostics),
       ],
       child: MaterialApp(
         onGenerateTitle: (context) => AppLocalizations.of(context).appName,

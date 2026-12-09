@@ -49,8 +49,8 @@ class BackgroundController extends ChangeNotifier {
     try {
       _enabled = await _settings.enabled();
       if (_enabled) await _scheduler.schedule();
-    } catch (e) {
-      _log.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      _log.log(LogEvent.uiError, error: e, stack: s);
     }
     _notify();
   }
@@ -75,8 +75,8 @@ class BackgroundController extends ChangeNotifier {
       _enabled = true;
       _log.log(LogEvent.backgroundEnabled);
       return BackgroundEnableResult.enabled;
-    } catch (e) {
-      _log.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      _log.log(LogEvent.uiError, error: e, stack: s);
       return BackgroundEnableResult.failed;
     } finally {
       _busy = false;
@@ -96,8 +96,8 @@ class BackgroundController extends ChangeNotifier {
       await _scheduler.cancel();
       await _notifier.clear();
       return true;
-    } catch (e) {
-      _log.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      _log.log(LogEvent.uiError, error: e, stack: s);
       return false;
     } finally {
       _busy = false;
@@ -112,8 +112,8 @@ class BackgroundController extends ChangeNotifier {
     if (!_enabled) return;
     try {
       await _notifier.clear();
-    } catch (e) {
-      _log.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      _log.log(LogEvent.uiError, error: e, stack: s);
     }
   }
 

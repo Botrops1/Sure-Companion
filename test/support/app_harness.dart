@@ -6,10 +6,12 @@ import 'package:sure_companion/app/app.dart';
 import 'package:sure_companion/app/app_info.dart';
 import 'package:sure_companion/data/db/database_holder.dart';
 import 'package:sure_companion/data/repo/accounts_repository.dart';
+import 'package:sure_companion/data/repo/diagnostics_repository.dart';
 import 'package:sure_companion/security/safe_logger.dart';
 import 'package:sure_companion/state/accounts_controller.dart';
 import 'package:sure_companion/state/background_controller.dart';
 import 'package:sure_companion/state/connection_controller.dart';
+import 'package:sure_companion/state/diagnostics_persister.dart';
 import 'package:sure_companion/state/drafts_controller.dart';
 import 'package:sure_companion/state/notification_reader_controller.dart';
 import 'package:sure_companion/state/entries_controller.dart';
@@ -66,6 +68,10 @@ class AppHarness {
   late DraftsController drafts;
   late NotificationReaderController notificationReader;
 
+  /// Saves and reloads the log like the real app does (issue #96). Not started:
+  /// no timer and no lifecycle hook, only what "Copy diagnostics" asks for.
+  late DiagnosticsPersister diagnostics;
+
   /// The kind of every shortcut picture the widget sync drew, in order.
   final List<WidgetTileKind> renderedTiles = [];
 
@@ -103,6 +109,10 @@ class AppHarness {
     background = env.newBackground();
     drafts = env.newDrafts();
     notificationReader = env.newNotificationReader(accounts);
+    diagnostics = DiagnosticsPersister(
+      env.log,
+      DiagnosticsRepository(env.holder),
+    );
     addTearDown(notificationReader.dispose);
     widgetLaunch = WidgetLaunchController(homeWidgets);
     widgetSync = WidgetSyncController(
@@ -140,6 +150,7 @@ class AppHarness {
         drafts: drafts,
         notificationReader: notificationReader,
         logger: env.log,
+        diagnostics: diagnostics,
       ),
     );
     await lock.load();

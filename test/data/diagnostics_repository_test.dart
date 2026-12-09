@@ -136,6 +136,67 @@ void main() {
       saver.stop();
     },
   );
+  test(
+    'refresh shows events another process saved, and writes its own',
+    () async {
+      final holder = memoryHolder();
+      final repo = DiagnosticsRepository(holder);
+      final logger = newLogger();
+      final saver = DiagnosticsPersister(logger, repo);
+      await saver.start();
+      logger
+        ..log(LogEvent.appStart)
+        ..log(LogEvent.syncStart);
+      // The background check: its own logger and its own connection to the same
+      // database. It writes after the app has started.
+      final background = SafeLogger(
+        clock: () => t0.add(const Duration(minutes: 5)),
+      )..log(LogEvent.backgroundCheckStart);
+      background.log(LogEvent.backgroundCheckDone, count: 2);
+      await DiagnosticsRepository(holder).append(background.takeUnsaved());
+
+      expect(
+        logger.entries.map((e) => e.event),
+        isNot(contains(LogEvent.backgroundCheckStart)),
+        reason: 'without a refresh the list does not know',
+      );
+
+      await saver.refresh();
+      expect(logger.entries.map((e) => e.event), [
+        LogEvent.appStart,
+        LogEvent.syncStart,
+        LogEvent.backgroundCheckStart,
+        LogEvent.backgroundCheckDone,
+      ]);
+      // What the app had logged is in the database now, once.
+      expect(await repo.load(), hasLength(4));
+      // A second refresh changes nothing and writes nothing twice.
+      await saver.refresh();
+      expect(logger.entries, hasLength(4));
+      expect(await repo.load(), hasLength(4));
+      saver.stop();
+    },
+  );
+
+  test('refresh after a failed write keeps the list and retries', () async {
+    final repo = _CountingRepo(memoryHolder())..failNext = true;
+    final logger = newLogger();
+    final saver = DiagnosticsPersister(logger, repo);
+    await saver.start();
+    logger
+      ..log(LogEvent.appStart)
+      ..log(LogEvent.syncStart);
+    await saver.refresh(); // the write fails, nothing is lost
+    expect(logger.entries.map((e) => e.event), [
+      LogEvent.appStart,
+      LogEvent.syncStart,
+    ]);
+    // The next refresh writes the two that were put back.
+    await saver.refresh();
+    expect(await repo.load(), hasLength(2));
+    expect(logger.entries, hasLength(2));
+    saver.stop();
+  });
 }
 
 class _CountingRepo extends DiagnosticsRepository {

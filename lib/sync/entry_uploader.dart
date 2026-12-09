@@ -353,9 +353,9 @@ class EntryUploader {
     _refreshTimer = Timer(balanceRefreshDelay, () async {
       try {
         await _accounts.refreshAccounts(session.choice, session.apiKey);
-      } catch (e) {
+      } catch (e, s) {
         // Only the type, never the message (it could hold data).
-        _log.log(LogEvent.uiError, error: e);
+        _log.log(LogEvent.uiError, error: e, stack: s);
       }
     });
   }

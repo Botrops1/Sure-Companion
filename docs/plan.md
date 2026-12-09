@@ -329,7 +329,7 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
 | `shortcuts` | **Since M8 (schema versions 5 and 6):** `id` (UUID), `label`, `position`, `type` (`expense`, `income` or `transfer_out` for a transfer), `account_id` (for a transfer: the account the money leaves), `to_account_id` (transfer only), `category_id`, `merchant_id`, `new_merchant_name`, `note`, `amount_cents` + `currency` (an optional amount in the currency of the account it was typed for; integer minor units, never a double), `tag_ids` (JSON list), `created_at`, `updated_at`. Only `label` and `type` are always set; the rest is optional (what is empty is not prefilled). A transfer shortcut has no category, merchant or tags. Local to the phone, never sent to Sure. The ids are not checked by the database: a shortcut whose account, category, merchant or tag is gone on the server is flagged on screen and keeps its id until the user replaces or removes it. |
 | `note_history` | text, use_count, last_used_at. Fed by the notes you type (not a name that is only the category's or merchant's name) and by the 90-day read. |
 | `category_usage` | category_id, use_count_90d. **Since M6:** not recomputed from `entries` (the phone only keeps the current month). It is replaced by the 90-day read (6.2 step 6) and raised by one for every entry saved on the phone (in the same database transaction as the entry). |
-| `diagnostics` | **Since issue #22 (schema version 8):** the last 200 **sanitised** events (section 10), so "Copy diagnostics" still has them after Android killed the app. Columns are exactly the fields of the safe logger's `LogEntry`: `id` (order of writing), `time`, `event` (the `LogEvent` name), `method`, `path_template`, `status_code`, `count`, `duration_ms`, `error_type`. No free text, so nothing private can be stored. `DiagnosticsPersister` writes in batches (5 s after the first new event, and when the app goes to the background), asynchronously and never blocking the UI; a failed write is retried with the next one and logs nothing. At app start the saved events are loaded into the logger, in front of the new run's. Rows beyond 200 (oldest first) are deleted in the same transaction as the write. |
+| `diagnostics` | **Since issue #22 (schema version 8):** the last 200 **sanitised** events (section 10), so "Copy diagnostics" still has them after Android killed the app. Columns are exactly the fields of the safe logger's `LogEntry`: `id` (order of writing), `time`, `event` (the `LogEvent` name), `method`, `path_template`, `status_code`, `count`, `duration_ms`, `error_type`. No free text, so nothing private can be stored. `DiagnosticsPersister` writes in batches (5 s after the first new event, and when the app goes to the background), asynchronously and never blocking the UI; a failed write is retried with the next one and logs nothing. At app start the saved events are loaded into the logger, in front of the new run's. Rows beyond 200 (oldest first) are deleted in the same transaction as the write. **Since issue #96:** "Copy diagnostics" first calls `DiagnosticsPersister.refresh()`, which writes what waits and reads the whole table back into the logger (in time order). The background check (issue #17) runs in another process and saves its events here after the app started; the in-memory list alone never showed them until the app was restarted. |
 
 ---
 
@@ -525,7 +525,9 @@ the home server is trusted by its own certificate's fingerprint. Server setup: `
   merchant or tag names, notes, server addresses or emails. Only event codes, HTTP method, a path *template*
   (`/transactions/:id`), status codes, counts and durations. No `print`/`debugPrint` (lint `avoid_print`).
   No crash-reporting or analytics SDKs. A "Copy diagnostics" button in settings shares the last 200
-  sanitised events, for bug reports.
+  sanitised events, for bug reports. **Since issue #97 (decision Q34, owner to confirm):** an `uiError` or `platformError` line also
+  names the first two places in the app's own code that the error went through, as `file.dart:123` (`error=_TypeError@home_screen.dart:123>sync_controller.dart:45`).
+  A file name and a line number are code, not data; the message, the arguments and every other part of the stack trace are never read.
 - **Public repo hygiene:** `.gitignore` covers `*.jks`, `*.keystore`, `key.properties`, `.env*`. Test data is invented.
   No real server addresses, emails or amounts in code, tests, issues or screenshots.
 - **Release signing** (see 12.3): one private signing key, stored as GitHub secrets, set up **before the first build
@@ -1211,7 +1213,7 @@ a note: no amounts, names or addresses in it.
   time; `key=value` facts whose values are enum names or counts (connection state, kind of address *but not the address*, number of
   accounts, entries by state and error code, lock on/off, number-format locale); and the safe logger's last 200 lines (event codes,
   method, path template, status, counts, durations, exception type names). Fact values are cleaned again to letters, digits and `_-.+:,`
-  as a backstop. Since issue #22 the events are also saved in the database (5.4), so a report made after the app was killed still has the log of the run before. Nothing is sent anywhere; the clipboard is the only way out.
+  as a backstop. Since issue #22 the events are also saved in the database (5.4), so a report made after the app was killed still has the log of the run before. Since issue #96 the report is made from the saved events (reloaded when "Copy diagnostics" is tapped), so the background check's events are in it too. Nothing is sent anywhere; the clipboard is the only way out.
 - **Accessibility:** Flutter's own checks (tap target at least 48 dp, a label on everything tappable, text contrast) run in
   `test/ui/accessibility_test.dart` on home, settings, lock screen, entry form, history, waiting list, shortcuts (list and editor),
   account chooser, category picker, About and "Server and key". They found two real problems, now fixed: an account row on the home screen
@@ -1444,7 +1446,7 @@ owner**. Off by default (Settings → Sending → "Check in the background"). Th
   check. Existing databases switch mode the first time they are opened by this version.
 - **Logging.** New event codes only (`backgroundCheckStart`, `…Done` with the number still waiting, `…Skipped`, `backgroundAlertShown`,
   `…Cleared`, `backgroundEnabled`, `…Disabled`, `notificationPermissionDenied`). They go to the same saved list as the app's, so
-  "Copy diagnostics" shows when the check ran.
+  "Copy diagnostics" shows when the check ran (since issue #96 without restarting the app first).
 - **Files.** `lib/background/` (`background_check.dart`, `background_entry.dart`, `background_scheduler.dart`, `alert_notifier.dart`,
   `send_waiting.dart`), `lib/domain/background_alert.dart`, `lib/data/repo/background_repository.dart`,
   `lib/state/background_controller.dart`, `lib/app/sync_stack.dart`, `lib/api/app_api_client.dart`, the switch in

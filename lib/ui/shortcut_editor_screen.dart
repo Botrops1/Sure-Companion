@@ -243,8 +243,8 @@ class _ShortcutEditorScreenState extends State<ShortcutEditorScreen> {
             content: Text(saved ? l10n.shortcutSaved : l10n.shortcutGoneBody),
           ),
         );
-    } catch (e) {
-      SafeLogger.instance.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      SafeLogger.instance.log(LogEvent.uiError, error: e, stack: s);
       if (mounted) {
         setState(() {
           _saving = false;
