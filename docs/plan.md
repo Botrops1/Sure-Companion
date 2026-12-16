@@ -1496,6 +1496,18 @@ owner chose the "full notification access" way over Samsung Routines (Routines c
   - A notification draft shows its `source_text` in a box at the bottom ("From the notification"), so the user can check what was
     read. The text is never sent to Sure (the note field is separate).
   - Editing an entry that already exists has no "Save as draft".
+  - (Issue #99) **A draft opens without the keyboard**: the amount field is not focused, because a draft is mostly filled and
+    finished by picking from lists. The keyboard appears when the user taps the amount or the note. A new entry (and a shortcut)
+    still starts in the amount field.
+  - (Issue #95, decision Q34) **Earlier entry for a notification draft.** `lib/domain/similar_entry.dart` (pure, tested) looks at
+    the entries on the phone (history and waiting list; never a transfer, never one being deleted) of the same type. With a merchant
+    on the form (also the one picked by #60): the same merchant (a new merchant by name, any case). Without one: the same amount
+    and currency as the draft. The newest by date that offers anything wins. It offers its category (not of a split entry, only one
+    the phone still lists), its note (not the automatic name, i.e. the merchant's or category's name) and its tags still listed.
+    Only the form's **empty** fields are offered; nothing is filled on its own. Under the merchant a box shows
+    "Like your entry of 10.11.2026:" and "Food · "Weekly shop" · Home", with **Use these** (fills those fields) and **Not now**
+    (closes it until the form is opened again). It follows the merchant: picking another merchant shows that merchant's entry.
+    Drafts saved from the form get no box. No schema change; nothing is logged or sent. Limit: it only sees the months the phone keeps.
 
 #### Reading payment notifications
 - **Android's rule.** An app can only read other apps' notifications with "Notification access", which the user switches on in

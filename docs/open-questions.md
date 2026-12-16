@@ -331,3 +331,12 @@ The interface review (`docs/ui-review.md`) left five questions to the owner. **D
    "This month" / "Last month" filters, whatever day the family's month starts on; budgets keep the family's month. The title is the month
    name; day headers are "Today", "Yesterday", then "Mon 16.11.".
 
+### Q34. Earlier entries for notification drafts, and drafts without keyboard (issues #95 and #99)
+Issue #95 asked to "check for similar transactions in local app history to propose category, notes and tags" for drafts from
+notifications. **Settled while building (change it here if you disagree):**
+1. **Proposed, not filled silently**: a box with "Use these" and "Not now", so a wrong match never ends up in an entry unseen.
+2. "Similar" = the **same merchant**; for a draft without merchant, the **same amount and currency**. The **newest** such entry wins
+   (not the most frequent combination): simple to predict.
+3. Only **empty** fields are offered; what a mask or the user already chose is never replaced.
+4. Only drafts **made from a notification** (the issue's wording); drafts saved from the form are what the user typed.
+Issue #99 (owner): a draft opens with no field focused, so no keyboard.
