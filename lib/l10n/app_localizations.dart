@@ -3088,6 +3088,24 @@ abstract class AppLocalizations {
   /// **'Use “{name}” (new)'**
   String entryMerchantUseOriginal(String name);
 
+  /// No description provided for @entrySimilarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Like your entry of {date}:'**
+  String entrySimilarTitle(String date);
+
+  /// No description provided for @entrySimilarUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use these'**
+  String get entrySimilarUse;
+
+  /// No description provided for @entrySimilarDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get entrySimilarDismiss;
+
   /// No description provided for @entryDeletedMark.
   ///
   /// In en, this message translates to:

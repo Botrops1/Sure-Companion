@@ -25,10 +25,10 @@ void main() {
   AppHarness? current;
   setUp(() => now = DateTime(2026, 11, 18, 9, 15));
 
-  Future<AppHarness> openApp(WidgetTester tester) async {
+  Future<AppHarness> openApp(WidgetTester tester, {FakeSure? sure}) async {
     final h = await startedApp(
       tester,
-      sure: draftServer(),
+      sure: sure ?? draftServer(),
       clock: () => now,
       size: const Size(400, 1600),
     );
@@ -261,6 +261,124 @@ void main() {
     await scrollTo(tester, find.text('From the notification'));
     expect(find.text('From the notification'), findsOneWidget);
     expect(find.textContaining('€12.50 with Visa'), findsOneWidget);
+  });
+
+  /// The amount field's editing part (to see whether it has the keyboard).
+  EditableText amountEditable(WidgetTester tester) => tester.widget(
+    find.descendant(
+      of: find.byType(TextField).first,
+      matching: find.byType(EditableText),
+    ),
+  );
+
+  draftTest('issue #99: a draft opens without the keyboard; a new entry still '
+      'starts in the amount field', (tester) async {
+    final h = await openApp(tester);
+    await walletPayment(h, tester);
+    await tester.tap(find.text('Test Shop'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, '12,50'), findsOneWidget);
+    expect(amountEditable(tester).focusNode.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+    // Tapping the amount still lets the user type.
+    await tester.tap(find.widgetWithText(TextField, '12,50'));
+    await tester.pumpAndSettle();
+    expect(amountEditable(tester).focusNode.hasFocus, isTrue);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await openForm(tester);
+    expect(amountEditable(tester).focusNode.hasFocus, isTrue);
+  });
+
+  FakeSure serverWithEarlierShop() => draftServer()
+    ..setTag('t-home', 'Home')
+    ..addWebTransaction(
+      accountId: 'a1',
+      date: '2026-11-10',
+      cents: 3410,
+      name: 'Weekly shop',
+      categoryId: 'c-food',
+      merchantId: 'm-shop',
+      tagIds: ['t-home'],
+    );
+
+  draftTest('issue #95: a notification draft offers the category, note and '
+      'tags of the last entry with the same merchant', (tester) async {
+    final h = await openApp(tester, sure: serverWithEarlierShop());
+    await h.sync.refresh();
+    await tester.pumpAndSettle();
+    await walletPayment(h, tester);
+    await tester.tap(find.text('Test Shop'));
+    await tester.pumpAndSettle();
+
+    final box = find.byKey(const ValueKey('similar-entry'));
+    await scrollTo(tester, box);
+    expect(find.text('Like your entry of 10.11.2026:'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: box,
+        matching: find.text('Food · “Weekly shop” · Home'),
+      ),
+      findsOneWidget,
+    );
+    // Nothing is filled before the user says so.
+    expect(find.widgetWithText(TextField, 'Weekly shop'), findsNothing);
+
+    await scrollIntoReach(tester, find.text('Use these'));
+    await tester.tap(find.text('Use these'));
+    await tester.pumpAndSettle();
+    expect(box, findsNothing);
+    expect(find.widgetWithText(TextField, 'Weekly shop'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+
+    await save(tester);
+    await tester.pumpAndSettle();
+    final body = h.sure.createdBodies.single;
+    expect(body['category_id'], 'c-food');
+    expect(body['merchant_id'], 'm-shop');
+    expect(body['name'], 'Weekly shop');
+    expect(body['tag_ids'], ['t-home']);
+    expect(await h.env.drafts.loadAll(), isEmpty);
+  });
+
+  draftTest('issue #95: "Not now" closes the box and fills nothing', (
+    tester,
+  ) async {
+    final h = await openApp(tester, sure: serverWithEarlierShop());
+    await h.sync.refresh();
+    await tester.pumpAndSettle();
+    await walletPayment(h, tester);
+    await tester.tap(find.text('Test Shop'));
+    await tester.pumpAndSettle();
+    final box = find.byKey(const ValueKey('similar-entry'));
+    await scrollTo(tester, box);
+    await scrollIntoReach(tester, find.text('Not now'));
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    expect(box, findsNothing);
+    expect(find.widgetWithText(TextField, 'Weekly shop'), findsNothing);
+  });
+
+  draftTest('issue #95: a draft saved from the form gets no proposal', (
+    tester,
+  ) async {
+    final h = await openApp(tester, sure: serverWithEarlierShop());
+    await h.sync.refresh();
+    await tester.pumpAndSettle();
+    await h.env.drafts.create(
+      const DraftContent(
+        type: EntryType.expense,
+        date: '2026-11-18',
+        merchantId: 'm-shop',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Test Shop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Merchant (optional)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('similar-entry')), findsNothing);
+    expect(find.textContaining('Like your entry'), findsNothing);
   });
 
   draftTest('a draft in another currency shows the amount as a hint only', (
