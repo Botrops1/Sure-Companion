@@ -79,9 +79,9 @@ class UsageSeed {
         case ApiOk(:final value):
           await _store(value.items, now);
       }
-    } catch (e) {
+    } catch (e, s) {
       // Only the type (CLAUDE.md): the message could hold a name.
-      _log.log(LogEvent.uiError, error: e);
+      _log.log(LogEvent.uiError, error: e, stack: s);
     }
   }
 

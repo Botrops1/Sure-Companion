@@ -70,8 +70,8 @@ class _NotificationMaskEditorScreenState
         .then((texts) {
           if (mounted) setState(() => _recent = texts);
         })
-        .catchError((Object e) {
-          SafeLogger.instance.log(LogEvent.uiError, error: e);
+        .catchError((Object e, StackTrace s) {
+          SafeLogger.instance.log(LogEvent.uiError, error: e, stack: s);
         });
   }
 
@@ -168,8 +168,8 @@ class _NotificationMaskEditorScreenState
       if (id == null || !await controller.updateMask(id, draft)) {
         await controller.createMask(widget.package, draft);
       }
-    } catch (e) {
-      SafeLogger.instance.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      SafeLogger.instance.log(LogEvent.uiError, error: e, stack: s);
       if (mounted) setState(() => _saving = false);
       messenger.showSnackBar(SnackBar(content: Text(l10n.maskSaveError)));
       return;

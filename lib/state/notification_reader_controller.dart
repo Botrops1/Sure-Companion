@@ -268,10 +268,10 @@ class NotificationReaderController extends ChangeNotifier
         familyCurrency: familyCurrency(),
       );
       added = await _drafts.addCaptured(drafts);
-    } catch (e) {
+    } catch (e, s) {
       // Not in the database: keep the files for the next try. Only the type
       // is logged.
-      _log.log(LogEvent.uiError, error: e);
+      _log.log(LogEvent.uiError, error: e, stack: s);
       return 0;
     }
     // In the database (or deliberately skipped): now the files can go.

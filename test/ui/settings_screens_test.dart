@@ -3,7 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/data/repo/diagnostics_repository.dart';
 import 'package:sure_companion/domain/entry.dart';
+import 'package:sure_companion/security/safe_logger.dart';
 
 import '../support/app_harness.dart';
 import '../support/entry_steps.dart';
@@ -268,6 +270,58 @@ void main() {
               .any((t) => (t.data ?? '').contains('app=0.1.0+7')),
           isFalse,
           reason: 'the dialog is closed after copying',
+        );
+      },
+    );
+
+    testWidgets(
+      'shows the background check\'s events although the app started before them (issue #96)',
+      (tester) async {
+        final harness = await startedApp(tester);
+        // The background check runs in another process and writes to the same
+        // database, long after the app started.
+        final now = DateTime.now().toUtc();
+        await DiagnosticsRepository(harness.env.holder).append([
+          LogEntry(
+            time: now.add(const Duration(hours: 3)),
+            event: LogEvent.backgroundCheckStart,
+          ),
+          LogEntry(
+            time: now.add(const Duration(hours: 3, seconds: 3)),
+            event: LogEvent.httpFailure,
+            method: LogHttpMethod.get,
+            pathTemplate: '/up',
+            durationMs: 3001,
+            errorType: 'TimeoutException',
+          ),
+          LogEntry(
+            time: now.add(const Duration(hours: 3, seconds: 6)),
+            event: LogEvent.backgroundCheckDone,
+            count: 2,
+          ),
+        ]);
+        await openSettings(tester);
+        await tester.tap(find.text('Copy diagnostics'));
+        await tester.pumpAndSettle();
+
+        final shown = tester
+            .widgetList<SelectableText>(find.byType(SelectableText))
+            .map((t) => t.data ?? '')
+            .join('\n');
+        expect(shown, contains('backgroundCheckStart'));
+        expect(shown, contains('GET /up ms=3001 error=TimeoutException'));
+        expect(shown, contains('backgroundCheckDone count=2'));
+        // In time order: the app's own start comes before the later check.
+        expect(
+          shown.indexOf('syncDone') < shown.indexOf('backgroundCheckStart') ||
+              shown.indexOf('syncStart') <
+                  shown.indexOf('backgroundCheckStart'),
+          isTrue,
+        );
+        expect(
+          shown.indexOf('backgroundCheckStart') <
+              shown.indexOf('backgroundCheckDone'),
+          isTrue,
         );
       },
     );

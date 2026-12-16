@@ -45,12 +45,11 @@ Future<void> main() async {
   // One encrypted database for the whole app, opened on first use.
   final database = DatabaseHolder.encrypted(secrets);
   // Keeps the last 200 log events across restarts (issue #22).
-  unawaited(
-    DiagnosticsPersister(
-      SafeLogger.instance,
-      DiagnosticsRepository(database),
-    ).start(),
+  final diagnostics = DiagnosticsPersister(
+    SafeLogger.instance,
+    DiagnosticsRepository(database),
   );
+  unawaited(diagnostics.start());
   // The same wiring the background check uses (issue #17).
   final appInfo = await loadAppInfo();
   final stack = SyncStack(
@@ -162,6 +161,7 @@ Future<void> main() async {
       background: background,
       drafts: drafts,
       notificationReader: notificationReader,
+      diagnostics: diagnostics,
     ),
   );
 }

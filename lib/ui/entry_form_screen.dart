@@ -1227,9 +1227,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         return;
       }
       sending = started;
-    } catch (e) {
+    } catch (e, s) {
       // Not in the database: do NOT say "Saved". The form stays as it is.
-      SafeLogger.instance.log(LogEvent.uiError, error: e);
+      SafeLogger.instance.log(LogEvent.uiError, error: e, stack: s);
       if (mounted) {
         setState(() {
           _saving = false;
@@ -1339,8 +1339,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       if (existing == null || !await drafts.update(existing.id, content)) {
         await drafts.create(content);
       }
-    } catch (e) {
-      SafeLogger.instance.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      SafeLogger.instance.log(LogEvent.uiError, error: e, stack: s);
       if (mounted) {
         setState(() => _saving = false);
         messenger
