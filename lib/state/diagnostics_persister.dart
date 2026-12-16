@@ -25,7 +25,7 @@ class DiagnosticsPersister with WidgetsBindingObserver {
   final DiagnosticsRepository _repo;
   final Duration delay;
   Timer? _timer;
-  bool _writing = false;
+  Future<void>? _writeRunning;
   bool _started = false;
 
   /// Loads the events of earlier runs into the logger, then starts saving.
@@ -58,18 +58,37 @@ class DiagnosticsPersister with WidgetsBindingObserver {
     });
   }
 
-  /// Writes what is waiting. Public for tests and for the lifecycle hook.
-  Future<void> flush() async {
-    if (_writing) return;
+  /// Writes what is waiting. Public for tests and for the lifecycle hook. A
+  /// write that is already running is waited for instead of started twice.
+  Future<void> flush() {
+    final running = _writeRunning;
+    if (running != null) return running;
     final batch = _logger.takeUnsaved();
-    if (batch.isEmpty) return;
-    _writing = true;
+    if (batch.isEmpty) return Future.value();
+    return _writeRunning = _write(batch);
+  }
+
+  Future<void> _write(List<LogEntry> batch) async {
     try {
       await _repo.append(batch);
     } catch (_) {
       _logger.requeue(batch);
     } finally {
-      _writing = false;
+      _writeRunning = null;
+    }
+  }
+
+  /// Makes the logger's list match the database (issue #96): writes what is
+  /// waiting, then reads everything back. The background check saves its events
+  /// from another process, so without this "Copy diagnostics" would not show
+  /// them until the app was restarted. A failure leaves the list as it was.
+  Future<void> refresh() async {
+    try {
+      await _writeRunning;
+      await flush();
+      _logger.reloadFrom(await _repo.load());
+    } catch (_) {
+      // The database could not be read. The in-memory list is still shown.
     }
   }
 

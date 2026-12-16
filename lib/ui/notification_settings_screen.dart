@@ -34,8 +34,8 @@ class _NotificationSettingsScreenState
     setState(() => _busy = true);
     try {
       await context.read<NotificationReaderController>().setEnabled(on);
-    } catch (e) {
-      SafeLogger.instance.log(LogEvent.uiError, error: e);
+    } catch (e, s) {
+      SafeLogger.instance.log(LogEvent.uiError, error: e, stack: s);
     }
     if (mounted) setState(() => _busy = false);
   }

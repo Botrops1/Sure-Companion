@@ -7,6 +7,14 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
 
 ## [Unreleased]
 
+### Fixed
+- Copy diagnostics now shows what the background check did, also when the app has been running for days. Before, those lines only
+  appeared after the app was closed and opened again.
+
+### Changed
+- When the app logs an unexpected error, the diagnostics now also say where in the app it happened (a file name and a line number, nothing
+  from your data). This helps to find the cause of an error that shows up when you open the app.
+
 ## [0.1.0]
 
 The first public release. Checked against **Sure v0.7.6** only.

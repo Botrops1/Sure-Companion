@@ -331,3 +331,14 @@ The interface review (`docs/ui-review.md`) left five questions to the owner. **D
    "This month" / "Last month" filters, whatever day the family's month starts on; budgets keep the family's month. The title is the month
    name; day headers are "Today", "Yesterday", then "Mon 16.11.".
 
+### Q34. Where an error came from, and a diagnostics list that includes the background check (issues #96 and #97)
+Found while troubleshooting "entries did not sync in the background": the copied log looked as if the background check had stopped, and it showed
+`uiError error=_TypeError` five times without saying where.
+1. **#96, built:** "Copy diagnostics" reloads the saved events first. No design question: the background check's events were always saved, they were
+   only not shown.
+2. **#97, built, needs the owner's yes:** an `uiError` / `platformError` line names the first two places in the app's own code from the stack
+   trace (`file.dart:123`). This **adds one kind of text to the log**, which `CLAUDE.md` does not list under "Allowed in logs". It is code, not data
+   (the file name and line number come from a strict pattern; message and arguments are never read), and without it the error cannot be found.
+   If the owner agrees, add "the file name and line of a place in the app's own code (issue #97)" to the allowed list in `CLAUDE.md`. If not,
+   revert the second part of the PR; the cause of the `_TypeError` stays unknown.
+3. **Not decided here:** the cause of the `_TypeError`. It is not fixed by this work. Issue #97 stays open until a log names the place.
