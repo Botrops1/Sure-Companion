@@ -10,13 +10,11 @@ third_party/sure/LICENSE, a copy of Sure's LICENSE file at tag v0.7.6).
 
 Files adapted from Sure
 -----------------------
-No file in this repository carries an "Adapted from" header, so no Sure source
-code is listed as copied. The app talks to a
-Sure server through Sure's HTTP API, and the API shapes were written down in
-docs/sure-api-findings.md. Using the same licence as Sure keeps the option open
-to adapt code from Sure later.
+The app talks to a Sure server through Sure's HTTP API, and the API shapes were
+written down in docs/sure-api-findings.md. Since issue #101 one file is adapted
+from Sure's mobile app (Sure's design tokens), listed below.
 
-If a file is ever adapted from Sure (https://github.com/we-promise/sure, folder
+When a file is adapted from Sure (https://github.com/we-promise/sure, folder
 mobile/lib/, tag v0.7.6, commit 605d002), it must start with a header comment:
 
   // Adapted from we-promise/sure mobile/lib/<path> @ 605d002 (AGPL-3.0). Changes: ...
@@ -26,4 +24,11 @@ section 4.2 may be copied.
 
 | Sure file (mobile/lib/...) | Our file | Changes |
 |----------------------------|----------|---------|
-| (none) | | |
+| theme/sure_tokens.dart | lib/app/sure_tokens.dart | Geist is bundled, so the Inter/Arial fallback list and the unused mono font name were removed; doc comments added. The colour, radius and shadow values are unchanged. |
+
+Fonts from Sure's mobile app
+----------------------------
+assets/fonts/Geist-{Regular,Medium,SemiBold,Bold}.ttf are the files of Sure's
+mobile/assets/fonts/ at tag v0.7.6 (commit 605d002). Geist is
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+and licensed under the SIL Open Font License 1.1, see assets/fonts/OFL.txt.

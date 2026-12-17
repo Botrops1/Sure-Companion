@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import 'api/app_api_client.dart';
 import 'app/app.dart';
@@ -40,6 +43,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   installSafeErrorHandlers(SafeLogger.instance);
   SafeLogger.instance.log(LogEvent.appStart);
+  // The Geist font's licence in the About screen's licence list (issue #101).
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'Geist font',
+    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
 
   final secrets = FlutterSecretStore();
   // One encrypted database for the whole app, opened on first use.
