@@ -168,6 +168,15 @@ class _StatsScreenState extends State<StatsScreen> {
   /// Months whose download was already tried by itself on arrival.
   final Set<String> _autoTried = {};
 
+  /// The category list, the only part of the screen that scrolls.
+  final ScrollController _list = ScrollController();
+
+  @override
+  void dispose() {
+    _list.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -199,6 +208,7 @@ class _StatsScreenState extends State<StatsScreen> {
     if (step < 0 && !_canGoBack(entries)) return;
     if (step > 0 && !_canGoForward) return;
     final d = parseIsoDate(_month.start)!;
+    _toTop();
     setState(() {
       _month = calendarMonth(DateTime(d.year, d.month + step, 1));
       _downloadResult = null;
@@ -267,32 +277,34 @@ class _StatsScreenState extends State<StatsScreen> {
       onNext: _canGoForward ? () => _go(1) : null,
     );
 
-    final List<Widget> body;
+    final Widget body;
     if (accounts.loaded && accounts.onHome.isEmpty) {
-      body = [SliverToBoxAdapter(child: _Message(text: l10n.statsNoAccounts))];
+      body = _scrolling(_Message(text: l10n.statsNoAccounts));
     } else if (!kept) {
-      body = [
-        SliverToBoxAdapter(
-          child: _NotDownloaded(
-            downloading: _downloading,
-            result: _downloadResult,
-            onDownload: _download,
-          ),
+      body = _scrolling(
+        _NotDownloaded(
+          downloading: _downloading,
+          result: _downloadResult,
+          onDownload: _download,
         ),
-      ];
+      );
     } else {
-      body = _StatsSlivers(
+      body = _StatsBody(
         stats: watchMonthStats(context, _month),
         active: _active,
         rowKeys: _rowKeys,
         blinkKey: _blinkKey,
         blinkCount: _blinkCount,
-        onSwitch: () => setState(() {
-          _active = _active == StatsSide.expense
-              ? StatsSide.income
-              : StatsSide.expense;
-          _blinkKey = null;
-        }),
+        listController: _list,
+        onSwitch: () {
+          _toTop();
+          setState(() {
+            _active = _active == StatsSide.expense
+                ? StatsSide.income
+                : StatsSide.expense;
+            _blinkKey = null;
+          });
+        },
         onSlice: _onSlice,
       ).build(context);
     }
@@ -307,16 +319,28 @@ class _StatsScreenState extends State<StatsScreen> {
           if (v > 300) _go(-1);
           if (v < -300) _go(1);
         },
-        child: CustomScrollView(
-          key: const Key('stats-list'),
-          slivers: [
-            SliverToBoxAdapter(child: header),
-            ...body,
-            const SliverPadding(padding: EdgeInsets.only(bottom: 16)),
+        // The month and the rings stay where they are; only the list under
+        // them scrolls (owner's request after the first phone test).
+        child: Column(
+          children: [
+            header,
+            Expanded(child: body),
           ],
         ),
       ),
     );
+  }
+
+  /// A message that scrolls when the text is large.
+  Widget _scrolling(Widget child) => SingleChildScrollView(
+    key: const Key('stats-list'),
+    controller: _list,
+    child: child,
+  );
+
+  /// The list starts at its top for another month or the other ring.
+  void _toTop() {
+    if (_list.hasClients) _list.jumpTo(0);
   }
 }
 
@@ -448,18 +472,21 @@ class _NotDownloaded extends StatelessWidget {
   }
 }
 
-/// The rings, the difference, the note about other currencies and the
-/// category list, as slivers of the screen's one scroll view.
-class _StatsSlivers {
-  const _StatsSlivers({
+/// The rings, the difference and the note about other currencies, which stay
+/// in place, and under them the category list, which scrolls.
+class _StatsBody {
+  const _StatsBody({
     required this.stats,
     required this.active,
     required this.rowKeys,
     required this.blinkKey,
     required this.blinkCount,
+    required this.listController,
     required this.onSwitch,
     required this.onSlice,
   });
+
+  final ScrollController listController;
 
   final MonthStats stats;
   final StatsSide active;
@@ -469,7 +496,7 @@ class _StatsSlivers {
   final VoidCallback onSwitch;
   final ValueChanged<StatsSlice> onSlice;
 
-  List<Widget> build(BuildContext context) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
@@ -496,97 +523,109 @@ class _StatsSlivers {
     final total = stats.totalOf(active);
     final difference = stats.differenceCents;
 
-    return [
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: StatsRings(
-            stats: stats,
-            active: active,
-            colorOf: colorOf,
-            expensesLabel: l10n.statsExpenses,
-            incomeLabel: l10n.statsIncome,
-            expensesAmount: amount(stats.expenseCents),
-            incomeAmount: amount(stats.incomeCents),
-            switchHint: active == StatsSide.expense
-                ? l10n.statsShowIncomeHint
-                : l10n.statsShowExpensesHint,
-            onSwitch: onSwitch,
-            onSlice: onSlice,
-          ),
-        ),
+    Widget rings(double size) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: StatsRings(
+        stats: stats,
+        active: active,
+        colorOf: colorOf,
+        expensesLabel: l10n.statsExpenses,
+        incomeLabel: l10n.statsIncome,
+        expensesAmount: amount(stats.expenseCents),
+        incomeAmount: amount(stats.incomeCents),
+        switchHint: active == StatsSide.expense
+            ? l10n.statsShowIncomeHint
+            : l10n.statsShowExpensesHint,
+        onSwitch: onSwitch,
+        onSlice: onSlice,
+        maxSize: size,
       ),
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: MergeSemantics(
-            child: LayoutBuilder(
-              builder: (context, constraints) => Row(
-                key: const Key('stats-difference'),
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.statsDifference,
-                      style: textTheme.bodyLarge,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _FittedAmount(
-                    text: '${difference > 0 ? '+' : ''}${amount(difference)}',
-                    maxWidth: constraints.maxWidth * 0.65,
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-      if (stats.otherCurrencyCount > 0)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(
-              l10n.statsOtherCurrencies(stats.otherCurrencyCount),
-              key: const Key('stats-other-currencies'),
-              style: textTheme.bodySmall,
-            ),
-          ),
-        ),
-      const SliverToBoxAdapter(child: SizedBox(height: 8)),
-      if (slices.isEmpty)
-        SliverToBoxAdapter(
-          child: _Message(
-            text: active == StatsSide.expense
-                ? l10n.statsNoExpenses
-                : l10n.statsNoIncome,
-          ),
-        )
-      else
-        // Built all at once, not lazily: a tap on a slice must find the row
-        // of a category far down the list to scroll to it (issue #106). The
-        // list holds one row per top-level category, so it is short.
-        SliverToBoxAdapter(
-          child: Column(
+    );
+
+    final differenceRow = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: MergeSemantics(
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            key: const Key('stats-difference'),
             children: [
-              for (final s in slices)
-                _CategoryRow(
-                  key: rowKeys.putIfAbsent(s.key, GlobalKey.new),
-                  rowKey: s.key,
-                  name: nameOf(s),
-                  category: categoryOf(s),
-                  color: colorOf(s),
-                  amount: amount(s.cents),
-                  percent: l10n.statsPercent(_percent(s.cents, total)),
-                  blink: blinkKey == s.key ? blinkCount : null,
+              Expanded(
+                child: Text(l10n.statsDifference, style: textTheme.bodyLarge),
+              ),
+              const SizedBox(width: 8),
+              _FittedAmount(
+                text: '${difference > 0 ? '+' : ''}${amount(difference)}',
+                maxWidth: constraints.maxWidth * 0.65,
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
+              ),
             ],
           ),
         ),
-    ];
+      ),
+    );
+
+    final list = SingleChildScrollView(
+      key: const Key('stats-list'),
+      controller: listController,
+      padding: const EdgeInsets.only(bottom: 16),
+      // Built all at once, not lazily: a tap on a slice must find the row of
+      // a category far down the list to scroll to it. The list holds one row
+      // per top-level category, so it is short.
+      child: slices.isEmpty
+          ? _Message(
+              text: active == StatsSide.expense
+                  ? l10n.statsNoExpenses
+                  : l10n.statsNoIncome,
+            )
+          : Column(
+              children: [
+                for (final s in slices)
+                  _CategoryRow(
+                    key: rowKeys.putIfAbsent(s.key, GlobalKey.new),
+                    rowKey: s.key,
+                    name: nameOf(s),
+                    category: categoryOf(s),
+                    color: colorOf(s),
+                    amount: amount(s.cents),
+                    percent: l10n.statsPercent(_percent(s.cents, total)),
+                    blink: blinkKey == s.key ? blinkCount : null,
+                  ),
+              ],
+            ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The rings take at most 280 dp and at most 45% of the height, so
+        // the list keeps room on a short screen (landscape, large text).
+        final size = math.max(
+          120.0,
+          math.min(280.0, constraints.maxHeight * 0.45),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            rings(size),
+            differenceRow,
+            if (stats.otherCurrencyCount > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  l10n.statsOtherCurrencies(stats.otherCurrencyCount),
+                  key: const Key('stats-other-currencies'),
+                  style: textTheme.bodySmall,
+                ),
+              ),
+            const SizedBox(height: 8),
+            const Divider(height: 1),
+            Expanded(child: list),
+          ],
+        );
+      },
+    );
   }
 
   /// A whole percent; "<1" for a slice that is there but rounds to 0.

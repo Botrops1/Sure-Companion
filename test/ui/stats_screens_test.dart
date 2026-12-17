@@ -326,6 +326,45 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.getBottomLeft(last).dy, lessThanOrEqualTo(screen.bottom));
+    // Only the list moved: the rings stay where they were.
+    expect(tester.getRect(find.byKey(const Key('stats-rings'))), box);
+  });
+
+  uiTest('the rings stay in place; only the category list scrolls', (
+    tester,
+  ) async {
+    final sure = serverWithAccountsAndCategories();
+    for (var i = 0; i < 12; i++) {
+      sure
+        ..setCategory('c-x$i', 'Test $i')
+        ..addWebTransaction(
+          accountId: 'a1',
+          date: '2026-12-02',
+          cents: 10000 - i * 700,
+          categoryId: 'c-x$i',
+        );
+    }
+    await openApp(tester, sure: sure, size: const Size(400, 700));
+    await openStats(tester);
+    final rings = tester.getRect(find.byKey(const Key('stats-rings')));
+    final month = tester.getRect(find.byKey(const Key('stats-month')));
+    final firstRow = tester.getTopLeft(row('c-x0')).dy;
+
+    await tester.drag(
+      find.byKey(const Key('stats-list')),
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(row('c-x0')).dy, lessThan(firstRow));
+    expect(tester.getRect(find.byKey(const Key('stats-rings'))), rings);
+    expect(tester.getRect(find.byKey(const Key('stats-month'))), month);
+
+    // Another month or the other ring starts the list at its top again.
+    await tester.tap(find.byKey(const Key('stats-rings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('stats-rings')));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(row('c-x0')).dy, firstRow);
   });
 
   uiTest('the app name and the folded status both fit in the header of a '

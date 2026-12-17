@@ -92,8 +92,8 @@ class StatsRings extends StatelessWidget {
                     ),
                   ),
                   Center(
-                    child: SizedBox(
-                      width: geometry.centreRadius * 2 * 0.86,
+                    child: SizedBox.square(
+                      dimension: geometry.centreRadius * 2 * 0.86,
                       // A screen reader's double tap lands here, not on
                       // the gesture detector below (its tap would carry no
                       // position), so the centre switches by itself.
@@ -101,12 +101,20 @@ class StatsRings extends StatelessWidget {
                         button: true,
                         hint: switchHint,
                         onTap: onSwitch,
-                        child: _CentreText(
-                          active: active,
-                          expensesLabel: expensesLabel,
-                          incomeLabel: incomeLabel,
-                          expensesAmount: expensesAmount,
-                          incomeAmount: incomeAmount,
+                        // A small ring (short screen, large text) shrinks
+                        // the centre's text instead of letting it spill out.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: SizedBox(
+                            width: geometry.centreRadius * 2 * 0.86,
+                            child: _CentreText(
+                              active: active,
+                              expensesLabel: expensesLabel,
+                              incomeLabel: incomeLabel,
+                              expensesAmount: expensesAmount,
+                              incomeAmount: incomeAmount,
+                            ),
+                          ),
                         ),
                       ),
                     ),

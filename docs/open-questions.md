@@ -396,3 +396,7 @@ Issue #99 (owner): a draft opens with no field focused, so no keyboard.
     problem", "Wrong family", "Certificate problem", "Needs https://", "Server busy"); the box keeps the long ones.
 15. Going back is one month at a time; a month not on the phone is downloaded on arrival (at most 24 months back, like the history).
 
+**Owner, after the first phone test (2026-12-17):**
+16. The rings stay fixed on the screen; only the category list scrolls. (Settled while building: on a short screen the rings shrink
+    to at most 45% of the height, so the list keeps room; another month or the other ring starts the list at its top.)
+

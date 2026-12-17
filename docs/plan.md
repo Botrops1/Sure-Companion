@@ -705,7 +705,8 @@ personal names out of a community-shared app, and does not look like an official
    shortcuts). The month with arrows (a swipe also changes it, never past this month), two rings (the active side outside, full width and
    colour; the other inside, thin and faded), in the centre expenses and income with their amounts (active one bigger and bold), the
    difference, and the categories of the outer ring with amount and share. A tap in the centre switches the rings; a tap on a slice
-   scrolls its category into view and makes it blink. Details in section 14, "Monthly stats".
+   scrolls its category into view and makes it blink. The month, the rings and the difference stay in place; only the category
+   list under them scrolls (owner, after the first phone test). On a short screen the rings shrink (at most 45% of the height). Details in section 14, "Monthly stats".
 
 Look: Material 3, the phone's light or dark mode (issue #88; dark only before), one calm accent colour (muted teal), large readable amounts, green/red
 only for income/expense amounts, no gradients.
