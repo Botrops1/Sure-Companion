@@ -22,6 +22,7 @@ import 'history_filter_screen.dart';
 import 'l10n_text.dart';
 import 'widgets/category_avatar.dart';
 import 'widgets/entry_row.dart';
+import 'panes.dart';
 import 'time_text.dart';
 
 /// Plan 13, screen 7: the current month (the family's month start day), newest
@@ -33,7 +34,17 @@ import 'time_text.dart';
 /// It reads only the phone's database (plan 3.1); pulling down checks the
 /// connection, sends what waits and downloads the month again.
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+  const HistoryScreen({
+    super.key,
+    this.initialFilter = HistoryFilter.none,
+    this.initialSort = HistorySort.newest,
+  });
+
+  /// Where the list starts. Used when the history moves from the home
+  /// screen's right half to a page of its own on a wide screen (issue #102),
+  /// so the user's filter and order stay.
+  final HistoryFilter initialFilter;
+  final HistorySort initialSort;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -41,9 +52,9 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   /// What the user filtered by (issue #50). Kept while the screen is open only.
-  HistoryFilter _filter = HistoryFilter.none;
-  HistorySort _sort = HistorySort.newest;
-  final _search = TextEditingController();
+  late HistoryFilter _filter = widget.initialFilter;
+  late HistorySort _sort = widget.initialSort;
+  late final _search = TextEditingController(text: widget.initialFilter.text);
 
   /// Entries the user just swiped away. They are hidden at once; the list
   /// catches up when the database has been read again.
@@ -163,104 +174,112 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final anyEntries = entries.historyItems.isNotEmpty;
     final byDay = _sort == HistorySort.newest || _sort == HistorySort.oldest;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.historyTitle),
-        actions: [
-          PopupMenuButton<HistorySort>(
-            key: const ValueKey('history-sort'),
-            icon: const Icon(Icons.swap_vert),
-            tooltip: l10n.historySortButton,
-            initialValue: _sort,
-            onSelected: (sort) => setState(() => _sort = sort),
-            itemBuilder: (_) => [
-              for (final (sort, label) in [
-                (HistorySort.newest, l10n.historySortNewest),
-                (HistorySort.oldest, l10n.historySortOldest),
-                (HistorySort.largest, l10n.historySortLargest),
-                (HistorySort.smallest, l10n.historySortSmallest),
-              ])
-                CheckedPopupMenuItem(
-                  value: sort,
-                  checked: _sort == sort,
-                  child: Text(label),
-                ),
-            ],
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // In the body, not in the app bar: with large text it grows.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              // The months shown, by name (issue #88: calendar months).
-              child: Semantics(
-                header: true,
-                child: Text(
-                  monthRangeTitle(period),
-                  style: Theme.of(context).textTheme.titleMedium,
+    // On a wide screen, an entry opened from here moves the history to the
+    // left half (issue #102); this makes that page, with the same filter.
+    return PaneShiftSource(
+      build: () => HistoryScreen(initialFilter: _filter, initialSort: _sort),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.historyTitle),
+          actions: [
+            PopupMenuButton<HistorySort>(
+              key: const ValueKey('history-sort'),
+              icon: const Icon(Icons.swap_vert),
+              tooltip: l10n.historySortButton,
+              initialValue: _sort,
+              onSelected: (sort) => setState(() => _sort = sort),
+              itemBuilder: (_) => [
+                for (final (sort, label) in [
+                  (HistorySort.newest, l10n.historySortNewest),
+                  (HistorySort.oldest, l10n.historySortOldest),
+                  (HistorySort.largest, l10n.historySortLargest),
+                  (HistorySort.smallest, l10n.historySortSmallest),
+                ])
+                  CheckedPopupMenuItem(
+                    value: sort,
+                    checked: _sort == sort,
+                    child: Text(label),
+                  ),
+              ],
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            // In the body, not in the app bar: with large text it grows.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                // The months shown, by name (issue #88: calendar months).
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    monthRangeTitle(period),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
               ),
             ),
-          ),
-          _searchRow(context),
-          _activeChips(context, accounts, names),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: entries.refresh,
-              child: visible.isEmpty
-                  ? ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(24),
-                      children: [
-                        const SizedBox(height: 48),
-                        Icon(
-                          Icons.receipt_long_outlined,
-                          size: 40,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          anyEntries && _filter.isActive
-                              ? l10n.historyNoMatch
-                              : l10n.historyEmpty,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          anyEntries && _filter.isActive
-                              ? l10n.historyNoMatchBody
-                              : l10n.historyEmptyBody,
-                          textAlign: TextAlign.center,
-                        ),
-                        if (anyEntries && _filter.isActive)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: Center(
-                              child: TextButton(
-                                key: const ValueKey('history-clear-filters'),
-                                onPressed: () => _setFilter(HistoryFilter.none),
-                                child: Text(l10n.historyClearFilters),
+            _searchRow(context),
+            _activeChips(context, accounts, names),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: entries.refresh,
+                child: visible.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(24),
+                        children: [
+                          const SizedBox(height: 48),
+                          Icon(
+                            Icons.receipt_long_outlined,
+                            size: 40,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            anyEntries && _filter.isActive
+                                ? l10n.historyNoMatch
+                                : l10n.historyEmpty,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            anyEntries && _filter.isActive
+                                ? l10n.historyNoMatchBody
+                                : l10n.historyEmptyBody,
+                            textAlign: TextAlign.center,
+                          ),
+                          if (anyEntries && _filter.isActive)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: Center(
+                                child: TextButton(
+                                  key: const ValueKey('history-clear-filters'),
+                                  onPressed: () =>
+                                      _setFilter(HistoryFilter.none),
+                                  child: Text(l10n.historyClearFilters),
+                                ),
                               ),
                             ),
-                          ),
-                        _loadOlderButton(context, entries),
-                      ],
-                    )
-                  : _EntryList(
-                      items: visible,
-                      byDay: byDay,
-                      onDeleted: (ids) =>
-                          setState(() => _dismissed.addAll(ids)),
-                      footer: _loadOlderButton(context, entries),
-                    ),
+                          _loadOlderButton(context, entries),
+                        ],
+                      )
+                    : _EntryList(
+                        items: visible,
+                        byDay: byDay,
+                        onDeleted: (ids) =>
+                            setState(() => _dismissed.addAll(ids)),
+                        footer: _loadOlderButton(context, entries),
+                      ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -2449,4 +2449,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get maskSaveError => 'The mask could not be saved. Try again.';
+
+  @override
+  String get paneLeaveFormTitle => 'Close the form on the right?';
+
+  @override
+  String get paneLeaveFormBody =>
+      'What you typed there is not saved yet and would be lost.';
+
+  @override
+  String get paneLeaveFormKeep => 'Keep it';
+
+  @override
+  String get paneLeaveFormLeave => 'Close it';
 }

@@ -8,7 +8,9 @@ import '../l10n/app_localizations.dart';
 import '../state/background_controller.dart';
 import '../state/connection_controller.dart';
 import '../state/sync_controller.dart';
+import 'history_screen.dart';
 import 'home_screen.dart';
+import 'panes.dart';
 import 'server_setup_screen.dart';
 import 'widget_launch_listener.dart';
 
@@ -76,7 +78,15 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
       case ConnectionPhase.noKey:
         return const ServerSetupScreen();
       default:
-        return WidgetLaunchListener(child: HomeScreen(appInfo: widget.appInfo));
+        // Wide screen (issue #102): home on the left, the history on the
+        // right until something else is opened beside it.
+        return PaneFrame(
+          route: ModalRoute.of(context),
+          right: const HistoryScreen(),
+          child: WidgetLaunchListener(
+            child: HomeScreen(appInfo: widget.appInfo),
+          ),
+        );
     }
   }
 }

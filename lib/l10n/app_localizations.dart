@@ -4185,6 +4185,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The mask could not be saved. Try again.'**
   String get maskSaveError;
+
+  /// No description provided for @paneLeaveFormTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the form on the right?'**
+  String get paneLeaveFormTitle;
+
+  /// No description provided for @paneLeaveFormBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you typed there is not saved yet and would be lost.'**
+  String get paneLeaveFormBody;
+
+  /// No description provided for @paneLeaveFormKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get paneLeaveFormKeep;
+
+  /// No description provided for @paneLeaveFormLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Close it'**
+  String get paneLeaveFormLeave;
 }
 
 class _AppLocalizationsDelegate
