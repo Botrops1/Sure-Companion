@@ -4336,6 +4336,36 @@ abstract class AppLocalizations {
   /// **'No accounts are listed on the home screen, so there is nothing to count.'**
   String get statsNoAccounts;
 
+  /// No description provided for @statsNoAccountsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts are added to the app yet, so there is nothing to count.'**
+  String get statsNoAccountsAdded;
+
+  /// No description provided for @statsScopeHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get statsScopeHome;
+
+  /// No description provided for @statsScopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get statsScopeAll;
+
+  /// No description provided for @statsScopeHomeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts on the home screen'**
+  String get statsScopeHomeTooltip;
+
+  /// No description provided for @statsScopeAllTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'All accounts added to the app'**
+  String get statsScopeAllTooltip;
+
   /// No description provided for @statsOtherCurrencies.
   ///
   /// In en, this message translates to:

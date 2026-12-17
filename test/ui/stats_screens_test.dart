@@ -280,6 +280,34 @@ void main() {
     expect(inCard(money('34,50')), findsOneWidget);
   });
 
+  uiTest('the toggle in the header counts all accounts of the app instead of '
+      'only the ones on the home screen', (tester) async {
+    final h = await openApp(tester);
+    await h.accountsRepo.setShowOnHome('a2', false);
+    await tester.pumpAndSettle();
+    await openStats(tester);
+    Finder centre(String amount) => find.descendant(
+      of: find.byKey(const Key('stats-rings')),
+      matching: find.text(money(amount)),
+    );
+    // Home: a2's 7,00 without a category is not counted.
+    expect(centre('17,50'), findsOneWidget);
+    expect(row(''), findsNothing);
+
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+    expect(centre('24,50'), findsOneWidget);
+    expect(row(''), findsOneWidget);
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(centre('17,50'), findsOneWidget);
+    // The card on home keeps counting the home screen's accounts.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(inCard(money('17,50')), findsOneWidget);
+  });
+
   uiTest('a screen reader switches the rings with the centre\'s own action', (
     tester,
   ) async {

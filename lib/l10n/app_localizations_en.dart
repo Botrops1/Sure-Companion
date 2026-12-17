@@ -2528,6 +2528,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'No accounts are listed on the home screen, so there is nothing to count.';
 
   @override
+  String get statsNoAccountsAdded =>
+      'No accounts are added to the app yet, so there is nothing to count.';
+
+  @override
+  String get statsScopeHome => 'Home';
+
+  @override
+  String get statsScopeAll => 'All';
+
+  @override
+  String get statsScopeHomeTooltip => 'Accounts on the home screen';
+
+  @override
+  String get statsScopeAllTooltip => 'All accounts added to the app';
+
+  @override
   String statsOtherCurrencies(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

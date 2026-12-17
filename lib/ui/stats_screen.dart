@@ -17,17 +17,24 @@ import 'panes.dart';
 import 'widgets/category_avatar.dart';
 import 'widgets/stats_rings.dart';
 
-/// The stats of [month] for the accounts on the home screen, from the
-/// phone's own copy (issue #106). Rebuilt whenever entries, accounts or
-/// categories change.
-MonthStats watchMonthStats(BuildContext context, DatePeriod month) {
+/// The stats of [month] from the phone's own copy (issue #106): for the
+/// accounts on the home screen, or with [allAccounts] for every account added
+/// to the app (the ones the phone downloads). Rebuilt whenever entries,
+/// accounts or categories change.
+MonthStats watchMonthStats(
+  BuildContext context,
+  DatePeriod month, {
+  bool allAccounts = false,
+}) {
   final entries = context.watch<EntriesController>();
   final accounts = context.watch<AccountsController>();
   return computeMonthStats(
     entries: entries.history,
     month: month,
     today: isoDate(entries.now()),
-    accountIds: {for (final a in accounts.onHome) a.id},
+    accountIds: {
+      for (final a in allAccounts ? accounts.added : accounts.onHome) a.id,
+    },
     currency: accounts.familyCurrency,
     categoryOf: entries.categoryById,
   );
@@ -155,6 +162,10 @@ class _StatsScreenState extends State<StatsScreen> {
   late DatePeriod _month;
   StatsSide _active = StatsSide.expense;
 
+  /// Count every account added to the app instead of only the ones on the
+  /// home screen (the toggle in the header).
+  bool _allAccounts = false;
+
   /// One key per category row, so a tap on a slice can scroll to it.
   final Map<String, GlobalKey> _rowKeys = {};
 
@@ -278,8 +289,13 @@ class _StatsScreenState extends State<StatsScreen> {
     );
 
     final Widget body;
-    if (accounts.loaded && accounts.onHome.isEmpty) {
-      body = _scrolling(_Message(text: l10n.statsNoAccounts));
+    final counted = _allAccounts ? accounts.added : accounts.onHome;
+    if (accounts.loaded && counted.isEmpty) {
+      body = _scrolling(
+        _Message(
+          text: _allAccounts ? l10n.statsNoAccountsAdded : l10n.statsNoAccounts,
+        ),
+      );
     } else if (!kept) {
       body = _scrolling(
         _NotDownloaded(
@@ -290,7 +306,7 @@ class _StatsScreenState extends State<StatsScreen> {
       );
     } else {
       body = _StatsBody(
-        stats: watchMonthStats(context, _month),
+        stats: watchMonthStats(context, _month, allAccounts: _allAccounts),
         active: _active,
         rowKeys: _rowKeys,
         blinkKey: _blinkKey,
@@ -310,7 +326,46 @@ class _StatsScreenState extends State<StatsScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.statsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.statsTitle),
+        actions: [
+          // Which accounts count: the ones on the home screen, or all added
+          // to the app (owner's request after the first phone test).
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: SegmentedButton<bool>(
+              key: const Key('stats-scope'),
+              showSelectedIcon: false,
+              // Narrow, but each half keeps a 48 dp tap target.
+              style: const ButtonStyle(
+                padding: WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 8),
+                ),
+              ),
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: Text(l10n.statsScopeHome),
+                  tooltip: l10n.statsScopeHomeTooltip,
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: Text(l10n.statsScopeAll),
+                  tooltip: l10n.statsScopeAllTooltip,
+                ),
+              ],
+              selected: {_allAccounts},
+              onSelectionChanged: (choice) {
+                _toTop();
+                setState(() {
+                  _allAccounts = choice.first;
+                  _blinkKey = null;
+                });
+              },
+            ),
+          ),
+        ],
+      ),
       body: GestureDetector(
         // A swipe to the right shows the month before, to the left the one
         // after.

@@ -706,7 +706,9 @@ personal names out of a community-shared app, and does not look like an official
    colour; the other inside, thin and faded), in the centre expenses and income with their amounts (active one bigger and bold), the
    difference, and the categories of the outer ring with amount and share. A tap in the centre switches the rings; a tap on a slice
    scrolls its category into view and makes it blink. The month, the rings and the difference stay in place; only the category
-   list under them scrolls (owner, after the first phone test). On a short screen the rings shrink (at most 45% of the height). Details in section 14, "Monthly stats".
+   list under them scrolls (owner, after the first phone test). On a short screen the rings shrink (at most 45% of the height).
+   A small **Home | All** toggle in the header switches between the accounts on the home screen (the default each time the screen
+   opens) and all accounts added to the app (owner, after the first phone test). The home card always counts the home screen's. Details in section 14, "Monthly stats".
 
 Look: Material 3, the phone's light or dark mode (issue #88; dark only before), one calm accent colour (muted teal), large readable amounts, green/red
 only for income/expense amounts, no gradients.
@@ -1795,7 +1797,8 @@ reviewed with the owner: `docs/mockups/widgets-review.html`.
   cannot be limited to some accounts. Sure v0.7.6 has no reports endpoint; `/cash_flow` and `/spending_vs_normal` count the whole
   family and need the server. Checked again against v0.7.7 and v0.7.8-alpha.4 (2026-12-17): nothing new for this.
 - **What counts** (the rules of Sure's reports, `IncomeStatement::ScopedTransactionsQuery`):
-  - the calendar month, up to today (a planned entry later in the month does not count), and only accounts with "On the home screen";
+  - the calendar month, up to today (a planned entry later in the month does not count), and only accounts with "On the home screen"
+    (or, with the header's toggle on "All", every account added to the app: the phone downloads entries of those only);
   - entries waiting to be sent count; one about to be deleted does not;
   - Sure's kinds `funds_movement` (a transfer between own accounts), `cc_payment` and `one_time` do not count; `loan_payment` and
     `investment_contribution` count as expenses whatever their direction (Sure's default family setting; the API does not say when
