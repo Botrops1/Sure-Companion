@@ -7,6 +7,12 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
 
 ## [Unreleased]
 
+## [0.2.0]
+
+Monthly stats, Sure's look and words, and two halves on foldables and tablets. Checked against **Sure v0.7.6** only. Installs
+over 0.1.0 and keeps everything on the phone: the app upgrades its database once by itself, and the first sync after the
+update fills in what the stats need.
+
 ### Fixed
 - Copy diagnostics: an error that happens inside Flutter's own code now says where in Flutter it happened, so the
   `_TypeError` after a notification import (issue #97) can be found.

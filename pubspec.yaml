@@ -3,7 +3,7 @@ description: "Sure Companion: an unofficial, offline-first Android companion for
 publish_to: 'none'
 
 # Version shown to the user. CI adds the build number (+N) with --build-number.
-version: 0.1.0+1
+version: 0.2.0+1
 
 environment:
   sdk: ">=3.13.0 <4.0.0"
