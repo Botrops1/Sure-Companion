@@ -520,20 +520,27 @@ class _StatsSlivers {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           child: MergeSemantics(
-            child: Row(
-              key: const Key('stats-difference'),
-              children: [
-                Expanded(
-                  child: Text(l10n.statsDifference, style: textTheme.bodyLarge),
-                ),
-                Text(
-                  '${difference > 0 ? '+' : ''}${amount(difference)}',
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+            child: LayoutBuilder(
+              builder: (context, constraints) => Row(
+                key: const Key('stats-difference'),
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.statsDifference,
+                      style: textTheme.bodyLarge,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  _FittedAmount(
+                    text: '${difference > 0 ? '+' : ''}${amount(difference)}',
+                    maxWidth: constraints.maxWidth * 0.65,
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -677,8 +684,9 @@ class _CategoryRowState extends State<_CategoryRow>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      widget.amount,
+                    _FittedAmount(
+                      text: widget.amount,
+                      maxWidth: MediaQuery.sizeOf(context).width * 0.45,
                       style: textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                         fontFeatures: const [FontFeature.tabularFigures()],
@@ -694,4 +702,28 @@ class _CategoryRowState extends State<_CategoryRow>
       ),
     );
   }
+}
+
+/// An amount that keeps its size as long as it fits in [maxWidth]; only an
+/// extreme amount at the largest text size shrinks, so it never overflows.
+class _FittedAmount extends StatelessWidget {
+  const _FittedAmount({
+    required this.text,
+    required this.maxWidth,
+    required this.style,
+  });
+
+  final String text;
+  final double maxWidth;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: maxWidth),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Text(text, maxLines: 1, style: style),
+    ),
+  );
 }

@@ -116,6 +116,10 @@ void main() {
       await tester.pumpAndSettle();
       await tapText(tester, 'Server and key');
     },
+    // Issue #106: the card on home opens the monthly stats.
+    'monthly stats': (tester) async {
+      await tapText(tester, 'Expenses');
+    },
     // Issue #15: "Server and key" -> "Replace key" -> the sign-in screen.
     'sign in with email and password': (tester) async {
       await tester.tap(find.byTooltip('Settings'));
