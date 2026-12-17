@@ -15,6 +15,11 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
 - When the app logs an unexpected error, the diagnostics now also say where in the app it happened (a file name and a line number, nothing
   from your data). This helps to find the cause of an error that shows up when you open the app.
 
+### Added
+- A draft made from a payment notification offers the category, note and tags of your last entry with the same merchant (or,
+  without a merchant, the same amount): one tap on "Use these" fills the empty fields (issue #95).
+- A draft opens without the keyboard: it pops up only when you tap the amount or the note (issue #99).
+
 ## [0.1.0]
 
 The first public release. Checked against **Sure v0.7.6** only.

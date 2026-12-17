@@ -14,6 +14,7 @@ import '../domain/entry.dart';
 import '../domain/merchant.dart';
 import '../domain/merchant_match.dart';
 import '../domain/note_suggestions.dart';
+import '../domain/similar_entry.dart';
 import '../domain/quick_categories.dart';
 import '../domain/shortcut.dart';
 import '../domain/split_lines.dart';
@@ -101,6 +102,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   /// Issue #60: a draft made from a notification whose merchant is not on the
   /// server under that exact name. Null once the user picks a merchant.
   _MerchantSuggestion? _suggestion;
+
+  /// Issue #95: the user closed the box that offers an earlier entry's
+  /// category, note and tags.
+  bool _similarDismissed = false;
   Set<String> _tagIds = {};
   late DateTime _date;
   bool _saving = false;
@@ -866,6 +871,105 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     );
   }
 
+  /// Issue #95: what the newest similar entry on the phone offers to a draft
+  /// made from a notification, limited to the fields that are still empty (it
+  /// never replaces what the draft or the user chose). Null when there is
+  /// nothing to offer.
+  SimilarEntryProposal? _similarProposal(
+    EntriesController entries,
+    LookupsController lookups,
+  ) {
+    final draft = _draft;
+    if (draft == null || !draft.fromNotification) return null;
+    if (_similarDismissed || _saving || _isTransfer) return null;
+    final wantCategory = _categoryId == null && _split == null;
+    final wantNote = _note.text.trim().isEmpty;
+    final wantTags = _tagIds.isEmpty;
+    if (!wantCategory && !wantNote && !wantTags) return null;
+    final found = similarEntryProposal(
+      [...entries.history, ...entries.notSynced],
+      type: _type,
+      merchantId: _merchantId,
+      newMerchantName: _newMerchantName,
+      amountCents: draft.content.amountCents,
+      currency: draft.content.currency,
+      knownCategory: (id) => entries.categories.any((c) => c.id == id),
+      knownTag: (id) => lookups.tags.any((t) => t.id == id),
+      categoryName: (id) => entries.categoryById(id)?.name,
+      merchantName: (e) =>
+          lookups.merchantById(e.merchantId)?.name ?? e.newMerchantName,
+    );
+    if (found == null) return null;
+    final offer = SimilarEntryProposal(
+      date: found.date,
+      categoryId: wantCategory ? found.categoryId : null,
+      note: wantNote ? found.note : null,
+      tagIds: wantTags ? found.tagIds : const [],
+    );
+    return offer.isEmpty ? null : offer;
+  }
+
+  /// "Like your entry of …": the earlier entry's category, note and tags, one
+  /// tap to use them, one to close the box (issue #95).
+  Widget _similarEntryBox(
+    AppLocalizations l10n,
+    EntriesController entries,
+    LookupsController lookups,
+    SimilarEntryProposal proposal,
+  ) {
+    final date = parseIsoDate(proposal.date);
+    final parts = <String>[
+      if (proposal.categoryId case final id?)
+        entries.categoryById(id)?.label ?? '',
+      if (proposal.note case final note?) '\u201c$note\u201d',
+      for (final id in proposal.tagIds) lookups.tagById(id)?.name ?? '',
+    ]..removeWhere((p) => p.isEmpty);
+    return Padding(
+      key: const ValueKey('similar-entry'),
+      padding: const EdgeInsets.only(top: 8),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 4, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.entrySimilarTitle(
+                  date == null
+                      ? proposal.date
+                      : formatSureDate(date, entries.dateFormat),
+                ),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 4),
+              Text(parts.join(' \u00b7 ')),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => setState(() => _similarDismissed = true),
+                    child: Text(l10n.entrySimilarDismiss),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      if (proposal.categoryId case final id?) _categoryId = id;
+                      if (proposal.note case final note?) _note.text = note;
+                      if (proposal.tagIds.isNotEmpty) {
+                        _tagIds = {...proposal.tagIds};
+                      }
+                    }),
+                    child: Text(l10n.entrySimilarUse),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   /// The name shown for the chosen merchant, or null for none.
   String? _merchantLabel(AppLocalizations l10n, LookupsController lookups) {
     final typed = _newMerchantName;
@@ -1469,7 +1573,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               TextField(
                 controller: _amount,
                 focusNode: _amountFocus,
-                autofocus: true,
+                // Issue #99: a draft is mostly filled already and finished by
+                // picking from lists, so it opens without the keyboard.
+                autofocus: _draft == null,
                 enabled: !_saving,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -1803,6 +1909,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 ),
                 if (_suggestion case final suggestion?)
                   _merchantSuggestionBox(l10n, lookups, suggestion),
+                if (_similarProposal(entries, lookups) case final proposal?)
+                  _similarEntryBox(l10n, entries, lookups, proposal),
               ],
               const SizedBox(height: 16),
               TextField(

@@ -342,3 +342,13 @@ Found while troubleshooting "entries did not sync in the background": the copied
    If the owner agrees, add "the file name and line of a place in the app's own code (issue #97)" to the allowed list in `CLAUDE.md`. If not,
    revert the second part of the PR; the cause of the `_TypeError` stays unknown.
 3. **Not decided here:** the cause of the `_TypeError`. It is not fixed by this work. Issue #97 stays open until a log names the place.
+
+### Q35. Earlier entries for notification drafts, and drafts without keyboard (issues #95 and #99)
+Issue #95 asked to "check for similar transactions in local app history to propose category, notes and tags" for drafts from
+notifications. **Settled while building (change it here if you disagree):**
+1. **Proposed, not filled silently**: a box with "Use these" and "Not now", so a wrong match never ends up in an entry unseen.
+2. "Similar" = the **same merchant**; for a draft without merchant, the **same amount and currency**. The **newest** such entry wins
+   (not the most frequent combination): simple to predict.
+3. Only **empty** fields are offered; what a mask or the user already chose is never replaced.
+4. Only drafts **made from a notification** (the issue's wording); drafts saved from the form are what the user typed.
+Issue #99 (owner): a draft opens with no field focused, so no keyboard.

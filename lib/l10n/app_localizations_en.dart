@@ -1785,6 +1785,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String entrySimilarTitle(String date) {
+    return 'Like your entry of $date:';
+  }
+
+  @override
+  String get entrySimilarUse => 'Use these';
+
+  @override
+  String get entrySimilarDismiss => 'Not now';
+
+  @override
   String entryDeletedMark(String name) {
     return '$name (deleted)';
   }
