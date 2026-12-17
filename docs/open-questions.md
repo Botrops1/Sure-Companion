@@ -370,3 +370,29 @@ Issue #99 (owner): a draft opens with no field focused, so no keyboard.
 6. Replacing a form on the right asks first ("Close the form on the right?"); other pages are replaced without a question.
 7. A home-screen widget's request opens on top and never replaces anything (as on one screen).
 8. Pickers, the history filter, sign-in and dialogs stay full-screen.
+
+### Q37. Monthly stats: what counts and where it shows (issue #106)
+**Decided by the owner (2026-12-17):**
+1. Not Sure's budgets or reports: computed on the phone from its own copy, without a budget, for the accounts on the home screen.
+2. Count like Sure's reports (option A): the app stores each entry's `kind` and `excluded` mark (schema version 14). Transfers between
+   own accounts, credit card payments, one-time and excluded entries are left out; loan payments count as expenses.
+3. Split entries count by their parts. Entries waiting to be sent count.
+4. Calendar month, like the history.
+5. Subcategories in their parent's slice; one grey "Uncategorized" slice.
+6. Two rings: the active one outside, full width and colour; the other inside, thin and faded. Expenses and income with amounts in
+   the centre, the active one bigger and bold. A tap in the centre switches; a tap on a slice scrolls the list to the category and
+   makes it blink (no empty space added under the list).
+7. One currency (the family's); several currencies with conversion later (issue #105).
+8. A small card on home above the shortcuts and accounts. The folded status moves into the header between the app name and the
+   gear; open, it is the first card, above everything else.
+9. The rings are drawn by the app's own code (no chart package).
+
+**Settled while building (change it here if you disagree):**
+10. Only the outer ring's slices react to a tap; the thin inner ring does not (the centre switches).
+11. Entries in other currencies are left out with a note "N entries in other currencies are not counted".
+12. Investment contributions count as expenses (Sure's default; the API does not say when a family changed it).
+13. A category the phone does not know keeps its own slice, "Unknown category".
+14. The folded header shows short texts: "Online · 14:32", "Offline · 3 pending", or a short problem title ("Key problem", "Server
+    problem", "Wrong family", "Certificate problem", "Needs https://", "Server busy"); the box keeps the long ones.
+15. Going back is one month at a time; a month not on the phone is downloaded on arrival (at most 24 months back, like the history).
+

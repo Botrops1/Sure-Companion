@@ -14,10 +14,16 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
   appeared after the app was closed and opened again.
 
 ### Changed
+- The connection status moved into the header, between the app name and the settings gear, in a short form ("Online · 14:32",
+  "Offline · 3 pending", "Key problem"). A tap opens the full status as the first card on the home screen (issue #106).
 - When the app logs an unexpected error, the diagnostics now also say where in the app it happened (a file name and a line number, nothing
   from your data). This helps to find the cause of an error that shows up when you open the app.
 
 ### Added
+- Monthly stats: a small card on home shows this month's expenses and income; a tap opens a screen with two rings (expenses and
+  income by category) and the list of categories. Swipe or use the arrows to see other months. Only the accounts on your home
+  screen count, and transfers between your own accounts, credit card payments and one-time entries are left out, like in Sure's
+  reports. No budget needed (issue #106).
 - Foldables and tablets: unfolded, the app shows two pages side by side, split at the fold. Home with the history, a new
   entry, or the settings; the settings with one of their pages; the history with the entry you tapped; the waiting list with
   the entry to fix; shortcuts with the editor. Back closes the right page. Folding keeps everything, also a half-typed
