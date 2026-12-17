@@ -2419,6 +2419,30 @@ class $EntriesTableTable extends EntriesTable
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _excludedMeta = const VerificationMeta(
+    'excluded',
+  );
+  @override
+  late final GeneratedColumn<bool> excluded = GeneratedColumn<bool>(
+    'excluded',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("excluded" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2471,6 +2495,8 @@ class $EntriesTableTable extends EntriesTable
     readOnlyReason,
     splitLines,
     splitSent,
+    kind,
+    excluded,
     createdAt,
     updatedAt,
   ];
@@ -2702,6 +2728,18 @@ class $EntriesTableTable extends EntriesTable
         splitSent.isAcceptableOrUnknown(data['split_sent']!, _splitSentMeta),
       );
     }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('excluded')) {
+      context.handle(
+        _excludedMeta,
+        excluded.isAcceptableOrUnknown(data['excluded']!, _excludedMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2839,6 +2877,14 @@ class $EntriesTableTable extends EntriesTable
         DriftSqlType.bool,
         data['${effectivePrefix}split_sent'],
       )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      ),
+      excluded: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}excluded'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2940,6 +2986,17 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   /// True once the server holds this split (Sure's `POST .../split` worked, or
   /// a repeat of it found the same split already there). Added in version 11.
   final bool splitSent;
+
+  /// Sure's `kind` of a downloaded transaction (`standard`, `funds_movement`,
+  /// `cc_payment`, `loan_payment`, `one_time`, `investment_contribution`), or
+  /// null for an entry the server has not described yet. The monthly stats
+  /// count it the way Sure's reports do (issue #106). Added in version 14.
+  final String? kind;
+
+  /// Sure's `excluded` mark: the transaction is left out of Sure's budgets and
+  /// reports (also the original of a split made in the web app). Added in
+  /// version 14.
+  final bool excluded;
   final DateTime createdAt;
   final DateTime updatedAt;
   const EntryRow({
@@ -2971,6 +3028,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     this.readOnlyReason,
     this.splitLines,
     required this.splitSent,
+    this.kind,
+    required this.excluded,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -3035,6 +3094,10 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       map['split_lines'] = Variable<String>(splitLines);
     }
     map['split_sent'] = Variable<bool>(splitSent);
+    if (!nullToAbsent || kind != null) {
+      map['kind'] = Variable<String>(kind);
+    }
+    map['excluded'] = Variable<bool>(excluded);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -3100,6 +3163,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           ? const Value.absent()
           : Value(splitLines),
       splitSent: Value(splitSent),
+      kind: kind == null && nullToAbsent ? const Value.absent() : Value(kind),
+      excluded: Value(excluded),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -3141,6 +3206,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       readOnlyReason: serializer.fromJson<String?>(json['readOnlyReason']),
       splitLines: serializer.fromJson<String?>(json['splitLines']),
       splitSent: serializer.fromJson<bool>(json['splitSent']),
+      kind: serializer.fromJson<String?>(json['kind']),
+      excluded: serializer.fromJson<bool>(json['excluded']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -3177,6 +3244,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       'readOnlyReason': serializer.toJson<String?>(readOnlyReason),
       'splitLines': serializer.toJson<String?>(splitLines),
       'splitSent': serializer.toJson<bool>(splitSent),
+      'kind': serializer.toJson<String?>(kind),
+      'excluded': serializer.toJson<bool>(excluded),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -3211,6 +3280,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     Value<String?> readOnlyReason = const Value.absent(),
     Value<String?> splitLines = const Value.absent(),
     bool? splitSent,
+    Value<String?> kind = const Value.absent(),
+    bool? excluded,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => EntryRow(
@@ -3256,6 +3327,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
         : this.readOnlyReason,
     splitLines: splitLines.present ? splitLines.value : this.splitLines,
     splitSent: splitSent ?? this.splitSent,
+    kind: kind.present ? kind.value : this.kind,
+    excluded: excluded ?? this.excluded,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -3317,6 +3390,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           ? data.splitLines.value
           : this.splitLines,
       splitSent: data.splitSent.present ? data.splitSent.value : this.splitSent,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      excluded: data.excluded.present ? data.excluded.value : this.excluded,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -3353,6 +3428,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           ..write('readOnlyReason: $readOnlyReason, ')
           ..write('splitLines: $splitLines, ')
           ..write('splitSent: $splitSent, ')
+          ..write('kind: $kind, ')
+          ..write('excluded: $excluded, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -3389,6 +3466,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     readOnlyReason,
     splitLines,
     splitSent,
+    kind,
+    excluded,
     createdAt,
     updatedAt,
   ]);
@@ -3424,6 +3503,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           other.readOnlyReason == this.readOnlyReason &&
           other.splitLines == this.splitLines &&
           other.splitSent == this.splitSent &&
+          other.kind == this.kind &&
+          other.excluded == this.excluded &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -3457,6 +3538,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
   final Value<String?> readOnlyReason;
   final Value<String?> splitLines;
   final Value<bool> splitSent;
+  final Value<String?> kind;
+  final Value<bool> excluded;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -3489,6 +3572,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     this.readOnlyReason = const Value.absent(),
     this.splitLines = const Value.absent(),
     this.splitSent = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.excluded = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3522,6 +3607,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     this.readOnlyReason = const Value.absent(),
     this.splitLines = const Value.absent(),
     this.splitSent = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.excluded = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -3565,6 +3652,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     Expression<String>? readOnlyReason,
     Expression<String>? splitLines,
     Expression<bool>? splitSent,
+    Expression<String>? kind,
+    Expression<bool>? excluded,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -3599,6 +3688,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
       if (readOnlyReason != null) 'read_only_reason': readOnlyReason,
       if (splitLines != null) 'split_lines': splitLines,
       if (splitSent != null) 'split_sent': splitSent,
+      if (kind != null) 'kind': kind,
+      if (excluded != null) 'excluded': excluded,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -3634,6 +3725,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     Value<String?>? readOnlyReason,
     Value<String?>? splitLines,
     Value<bool>? splitSent,
+    Value<String?>? kind,
+    Value<bool>? excluded,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -3667,6 +3760,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
       readOnlyReason: readOnlyReason ?? this.readOnlyReason,
       splitLines: splitLines ?? this.splitLines,
       splitSent: splitSent ?? this.splitSent,
+      kind: kind ?? this.kind,
+      excluded: excluded ?? this.excluded,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -3760,6 +3855,12 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
     if (splitSent.present) {
       map['split_sent'] = Variable<bool>(splitSent.value);
     }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (excluded.present) {
+      map['excluded'] = Variable<bool>(excluded.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -3803,6 +3904,8 @@ class EntriesTableCompanion extends UpdateCompanion<EntryRow> {
           ..write('readOnlyReason: $readOnlyReason, ')
           ..write('splitLines: $splitLines, ')
           ..write('splitSent: $splitSent, ')
+          ..write('kind: $kind, ')
+          ..write('excluded: $excluded, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -10544,6 +10647,8 @@ typedef $$EntriesTableTableCreateCompanionBuilder =
       Value<String?> readOnlyReason,
       Value<String?> splitLines,
       Value<bool> splitSent,
+      Value<String?> kind,
+      Value<bool> excluded,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -10578,6 +10683,8 @@ typedef $$EntriesTableTableUpdateCompanionBuilder =
       Value<String?> readOnlyReason,
       Value<String?> splitLines,
       Value<bool> splitSent,
+      Value<String?> kind,
+      Value<bool> excluded,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -10729,6 +10836,16 @@ class $$EntriesTableTableFilterComposer
 
   ColumnFilters<bool> get splitSent => $composableBuilder(
     column: $table.splitSent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get excluded => $composableBuilder(
+    column: $table.excluded,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10892,6 +11009,16 @@ class $$EntriesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get excluded => $composableBuilder(
+    column: $table.excluded,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -11024,6 +11151,12 @@ class $$EntriesTableTableAnnotationComposer
   GeneratedColumn<bool> get splitSent =>
       $composableBuilder(column: $table.splitSent, builder: (column) => column);
 
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<bool> get excluded =>
+      $composableBuilder(column: $table.excluded, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -11090,6 +11223,8 @@ class $$EntriesTableTableTableManager
                 Value<String?> readOnlyReason = const Value.absent(),
                 Value<String?> splitLines = const Value.absent(),
                 Value<bool> splitSent = const Value.absent(),
+                Value<String?> kind = const Value.absent(),
+                Value<bool> excluded = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -11122,6 +11257,8 @@ class $$EntriesTableTableTableManager
                 readOnlyReason: readOnlyReason,
                 splitLines: splitLines,
                 splitSent: splitSent,
+                kind: kind,
+                excluded: excluded,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -11156,6 +11293,8 @@ class $$EntriesTableTableTableManager
                 Value<String?> readOnlyReason = const Value.absent(),
                 Value<String?> splitLines = const Value.absent(),
                 Value<bool> splitSent = const Value.absent(),
+                Value<String?> kind = const Value.absent(),
+                Value<bool> excluded = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -11188,6 +11327,8 @@ class $$EntriesTableTableTableManager
                 readOnlyReason: readOnlyReason,
                 splitLines: splitLines,
                 splitSent: splitSent,
+                kind: kind,
+                excluded: excluded,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
