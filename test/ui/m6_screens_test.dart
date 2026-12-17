@@ -115,13 +115,13 @@ void main() {
           .whereType<BoxDecoration>()
           .map((d) => d.color)
           .toSet();
+      // Since issue #101: Sure's light tint of each colour behind the icon.
+      final scheme = Theme.of(tester.element(find.text('O'))).colorScheme;
       expect(
         colours,
         containsAll([
-          const Color(0xFFE99537),
-          const Color(0xFF6471EB),
-          const Color(0xFF4DA568),
-          const Color(0xFFDB5A54),
+          for (final hex in [0xFFE99537, 0xFF6471EB, 0xFF4DA568, 0xFFDB5A54])
+            categoryTint(Color(hex), scheme),
         ]),
       );
     });
@@ -710,7 +710,7 @@ void main() {
       await openForm(tester);
       await typeAmount(tester, '3,40');
       await pickCategory(tester, 'Bakery');
-      final note = find.widgetWithText(TextField, 'Note (optional)');
+      final note = find.widgetWithText(TextField, 'Description (optional)');
       await scrollTo(tester, note);
 
       await tester.enterText(note, 'Bä');
@@ -863,7 +863,7 @@ void main() {
       expect(sure.createCalls, isEmpty);
       await ensureStatusCardOpen(tester);
       expect(
-        find.textContaining('1 entry needs your attention'),
+        find.textContaining('1 transaction needs your attention'),
         findsOneWidget,
       );
       await closeStatusCard(tester);

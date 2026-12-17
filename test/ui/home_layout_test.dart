@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/domain/entry.dart';
 import 'package:sure_companion/domain/transfer.dart';
+import 'package:sure_companion/app/sure_tokens.dart';
+import 'package:sure_companion/app/theme.dart';
 import 'package:sure_companion/ui/widgets/category_avatar.dart';
 
 import '../support/app_harness.dart';
@@ -139,7 +141,7 @@ void main() {
       final status = top(find.byKey(const Key('status-line')));
       final shortcuts = top(find.text('Shortcuts'));
       final accounts = top(find.text('Accounts'));
-      final history = top(find.text('Recent entries'));
+      final history = top(find.text('Recent transactions'));
       expect(status, lessThan(shortcuts));
       expect(shortcuts, lessThan(accounts));
       expect(accounts, lessThan(history));
@@ -209,7 +211,7 @@ void main() {
       name: name,
     );
 
-    uiTest('expense white, income green, transfer blue; the category shows '
+    uiTest('expense in the text colour, income green, transfer blue; the category shows '
         'with its colour and icon', (tester) async {
       final sure = serverWithAccountsAndCategories()
         ..setCategory(
@@ -237,9 +239,13 @@ void main() {
 
       await openHistoryFromHome(tester);
 
-      expect(amountColorOf(tester, '-12,50$nbsp€'), Colors.white);
-      expect(amountColorOf(tester, money('77,00')), Colors.green.shade400);
-      expect(amountColorOf(tester, money('50,00')), Colors.blue.shade300);
+      // Sure's colours (issue #101): its text colour, green and blue.
+      expect(
+        amountColorOf(tester, '-12,50$nbsp€'),
+        SureTokens.dark.textPrimary,
+      );
+      expect(amountColorOf(tester, money('77,00')), SureTokens.dark.success);
+      expect(amountColorOf(tester, money('50,00')), SureTokens.dark.info);
 
       // A category tile with Sure's colour and its icon, in front of each
       // entry (two entries have the category; the transfer has its own tile).
@@ -261,7 +267,10 @@ void main() {
         isA<BoxDecoration>().having(
           (d) => d.color,
           'colour',
-          const Color(0xFFE99537),
+          categoryTint(
+            const Color(0xFFE99537),
+            buildTheme(Brightness.dark).colorScheme,
+          ),
         ),
       );
       expect(

@@ -2,6 +2,7 @@
 // tests with a fake server and invented data.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/app/sure_tokens.dart';
 import 'package:sure_companion/app/theme.dart';
 import 'package:sure_companion/domain/entry.dart';
 import 'package:sure_companion/ui/widgets/bottom_actions.dart';
@@ -60,25 +61,35 @@ void main() {
       expect(mid.expense.a, 1.0);
     });
 
-    test('amount colours are the ones the app always had', () {
-      expect(AppColors.dark.expense, Colors.white);
-      expect(AppColors.dark.income, Colors.green.shade400);
-      expect(AppColors.dark.transfer, Colors.blue.shade300);
-      expect(AppColors.light.income, Colors.green.shade800);
-      expect(AppColors.light.transfer, Colors.blue.shade800);
+    test('issue #101: amounts and buttons take Sure colours', () {
+      expect(AppColors.dark.expense, SureTokens.dark.textPrimary);
+      expect(AppColors.dark.income, SureTokens.dark.success);
+      expect(AppColors.dark.transfer, SureTokens.dark.info);
+      expect(AppColors.light.income, SureTokens.light.success);
+      expect(AppColors.light.transfer, SureTokens.light.info);
+      for (final (brightness, tokens) in [
+        (Brightness.dark, SureTokens.dark),
+        (Brightness.light, SureTokens.light),
+      ]) {
+        final theme = buildTheme(brightness);
+        // No colour accent: the main buttons are Sure's near-black or white.
+        expect(theme.colorScheme.primary, tokens.buttonPrimary);
+        expect(theme.scaffoldBackgroundColor, tokens.surface);
+        expect(theme.cardTheme.color, tokens.container);
+        expect(theme.textTheme.bodyMedium?.fontFamily, 'Geist');
+      }
     });
   });
 
-  uiTest('U9: section headings on home are the shared teal heading', (
-    tester,
-  ) async {
+  uiTest('U9: section headings on home are the shared heading, in Sure\'s '
+      'secondary text colour (issue #101)', (tester) async {
     await openApp(tester);
     for (final text in ['Shortcuts', 'Accounts']) {
       expect(find.widgetWithText(SectionHeading, text), findsOneWidget);
     }
     final style = tester.widget<Text>(find.text('Accounts')).style;
     final context = tester.element(find.text('Accounts'));
-    expect(style?.color, Theme.of(context).colorScheme.primary);
+    expect(style?.color, Theme.of(context).colorScheme.onSurfaceVariant);
   });
 
   uiTest('U14: no total line when one live account is left in a card', (
@@ -372,7 +383,7 @@ void main() {
     expect(find.text('One'), findsOneWidget);
   });
 
-  uiTest('issue #88: "+ New entry" has its text at the top and only "+" '
+  uiTest('issue #88: "+ New transaction" has its text at the top and only "+" '
       'once Home is scrolled', (tester) async {
     await openApp(tester);
     tester.view.physicalSize = const Size(400, 500);
@@ -382,7 +393,7 @@ void main() {
         .widget<FloatingActionButton>(find.byType(FloatingActionButton))
         .isExtended;
     expect(extended(), isTrue);
-    expect(find.text('New entry'), findsOneWidget);
+    expect(find.text('New transaction'), findsOneWidget);
     await tester.drag(find.byType(ListView).first, const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(extended(), isFalse);
