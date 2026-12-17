@@ -253,8 +253,9 @@ We do not need anything heavier.
 | `screens/login_screen.dart` | 621 | only the API-key dialog and validation flow | Rewrite the layout. Drop SSO, signup and server field (server setup is its own screen). |
 | `models/auth_tokens.dart`, `models/user.dart` | 153 | later, for email login | — |
 | `services/log_service.dart` | 155 | the redaction idea | Replace with a stricter logger that never receives payloads (section 10). |
+| `theme/sure_tokens.dart` | 171 | Sure's colour, corner and font tokens (issue #101, Q37) | Copied as `lib/app/sure_tokens.dart`. Geist is bundled, so the Inter/Arial fallback and the unused mono font name are dropped. The theme (`lib/app/theme.dart`) is our own. The Geist font files and their `OFL.txt` come from `mobile/assets/fonts/`. |
 
-**M1 note:** nothing from this table was copied in M1. The address handling, the API client and the key check were
+**M1 note:** nothing from this table was copied in M1 (issue #101 copied `theme/sure_tokens.dart`, see `third_party/sure/NOTICE`). The address handling, the API client and the key check were
 written from scratch (they differ a lot: address list, `/up` probing, no redirects). `third_party/sure/NOTICE` stays empty
 until a file is really copied.
 
@@ -314,7 +315,7 @@ ever left the phone, **nothing** is sent. The sync engine looks at each row's st
 
 | App field | Sure field | Rule |
 |---|---|---|
-| Note | `name` (the description shown in Sure's lists) | If the note is empty: merchant name, else category name. Sure requires a name. |
+| Description (called "Note" before issue #101) | `name` (the description shown in Sure's lists) | If the description is empty: merchant name, else category name. Sure requires a name. |
 | — | `notes` | Not used in v1 (kept unchanged on edit). See Q8. |
 | Merchant | `merchant_id` | |
 | Type | `nature` | `expense` or `income`; amount always positive. |
@@ -674,20 +675,22 @@ personal names out of a community-shared app, and does not look like an official
    second tap folds the box again (before #41 this was a bottom sheet; before #46 the queue was a separate red/amber
    "N waiting" card under the line, which is gone). Then the **drafts** (only while there are any; decision Q25), the shortcut chips, the chosen accounts **grouped by
    currency** (one card per currency: its accounts in the user's order, then the total of that currency; a card with one account has no total line, issue #86), and last
-   **"Recent entries"** (issue #88, replaced the "Transaction history" card): the last 4 entries of the accounts listed on the home screen,
+   **"Recent transactions"** (issue #88, replaced the "Transaction history" card; "Recent entries" before issue #101): the last 4 entries of the accounts listed on the home screen,
    the same rows as in the history with their date (tap opens the entry, no swipe), and "See all", which opens the history with no filter.
-   Big "+ New entry" button that shrinks to "+" once the list is scrolled (issue #88). Tap an account → new entry for that account.
+   Big "+ New transaction" button ("+ New entry" before issue #101) that shrinks to "+" once the list is scrolled (issue #88). Tap an account → new entry for that account.
 4. **Entry form** (new/edit): type (expense default / income / transfer), amount with numeric keypad,
-   account (default: last used), category, date (today; quick "yesterday"), merchant, note with 3 suggestions, tags. Save.
+   account (default: last used), category, date (today; quick "yesterday"), merchant, description (called "note" before issue #101)
+   with 3 suggestions, tags. Save.
    A new entry also has a quiet "Save as draft" under Save; a draft opened from home can be finished, kept or deleted (Q25).
 5. **Category picker**: coloured icon tiles, subcategories under parents, sorted by use (or by name, setting).
 6. **Merchant picker** and **Tag picker** (multi-select chips with tag colours).
-7. **Transaction history** (named "History" before issue #29): current **calendar** month (since issue #88; it was the family's month; budgets
+7. **Transactions** (named "History" before issue #29, "Transaction history" before issue #101): current **calendar** month (since issue #88; it was the family's month; budgets
    keep the family's month), titled by its months ("November 2026"), grouped by day with headers "Today", "Yesterday", then "Mon 16.11."
-   (issue #88; no day totals); **search, filters and
+   (issue #88). **Since issue #101 in Sure's style:** each day is a grey rounded box with the header in small capitals, the number of
+   lines and the **day's total** ("YESTERDAY · 2 … +2,00 €"), and its lines on a card inside; **search, filters and
    sorting since issue #50** (see "History filters" below);
-   amounts are white for expenses, green for income and blue for transfers; each entry starts with its category's round
-   colour-and-icon tile (a blue two-arrows tile for a transfer; the tiles are left out at the largest text sizes, where they
+   amounts are in the text colour for expenses, Sure's green for income and Sure's blue for transfers; each entry starts with its
+   category's round badge (since issue #101 the icon in the category's colour on a light tint of it; a blue two-arrows badge for a transfer; the tiles are left out at the largest text sizes, where they
    would squeeze the description; the category is still named in the second line); waiting entries
    marked with their unsynced time (since issue #87: a clock badge on their round icon; the time is read by a screen reader,
    and written out at the largest text sizes, where the icon is left out); tap → edit; swipe/delete with confirmation.
@@ -699,8 +702,9 @@ personal names out of a community-shared app, and does not look like an official
     copy diagnostics, About (version, build time, licence, source link, "unofficial").
 13. **Lock screen**.
 
-Look: Material 3, the phone's light or dark mode (issue #88; dark only before), one calm accent colour (muted teal), large readable amounts, green/red
-only for income/expense amounts, no gradients.
+Look: Material 3 shaped by **Sure's design** (issue #101, decision Q37; see "Sure's look and words" below), the phone's light or dark
+mode (issue #88; dark only before), large readable amounts, colour only for income/transfer amounts and problems, no gradients.
+(Before issue #101: one calm accent colour, muted teal.)
 
 ---
 
@@ -1777,3 +1781,32 @@ reviewed with the owner: `docs/mockups/widgets-review.html`.
   tabletop fold ignored). Not yet run on a foldable.
 - **Known limits.** Switching halves has a short fade, no sliding. Pickers cover both halves. The history filter is not kept when the
   phone is folded while only home + history show (the history beside home is rebuilt).
+
+### Sure's look and words (issue #101, decision Q37)
+- **Compared with:** Sure v0.7.6 at a narrow portrait width (the web app's phone layout: `app/views/layouts/application.html.erb`,
+  `transactions/`, `entries/_entry_group.html.erb`, the design system in `app/assets/tailwind/sure-design-system/`) and Sure's own
+  mobile app (`mobile/lib/theme/`).
+- **Words.** The app uses Sure's English words: **transaction** (not "entry") in every text, the list is **"Transactions"**, the form
+  **"New transaction"** / **"Edit transaction"**, home **"Recent transactions"** and **"+ New transaction"**, and the field that fills
+  Sure's `name` is **"Description"** (was "Note"; also "Earlier descriptions" for its suggestions and in shortcuts and resolve).
+  Expense / Income / Transfer, Account, Amount, Category, Date, Merchant, Tags were already Sure's words. Only the texts changed:
+  code names and l10n keys stay (`entryTitle`, `Entry`, …).
+- **Colours and shapes.** `lib/app/sure_tokens.dart` (copied from Sure, plan 4.2) holds Sure's light and dark palettes;
+  `buildTheme` maps them onto Material: page = Sure's `surface`, cards, dialogs and fields = `container`, grey boxes =
+  `containerInset`; `primary` = Sure's main button colour (near-black in light mode, white in dark mode), so filled buttons, the
+  + button and switches look like Sure's; text buttons and outlined buttons use the text colour. `AppColors` takes Sure's `success`
+  green (income, online), `info` blue (transfers) and text colour (expenses). Section headings are Sure's secondary grey. Corners:
+  buttons 10 px, cards 12 px, text fields 8 px. The type tabs (Expense / Income / Transfer) are a neutral pill like Sure's.
+- **Font.** Geist (Regular, Medium, SemiBold, Bold) in `assets/fonts/`, with its `OFL.txt` (also shown in the app's licence list).
+- **Transactions list.** Day groups as in Sure: `_DayHeader` and `_BoxPart` in `lib/ui/history_screen.dart` draw, line by line (the list
+  stays lazy), a grey box per day with the header "TODAY · 3" and the day's total, and a card with the lines inside. `dayTotals`
+  (`lib/domain/transfer.dart`): income plus, expenses minus, per currency, transfers left out. A screen reader hears the header in
+  normal case: "Yesterday, 2 transactions, total 2,00 €". Sorted by amount: one box, no header.
+- **Category badges.** `CategoryAvatar` draws the icon (or the first letter) in the category's colour on `categoryTint` (the colour at
+  20 % in dark mode, 12 % in light mode, over the page colour; grey without a colour). `TransferAvatar` the same in blue. The
+  home-screen widgets keep their filled tiles.
+- **Not taken (later, ask first):** Sure's bottom navigation bar and its summary card (count, income, expenses) above the list.
+- **Tests (fakes only):** theme rules (`test/ui/interface_rules_test.dart`), tinted badge (`test/ui/category_icon_test.dart`), amount
+  colours (`test/ui/home_layout_test.dart`), day groups, totals and spoken header (`test/ui/history_screens_test.dart`), `dayTotals`
+  (`test/domain/transfer_test.dart`); all tests that look for a text use the new words.
+
