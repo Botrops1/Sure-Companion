@@ -14,6 +14,11 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
   appeared after the app was closed and opened again.
 
 ### Changed
+- The app now looks and speaks like Sure (issue #101): Sure's black, grey and white colours instead of the teal accent, Sure's
+  font (Geist), Sure's green and blue for income and transfers, and category icons in their colour on a light tint. The
+  transactions list groups each day in a grey box with the number of transactions and the day's total, as in Sure.
+- Sure's words: "entry" is now "transaction" everywhere, the list is called "Transactions", the button "New transaction", and the
+  "Note" field is now "Description" (it is the description Sure shows in its lists).
 - When the app logs an unexpected error, the diagnostics now also say where in the app it happened (a file name and a line number, nothing
   from your data). This helps to find the cause of an error that shows up when you open the app.
 

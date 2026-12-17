@@ -154,6 +154,20 @@ class ListItem {
       entry != null ? [entry!.localId] : transfer!.halves.map((h) => h.localId);
 }
 
+/// The total of the lines of one day, per currency, in the order the
+/// currencies first appear (issue #101, like the day totals in Sure's web
+/// app). Income counts plus, expenses minus. Transfers are left out: their two
+/// halves always have the same currency and cancel out.
+Map<String, int> dayTotals(Iterable<ListItem> items) {
+  final totals = <String, int>{};
+  for (final item in items) {
+    final entry = item.entry;
+    if (entry == null) continue;
+    totals[entry.currency] = (totals[entry.currency] ?? 0) + entry.signedCents;
+  }
+  return totals;
+}
+
 /// Puts the two halves of each transfer into one line, at the place of the
 /// first half in [entries]. Order is kept. A half whose partner is not in
 /// [entries] is shown as a transfer with one half, unless [halvesOf] (all the

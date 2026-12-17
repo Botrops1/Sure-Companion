@@ -232,4 +232,53 @@ void main() {
       expect(items.single.entry, isNotNull);
     });
   });
+
+  group('dayTotals (issue #101)', () {
+    Entry plain(
+      String id,
+      EntryType type,
+      int cents, {
+      String currency = 'EUR',
+    }) => Entry(
+      localId: id,
+      type: type,
+      accountId: 'a1',
+      amountCents: cents,
+      currency: currency,
+      date: '2026-11-13',
+      name: 'Test $id',
+      syncState: SyncState.synced,
+      attempt: SendAttempt.none,
+      createdAt: DateTime.utc(2026, 11, 13, 9),
+    );
+
+    test(
+      'income plus, expenses minus, per currency in order of appearance',
+      () {
+        final totals = dayTotals([
+          ListItem.entry(plain('a', EntryType.expense, 1250)),
+          ListItem.entry(plain('b', EntryType.expense, 700, currency: 'USD')),
+          ListItem.entry(plain('c', EntryType.income, 5000)),
+        ]);
+        expect(totals, {'EUR': 3750, 'USD': -700});
+        expect(totals.keys, ['EUR', 'USD']);
+      },
+    );
+
+    test('transfers are left out; nothing to add is an empty map', () {
+      final pair = groupTransfers([
+        half('out', EntryType.transferOut),
+        half('in', EntryType.transferIn, account: 'a2'),
+      ]);
+      expect(pair.single.transfer, isNotNull);
+      expect(dayTotals(pair), isEmpty);
+      expect(
+        dayTotals([
+          ...pair,
+          ListItem.entry(plain('a', EntryType.expense, 300)),
+        ]),
+        {'EUR': -300},
+      );
+    });
+  });
 }

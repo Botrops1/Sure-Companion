@@ -14,22 +14,22 @@ train or in a basement, and the app sends it to your Sure server as soon as it c
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/home.png" alt="Home screen with shortcuts, account balances and recent entries" width="240"></td>
-    <td><img src="docs/screenshots/new-entry.png" alt="New entry form" width="240"></td>
-    <td><img src="docs/screenshots/history.png" alt="Transaction history grouped by day" width="240"></td>
+    <td><img src="docs/screenshots/home.png" alt="Home screen with shortcuts, account balances and recent transactions" width="240"></td>
+    <td><img src="docs/screenshots/new-entry.png" alt="New transaction form" width="240"></td>
+    <td><img src="docs/screenshots/history.png" alt="Transactions grouped by day, with day totals" width="240"></td>
   </tr>
   <tr>
     <td align="center">Home</td>
-    <td align="center">New entry</td>
-    <td align="center">History</td>
+    <td align="center">New transaction</td>
+    <td align="center">Transactions</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/offline.png" alt="Offline, with one entry waiting on the phone" width="240"></td>
+    <td><img src="docs/screenshots/offline.png" alt="Offline, with one transaction waiting on the phone" width="240"></td>
     <td><img src="docs/screenshots/split.png" alt="One purchase split between two categories" width="240"></td>
     <td><img src="docs/screenshots/home-light.png" alt="Home screen in light mode with a draft" width="240"></td>
   </tr>
   <tr>
-    <td align="center">Offline, one entry waiting</td>
+    <td align="center">Offline, one transaction waiting</td>
     <td align="center">Split between categories</td>
     <td align="center">Light mode, with a draft</td>
   </tr>
@@ -103,12 +103,12 @@ train or in a basement, and the app sends it to your Sure server as soon as it c
   Sure's tag colours, and is shown as "… (new)" until it is on the server. A name that already exists (in any letter case) never
   makes a second tag.
 
-### Accounts and history
+### Accounts and transactions
 
 - Balances grouped by currency, with a total per currency and a note for what is still waiting on the phone. Credit cards are
   supported. **Choose accounts** decides which accounts the app uses, their order, and which ones the home screen lists.
-- **Recent entries** on the home screen: the last four entries of the listed accounts, one tap from "See all".
-- The **history** shows the current calendar month grouped by day ("Today", "Yesterday", then the date), including what other
+- **Recent transactions** on the home screen: the last four transactions of the listed accounts, one tap from "See all".
+- **Transactions** shows the current calendar month grouped by day ("Today", "Yesterday", then the date, each with the day's total, as in Sure), including what other
   people entered in the web app. "Load one older month" goes further back; months loaded once **stay on the phone** and are
   refreshed from the server at the start of each session and when you pull down. Search, filter (account, category, merchant,
   tag, type, period, amount) and sort by date or amount.

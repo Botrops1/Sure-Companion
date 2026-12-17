@@ -189,19 +189,22 @@ void main() {
       });
     });
 
-    testWidgets('one account of the budget widget opens a new entry with that '
-        'account, and Back goes to the home screen', (tester) async {
-      await run(tester, () async {
-        h.homeWidgets.tap(const WidgetLaunchAction.account('a2'));
-        await tester.pumpAndSettle();
-        expect(find.text('Save'), findsOneWidget);
-        expect(find.text('Test Savings'), findsWidgets);
-        await tester.pageBack();
-        await tester.pumpAndSettle();
-        expect(find.text('Save'), findsNothing);
-        expect(find.byType(FloatingActionButton), findsOneWidget);
-      });
-    });
+    testWidgets(
+      'one account of the budget widget opens a new transaction with that '
+      'account, and Back goes to the home screen',
+      (tester) async {
+        await run(tester, () async {
+          h.homeWidgets.tap(const WidgetLaunchAction.account('a2'));
+          await tester.pumpAndSettle();
+          expect(find.text('Save'), findsOneWidget);
+          expect(find.text('Test Savings'), findsWidgets);
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+          expect(find.text('Save'), findsNothing);
+          expect(find.byType(FloatingActionButton), findsOneWidget);
+        });
+      },
+    );
 
     testWidgets('an account that is no longer there gives a message, not a '
         'form', (tester) async {

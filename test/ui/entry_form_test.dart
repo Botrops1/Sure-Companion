@@ -93,11 +93,11 @@ void main() {
       sure.requests.clear();
 
       await openForm(tester);
-      expect(find.text('New entry'), findsOneWidget); // the form's title
+      expect(find.text('New transaction'), findsOneWidget); // the form's title
       await typeAmount(tester, '12,50');
       await pickCategory(tester, 'Food');
       await tester.enterText(
-        find.widgetWithText(TextField, 'Note (optional)'),
+        find.widgetWithText(TextField, 'Description (optional)'),
         'Bread',
       );
       await save(tester);
@@ -375,7 +375,7 @@ void main() {
       expect(waiting.single.syncState, SyncState.pendingCreate);
       await ensureStatusCardOpen(tester);
       expect(
-        find.textContaining('1 entry is waiting to be sent to Sure'),
+        find.textContaining('1 transaction is waiting to be sent to Sure'),
         findsOneWidget,
       );
 
@@ -406,7 +406,7 @@ void main() {
       expect(harness.sure.createCalls, isEmpty);
       await ensureStatusCardOpen(tester);
       expect(
-        find.textContaining('1 entry is waiting to be sent to Sure'),
+        find.textContaining('1 transaction is waiting to be sent to Sure'),
         findsOneWidget,
       );
       await tester.pumpAndSettle();

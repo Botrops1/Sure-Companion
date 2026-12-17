@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/theme.dart';
 import '../../domain/probe_result.dart';
 import '../../domain/server_address.dart';
 import '../../l10n/app_localizations.dart';
@@ -190,7 +191,7 @@ class _AddressCard extends StatelessWidget {
           status = l10n.addressTesting;
         case _TestState.reachable:
           status = l10n.addressReachable;
-          statusColor = theme.colorScheme.primary;
+          statusColor = AppColors.of(context).online;
         case _TestState.notReachable:
           status = l10n.addressNotReachable;
           statusColor = theme.colorScheme.error;

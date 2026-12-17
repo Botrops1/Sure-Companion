@@ -250,7 +250,7 @@ void main() {
     expect(element, findsOneWidget);
     expect(
       tester.getSemantics(element).hint,
-      contains('New entry for Test Wallet'),
+      contains('New transaction for Test Wallet'),
     );
     harness.sync.appPaused();
     semantics.dispose();

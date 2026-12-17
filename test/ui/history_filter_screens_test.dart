@@ -98,6 +98,10 @@ void main() {
   double top(WidgetTester tester, String text) =>
       tester.getTopLeft(find.text(text)).dy;
 
+  /// The top of a day's header ("YESTERDAY · 2", issue #101).
+  double day(WidgetTester tester, String name) =>
+      tester.getTopLeft(find.textContaining('${name.toUpperCase()} · ')).dy;
+
   group('search (issue #50)', () {
     uiTest('finds words in the note, the category, the merchant, the tag '
         'and the account; clearing brings everything back', (tester) async {
@@ -137,8 +141,8 @@ void main() {
         'zzz',
       );
       await tester.pumpAndSettle();
-      expect(find.text('No entries match'), findsOneWidget);
-      expect(find.text('No entries in this period'), findsNothing);
+      expect(find.text('No transactions match'), findsOneWidget);
+      expect(find.text('No transactions in this period'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('history-clear-filters')));
       await tester.pumpAndSettle();
       expectShown(all);
@@ -286,7 +290,7 @@ void main() {
       await tester.tap(find.widgetWithText(ChoiceChip, 'Last month'));
       await tester.pump();
       await showEntries(tester);
-      expect(find.text('No entries match'), findsOneWidget);
+      expect(find.text('No transactions match'), findsOneWidget);
     });
 
     uiTest('period: own dates are chosen with a calendar', (tester) async {
@@ -374,13 +378,13 @@ void main() {
       tester,
     ) async {
       await openHistory(tester);
-      expect(top(tester, 'Yesterday'), lessThan(top(tester, 'Thu 05.11.')));
+      expect(day(tester, 'Yesterday'), lessThan(day(tester, 'Thu 05.11.')));
       await sortBy(tester, 'Date, oldest first');
-      expect(top(tester, 'Mon 02.11.'), lessThan(top(tester, 'Thu 05.11.')));
-      expect(top(tester, 'Thu 05.11.'), lessThan(top(tester, 'Yesterday')));
+      expect(day(tester, 'Mon 02.11.'), lessThan(day(tester, 'Thu 05.11.')));
+      expect(day(tester, 'Thu 05.11.'), lessThan(day(tester, 'Yesterday')));
       expect(top(tester, 'Rent'), lessThan(top(tester, 'Coffee')));
       await sortBy(tester, 'Date, newest first');
-      expect(top(tester, 'Yesterday'), lessThan(top(tester, 'Mon 02.11.')));
+      expect(day(tester, 'Yesterday'), lessThan(day(tester, 'Mon 02.11.')));
     });
 
     uiTest('by amount: one flat list, each line says its date', (tester) async {

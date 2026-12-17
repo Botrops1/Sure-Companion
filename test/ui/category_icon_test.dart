@@ -47,8 +47,10 @@ video wallet wallet-cards waves wifi wine wrench zap circle-dashed shapes''';
     expect(onColor(const Color(0xFF000000)), Colors.white);
   });
 
-  testWidgets('a known icon is drawn in the category colour; an unknown one '
-      'falls back to the first letter', (tester) async {
+  testWidgets('a known icon is drawn in the category colour on a tint of it '
+      '(issue #101); an unknown one falls back to the first letter', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Column(
@@ -77,13 +79,24 @@ video wallet wallet-cards waves wifi wine wrench zap circle-dashed shapes''';
     expect(find.byIcon(LucideIcons.shoppingCart), findsOneWidget);
     expect(find.text('Z'), findsOneWidget);
     expect(find.text('P'), findsOneWidget, reason: 'no colour, no icon');
+    final scheme = Theme.of(tester.element(find.text('Z'))).colorScheme;
     final decorations = tester
         .widgetList<Container>(find.byType(Container))
         .map((c) => c.decoration)
         .whereType<BoxDecoration>()
         .map((d) => d.color)
         .toList();
-    expect(decorations.first, const Color(0xFFE99537));
-    expect(decorations[1], const Color(0xFF4DA568));
+    expect(decorations.first, categoryTint(const Color(0xFFE99537), scheme));
+    expect(decorations[1], categoryTint(const Color(0xFF4DA568), scheme));
+    expect(decorations[2], scheme.surfaceContainerHighest);
+    // The icon and the letter are in the category's colour.
+    expect(
+      tester.widget<Icon>(find.byIcon(LucideIcons.shoppingCart)).color,
+      const Color(0xFFE99537),
+    );
+    expect(
+      tester.widget<Text>(find.text('Z')).style?.color,
+      const Color(0xFF4DA568),
+    );
   });
 }

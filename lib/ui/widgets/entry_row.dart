@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'category_avatar.dart' show onColor;
+import 'category_avatar.dart' show categoryTint, onColor;
 import 'elapsed.dart';
 
 /// What is special about an entry, shown as a small badge on its round icon
@@ -93,7 +93,7 @@ class EntryRow extends StatelessWidget {
       onTap: onTap,
       child: MergeSemantics(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: LayoutBuilder(
             builder: (context, constraints) => Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,8 +218,8 @@ class PlainEntryAvatar extends StatelessWidget {
   }
 }
 
-/// The round icon of a transfer: the same shape as a category, in [color],
-/// with the two arrows.
+/// The round icon of a transfer: the same tinted badge as a category, in
+/// [color], with the two arrows (issue #101).
 class TransferAvatar extends StatelessWidget {
   const TransferAvatar({super.key, required this.color});
 
@@ -231,11 +231,14 @@ class TransferAvatar extends StatelessWidget {
       child: Container(
         width: entryAvatarSize,
         height: entryAvatarSize,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        decoration: BoxDecoration(
+          color: categoryTint(color, Theme.of(context).colorScheme),
+          shape: BoxShape.circle,
+        ),
         child: Icon(
           Icons.swap_horiz,
-          size: entryAvatarSize * 0.55,
-          color: onColor(color),
+          size: entryAvatarSize * 0.5,
+          color: color,
         ),
       ),
     );
