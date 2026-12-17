@@ -13,6 +13,7 @@ import '../state/shortcut_lookups.dart';
 import 'entry_form_screen.dart';
 import 'shortcut_editor_screen.dart';
 import 'widgets/category_avatar.dart';
+import 'panes.dart';
 
 /// Does [shortcut] still point at things that exist? While a screen is drawn
 /// ([listen] true) the controllers are watched, so the answer follows a
@@ -172,16 +173,22 @@ ShortcutPrefill shortcutPrefill(
 /// What a tap on a shortcut does: open the entry form filled in. When the
 /// shortcut points at something that is gone, ask first: change the shortcut, or
 /// use it without the missing parts (plan 14, M8). Nothing is changed by itself.
-Future<void> openShortcut(BuildContext context, Shortcut shortcut) async {
+///
+/// [onTop]: open on top of whatever shows, never replacing a page (a
+/// home-screen widget's request); otherwise like any page (issue #102).
+Future<void> openShortcut(
+  BuildContext context,
+  Shortcut shortcut, {
+  bool onTop = false,
+}) async {
   final problems = shortcutProblems(context, shortcut, listen: false);
-  final navigator = Navigator.of(context);
+  Future<void> open(BuildContext context, Widget page) => onTop
+      ? pushPane<void>(context, page, isEditor: true)
+      : openPane<void>(context, page, isEditor: true);
   if (!problems.any) {
-    await navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) => EntryFormScreen(
-          prefill: shortcutPrefill(context, shortcut, problems),
-        ),
-      ),
+    await open(
+      context,
+      EntryFormScreen(prefill: shortcutPrefill(context, shortcut, problems)),
     );
     return;
   }
@@ -220,17 +227,11 @@ Future<void> openShortcut(BuildContext context, Shortcut shortcut) async {
   );
   switch (choice) {
     case _ProblemChoice.fix:
-      await navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => ShortcutEditorScreen(shortcutId: shortcut.id),
-        ),
-      );
+      if (!context.mounted) return;
+      await open(context, ShortcutEditorScreen(shortcutId: shortcut.id));
     case _ProblemChoice.useAnyway:
-      await navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => EntryFormScreen(prefill: prefill),
-        ),
-      );
+      if (!context.mounted) return;
+      await open(context, EntryFormScreen(prefill: prefill));
     case null:
       break;
   }

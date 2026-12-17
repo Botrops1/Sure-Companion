@@ -36,6 +36,7 @@ import 'widgets/entry_row.dart';
 import 'widgets/elapsed.dart';
 import '../domain/transfer.dart';
 import '../domain/history_filter.dart';
+import 'panes.dart';
 
 /// Home: the connection status, then the chosen accounts with their balances.
 class HomeScreen extends StatefulWidget {
@@ -61,8 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _open(BuildContext context, Widget screen) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => screen));
+      openPane<void>(context, screen, isEditor: screen is EntryFormScreen);
 
   @override
   Widget build(BuildContext context) {
@@ -204,8 +204,7 @@ class _ShortcutsSection extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final controller = context.watch<ShortcutsController>();
     if (!controller.loaded) return const SizedBox.shrink();
-    void manage() => Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const ShortcutsScreen()));
+    void manage() => openPane<void>(context, const ShortcutsScreen());
 
     return Padding(
       padding: const EdgeInsets.only(top: 16),
@@ -410,10 +409,10 @@ class _DraftTile extends StatelessWidget {
                         ? AmountKind.transfer
                         : AmountKind.expense),
             ),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => EntryFormScreen(draftId: draft.id),
-        ),
+      onTap: () => openPane<void>(
+        context,
+        EntryFormScreen(draftId: draft.id),
+        isEditor: true,
       ),
     );
   }
@@ -488,11 +487,7 @@ class _RecentSection extends StatelessWidget {
               SectionHeading(l10n.homeRecentHeading),
               TextButton(
                 key: const Key('home-see-all'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const HistoryScreen(),
-                  ),
-                ),
+                onPressed: () => openPane<void>(context, const HistoryScreen()),
                 child: Text(l10n.homeRecentSeeAll),
               ),
             ],
@@ -633,10 +628,10 @@ class _AccountTile extends StatelessWidget {
         button: true,
         hint: l10n.homeAddToAccount(account.name),
         child: InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => EntryFormScreen(initialAccountId: account.id),
-            ),
+          onTap: () => openPane<void>(
+            context,
+            EntryFormScreen(initialAccountId: account.id),
+            isEditor: true,
           ),
           child: content,
         ),
@@ -978,9 +973,7 @@ class _StatusLineState extends State<_StatusLine> {
   /// The buttons in the details open another screen. The details stay as they
   /// are, so the line is the same when the user comes back.
   VoidCallback _leaveTo(Widget screen) =>
-      () =>
-          Navigator.of(context)
-              .push(MaterialPageRoute<void>(builder: (_) => screen));
+      () => openPane<void>(context, screen);
 }
 
 /// The full status, inside the box under the status line. It follows the
@@ -1118,11 +1111,8 @@ class _StatusDetails extends StatelessWidget {
               children: [
                 if (pending > 0) ...[
                   TextButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const WaitingScreen(),
-                      ),
-                    ),
+                    onPressed: () =>
+                        openPane<void>(context, const WaitingScreen()),
                     child: Text(l10n.queueShowList),
                   ),
                   TextButton(

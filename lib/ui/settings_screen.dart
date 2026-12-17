@@ -22,6 +22,7 @@ import 'connection_settings_screen.dart';
 import 'notification_settings_screen.dart';
 import 'widgets/info_button.dart';
 import 'widgets/section_heading.dart';
+import 'panes.dart';
 
 /// Plan 13, screen 12: everything the user can set, in one list. The server
 /// addresses and the key have their own screen (it came with M1); the rest is
@@ -36,9 +37,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  void _open(Widget screen) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => screen));
+  void _open(Widget screen) => openPane<void>(context, screen);
 
   Future<void> _toggleLock(bool wanted) async {
     final l10n = AppLocalizations.of(context);
@@ -309,11 +308,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   : l10n.settingsNotificationsSubtitleOff,
             ),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const NotificationSettingsScreen(),
-              ),
-            ),
+            onTap: () =>
+                openPane<void>(context, const NotificationSettingsScreen()),
           ),
           _SectionHeader(l10n.settingsSectionDisplay),
           ListTile(

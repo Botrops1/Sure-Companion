@@ -38,6 +38,7 @@ import 'widgets/split_rows.dart';
 import 'widgets/section_heading.dart';
 import 'widgets/info_button.dart';
 import 'widgets/bottom_actions.dart';
+import 'panes.dart';
 
 /// The entry form (plan 13, screen 4): expense or income, amount, account,
 /// category, date, merchant, note (with earlier notes as suggestions) and tags,
@@ -1434,7 +1435,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => Navigator.of(context).pushReplacement(
-                  MaterialPageRoute<void>(
+                  PaneRoute<void>(
+                    panes: PaneScope.maybeOf(context)?.controller,
                     builder: (_) => const AccountsSetupScreen(),
                   ),
                 ),
