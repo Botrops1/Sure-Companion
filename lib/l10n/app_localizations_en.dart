@@ -488,14 +488,35 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String homeStatusQuiet(String when) {
-    return 'Online · $when';
+  String homeStatusShort(String state, String when) {
+    return '$state · $when';
   }
 
   @override
-  String homeStatusQuietWaiting(int count, String when) {
-    return 'Online · $count waiting · $when';
+  String homeStatusShortPending(String state, int count) {
+    return '$state · $count pending';
   }
+
+  @override
+  String get homeStatusShortChecking => 'Checking…';
+
+  @override
+  String get homeStatusShortKey => 'Key problem';
+
+  @override
+  String get homeStatusShortBusy => 'Server busy';
+
+  @override
+  String get homeStatusShortFamily => 'Wrong family';
+
+  @override
+  String get homeStatusShortCertificate => 'Certificate problem';
+
+  @override
+  String get homeStatusShortHttps => 'Needs https://';
+
+  @override
+  String get homeStatusShortServer => 'Server problem';
 
   @override
   String homeStatusPending(int count) {
@@ -2481,4 +2502,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paneLeaveFormLeave => 'Close it';
+
+  @override
+  String get statsTitle => 'Monthly stats';
+
+  @override
+  String get statsCardHint => 'Opens the monthly stats';
+
+  @override
+  String get statsExpenses => 'Expenses';
+
+  @override
+  String get statsIncome => 'Income';
+
+  @override
+  String get statsDifference => 'Difference';
+
+  @override
+  String get statsPreviousMonth => 'Previous month';
+
+  @override
+  String get statsNextMonth => 'Next month';
+
+  @override
+  String get statsShowIncomeHint => 'Shows the income ring outside';
+
+  @override
+  String get statsShowExpensesHint => 'Shows the expenses ring outside';
+
+  @override
+  String get statsUncategorized => 'Uncategorized';
+
+  @override
+  String get statsUnknownCategory => 'Unknown category';
+
+  @override
+  String get statsNoExpenses => 'No expenses in this month.';
+
+  @override
+  String get statsNoIncome => 'No income in this month.';
+
+  @override
+  String get statsNoAccounts =>
+      'No accounts are listed on the home screen, so there is nothing to count.';
+
+  @override
+  String get statsNoAccountsAdded =>
+      'No accounts are added to the app yet, so there is nothing to count.';
+
+  @override
+  String get statsScopeHome => 'Home';
+
+  @override
+  String get statsScopeAll => 'All';
+
+  @override
+  String get statsScopeHomeTooltip => 'Accounts on the home screen';
+
+  @override
+  String get statsScopeAllTooltip => 'All accounts added to the app';
+
+  @override
+  String statsOtherCurrencies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions in other currencies are not counted.',
+      one: '1 transaction in another currency is not counted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsPercent(String percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get statsNotDownloaded => 'Not downloaded yet';
+
+  @override
+  String get statsNotDownloadedBody =>
+      'This month is not on the phone yet. It can be downloaded while the server can be reached.';
+
+  @override
+  String get statsDownload => 'Download';
+
+  @override
+  String get statsDownloading => 'Downloading…';
+
+  @override
+  String get statsDownloadOffline =>
+      'Offline: try again when the server can be reached.';
+
+  @override
+  String get statsDownloadProblem =>
+      'The month could not be downloaded. Try again later.';
 }

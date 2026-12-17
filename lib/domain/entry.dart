@@ -94,6 +94,8 @@ class Entry {
     this.transferGroupId,
     this.splitLines,
     this.splitSent = false,
+    this.kind,
+    this.excluded = false,
   });
 
   final String localId;
@@ -161,6 +163,13 @@ class Entry {
 
   /// The server holds the split ([splitLines] then carry the parts' ids).
   final bool splitSent;
+
+  /// Sure's `kind` as last downloaded (`standard`, `funds_movement`, ...), or
+  /// null when the server has not described the entry yet (issue #106).
+  final String? kind;
+
+  /// Sure leaves the entry out of its budgets and reports (issue #106).
+  final bool excluded;
 
   /// Every category the entry counts in: its parts' categories when it is
   /// split, else its one category (or none).

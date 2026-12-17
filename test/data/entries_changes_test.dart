@@ -55,6 +55,8 @@ void main() {
     String date = '2026-11-13',
     String? readOnly,
     List<String> tags = const [],
+    String? kind,
+    bool excluded = false,
   }) => ApiTransaction.fromJson(
     jsonDecode(
       jsonEncode({
@@ -74,6 +76,8 @@ void main() {
         'source': source,
         'split_parent': readOnly == 'split',
         'transfer': readOnly == 'web_transfer' ? {'id': 'x'} : null,
+        'kind': ?kind,
+        'excluded': excluded,
       }),
     ),
     alreadyExisted: false,
@@ -371,6 +375,49 @@ void main() {
   });
 
   group('the download merge (plan 6.2 step 5)', () {
+    test('Sure\'s kind and excluded mark are stored, and a change of only '
+        'these fills them in (issue #106)', () async {
+      await repo.mergeServerTransactions(
+        [
+          server(id: 'a', kind: 'loan_payment'),
+          server(id: 'b', excluded: true),
+          server(id: 'c'),
+        ],
+        accountIds: {'a1'},
+        period: _november,
+        complete: true,
+      );
+      final all = await repo.loadHistory(_november);
+      Entry byServer(String id) => all.firstWhere((e) => e.serverId == id);
+      expect(byServer('a').kind, 'loan_payment');
+      expect(byServer('a').excluded, isFalse);
+      expect(byServer('b').excluded, isTrue);
+      expect(byServer('c').kind, isNull);
+
+      // A row stored before version 14 has no kind: the next download fills
+      // it in although nothing else changed.
+      final report = await repo.mergeServerTransactions(
+        [
+          server(id: 'a', kind: 'loan_payment'),
+          server(id: 'b', excluded: true),
+          server(id: 'c', kind: 'one_time'),
+        ],
+        accountIds: {'a1'},
+        period: _november,
+        complete: true,
+      );
+      expect(report.updated, 1);
+      final c = (await repo.loadHistory(_november))
+          .firstWhere((e) => e.serverId == 'c');
+      expect(c.kind, 'one_time');
+    });
+
+    test('an entry the phone sent gets the kind from the answer', () async {
+      final e = await repo.createLocal(draft());
+      await repo.markSynced(e.localId, server(kind: 'standard'));
+      expect((await repo.byId(e.localId))!.kind, 'standard');
+    });
+
     test('two downloads in a row change nothing the second time', () async {
       final list = [server(id: 'a'), server(id: 'b', cents: 300)];
       final first = await repo.mergeServerTransactions(

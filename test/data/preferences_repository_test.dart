@@ -36,6 +36,17 @@ void main() {
     expect(await preferences.appLockEnabled(), isFalse);
   });
 
+  test('monthly stats Home | All (issue #106): Home by default, All is '
+      'stored, Home removes the row', () async {
+    expect(await preferences.statsAllAccounts(), isFalse);
+    await preferences.setStatsAllAccounts(true);
+    expect(await settings.get('stats_all_accounts'), 'on');
+    expect(await preferences.statsAllAccounts(), isTrue);
+    await preferences.setStatsAllAccounts(false);
+    expect(await settings.get('stats_all_accounts'), isNull);
+    expect(await preferences.statsAllAccounts(), isFalse);
+  });
+
   test('number format: stored, read, and cleared', () async {
     await preferences.setNumberFormat('en');
     expect(await settings.get('number_format'), 'en');

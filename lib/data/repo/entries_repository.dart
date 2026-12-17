@@ -443,6 +443,8 @@ class EntriesRepository extends ChangeNotifier {
       attempt: Value(SendAttempt.none.dbName),
       serverId: Value(server.id),
       baseSnapshot: Value(jsonEncode(server.toSnapshot())),
+      kind: Value(server.kind),
+      excluded: Value(server.excluded),
       unsyncedSince: _splitWaits(row)
           ? Value(row.unsyncedSince ?? _clock())
           : const Value(null),
@@ -1152,6 +1154,8 @@ class EntriesRepository extends ChangeNotifier {
         attemptedAccountId: const Value(null),
         attemptCount: const Value(0),
         lastError: const Value(null),
+        kind: Value(server.kind),
+        excluded: Value(server.excluded),
       );
       if (row.syncState == SyncState.pendingDelete.dbName) {
         await write(holdsServerId);
@@ -1225,6 +1229,8 @@ class EntriesRepository extends ChangeNotifier {
         baseSnapshot: Value(base),
         attemptCount: const Value(0),
         lastError: const Value(null),
+        kind: Value(server.kind),
+        excluded: Value(server.excluded),
       );
       if (row.syncState == SyncState.pendingDelete.dbName) {
         await write(stored);
@@ -1278,6 +1284,8 @@ class EntriesRepository extends ChangeNotifier {
       serverId: Value(server.id),
       baseSnapshot: Value(jsonEncode(server.toSnapshot())),
       readOnlyReason: Value(server.readOnlyReason),
+      kind: Value(server.kind),
+      excluded: Value(server.excluded),
       unsyncedSince: _splitWaits(row)
           ? Value(row.unsyncedSince ?? _clock())
           : const Value(null),
@@ -1539,6 +1547,8 @@ class EntriesRepository extends ChangeNotifier {
                   syncState: SyncState.synced.dbName,
                   baseSnapshot: Value(jsonEncode(t.toSnapshot())),
                   readOnlyReason: Value(readOnly),
+                  kind: Value(t.kind),
+                  excluded: Value(t.excluded),
                   createdAt: now,
                   updatedAt: now,
                 ),
@@ -1550,7 +1560,9 @@ class EntriesRepository extends ChangeNotifier {
         final snapshot = jsonEncode(t.toSnapshot());
         if (_sameAsRow(row, t) &&
             row.baseSnapshot == snapshot &&
-            row.readOnlyReason == readOnly) {
+            row.readOnlyReason == readOnly &&
+            row.kind == t.kind &&
+            row.excluded == t.excluded) {
           continue;
         }
         await (db.update(
@@ -1568,6 +1580,8 @@ class EntriesRepository extends ChangeNotifier {
             name: Value(t.name),
             baseSnapshot: Value(snapshot),
             readOnlyReason: Value(readOnly),
+            kind: Value(t.kind),
+            excluded: Value(t.excluded),
             updatedAt: Value(now),
           ),
         );
@@ -1677,6 +1691,8 @@ class EntriesRepository extends ChangeNotifier {
       attemptedAccountId: const Value(null),
       attemptCount: const Value(0),
       lastError: const Value(null),
+      kind: Value(t.kind),
+      excluded: Value(t.excluded),
       updatedAt: Value(now),
     );
     final EntriesTableCompanion write;
@@ -1783,6 +1799,8 @@ class EntriesRepository extends ChangeNotifier {
     transferGroupId: r.transferGroupId,
     splitLines: SplitLines.decode(r.splitLines),
     splitSent: r.splitSent,
+    kind: r.kind,
+    excluded: r.excluded,
   );
 
   static String? _encodeSplits(List<SplitLine>? lines) =>

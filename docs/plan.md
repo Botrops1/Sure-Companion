@@ -305,6 +305,7 @@ One row per transaction, whether it was typed on this phone or downloaded from t
 | `unsynced_since` | When this row first differed from the server. Drives "unsynced for 2 h 14 min". |
 | `attempt_count`, `last_attempt_at`, `next_attempt_at`, `last_error` (code only) | Retry bookkeeping. Since M4: `attempt_count` = server errors (HTTP 5xx) in a row (see 6.3), `last_attempt_at` = when the last send started, `next_attempt_at` stays empty (the in-session retries are timers in memory). |
 | `read_only_reason` | `split`, `web_transfer`, … or null. |
+| `kind`, `excluded` | Sure's `kind` (`standard`, `funds_movement`, `cc_payment`, `loan_payment`, `one_time`, `investment_contribution`, or null before the server described the entry) and its `excluded` mark, as last downloaded. Only the monthly stats read them, to count the way Sure's reports do. *(Added in schema version 14, issue #106; rows stored before are filled by the next download, whose first run of each session also reads the older months again.)* |
 | `created_at`, `updated_at` (phone clock) | |
 
 Why one table with a state, instead of a list of "operations"? If you edit an entry three times offline,
@@ -673,7 +674,9 @@ personal names out of a community-shared app, and does not look like an official
    reason nothing is sent (said once: the connection text of the box, or "the last try did not work"), "Nothing is lost ...",
    "Show list" (the waiting-and-problems screen) and "Try now". The queue part is only there while something is pending. A
    second tap folds the box again (before #41 this was a bottom sheet; before #46 the queue was a separate red/amber
-   "N waiting" card under the line, which is gone). Then the **drafts** (only while there are any; decision Q25), the shortcut chips, the chosen accounts **grouped by
+   "N waiting" card under the line, which is gone). **Since issue #106** the folded line is a short chip in the header, between the app name and the
+   settings gear ("Online · 14:32", "Offline · 3 pending", or a short problem title such as "Key problem"); open, the box is the
+   first card of the home screen, above the monthly stats card, with the long line as its first row (a tap there folds it too). Then the **drafts** (only while there are any; decision Q25), the shortcut chips, the chosen accounts **grouped by
    currency** (one card per currency: its accounts in the user's order, then the total of that currency; a card with one account has no total line, issue #86), and last
    **"Recent transactions"** (issue #88, replaced the "Transaction history" card; "Recent entries" before issue #101): the last 4 entries of the accounts listed on the home screen,
    the same rows as in the history with their date (tap opens the entry, no swipe), and "See all", which opens the history with no filter.
@@ -701,6 +704,15 @@ personal names out of a community-shared app, and does not look like an official
 12. **Settings**: server addresses, API key (replace / log out), app lock, payment notifications (watched apps and masks, Q25), category order, number format & language,
     copy diagnostics, About (version, build time, licence, source link, "unofficial").
 13. **Lock screen**.
+14. **Monthly stats** (issue #106, decision Q38): opened from the small card on home (this month's expenses and income, above the
+   shortcuts). The month with arrows (a swipe also changes it, never past this month), two rings (the active side outside, full width and
+   colour; the other inside, thin and faded), in the centre expenses and income with their amounts (active one bigger and bold), the
+   difference, and the categories of the outer ring with amount and share. A tap in the centre switches the rings; a tap on a slice
+   scrolls its category into view and makes it blink. The month, the rings and the difference stay in place; only the category
+   list under them scrolls (owner, after the first phone test). On a short screen the rings shrink (at most 45% of the height).
+   A small **Home | All** toggle in the header switches between the accounts on the home screen (the default) and all accounts added
+   to the app (owner, after the first phone test). The choice is remembered (`settings` key `stats_all_accounts` = `on`; no row =
+   Home). The home card always counts the home screen's. Details in section 14, "Monthly stats".
 
 Look: Material 3 shaped by **Sure's design** (issue #101, decision Q37; see "Sure's look and words" below), the phone's light or dark
 mode (issue #88; dark only before), large readable amounts, colour only for income/transfer amounts and problems, no gradients.
@@ -1810,3 +1822,40 @@ reviewed with the owner: `docs/mockups/widgets-review.html`.
   colours (`test/ui/home_layout_test.dart`), day groups, totals and spoken header (`test/ui/history_screens_test.dart`), `dayTotals`
   (`test/domain/transfer_test.dart`); all tests that look for a text use the new words.
 
+### Monthly stats (issue #106, decision Q38)
+- **What.** A month's expenses and income by category, for the accounts listed on the home screen, without any Sure budget: a small
+  card on home (this month) and the stats screen (plan 13, screen 14). Computed on the phone from its own copy
+  (`computeMonthStats` in `lib/domain/month_stats.dart`), so it works offline; only `lib/sync/` talks to the server, as before.
+- **Why not Sure's budgets or reports.** A Sure budget is a plan for the whole family; without one there is nothing to show, and it
+  cannot be limited to some accounts. Sure v0.7.6 has no reports endpoint; `/cash_flow` and `/spending_vs_normal` count the whole
+  family and need the server. Checked again against v0.7.7 and v0.7.8-alpha.4 (2026-12-17): nothing new for this.
+- **What counts** (the rules of Sure's reports, `IncomeStatement::ScopedTransactionsQuery`):
+  - the calendar month, up to today (a planned entry later in the month does not count), and only accounts with "On the home screen"
+    (or, with the header's toggle on "All", every account added to the app: the phone downloads entries of those only);
+  - entries waiting to be sent count; one about to be deleted does not;
+  - Sure's kinds `funds_movement` (a transfer between own accounts), `cc_payment` and `one_time` do not count; `loan_payment` and
+    `investment_contribution` count as expenses whatever their direction (Sure's default family setting; the API does not say when
+    a family turned it off); everything else counts as what it is;
+  - an entry Sure marks `excluded` does not count, which leaves out the original of a split made in the web app (its parts count);
+  - a split made on the phone counts with each part in its category (Sure marks its original excluded, but the phone keeps it as one
+    entry with its parts);
+  - a transfer made on the phone does not count, unless Sure reports a half as a loan payment; a web transfer stored before
+    version 14 (no kind yet) does not count;
+  - a subcategory counts in its parent's slice; entries without a category form one grey "Uncategorized" slice; a category the phone
+    does not know keeps its own slice ("Unknown category");
+  - only the family's main currency; entries in other currencies are left out and a note says how many (several currencies:
+    issue #105).
+- **Months.** Every month the phone keeps (issue #70) shows at once. Going back to the month before the oldest one kept downloads it
+  on arrival, like "Load older" (`EntriesController.loadOlder`, one month per step, at most 24 back); offline the screen says "Not
+  downloaded yet" with a "Download" button. The back arrow waits until the month shown is on the phone.
+- **The status line moves** into the header (see screen 3): it had to make room for the card, and the owner asked for it.
+- **Database:** `entries.kind` and `entries.excluded` (schema version 14, migration and test). Stored by the download, the answer to
+  a create or change, and the link of a sent entry; a row whose kind or mark changed is updated even when nothing else changed.
+- **Tests (fakes only):** `test/domain/month_stats_test.dart` (every rule above), `test/data/entries_changes_test.dart` (kind and
+  mark stored and filled in), `test/data/migration_test.dart` (v13 to v14), `test/ui/stats_screens_test.dart` (card, rings, switch,
+  blink, month download online and offline, swipe, offline entry, largest text), `test/ui/home_layout_test.dart` (header chip,
+  order), `test/ui/accessibility_test.dart`. Not yet checked against a real Sure.
+- **Known limits.** Until the first download after the update, entries stored before have no kind: web transfers are left out, but a
+  loan payment, a one-time entry or an excluded entry made in the web app counts as a normal entry, and both the original and the
+  parts of a web split count. Sure's setting "investment contributions are not spending" cannot be read through the API.
+  The rings have no animation when switching.

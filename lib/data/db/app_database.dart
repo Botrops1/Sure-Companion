@@ -47,8 +47,9 @@ class AppDatabase extends _$AppDatabase {
   /// Version 11 = issue #61 (`pending_tags`: tags made on the phone).
   /// Version 12 = split entries (`entries.split_lines`, `entries.split_sent`).
   /// Version 13 = issue #69 (`drafts.account_split`, `drafts.category_split`).
+  /// Version 14 = issue #106 (`entries.kind`, `entries.excluded`).
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -136,6 +137,17 @@ class AppDatabase extends _$AppDatabase {
         }
         if (!await _columnExists('drafts', 'category_split')) {
           await m.addColumn(draftsTable, draftsTable.categorySplit);
+        }
+      }
+      // Only a phone that already had the entries table (version 2 or later)
+      // needs the columns. Entries downloaded before get them at the next
+      // download (the first one of each session reads the older months again).
+      if (from >= 2 && from < 14) {
+        if (!await _columnExists('entries', 'kind')) {
+          await m.addColumn(entriesTable, entriesTable.kind);
+        }
+        if (!await _columnExists('entries', 'excluded')) {
+          await m.addColumn(entriesTable, entriesTable.excluded);
         }
       }
     },

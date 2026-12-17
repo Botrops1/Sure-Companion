@@ -253,6 +253,8 @@ class ApiTransaction {
     this.externalId,
     this.source,
     this.readOnlyReason,
+    this.kind,
+    this.excluded = false,
   });
 
   final String id;
@@ -283,6 +285,15 @@ class ApiTransaction {
   /// Why the phone must not change this transaction (`split`, `web_transfer`),
   /// or null. See [readOnlyReasonOf].
   final String? readOnlyReason;
+
+  /// Sure's `kind` (`standard`, `funds_movement`, `cc_payment`, `loan_payment`,
+  /// `one_time`, `investment_contribution`), or null when the answer has none.
+  /// Says how Sure's budgets and reports count the transaction (issue #106).
+  final String? kind;
+
+  /// Sure's `excluded`: left out of Sure's budgets and reports (also the
+  /// original of a split).
+  final bool excluded;
 
   /// The version of the transaction the app last saw on the server. Stored as
   /// `base_snapshot` (plan 5.2); it is compared before every edit or delete
@@ -329,6 +340,7 @@ class ApiTransaction {
     }
 
     final tags = json['tags'];
+    final kind = json['kind'];
     final externalId = json['external_id'];
     final source = json['source'];
     return ApiTransaction(
@@ -352,6 +364,8 @@ class ApiTransaction {
           : null,
       source: source is String && source.isNotEmpty ? source : null,
       readOnlyReason: readOnlyReasonOf(json),
+      kind: kind is String && kind.isNotEmpty ? kind : null,
+      excluded: json['excluded'] == true,
     );
   }
 

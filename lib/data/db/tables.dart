@@ -221,6 +221,17 @@ class EntriesTable extends Table {
   /// True once the server holds this split (Sure's `POST .../split` worked, or
   /// a repeat of it found the same split already there). Added in version 11.
   BoolColumn get splitSent => boolean().withDefault(const Constant(false))();
+
+  /// Sure's `kind` of a downloaded transaction (`standard`, `funds_movement`,
+  /// `cc_payment`, `loan_payment`, `one_time`, `investment_contribution`), or
+  /// null for an entry the server has not described yet. The monthly stats
+  /// count it the way Sure's reports do (issue #106). Added in version 14.
+  TextColumn get kind => text().nullable()();
+
+  /// Sure's `excluded` mark: the transaction is left out of Sure's budgets and
+  /// reports (also the original of a split made in the web app). Added in
+  /// version 14.
+  BoolColumn get excluded => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

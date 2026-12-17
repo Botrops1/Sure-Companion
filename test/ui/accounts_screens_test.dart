@@ -492,7 +492,7 @@ void main() {
       harness.sure.accountsStatus = 401;
       await harness.controller.checkConnection(force: true);
       await tester.pumpAndSettle();
-      expect(find.text('Your key no longer works'), findsOneWidget);
+      expect(find.text('Key problem'), findsOneWidget);
       expect(find.text('1.234,56$nbsp€'), findsWidgets);
     });
   });

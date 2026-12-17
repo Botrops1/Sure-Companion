@@ -297,8 +297,10 @@ void main() {
       );
       await harness.start(tester);
 
-      expect(find.text('Your key no longer works'), findsOneWidget);
+      // Short in the header (issue #106), the full title in the box.
+      expect(find.text('Key problem'), findsOneWidget);
       await openStatusCard(tester);
+      expect(find.text('Your key no longer works'), findsWidgets);
       expect(
         find.textContaining('Nothing on this phone was deleted'),
         findsOneWidget,
@@ -309,7 +311,7 @@ void main() {
       await tester.pumpAndSettle();
       await typeAndTap(tester, 'API key', otherKey, 'Connect');
 
-      expect(find.textContaining('Online'), findsOneWidget);
+      expect(find.textContaining('Online · '), findsOneWidget);
       expect(find.text('Your key no longer works'), findsNothing);
       expect(harness.store.values['api_key'], otherKey);
     });
@@ -342,7 +344,9 @@ void main() {
         store: MemorySecretStore(setUpStorage()),
       );
       await harness.start(tester);
-      expect(find.text('A different Sure family answered'), findsOneWidget);
+      expect(find.text('Wrong family'), findsOneWidget);
+      await openStatusCard(tester);
+      expect(find.text('A different Sure family answered'), findsWidgets);
       expect(harness.store.values['api_key'], testKey);
     });
 
