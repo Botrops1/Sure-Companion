@@ -281,7 +281,7 @@ void main() {
   });
 
   uiTest('the toggle in the header counts all accounts of the app instead of '
-      'only the ones on the home screen', (tester) async {
+      'only the ones on the home screen, and is remembered', (tester) async {
     final h = await openApp(tester);
     await h.accountsRepo.setShowOnHome('a2', false);
     await tester.pumpAndSettle();
@@ -299,13 +299,23 @@ void main() {
     expect(centre('24,50'), findsOneWidget);
     expect(row(''), findsOneWidget);
 
+    // The choice is remembered: back to home and in again, and after the
+    // app was closed and opened again.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    // The card on home keeps counting the home screen's accounts.
+    expect(inCard(money('17,50')), findsOneWidget);
+    await openStats(tester);
+    expect(centre('24,50'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await h.start(tester, size: const Size(400, 1000));
+    await openStats(tester);
+    expect(centre('24,50'), findsOneWidget);
+
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     expect(centre('17,50'), findsOneWidget);
-    // The card on home keeps counting the home screen's accounts.
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(inCard(money('17,50')), findsOneWidget);
   });
 
   uiTest('a screen reader switches the rings with the centre\'s own action', (

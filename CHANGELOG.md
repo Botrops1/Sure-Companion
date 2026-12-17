@@ -23,7 +23,7 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
 - Monthly stats: a small card on home shows this month's expenses and income; a tap opens a screen with two rings (expenses and
   income by category) and the list of categories. Swipe or use the arrows to see other months. Only the accounts on your home
   screen count, and transfers between your own accounts, credit card payments and one-time entries are left out, like in Sure's
-  reports. A Home | All switch in its header counts all accounts in the app instead. The rings stay in place while the
+  reports. A Home | All switch in its header counts all accounts in the app instead, and is remembered. The rings stay in place while the
   category list scrolls. No budget needed (issue #106).
 - Foldables and tablets: unfolded, the app shows two pages side by side, split at the fold. Home with the history, a new
   entry, or the settings; the settings with one of their pages; the history with the entry you tapped; the waiting list with

@@ -162,10 +162,6 @@ class _StatsScreenState extends State<StatsScreen> {
   late DatePeriod _month;
   StatsSide _active = StatsSide.expense;
 
-  /// Count every account added to the app instead of only the ones on the
-  /// home screen (the toggle in the header).
-  bool _allAccounts = false;
-
   /// One key per category row, so a tap on a slice can scroll to it.
   final Map<String, GlobalKey> _rowKeys = {};
 
@@ -289,11 +285,14 @@ class _StatsScreenState extends State<StatsScreen> {
     );
 
     final Widget body;
-    final counted = _allAccounts ? accounts.added : accounts.onHome;
+    // The toggle in the header; stored, so the screen opens the way the user
+    // left it.
+    final allAccounts = accounts.statsAllAccounts;
+    final counted = allAccounts ? accounts.added : accounts.onHome;
     if (accounts.loaded && counted.isEmpty) {
       body = _scrolling(
         _Message(
-          text: _allAccounts ? l10n.statsNoAccountsAdded : l10n.statsNoAccounts,
+          text: allAccounts ? l10n.statsNoAccountsAdded : l10n.statsNoAccounts,
         ),
       );
     } else if (!kept) {
@@ -306,7 +305,7 @@ class _StatsScreenState extends State<StatsScreen> {
       );
     } else {
       body = _StatsBody(
-        stats: watchMonthStats(context, _month, allAccounts: _allAccounts),
+        stats: watchMonthStats(context, _month, allAccounts: allAccounts),
         active: _active,
         rowKeys: _rowKeys,
         blinkKey: _blinkKey,
@@ -354,13 +353,11 @@ class _StatsScreenState extends State<StatsScreen> {
                   tooltip: l10n.statsScopeAllTooltip,
                 ),
               ],
-              selected: {_allAccounts},
+              selected: {allAccounts},
               onSelectionChanged: (choice) {
                 _toTop();
-                setState(() {
-                  _allAccounts = choice.first;
-                  _blinkKey = null;
-                });
+                setState(() => _blinkKey = null);
+                accounts.setStatsAllAccounts(choice.first);
               },
             ),
           ),

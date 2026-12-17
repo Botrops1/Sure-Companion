@@ -46,6 +46,7 @@ class AccountsController extends ChangeNotifier {
   MoneyFormat _money = MoneyFormat(null);
   String? _familyLocale;
   String? _numberFormatOverride;
+  bool _statsAllAccounts = false;
   String _familyCurrency = 'EUR';
 
   /// False until the first read of the database has finished.
@@ -102,6 +103,20 @@ class AccountsController extends ChangeNotifier {
     await _preferences?.setNumberFormat(locale);
   }
 
+  /// The monthly stats count every account added to the app (true) or only
+  /// the ones on the home screen (false). Stored, so the stats open the way
+  /// the user left them (issue #106).
+  bool get statsAllAccounts => _statsAllAccounts;
+
+  /// Changes the monthly stats' Home | All choice: the screen follows at
+  /// once, and the choice is stored for the next visit.
+  Future<void> setStatsAllAccounts(bool all) async {
+    if (_statsAllAccounts == all) return;
+    _statsAllAccounts = all;
+    if (!_disposed) notifyListeners();
+    await _preferences?.setStatsAllAccounts(all);
+  }
+
   /// Has the app ever downloaded the account list? (Not the same as "is
   /// there anything to choose": a server may only have investment accounts.)
   bool get hasDownloadedAccounts => _updatedAt != null;
@@ -146,6 +161,8 @@ class AccountsController extends ChangeNotifier {
       _updatedAt = updated;
       final override = await _preferences?.numberFormat();
       _numberFormatOverride = override;
+      _statsAllAccounts =
+          await _preferences?.statsAllAccounts() ?? _statsAllAccounts;
       _familyLocale = family?.locale;
       _familyCurrency = family?.currency ?? 'EUR';
       _money = MoneyFormat(override ?? family?.locale);

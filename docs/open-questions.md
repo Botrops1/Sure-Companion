@@ -400,6 +400,6 @@ Issue #99 (owner): a draft opens with no field focused, so no keyboard.
 16. The rings stay fixed on the screen; only the category list scrolls. (Settled while building: on a short screen the rings shrink
     to at most 45% of the height, so the list keeps room; another month or the other ring starts the list at its top.)
 17. A small toggle in the stats header switches between the accounts on the home screen and all accounts. (Settled while building:
-    "All" means every account added to the app, because the phone downloads entries of those only; the screen opens on "Home"
-    each time, the choice is not stored; the home card always counts the home screen's accounts.)
+    "All" means every account added to the app, because the phone downloads entries of those only; the home card always counts
+    the home screen's accounts.) The owner asked for the choice to be **remembered** (stored on the phone, Home by default).
 

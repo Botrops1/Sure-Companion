@@ -23,6 +23,10 @@ class PreferencesRepository extends ChangeNotifier {
   /// locale for numbers; no row means "same as Sure".
   static const String numberFormatKey = 'number_format';
 
+  /// `on` when the monthly stats count every account added to the app; no row
+  /// means only the accounts on the home screen (issue #106).
+  static const String statsAllAccountsKey = 'stats_all_accounts';
+
   /// Throws the same storage errors as the database does. The lock treats a
   /// failure as "locked" (see `LockController`).
   Future<bool> appLockEnabled() async =>
@@ -50,6 +54,15 @@ class PreferencesRepository extends ChangeNotifier {
 
   Future<void> setNumberFormat(String? locale) async {
     await _settings.set(numberFormatKey, locale);
+    notifyListeners();
+  }
+
+  /// The monthly stats' Home | All choice: true for all accounts.
+  Future<bool> statsAllAccounts() async =>
+      await _settings.get(statsAllAccountsKey) == 'on';
+
+  Future<void> setStatsAllAccounts(bool all) async {
+    await _settings.set(statsAllAccountsKey, all ? 'on' : null);
     notifyListeners();
   }
 }

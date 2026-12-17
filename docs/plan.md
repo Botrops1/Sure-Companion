@@ -707,8 +707,9 @@ personal names out of a community-shared app, and does not look like an official
    difference, and the categories of the outer ring with amount and share. A tap in the centre switches the rings; a tap on a slice
    scrolls its category into view and makes it blink. The month, the rings and the difference stay in place; only the category
    list under them scrolls (owner, after the first phone test). On a short screen the rings shrink (at most 45% of the height).
-   A small **Home | All** toggle in the header switches between the accounts on the home screen (the default each time the screen
-   opens) and all accounts added to the app (owner, after the first phone test). The home card always counts the home screen's. Details in section 14, "Monthly stats".
+   A small **Home | All** toggle in the header switches between the accounts on the home screen (the default) and all accounts added
+   to the app (owner, after the first phone test). The choice is remembered (`settings` key `stats_all_accounts` = `on`; no row =
+   Home). The home card always counts the home screen's. Details in section 14, "Monthly stats".
 
 Look: Material 3, the phone's light or dark mode (issue #88; dark only before), one calm accent colour (muted teal), large readable amounts, green/red
 only for income/expense amounts, no gradients.
