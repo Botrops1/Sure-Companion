@@ -336,12 +336,15 @@ Found while troubleshooting "entries did not sync in the background": the copied
 `uiError error=_TypeError` five times without saying where.
 1. **#96, built:** "Copy diagnostics" reloads the saved events first. No design question: the background check's events were always saved, they were
    only not shown.
-2. **#97, built, needs the owner's yes:** an `uiError` / `platformError` line names the first two places in the app's own code from the stack
+2. **#97, built, confirmed by the owner (2026-12-17):** an `uiError` / `platformError` line names the first two places in the app's own code from the stack
    trace (`file.dart:123`). This **adds one kind of text to the log**, which `CLAUDE.md` does not list under "Allowed in logs". It is code, not data
    (the file name and line number come from a strict pattern; message and arguments are never read), and without it the error cannot be found.
    If the owner agrees, add "the file name and line of a place in the app's own code (issue #97)" to the allowed list in `CLAUDE.md`. If not,
    revert the second part of the PR; the cause of the `_TypeError` stays unknown.
 3. **Not decided here:** the cause of the `_TypeError`. It is not fixed by this work. Issue #97 stays open until a log names the place.
+4. **Decided by the owner (2026-12-17):** the first log from a build with point 2 (app 0.1.0+125) still said only `uiError error=_TypeError`:
+   the trace had no place in the app's own code, so the error is thrown inside Flutter. When that happens, the line now names the first two
+   places in Flutter's or a package's code (`_TypeError@flutter/widgets:framework.dart:5512`). Still code, never data. `CLAUDE.md` allows it.
 
 ### Q35. Earlier entries for notification drafts, and drafts without keyboard (issues #95 and #99)
 Issue #95 asked to "check for similar transactions in local app history to propose category, notes and tags" for drafts from
@@ -352,3 +355,18 @@ notifications. **Settled while building (change it here if you disagree):**
 3. Only **empty** fields are offered; what a mask or the user already chose is never replaced.
 4. Only drafts **made from a notification** (the issue's wording); drafts saved from the form are what the user typed.
 Issue #99 (owner): a draft opens with no field focused, so no keyboard.
+
+### Q36. Two halves on a foldable or tablet (issue #102)
+**Decided by the owner (2026-12-17):**
+1. Pairs: home + history, home + new entry, home + settings, settings + a settings page (owner's list), plus history + the tapped
+   entry, the waiting list + resolve, shortcuts + the shortcut editor, notification settings + a watched app or mask.
+   Entry form + picker and history + filter are left for later.
+2. Split only foldables and tablets (smallest side 600 dp or more), **not** a phone held sideways.
+3. The right half shows the history until something else is opened.
+4. Test device: Galaxy Z Fold 6. The split follows the fold.
+
+**Settled while building (change it here if you disagree):**
+5. Back closes the right page; the left page moves back to the right. No back arrow on the left page.
+6. Replacing a form on the right asks first ("Close the form on the right?"); other pages are replaced without a question.
+7. A home-screen widget's request opens on top and never replaces anything (as on one screen).
+8. Pickers, the history filter, sign-in and dialogs stay full-screen.

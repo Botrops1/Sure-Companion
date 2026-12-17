@@ -8,6 +8,7 @@ import '../state/notification_reader_controller.dart';
 import 'notification_mask_editor_screen.dart';
 import 'widgets/section_heading.dart';
 import 'widgets/info_button.dart';
+import 'panes.dart';
 
 /// "Payment notifications" (decision Q25): the switch, whether Android allows
 /// notification access, and the apps whose messages become drafts.
@@ -133,10 +134,9 @@ class _NotificationSettingsScreenState
                     ),
                   ),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => _WatchedAppScreen(package: app.package),
-                    ),
+                  onTap: () => openPane<void>(
+                    context,
+                    _WatchedAppScreen(package: app.package),
                   ),
                 ),
             Padding(
@@ -285,11 +285,10 @@ class _WatchedAppScreen extends StatelessWidget {
       return Scaffold(appBar: AppBar());
     }
     final masks = controller.masksOf(package);
-    void openMask(String? id) => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            NotificationMaskEditorScreen(package: package, maskId: id),
-      ),
+    void openMask(String? id) => openPane<void>(
+      context,
+      NotificationMaskEditorScreen(package: package, maskId: id),
+      isEditor: true,
     );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.notificationsAppTitle(app.label))),

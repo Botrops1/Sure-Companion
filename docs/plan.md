@@ -525,9 +525,12 @@ the home server is trusted by its own certificate's fingerprint. Server setup: `
   merchant or tag names, notes, server addresses or emails. Only event codes, HTTP method, a path *template*
   (`/transactions/:id`), status codes, counts and durations. No `print`/`debugPrint` (lint `avoid_print`).
   No crash-reporting or analytics SDKs. A "Copy diagnostics" button in settings shares the last 200
-  sanitised events, for bug reports. **Since issue #97 (decision Q34, owner to confirm):** an `uiError` or `platformError` line also
+  sanitised events, for bug reports. **Since issue #97 (decision Q34, confirmed by the owner 2026-12-17):** an `uiError` or `platformError` line also
   names the first two places in the app's own code that the error went through, as `file.dart:123` (`error=_TypeError@home_screen.dart:123>sync_controller.dart:45`).
   A file name and a line number are code, not data; the message, the arguments and every other part of the stack trace are never read.
+  **Since 2026-12-17 (Q34 point 4):** when no place in the app's own code is in the trace, the line names the first two places in Flutter's
+  or a package's code instead (`error=_TypeError@flutter/widgets:framework.dart:5512>provider:consumer.dart:180`; for Flutter its part, such
+  as `widgets` or `rendering`, for other packages the package name).
 - **Public repo hygiene:** `.gitignore` covers `*.jks`, `*.keystore`, `key.properties`, `.env*`. Test data is invented.
   No real server addresses, emails or amounts in code, tests, issues or screenshots.
 - **Release signing** (see 12.3): one private signing key, stored as GitHub secrets, set up **before the first build
@@ -1746,3 +1749,31 @@ reviewed with the owner: `docs/mockups/widgets-review.html`.
 - **Tests (fakes only):** `test/sync/older_history_test.dart` (kept across sessions, web change / delete / add arrive, one extra request per
   session and per pull down, none without older months, the month that ends stays, a failed refresh is not repeated on every download,
   a failed pull down asks again, older months of an earlier version are kept). Not run against a real Sure or on a phone.
+
+### Two halves on a wide screen (issue #102, decision Q36)
+- **When.** The screen is split when its **smallest side is at least 600 dp** (`isTwoPaneSize` in `lib/ui/panes.dart`): an unfolded
+  foldable (Galaxy Z Fold 6: about 700 dp) and a tablet. A phone held sideways (smallest side about 360 to 410 dp) stays one screen.
+  Folded, everything is as before.
+- **Where.** At the fold or hinge Android reports when it runs from top to bottom (`MediaQuery.displayFeatures`), so nothing lies in the
+  crease; otherwise in the middle, with a thin line. A fold across the screen (tabletop) is not used.
+- **What shows.** The **newest two pages** side by side: the newest on the right, the one before it on the left. With only the home
+  screen open, the right half shows the **history**. Opening a page **from the left half replaces the right half**; opening one **from
+  the right half moves the right page to the left** and the new one comes on the right. Back (the phone's back gesture) closes the right
+  page; the left page moves back to the right. The left page shows no back arrow (Back always closes the newest page).
+  This gives, among others: home + history, home + new entry, home + settings, settings + a settings page, history + the tapped entry
+  (the history moves left with its filter and order), the waiting list + the resolve screen, shortcuts + the shortcut editor,
+  notification settings + a watched app or a mask.
+- **What stays full-screen.** The category, merchant, tag and app pickers, the history filter, sign-in and API key screens, and dialogs.
+- **Nothing typed is lost.** Older pages stay alive (hidden), so folding and unfolding keep every page as it was, a half-typed entry
+  included. Replacing a **form** on the right (entry form, resolve's edit, shortcut editor, mask editor) from the left half first asks
+  "Close the form on the right?" ("Keep it" / "Close it"). A home-screen widget's request still opens **on top** and never replaces
+  anything.
+- **How.** `PaneController` (a `NavigatorObserver`) keeps a copy of the page stack; `PaneScope` (between the lock and the Navigator)
+  decides wide or not and where the split is; `PaneRoute` is a page that, split, is not opaque, has no invisible barrier over the other
+  half and places itself with `PaneFrame`; on one screen it moves exactly like a `MaterialPageRoute`. The first page is a `PaneRoute` too
+  (`onGenerateRoute`). Screens open pages with `openPane` (or `pushPane` for widget requests); pickers keep `Navigator.push`.
+- **Tests (fakes only):** `test/ui/panes_test.dart` (split rule, home + history, replace from the left, shift from the right, back, left
+  half tappable, form replaced only after asking, history beside home moves left, fold and unfold keep typed text, split at a hinge,
+  tabletop fold ignored). Not yet run on a foldable.
+- **Known limits.** Switching halves has a short fade, no sliding. Pickers cover both halves. The history filter is not kept when the
+  phone is folded while only home + history show (the history beside home is rebuilt).

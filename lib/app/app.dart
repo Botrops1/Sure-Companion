@@ -18,6 +18,7 @@ import '../state/sync_controller.dart';
 import '../state/widget_launch_controller.dart';
 import '../ui/app_gate.dart';
 import '../ui/lock_gate.dart';
+import '../ui/panes.dart';
 import 'app_info.dart';
 import 'theme.dart';
 
@@ -110,24 +111,63 @@ class SureCompanionApp extends StatelessWidget {
         Provider<SafeLogger>.value(value: logger ?? SafeLogger.instance),
         Provider<DiagnosticsPersister?>.value(value: diagnostics),
       ],
-      child: MaterialApp(
-        onGenerateTitle: (context) => AppLocalizations.of(context).appName,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        // The phone's light or dark mode (issue #88, owner's decision; it was
-        // always dark), like the home-screen widgets.
-        themeMode: ThemeMode.system,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: AppLocalizations.supportedLocales,
-        // Above the Navigator: while the app is locked nothing below is visible.
-        builder: (context, child) => LockGate(child: child ?? const SizedBox()),
-        home: AppGate(appInfo: appInfo),
+      child: _PaneHost(
+        builder: (panes) => MaterialApp(
+          onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+          theme: buildTheme(Brightness.light),
+          darkTheme: buildTheme(Brightness.dark),
+          // The phone's light or dark mode (issue #88, owner's decision; it was
+          // always dark), like the home-screen widgets.
+          themeMode: ThemeMode.system,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          // Above the Navigator: while the app is locked nothing below is visible.
+          // Two halves on a wide screen (issue #102): the scope sits between
+          // the lock and the Navigator, and watches the Navigator's pages.
+          navigatorObservers: [panes],
+          builder: (context, child) => LockGate(
+            child: PaneScope(
+              controller: panes,
+              child: child ?? const SizedBox(),
+            ),
+          ),
+          // The first page is a pane page too (not the default page type), so
+          // it stays still when a page opens beside it on a wide screen.
+          onGenerateRoute: (settings) => PaneRoute<void>(
+            settings: settings,
+            panes: panes,
+            builder: (_) => AppGate(appInfo: appInfo),
+          ),
+        ),
       ),
     );
   }
+}
+
+/// Owns the [PaneController] for as long as the app runs.
+class _PaneHost extends StatefulWidget {
+  const _PaneHost({required this.builder});
+
+  final Widget Function(PaneController panes) builder;
+
+  @override
+  State<_PaneHost> createState() => _PaneHostState();
+}
+
+class _PaneHostState extends State<_PaneHost> {
+  final _panes = PaneController();
+
+  @override
+  void dispose() {
+    _panes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_panes);
 }

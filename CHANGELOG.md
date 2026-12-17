@@ -8,6 +8,8 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
 ## [Unreleased]
 
 ### Fixed
+- Copy diagnostics: an error that happens inside Flutter's own code now says where in Flutter it happened, so the
+  `_TypeError` after a notification import (issue #97) can be found.
 - Copy diagnostics now shows what the background check did, also when the app has been running for days. Before, those lines only
   appeared after the app was closed and opened again.
 
@@ -16,6 +18,10 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
   from your data). This helps to find the cause of an error that shows up when you open the app.
 
 ### Added
+- Foldables and tablets: unfolded, the app shows two pages side by side, split at the fold. Home with the history, a new
+  entry, or the settings; the settings with one of their pages; the history with the entry you tapped; the waiting list with
+  the entry to fix; shortcuts with the editor. Back closes the right page. Folding keeps everything, also a half-typed
+  entry (issue #102).
 - A draft made from a payment notification offers the category, note and tags of your last entry with the same merchant (or,
   without a merchant, the same amount): one tap on "Use these" fills the empty fields (issue #95).
 - A draft opens without the keyboard: it pops up only when you tap the amount or the note (issue #99).

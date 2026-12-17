@@ -792,5 +792,9 @@
   "@maskProblemUnknown": { "placeholders": { "amount": { "type": "String" }, "merchant": { "type": "String" } } },
   "maskSave": "Save mask",
   "maskDelete": "Delete mask",
-  "maskSaveError": "The mask could not be saved. Try again."
+  "maskSaveError": "The mask could not be saved. Try again.",
+  "paneLeaveFormTitle": "Close the form on the right?",
+  "paneLeaveFormBody": "What you typed there is not saved yet and would be lost.",
+  "paneLeaveFormKeep": "Keep it",
+  "paneLeaveFormLeave": "Close it"
 }

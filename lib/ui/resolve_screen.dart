@@ -16,6 +16,7 @@ import 'category_picker_screen.dart';
 import 'entry_form_screen.dart';
 import 'l10n_text.dart';
 import 'merchant_picker_screen.dart';
+import 'panes.dart';
 
 /// Plan 13, screen 9: an entry that needs a decision (plan 7 and 6.2 step 3).
 /// Nothing is sent and nothing is deleted until the user chooses, and the
@@ -240,13 +241,13 @@ class _ResolveScreenState extends State<ResolveScreen> {
         hint: l10n.resolveEditHint,
         onPressed: _busy
             ? null
-            : () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => EntryFormScreen(
-                    editLocalId: entry.localId,
-                    fromServerVersion: true,
-                  ),
+            : () => openPane<void>(
+                context,
+                EntryFormScreen(
+                  editLocalId: entry.localId,
+                  fromServerVersion: true,
                 ),
+                isEditor: true,
               ),
       ),
     ] else
@@ -255,10 +256,10 @@ class _ResolveScreenState extends State<ResolveScreen> {
         hint: '',
         onPressed: _busy
             ? null
-            : () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => EntryFormScreen(editLocalId: entry.localId),
-                ),
+            : () => openPane<void>(
+                context,
+                EntryFormScreen(editLocalId: entry.localId),
+                isEditor: true,
               ),
       ),
   ];

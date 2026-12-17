@@ -7,16 +7,17 @@ import '../state/shortcuts_controller.dart';
 import 'shortcut_checks.dart';
 import 'shortcut_editor_screen.dart';
 import 'widgets/bottom_actions.dart';
+import 'panes.dart';
 
 /// The user's shortcuts (plan 13, screen 11): create, change and drag into
 /// order. A shortcut that points at something deleted on the server is marked.
 class ShortcutsScreen extends StatelessWidget {
   const ShortcutsScreen({super.key});
 
-  void _edit(BuildContext context, [String? id]) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => ShortcutEditorScreen(shortcutId: id),
-    ),
+  void _edit(BuildContext context, [String? id]) => openPane<void>(
+    context,
+    ShortcutEditorScreen(shortcutId: id),
+    isEditor: true,
   );
 
   @override

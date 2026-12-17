@@ -14,6 +14,7 @@ import '../state/shortcuts_controller.dart';
 import '../state/widget_launch_controller.dart';
 import 'entry_form_screen.dart';
 import 'shortcut_checks.dart';
+import 'panes.dart';
 
 /// Wraps the home screen and does what a home-screen widget asked for (issue
 /// #30), as soon as that is safe: the app lock is open and the phone has read its
@@ -67,9 +68,7 @@ class _WidgetLaunchListenerState extends State<WidgetLaunchListener> {
     final action = launch.take();
     if (action == null) return;
     if (action.isAdd) {
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => const EntryFormScreen()));
+      pushPane<void>(context, const EntryFormScreen(), isEditor: true);
       return;
     }
     if (action.kind == WidgetLaunchKind.drafts) {
@@ -77,10 +76,10 @@ class _WidgetLaunchListenerState extends State<WidgetLaunchListener> {
       // the home screen shows). With none, the app just stays on its home screen.
       final waiting = context.read<DraftsController>().drafts;
       if (waiting.isNotEmpty) {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => EntryFormScreen(draftId: waiting.last.id),
-          ),
+        pushPane<void>(
+          context,
+          EntryFormScreen(draftId: waiting.last.id),
+          isEditor: true,
         );
       }
       return;
@@ -99,15 +98,15 @@ class _WidgetLaunchListenerState extends State<WidgetLaunchListener> {
         );
         return;
       }
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => EntryFormScreen(
-            prefill: ShortcutPrefill(
-              type: EntryType.expense,
-              accountId: account.id,
-            ),
+      pushPane<void>(
+        context,
+        EntryFormScreen(
+          prefill: ShortcutPrefill(
+            type: EntryType.expense,
+            accountId: account.id,
           ),
         ),
+        isEditor: true,
       );
       return;
     }
@@ -120,7 +119,7 @@ class _WidgetLaunchListenerState extends State<WidgetLaunchListener> {
       );
       return;
     }
-    openShortcut(context, shortcut);
+    openShortcut(context, shortcut, onTop: true);
   }
 
   @override
