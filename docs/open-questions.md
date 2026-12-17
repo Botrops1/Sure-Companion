@@ -371,7 +371,35 @@ Issue #99 (owner): a draft opens with no field focused, so no keyboard.
 7. A home-screen widget's request opens on top and never replaces anything (as on one screen).
 8. Pickers, the history filter, sign-in and dialogs stay full-screen.
 
-### Q37. Monthly stats: what counts and where it shows (issue #106)
+### Q37. Look and words like Sure (issue #101)
+Compared with Sure v0.7.6 on a narrow phone screen (the web app's mobile layout) and Sure's own mobile app (`mobile/lib/theme/`).
+**Decided by the owner (2026-12-17):**
+1. **Words: Sure's everywhere.** Sure's English web app says "Transactions" (a translated Sure may say otherwise, e.g. Russian
+   "Операции"; this app is English only). So "entry" becomes "transaction" in every text, "Transaction history" becomes
+   "Transactions", "New entry" becomes "New transaction", "Recent entries" becomes "Recent transactions", and the field "Note"
+   becomes "Description" (it fills Sure's name field, which Sure's form calls "Description"). The meaning of every text stays.
+   Code names (`Entry`, `entryTitle`, …) stay as they are.
+2. **Colours: Sure's palette.** Sure's design tokens (copied from Sure's mobile app, `lib/app/sure_tokens.dart`, listed in plan 4.2):
+   neutral greys, no colour accent. Main buttons near-black in light mode and white in dark mode; Sure's green for income and
+   "online", its blue for transfers, its red for problems. The teal accent (plan 13, issue #86 U9) is gone; section headings are
+   Sure's grey.
+3. **Font: Geist,** Sure's font, bundled (SIL Open Font Licence, the same files as Sure's mobile app).
+4. **Transactions list: Sure's day groups,** with Sure's day totals (this replaces "no day totals" of issue #88): each day a grey
+   rounded box, a small header "YESTERDAY · 2" with the day's total on the right, the lines on a card inside.
+5. **Category badges tinted** like Sure's: the icon in the category's colour on a light tint of it (before: a filled circle with a
+   white icon). Transfers the same, in blue.
+
+**Not taken (ideas for later, ask first):** Sure's bottom navigation bar (Home / Transactions / …) and Sure's summary card above
+the list (number of transactions, income, expenses).
+
+**Settled while building (change it here if you disagree):**
+6. A day's total counts income plus and expenses minus, per currency; transfers are left out (their halves cancel out). Sorted by
+   amount, the list is one box without a header and no total.
+7. The home-screen widgets keep their own look (filled round tiles, decision Q28/Q32): they sit on the phone's wallpaper, where a
+   light tint is hard to see.
+8. Corners: buttons and cards 10 to 12 px, text fields 8 px (Sure: `rounded-lg`, `rounded-md`). Text sizes stay as they were (Sure's
+   web uses 14 px for rows; the app keeps the larger phone sizes).
+### Q38. Monthly stats: what counts and where it shows (issue #106)
 **Decided by the owner (2026-12-17):**
 1. Not Sure's budgets or reports: computed on the phone from its own copy, without a budget, for the accounts on the home screen.
 2. Count like Sure's reports (option A): the app stores each entry's `kind` and `excluded` mark (schema version 14). Transfers between
@@ -389,7 +417,7 @@ Issue #99 (owner): a draft opens with no field focused, so no keyboard.
 
 **Settled while building (change it here if you disagree):**
 10. Only the outer ring's slices react to a tap; the thin inner ring does not (the centre switches).
-11. Entries in other currencies are left out with a note "N entries in other currencies are not counted".
+11. Transactions in other currencies are left out with a note "N transactions in other currencies are not counted".
 12. Investment contributions count as expenses (Sure's default; the API does not say when a family changed it).
 13. A category the phone does not know keeps its own slice, "Unknown category".
 14. The folded header shows short texts: "Online · 14:32", "Offline · 3 pending", or a short problem title ("Key problem", "Server

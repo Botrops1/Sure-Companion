@@ -6,8 +6,9 @@
 //
 //   flutter test tool/screenshots/screenshots_test.dart
 //
-// The pictures use the fonts shipped with the Flutter SDK and the icon fonts of
-// the packages, loaded below, because a test would otherwise draw empty boxes.
+// The pictures use the app's Geist font, Roboto from the Flutter SDK and the
+// icon fonts of the packages, loaded below, because a test would otherwise
+// draw empty boxes.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -44,6 +45,11 @@ Future<void> _loadFonts() async {
   await _loadFont('Roboto', [
     '$flutterRoot/$fontDir/Roboto-Regular.ttf',
     '$flutterRoot/$fontDir/Roboto-Medium.ttf',
+  ]);
+  // The app's font since issue #101, bundled in assets/fonts/.
+  await _loadFont('Geist', [
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold'])
+      'assets/fonts/Geist-$w.ttf',
   ]);
   await _loadFont('MaterialIcons', [
     '$flutterRoot/bin/cache/dart-sdk/bin/resources/devtools/assets/fonts/'

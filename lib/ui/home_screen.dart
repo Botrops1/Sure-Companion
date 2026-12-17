@@ -97,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ?.copyWith(fontSize: 18),
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 2),
               Expanded(
                 child: Align(
                   alignment: Alignment.centerRight,
@@ -982,7 +982,7 @@ class _StatusChip extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 1),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

@@ -50,3 +50,17 @@ flutter:
   uses-material-design: true
   # Generates lib/l10n/app_localizations*.dart from the ARB files (all UI text lives there).
   generate: true
+  # Sure's font (Geist, SIL Open Font Licence, assets/fonts/OFL.txt), the same
+  # files as Sure's own mobile app at tag v0.7.6 (issue #101).
+  fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist-Regular.ttf
+        - asset: assets/fonts/Geist-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Geist-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Geist-Bold.ttf
+          weight: 700
+  assets:
+    - assets/fonts/OFL.txt

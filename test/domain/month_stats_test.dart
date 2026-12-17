@@ -1,4 +1,4 @@
-// Issue #106: what the monthly stats count, rule by rule (decision Q37).
+// Issue #106: what the monthly stats count, rule by rule (decision Q38).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/domain/category.dart';
 import 'package:sure_companion/domain/date_period.dart';

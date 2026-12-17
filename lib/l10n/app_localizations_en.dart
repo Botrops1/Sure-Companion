@@ -140,7 +140,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDiagnosticsSubtitle =>
-      'For bug reports: the last events as codes and counts. No amounts, names, notes, keys or addresses.';
+      'For bug reports: the last events as codes and counts. No amounts, names, descriptions, keys or addresses.';
 
   @override
   String get diagnosticsDialogTitle => 'Diagnostics';
@@ -679,7 +679,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountsAddedIntro =>
-      'You can add entries and transfers to these accounts. The switch decides whether an account is also listed on the home screen.';
+      'You can add transactions and transfers to these accounts. The switch decides whether an account is also listed on the home screen.';
 
   @override
   String get accountsOnHome => 'On the home screen';
@@ -823,11 +823,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app will ask for a key again. Your server addresses stay. Nothing else is deleted.';
 
   @override
-  String get homeNewEntry => 'New entry';
+  String get homeNewEntry => 'New transaction';
 
   @override
   String homeAddToAccount(String name) {
-    return 'New entry for $name';
+    return 'New transaction for $name';
   }
 
   @override
@@ -835,8 +835,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count entries are waiting to be sent to Sure',
-      one: '1 entry is waiting to be sent to Sure',
+      other: '$count transactions are waiting to be sent to Sure',
+      one: '1 transaction is waiting to be sent to Sure',
     );
     return '$_temp0';
   }
@@ -846,15 +846,15 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count entries need your attention',
-      one: '1 entry needs your attention',
+      other: '$count transactions need your attention',
+      one: '1 transaction needs your attention',
     );
     return '$_temp0';
   }
 
   @override
   String queueUnsyncedFor(String duration) {
-    return 'Oldest entry: unsynced for $duration';
+    return 'Oldest transaction: unsynced for $duration';
   }
 
   @override
@@ -862,7 +862,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get queueSafe =>
-      'Nothing is lost. The entries are kept on this phone and sent as soon as the server can be reached.';
+      'Nothing is lost. The transactions are kept on this phone and sent as soon as the server can be reached.';
 
   @override
   String get queueProblemOffline => 'The server cannot be reached right now.';
@@ -915,11 +915,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waitingEmpty => 'Nothing is waiting';
 
   @override
-  String get waitingEmptyBody => 'Every entry you saved is on the server.';
+  String get waitingEmptyBody =>
+      'Every transaction you saved is on the server.';
 
   @override
   String get waitingIntro =>
-      'These entries and changes are saved on this phone but the server does not have them (yet). Nothing here is ever deleted by the app.';
+      'These transactions and changes are saved on this phone but the server does not have them (yet). Nothing here is ever deleted by the app.';
 
   @override
   String get waitingTryNow => 'Try sending now';
@@ -928,7 +929,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waitingSending => 'Sending…';
 
   @override
-  String get waitingTryAgain => 'Try this entry again';
+  String get waitingTryAgain => 'Try this transaction again';
 
   @override
   String waitingUnsyncedFor(String duration) {
@@ -959,11 +960,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryStatusServerErrorStopped =>
-      'Sure kept reporting an error, so the app stopped trying. Check that this account is shared with your Sure user with full control, then try this entry again.';
+      'Sure kept reporting an error, so the app stopped trying. Check that this account is shared with your Sure user with full control, then try this transaction again.';
 
   @override
   String get entryStatusKey =>
-      'Not sent: your key does not work. Enter a new key on the home screen. The entry stays here.';
+      'Not sent: your key does not work. Enter a new key on the home screen. The transaction stays here.';
 
   @override
   String get entryStatusBusy => 'Not sent: the server is busy.';
@@ -978,23 +979,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryStatusDiffers =>
-      'Sure has this entry, but with different values than you typed. It is kept as it is until you can decide what to do.';
+      'Sure has this transaction, but with different values than you typed. It is kept as it is until you can decide what to do.';
 
   @override
   String get entryStatusAccountGone =>
-      'The account of this entry no longer exists on the server, so it is not sent.';
+      'The account of this transaction no longer exists on the server, so it is not sent.';
 
   @override
   String get entryStatusCategoryGone =>
-      'The category of this entry no longer exists on the server, so it is not sent.';
+      'The category of this transaction no longer exists on the server, so it is not sent.';
 
   @override
   String entryStatusRefused(String code) {
-    return 'Sure rejected this entry ($code). It is kept here.';
+    return 'Sure rejected this transaction ($code). It is kept here.';
   }
 
   @override
-  String get entryTitle => 'New entry';
+  String get entryTitle => 'New transaction';
 
   @override
   String get entryTypeExpense => 'Expense';
@@ -1026,15 +1027,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryTransferShort =>
-      'Saved as two entries. Confirm the pair once in the web app.';
+      'Saved as two transactions. Confirm the pair once in the web app.';
 
   @override
   String get entryTransferNote =>
-      'A transfer is saved as two entries: money out of the first account and money into the second. Sure pairs them as a transfer by itself. Confirm the pair once in the web app; until then Sure\'s budgets and reports count it as an expense plus an income. Balances are right either way.';
+      'A transfer is saved as two transactions: money out of the first account and money into the second. Sure pairs them as a transfer by itself. Confirm the pair once in the web app; until then Sure\'s budgets and reports count it as an expense plus an income. Balances are right either way.';
 
   @override
   String get entryTransferEditNote =>
-      'Changing a transfer replaces both of its entries in Sure: the old ones are deleted and new ones are created. That is done when the server can be reached.';
+      'Changing a transfer replaces both of its transactions in Sure: the old ones are deleted and new ones are created. That is done when the server can be reached.';
 
   @override
   String entryTransferTitle(String from, String to) {
@@ -1051,11 +1052,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryTransferDeleteConfirmOnServer =>
-      'Both entries of the transfer are removed from this phone now, and from Sure as soon as the server can be reached.';
+      'Both transactions of the transfer are removed from this phone now, and from Sure as soon as the server can be reached.';
 
   @override
   String get resolveTransferHalfNote =>
-      'This entry is one half of a transfer. The other half waits until this one is settled, so the two never end up different.';
+      'This transaction is one half of a transfer. The other half waits until this one is settled, so the two never end up different.';
 
   @override
   String get resolveTransferDelete => 'Delete the transfer';
@@ -1069,7 +1070,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryTransferOneHalfBody =>
-      'Only one of the two entries of this transfer is left on this phone (the other one was deleted). It cannot be changed here, only deleted.';
+      'Only one of the two transactions of this transfer is left on this phone (the other one was deleted). It cannot be changed here, only deleted.';
 
   @override
   String get entryAmountLabel => 'Amount';
@@ -1086,7 +1087,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryAccountSplitNote =>
-      'One entry is made per account, with the same date, category, merchant, tags and note. Later each one is changed or deleted on its own. Only accounts in the same currency can share a split. Splitting by category is off while the accounts are split.';
+      'One transaction is made per account, with the same date, category, merchant, tags and description. Later each one is changed or deleted on its own. Only accounts in the same currency can share a split. Splitting by category is off while the accounts are split.';
 
   @override
   String get entryAccountSplitBlocked =>
@@ -1125,7 +1126,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryNoAccountsBody =>
-      'Entries are added to one of the accounts you added under Choose accounts.';
+      'Transactions are added to one of the accounts you added under Choose accounts.';
 
   @override
   String get entryCategoryLabel => 'Category';
@@ -1210,7 +1211,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryDatePick => 'Pick a date';
 
   @override
-  String get entryNoteLabel => 'Note (optional)';
+  String get entryNoteLabel => 'Description (optional)';
 
   @override
   String get entryNoteHelper =>
@@ -1218,7 +1219,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryNoteHelperTransfer =>
-      'If you leave this empty, the entries are named \"Transfer to …\" and \"Transfer from …\".';
+      'If you leave this empty, the transactions are named \"Transfer to …\" and \"Transfer from …\".';
 
   @override
   String get entrySave => 'Save';
@@ -1228,7 +1229,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entrySaveError =>
-      'The entry could not be saved on this phone. Nothing was changed. Try again.';
+      'The transaction could not be saved on this phone. Nothing was changed. Try again.';
 
   @override
   String get categoryPickerTitle => 'Choose a category';
@@ -1275,7 +1276,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String entryResultRefused(String code) {
-    return 'Saved on this phone, but Sure rejected it ($code). The entry is kept and needs your attention.';
+    return 'Saved on this phone, but Sure rejected it ($code). The transaction is kept and needs your attention.';
   }
 
   @override
@@ -1284,10 +1285,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryResultDiffers =>
-      'Saved on this phone. Sure has it, but with different values. The entry is kept and needs your attention.';
+      'Saved on this phone. Sure has it, but with different values. The transaction is kept and needs your attention.';
 
   @override
-  String get historyTitle => 'Transaction history';
+  String get historyTitle => 'Transactions';
 
   @override
   String historyOpenBody(String from, String to) {
@@ -1295,7 +1296,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get historySearchHint => 'Search the history';
+  String get historySearchHint => 'Search transactions';
 
   @override
   String get historySearchClear => 'Clear search';
@@ -1330,7 +1331,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyFilterReset => 'Reset';
 
   @override
-  String get historyFilterShow => 'Show entries';
+  String get historyFilterShow => 'Show transactions';
 
   @override
   String get historyFilterNote =>
@@ -1464,18 +1465,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyClearFilters => 'Clear all filters';
 
   @override
-  String get historyNoMatch => 'No entries match';
+  String get historyNoMatch => 'No transactions match';
 
   @override
   String get historyNoMatchBody =>
       'Nothing in the months shown fits your filters. Change them, or load an older month.';
 
   @override
-  String get historyEmpty => 'No entries in this period';
+  String get historyEmpty => 'No transactions in this period';
 
   @override
   String get historyEmptyBody =>
-      'Entries you add, and entries from the web app, appear here. Pull down to download them.';
+      'Transactions you add, and transactions from the web app, appear here. Pull down to download them.';
 
   @override
   String historyWaitingTag(String duration) {
@@ -1484,6 +1485,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyAttentionTag => 'Needs your attention';
+
+  @override
+  String historyDayHeading(String day, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions',
+      one: '1 transaction',
+    );
+    return '$day, $_temp0';
+  }
+
+  @override
+  String historyDayTotal(String amounts) {
+    return 'total $amounts';
+  }
 
   @override
   String get historyReadOnlySplitTag => 'Split · change it in the web app';
@@ -1497,7 +1514,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyReadOnlyOlder =>
-      'This entry is from a month before the current one. The phone only shows older months. Change or delete it in the web app.';
+      'This transaction is from a month before the current one. The phone only shows older months. Change or delete it in the web app.';
 
   @override
   String get historyLoadOlder => 'Load one older month';
@@ -1506,7 +1523,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyLoadingOlder => 'Loading…';
 
   @override
-  String get historyOlderEmpty => 'The server has no entries in that month.';
+  String get historyOlderEmpty =>
+      'The server has no transactions in that month.';
 
   @override
   String get historyOlderOffline =>
@@ -1524,23 +1542,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyReadOnlySplit =>
-      'This entry is split into parts. The phone only shows it. Change or delete it in the web app.';
+      'This transaction is split into parts. The phone only shows it. Change or delete it in the web app.';
 
   @override
   String get historyReadOnlyTransfer =>
-      'This entry belongs to a transfer made in the web app. The phone only shows it. Change or delete it in the web app.';
+      'This transaction belongs to a transfer made in the web app. The phone only shows it. Change or delete it in the web app.';
 
   @override
   String get historyOk => 'OK';
 
   @override
-  String get entryEditTitle => 'Edit entry';
+  String get entryEditTitle => 'Edit transaction';
 
   @override
   String get entryDelete => 'Delete';
 
   @override
-  String get entryDeleteConfirmTitle => 'Delete this entry?';
+  String get entryDeleteConfirmTitle => 'Delete this transaction?';
 
   @override
   String get entryDeleteConfirmNever =>
@@ -1566,24 +1584,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryDeleteDecision =>
-      'Not deleted on Sure yet: the entry was changed in the web app. Open it in “Waiting and problems” to decide.';
+      'Not deleted on Sure yet: the transaction was changed in the web app. Open it in “Waiting and problems” to decide.';
 
   @override
   String get entryDeleteProblem =>
       'Not deleted on Sure yet. “Waiting and problems” shows why.';
 
   @override
-  String get entryNotEditable => 'This entry cannot be changed here.';
+  String get entryNotEditable => 'This transaction cannot be changed here.';
 
   @override
-  String get entryGoneTitle => 'This entry is no longer here';
+  String get entryGoneTitle => 'This transaction is no longer here';
 
   @override
   String get entryGoneBody => 'It was removed. Go back to see the list.';
 
   @override
   String get entryMoveNote =>
-      'Moving an entry to another account deletes it in Sure and creates it again in the new account. That is done when the server can be reached.';
+      'Moving a transaction to another account deletes it in Sure and creates it again in the new account. That is done when the server can be reached.';
 
   @override
   String get entryFromServerNote => 'Starting from the version on the server.';
@@ -1596,14 +1614,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolveConflictBody =>
-      'This entry was changed in the web app after the phone last looked, and you changed it on this phone as well. Nothing was sent. Choose which version to keep.';
+      'This transaction was changed in the web app after the phone last looked, and you changed it on this phone as well. Nothing was sent. Choose which version to keep.';
 
   @override
   String get resolveDiffersTitle => 'Sure has other values';
 
   @override
   String get resolveDiffersBody =>
-      'Sure has this entry, but with other values than the phone has. Nothing was changed on the server. Choose which version to keep.';
+      'Sure has this transaction, but with other values than the phone has. Nothing was changed on the server. Choose which version to keep.';
 
   @override
   String get resolvePhoneVersion => 'On this phone';
@@ -1612,7 +1630,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resolveServerVersion => 'On the server';
 
   @override
-  String get resolveNote => 'Note';
+  String get resolveNote => 'Description';
 
   @override
   String get resolveKeepPhone => 'Keep phone version';
@@ -1639,24 +1657,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolveGoneBody =>
-      'This entry no longer exists on the server. It was probably deleted in the web app. You changed it on this phone, so the app asks instead of guessing.';
+      'This transaction no longer exists on the server. It was probably deleted in the web app. You changed it on this phone, so the app asks instead of guessing.';
 
   @override
   String get resolveRecreate => 'Re-create it';
 
   @override
   String get resolveRecreateHint =>
-      'Creates it again in Sure as a new entry with the values from this phone.';
+      'Creates it again in Sure as a new transaction with the values from this phone.';
 
   @override
   String get resolveDiscard => 'Discard';
 
   @override
   String get resolveDiscardHint =>
-      'Removes the entry from this phone. Nothing is sent.';
+      'Removes the transaction from this phone. Nothing is sent.';
 
   @override
-  String get resolveDiscardConfirmTitle => 'Discard this entry?';
+  String get resolveDiscardConfirmTitle => 'Discard this transaction?';
 
   @override
   String get resolveDiscardConfirmBody =>
@@ -1667,7 +1685,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolveDeleteConflictBody =>
-      'You deleted this entry on this phone, but it was changed in the web app after the phone last looked. Nothing was deleted on the server.';
+      'You deleted this transaction on this phone, but it was changed in the web app after the phone last looked. Nothing was deleted on the server.';
 
   @override
   String get resolveDeleteAnyway => 'Delete anyway';
@@ -1683,14 +1701,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolveAccountGoneBody =>
-      'The account of this entry no longer exists on the server, so the entry was not sent. Choose another account.';
+      'The account of this transaction no longer exists on the server, so the transaction was not sent. Choose another account.';
 
   @override
   String get resolveCategoryGoneTitle => 'The category is gone';
 
   @override
   String get resolveCategoryGoneBody =>
-      'The category of this entry no longer exists on the server, so the entry was not sent. Choose another category.';
+      'The category of this transaction no longer exists on the server, so the transaction was not sent. Choose another category.';
 
   @override
   String get resolveUseAccount => 'Use this account';
@@ -1704,7 +1722,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolveSaved =>
-      'Done. The entry goes up as soon as the server can be reached.';
+      'Done. The transaction goes up as soon as the server can be reached.';
 
   @override
   String get resolveSavedDiscarded => 'Discarded.';
@@ -1713,7 +1731,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resolveSavedServer => 'Kept the server version.';
 
   @override
-  String get resolveGone => 'This entry is no longer here.';
+  String get resolveGone => 'This transaction is no longer here.';
 
   @override
   String get waitingTapToChange => 'Tap to change or delete.';
@@ -1726,7 +1744,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryStatusDeleteWaiting =>
-      'You deleted this entry. The delete is waiting to be sent.';
+      'You deleted this transaction. The delete is waiting to be sent.';
 
   @override
   String get entryStatusConflict =>
@@ -1744,29 +1762,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryStatusReadOnly => 'Only shown here.';
 
   @override
-  String get homeRecentHeading => 'Recent entries';
+  String get homeRecentHeading => 'Recent transactions';
 
   @override
   String get homeRecentSeeAll => 'See all';
 
   @override
-  String get homeRecentEmpty => 'No entries yet in the accounts listed here.';
+  String get homeRecentEmpty =>
+      'No transactions yet in the accounts listed here.';
 
   @override
   String get entryResultConflict =>
-      'Saved on this phone. This entry was also changed or deleted in the web app, so nothing was sent. It needs your attention.';
+      'Saved on this phone. This transaction was also changed or deleted in the web app, so nothing was sent. It needs your attention.';
 
   @override
   String get entryStatusDeleteRejected =>
-      'Sure refused to delete this entry. It is kept here until you try again.';
+      'Sure refused to delete this transaction. It is kept here until you try again.';
 
   @override
   String get entryStatusSplitRefused =>
-      'Sure would not split this entry (it may be pending or a transfer there). Open it and take the split away, or split it in the web app.';
+      'Sure would not split this transaction (it may be pending or a transfer there). Open it and take the split away, or split it in the web app.';
 
   @override
   String get entryStatusSplitDiffers =>
-      'Sure already has a split of this entry with other parts. Open it and take the split away, or look at it in the web app.';
+      'Sure already has a split of this transaction with other parts. Open it and take the split away, or look at it in the web app.';
 
   @override
   String get categoryPickerOrder => 'Order';
@@ -1807,7 +1826,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String entrySimilarTitle(String date) {
-    return 'Like your entry of $date:';
+    return 'Like your transaction of $date:';
   }
 
   @override
@@ -1834,7 +1853,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get merchantPickerNewHint =>
-      'It is created on the server when the entry is sent.';
+      'It is created on the server when the transaction is sent.';
 
   @override
   String get merchantPickerNone => 'No merchant';
@@ -1887,22 +1906,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagPickerDone => 'Done';
 
   @override
-  String get entryNoteSuggestions => 'Earlier notes';
+  String get entryNoteSuggestions => 'Earlier descriptions';
 
   @override
   String get entryQuickCategories => 'Most used categories';
 
   @override
   String get entryStatusTagGone =>
-      'A tag of this entry no longer exists on the server, so it is not sent.';
+      'A tag of this transaction no longer exists on the server, so it is not sent.';
 
   @override
   String get entryStatusMerchantGone =>
-      'The merchant of this entry no longer exists on the server, so it is not sent.';
+      'The merchant of this transaction no longer exists on the server, so it is not sent.';
 
   @override
   String get entryStatusMerchantRejected =>
-      'Sure did not accept the new merchant of this entry, so it is not sent.';
+      'Sure did not accept the new merchant of this transaction, so it is not sent.';
 
   @override
   String get entryStatusMerchantUnavailable =>
@@ -1910,7 +1929,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entryStatusTagRejected =>
-      'Sure did not accept a new tag of this entry, so it is not sent.';
+      'Sure did not accept a new tag of this transaction, so it is not sent.';
 
   @override
   String get entryStatusTagUnavailable =>
@@ -1921,7 +1940,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolveTagRejectedBody =>
-      'Sure did not accept a new tag of this entry, so the entry was not sent. Send it without the new tags, or edit the entry.';
+      'Sure did not accept a new tag of this transaction, so the transaction was not sent. Send it without the new tags, or edit the transaction.';
 
   @override
   String get resolveRemoveNewTags => 'Remove the new tags';
@@ -1931,7 +1950,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolveTagGoneBody =>
-      'A tag of this entry no longer exists on the server, so the entry was not sent. Remove the missing tag, or edit the entry.';
+      'A tag of this transaction no longer exists on the server, so the transaction was not sent. Remove the missing tag, or edit the transaction.';
 
   @override
   String get resolveRemoveTags => 'Remove the missing tags';
@@ -1941,7 +1960,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolveMerchantGoneBody =>
-      'The merchant of this entry no longer exists on the server, so the entry was not sent. Choose another merchant.';
+      'The merchant of this transaction no longer exists on the server, so the transaction was not sent. Choose another merchant.';
 
   @override
   String get resolveMerchantRejectedTitle =>
@@ -1949,7 +1968,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resolveMerchantRejectedBody =>
-      'Sure did not accept the new merchant of this entry, so the entry was not sent. Choose another merchant, or send it without one.';
+      'Sure did not accept the new merchant of this transaction, so the transaction was not sent. Choose another merchant, or send it without one.';
 
   @override
   String get resolveUseMerchant => 'Use this merchant';
@@ -1965,7 +1984,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutsEmpty =>
-      'A shortcut is a button for a place you go often, or a transfer you make often. It fills in the account, category, merchant, note and tags for you, and the amount too if you want, so you only type what is left.';
+      'A shortcut is a button for a place you go often, or a transfer you make often. It fills in the account, category, merchant, description and tags for you, and the amount too if you want, so you only type what is left.';
 
   @override
   String get shortcutsAddFirst => 'Create a shortcut';
@@ -1975,7 +1994,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutsIntro =>
-      'Tap a shortcut on the home screen to open the entry form already filled in. Drag the handle to change the order.';
+      'Tap a shortcut on the home screen to open the transaction form already filled in. Drag the handle to change the order.';
 
   @override
   String get shortcutsNone => 'You have no shortcuts yet.';
@@ -1999,7 +2018,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String shortcutUseTooltip(String label) {
-    return '$label: new entry';
+    return '$label: new transaction';
   }
 
   @override
@@ -2097,7 +2116,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutMerchantChoose => 'Choose a merchant';
 
   @override
-  String get shortcutNoteLabel => 'Note';
+  String get shortcutNoteLabel => 'Description';
 
   @override
   String get shortcutAmountLabel => 'Amount (optional)';
@@ -2146,7 +2165,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutDeleteConfirmBody =>
-      'Only the button is removed. Entries you made with it stay.';
+      'Only the button is removed. Transactions you made with it stay.';
 
   @override
   String get shortcutDeleted => 'Shortcut deleted.';
@@ -2162,11 +2181,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsBackgroundShort =>
-      'Android may wake the app to send waiting entries.';
+      'Android may wake the app to send waiting transactions.';
 
   @override
   String get settingsBackgroundSubtitle =>
-      'Every few hours Android may wake the app to send waiting entries. You get a notification only if something needs you: entries waiting for more than a day, entries that need your attention, or a key the server refuses. The notification never shows amounts or names. Android decides the exact times.';
+      'Every few hours Android may wake the app to send waiting transactions. You get a notification only if something needs you: transactions waiting for more than a day, transactions that need your attention, or a key the server refuses. The notification never shows amounts or names. Android decides the exact times.';
 
   @override
   String get settingsBackgroundNeedsPermission =>
@@ -2181,22 +2200,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backgroundAlertNeedsAttention =>
-      'Some entries need your attention. Open the app to look at them.';
+      'Some transactions need your attention. Open the app to look at them.';
 
   @override
   String get backgroundAlertKeyProblem =>
-      'Waiting entries cannot be sent: the server refuses the key. Open the app to see why.';
+      'Waiting transactions cannot be sent: the server refuses the key. Open the app to see why.';
 
   @override
   String get backgroundAlertWaitingLong =>
-      'Some entries have been waiting to be sent for more than a day. Open the app to send them.';
+      'Some transactions have been waiting to be sent for more than a day. Open the app to send them.';
 
   @override
-  String get backgroundAlertChannelName => 'Entries not sent';
+  String get backgroundAlertChannelName => 'Transactions not sent';
 
   @override
   String get backgroundAlertChannelDescription =>
-      'A warning when entries have not reached the server for a long time or need your attention.';
+      'A warning when transactions have not reached the server for a long time or need your attention.';
 
   @override
   String get draftsHeading => 'Drafts';
@@ -2548,8 +2567,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count entries in other currencies are not counted.',
-      one: '1 entry in another currency is not counted.',
+      other: '$count transactions in other currencies are not counted.',
+      one: '1 transaction in another currency is not counted.',
     );
     return '$_temp0';
   }

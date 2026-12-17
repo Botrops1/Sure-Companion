@@ -3,6 +3,7 @@
 // and the duplicate test. Plus the waiting-and-problems screen.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/app/sure_tokens.dart';
 import 'package:sure_companion/domain/entry.dart';
 
 import '../support/app_harness.dart';
@@ -42,8 +43,8 @@ void main() {
   /// the status box, which opens with a tap on the status line (issue #46).
   Finder waiting(int n) => find.textContaining(
     n == 1
-        ? '1 entry is waiting to be sent to Sure'
-        : '$n entries are waiting to be sent to Sure',
+        ? '1 transaction is waiting to be sent to Sure'
+        : '$n transactions are waiting to be sent to Sure',
   );
 
   Color colorOfLine(WidgetTester tester, String text) =>
@@ -74,7 +75,7 @@ void main() {
       await openStatusCard(tester);
       expect(waiting(3), findsOneWidget);
       expect(
-        find.text('Oldest entry: unsynced for less than 1 min'),
+        find.text('Oldest transaction: unsynced for less than 1 min'),
         findsOneWidget,
       );
       // The box says why nothing is sent (decision Q5), once.
@@ -104,14 +105,14 @@ void main() {
       now = now.add(const Duration(minutes: 1));
       await tester.pump(const Duration(seconds: 31));
       expect(
-        find.text('Oldest entry: unsynced for 1 min'),
+        find.text('Oldest transaction: unsynced for 1 min'),
         findsOneWidget,
         reason: 'it counts up while the app is open',
       );
       now = now.add(const Duration(hours: 2, minutes: 13));
       await tester.pump(const Duration(seconds: 31));
       expect(
-        find.text('Oldest entry: unsynced for 2 h 14 min'),
+        find.text('Oldest transaction: unsynced for 2 h 14 min'),
         findsOneWidget,
       );
       closeApp(harness);
@@ -139,7 +140,7 @@ void main() {
       await openStatusCard(tester);
       expect(waiting(3), findsOneWidget);
       expect(
-        find.text('Oldest entry: unsynced for 5 min'),
+        find.text('Oldest transaction: unsynced for 5 min'),
         findsOneWidget,
         reason: 'the time since saving survives closing the app',
       );
@@ -368,7 +369,7 @@ void main() {
     });
 
     testWidgets('three server errors in a row: needs attention, kept, and '
-        '"try this entry again" after the fix', (tester) async {
+        '"try this transaction again" after the fix', (tester) async {
       final harness = await openApp(tester);
       final sure = harness.sure..unwritableAccounts.add('a1');
       await addEntry(tester, '12,50');
@@ -377,7 +378,7 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 1));
 
       await openStatusCard(tester);
-      expect(find.text('1 entry needs your attention'), findsOneWidget);
+      expect(find.text('1 transaction needs your attention'), findsOneWidget);
       await openList(tester);
       expect(
         find.textContaining('Sure kept reporting an error, so the app stopped'),
@@ -389,7 +390,7 @@ void main() {
 
       // The owner shares the account with full control, then taps the button.
       sure.unwritableAccounts.clear();
-      await tester.tap(find.text('Try this entry again'));
+      await tester.tap(find.text('Try this transaction again'));
       await tester.pumpAndSettle(const Duration(seconds: 1));
       expect(find.text('Nothing is waiting'), findsOneWidget);
       expect(sure.transactions, hasLength(1));
@@ -411,16 +412,16 @@ void main() {
       await harness.sync.syncNow();
       await tester.pumpAndSettle(const Duration(seconds: 1));
       await openStatusCard(tester);
-      expect(find.text('1 entry needs your attention'), findsOneWidget);
+      expect(find.text('1 transaction needs your attention'), findsOneWidget);
       await openList(tester);
       expect(
         find.text(
-          'The category of this entry no longer exists on the server, so it is not sent.',
+          'The category of this transaction no longer exists on the server, so it is not sent.',
         ),
         findsOneWidget,
       );
       expect(
-        find.text('Try this entry again'),
+        find.text('Try this transaction again'),
         findsNothing,
         reason: 'trying again cannot bring the category back',
       );
@@ -438,7 +439,9 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 1));
       await openList(tester);
       expect(
-        find.textContaining('Sure rejected this entry (validation_failed)'),
+        find.textContaining(
+          'Sure rejected this transaction (validation_failed)',
+        ),
         findsOneWidget,
       );
       final entries = await harness.env.entries.loadNotSynced();
@@ -484,7 +487,8 @@ void main() {
       expect(find.textContaining('Online · '), findsOneWidget);
       expect(find.textContaining('pending'), findsNothing);
       final green = colorOf(tester, 'Online · ');
-      expect(green, Colors.green.shade400); // dark theme is the default
+      // Sure's green (issue #101); the dark theme is the default.
+      expect(green, SureTokens.dark.success);
       expect(green, isNot(scheme.error));
       closeApp(harness);
     });
@@ -530,7 +534,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('status-box')),
-          matching: find.text('1 entry is waiting to be sent to Sure'),
+          matching: find.text('1 transaction is waiting to be sent to Sure'),
         ),
         findsOneWidget,
       );
@@ -570,7 +574,7 @@ void main() {
       expect(find.byKey(const Key('status-box')), findsNothing);
       expect(waiting(1), findsNothing);
       expect(
-        find.text('Oldest entry: unsynced for less than 1 min'),
+        find.text('Oldest transaction: unsynced for less than 1 min'),
         findsNothing,
       );
       expect(find.text('Show list'), findsNothing);

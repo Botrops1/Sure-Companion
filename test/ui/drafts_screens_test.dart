@@ -271,25 +271,28 @@ void main() {
     ),
   );
 
-  draftTest('issue #99: a draft opens without the keyboard; a new entry still '
-      'starts in the amount field', (tester) async {
-    final h = await openApp(tester);
-    await walletPayment(h, tester);
-    await tester.tap(find.text('Test Shop'));
-    await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextField, '12,50'), findsOneWidget);
-    expect(amountEditable(tester).focusNode.hasFocus, isFalse);
-    expect(tester.testTextInput.isVisible, isFalse);
-    // Tapping the amount still lets the user type.
-    await tester.tap(find.widgetWithText(TextField, '12,50'));
-    await tester.pumpAndSettle();
-    expect(amountEditable(tester).focusNode.hasFocus, isTrue);
+  draftTest(
+    'issue #99: a draft opens without the keyboard; a new transaction still '
+    'starts in the amount field',
+    (tester) async {
+      final h = await openApp(tester);
+      await walletPayment(h, tester);
+      await tester.tap(find.text('Test Shop'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, '12,50'), findsOneWidget);
+      expect(amountEditable(tester).focusNode.hasFocus, isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
+      // Tapping the amount still lets the user type.
+      await tester.tap(find.widgetWithText(TextField, '12,50'));
+      await tester.pumpAndSettle();
+      expect(amountEditable(tester).focusNode.hasFocus, isTrue);
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await openForm(tester);
-    expect(amountEditable(tester).focusNode.hasFocus, isTrue);
-  });
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await openForm(tester);
+      expect(amountEditable(tester).focusNode.hasFocus, isTrue);
+    },
+  );
 
   FakeSure serverWithEarlierShop() => draftServer()
     ..setTag('t-home', 'Home')
@@ -314,7 +317,7 @@ void main() {
 
     final box = find.byKey(const ValueKey('similar-entry'));
     await scrollTo(tester, box);
-    expect(find.text('Like your entry of 10.11.2026:'), findsOneWidget);
+    expect(find.text('Like your transaction of 10.11.2026:'), findsOneWidget);
     expect(
       find.descendant(
         of: box,

@@ -79,7 +79,7 @@ const Set<String> statsExpenseKinds = {
 };
 
 /// Which ring [entry] counts in, or null when it does not count. Follows the
-/// rules of Sure's own reports (issue #106, decision Q37):
+/// rules of Sure's own reports (issue #106, decision Q38):
 /// - an entry Sure marks excluded does not count, except a split made on the
 ///   phone (Sure marks the original of every split excluded; the phone keeps
 ///   the split as one entry with its parts);

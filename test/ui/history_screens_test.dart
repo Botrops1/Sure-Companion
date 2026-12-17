@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/domain/entry.dart';
+import 'package:sure_companion/ui/widgets/entry_row.dart';
 
 import '../support/app_harness.dart';
 import '../support/entry_steps.dart';
@@ -27,6 +28,11 @@ AppHarness? _current;
 Finder waitingMark(String text) => find.byWidgetPredicate(
   (w) => w is Semantics && (w.properties.label?.startsWith(text) ?? false),
 );
+
+/// [finder] inside a transaction line, not in a day's total (issue #101: a
+/// day with one line shows the same amount as its total).
+Finder inRow(Finder finder) =>
+    find.descendant(of: find.byType(EntryRow), matching: finder);
 
 void main() {
   late DateTime now;
@@ -102,10 +108,10 @@ void main() {
         'are shown', (tester) async {
       await openApp(tester);
       // Issue #88: the recent entries and "See all" instead of a card.
-      expect(find.text('Recent entries'), findsOneWidget);
+      expect(find.text('Recent transactions'), findsOneWidget);
       await openHistory(tester);
       expect(find.text('November 2026'), findsOneWidget);
-      expect(find.text('No entries in this period'), findsOneWidget);
+      expect(find.text('No transactions in this period'), findsOneWidget);
     });
 
     uiTest('entries from the web app are downloaded and grouped by day, '
@@ -145,17 +151,40 @@ void main() {
       await tester.pumpAndSettle();
       await openHistory(tester);
 
-      expect(find.text('Yesterday'), findsOneWidget);
-      expect(find.text('Thu 05.11.'), findsOneWidget);
+      // Issue #101: each day is a box with Sure's header: the day in
+      // capitals, a dot, the number of lines, and the day's total.
+      expect(find.text('YESTERDAY · 2'), findsOneWidget);
+      expect(find.text('THU 05.11. · 1'), findsOneWidget);
       expect(find.text('Web shop'), findsOneWidget);
       expect(find.text('Jar top-up'), findsOneWidget);
       expect(find.text('Coffee'), findsOneWidget);
       expect(find.text('October thing'), findsNothing);
-      expect(find.text(money('-19,99')), findsOneWidget);
+      // -19,99 is the line and the total of its day.
+      expect(find.text(money('-19,99')), findsNWidgets(2));
       expect(find.text(money('5,00')), findsOneWidget); // income, no minus
       expect(
-        tester.getTopLeft(find.text('Yesterday')).dy,
-        lessThan(tester.getTopLeft(find.text('Thu 05.11.')).dy),
+        tester
+            .widget<Text>(find.byKey(const ValueKey('day-total-2026-11-12')))
+            .data,
+        money('2,00'),
+        reason: 'income 5,00 minus coffee 3,00',
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('day-total-2026-11-05')))
+            .data,
+        money('-19,99'),
+      );
+      // A screen reader hears the header in normal words.
+      expect(
+        find.bySemanticsLabel(
+          'Yesterday, 2 transactions, total ${money('2,00')}',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(find.text('YESTERDAY · 2')).dy,
+        lessThan(tester.getTopLeft(find.text('THU 05.11. · 1')).dy),
         reason: 'newest day first',
       );
 
@@ -189,7 +218,7 @@ void main() {
         name: 'Web shop',
       );
       await tester.fling(
-        find.text('No entries in this period'),
+        find.text('No transactions in this period'),
         const Offset(0, 400),
         1000,
       );
@@ -215,7 +244,7 @@ void main() {
       expect(find.text('Only shown here'), findsOneWidget);
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit entry'), findsNothing);
+      expect(find.text('Edit transaction'), findsNothing);
     });
   });
 
@@ -264,7 +293,7 @@ void main() {
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(
-        find.text('The server has no entries in that month.'),
+        find.text('The server has no transactions in that month.'),
         findsOneWidget,
       );
       expect(find.text('September – November 2026'), findsOneWidget);
@@ -274,7 +303,7 @@ void main() {
       expect(find.text('Only shown here'), findsOneWidget);
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit entry'), findsNothing);
+      expect(find.text('Edit transaction'), findsNothing);
 
       // Offline: a message and nothing changes.
       h.sure.upHosts.clear();
@@ -304,19 +333,19 @@ void main() {
       await openHistory(tester);
 
       await tapEntry(tester, 'Bread');
-      expect(find.text('Edit entry'), findsOneWidget);
+      expect(find.text('Edit transaction'), findsOneWidget);
       // The form starts with what the entry holds.
       expect(find.widgetWithText(TextField, '12,50'), findsOneWidget);
       await typeAmount(tester, '15,00');
       await save(tester);
       await tester.pumpAndSettle(const Duration(seconds: 12));
-      expect(find.text(money('-15,00')), findsOneWidget);
+      expect(inRow(find.text(money('-15,00'))), findsOneWidget);
 
       await tapEntry(tester, 'Bread');
       await typeAmount(tester, '17,50');
       await save(tester);
       await tester.pumpAndSettle(const Duration(seconds: 12));
-      expect(find.text(money('-17,50')), findsOneWidget);
+      expect(inRow(find.text(money('-17,50'))), findsOneWidget);
       expect(h.sure.createCalls, isEmpty);
 
       // Back online.
@@ -346,7 +375,7 @@ void main() {
       expect(h.sure.transactions.single['amount_cents'], 2000);
       expect(h.sure.patchCalls, hasLength(1));
       await finish(tester);
-      expect(find.text(money('-20,00')), findsOneWidget);
+      expect(inRow(find.text(money('-20,00'))), findsOneWidget);
     });
 
     uiTest('saving without a change sends nothing', (tester) async {
@@ -360,7 +389,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.sure.patchCalls, isEmpty);
       expect(h.sure.getOneCalls, isEmpty);
-      expect(find.text('Edit entry'), findsNothing);
+      expect(find.text('Edit transaction'), findsNothing);
     });
 
     uiTest('offline: the change waits and is marked', (tester) async {
@@ -419,9 +448,12 @@ void main() {
       h.sure.editOnWeb(e.serverId!, cents: 7777); // the web app
       await openHistory(tester);
       await tapEntry(tester, 'Bread');
-      await scrollTo(tester, find.widgetWithText(TextField, 'Note (optional)'));
+      await scrollTo(
+        tester,
+        find.widgetWithText(TextField, 'Description (optional)'),
+      );
       await tester.enterText(
-        find.widgetWithText(TextField, 'Note (optional)'),
+        find.widgetWithText(TextField, 'Description (optional)'),
         'Rolls',
       );
       await save(tester);
@@ -474,7 +506,7 @@ void main() {
       await finish(tester);
       expect(h.sure.patchCalls, isEmpty);
       expect(find.text('Bread'), findsOneWidget);
-      expect(find.text(money('-77,77')), findsOneWidget);
+      expect(inRow(find.text(money('-77,77'))), findsOneWidget);
       expect(find.text('Needs your attention'), findsNothing);
     });
 
@@ -508,7 +540,7 @@ void main() {
 
       await tester.drag(find.text('Bread'), const Offset(-500, 0));
       await tester.pumpAndSettle();
-      expect(find.text('Delete this entry?'), findsOneWidget);
+      expect(find.text('Delete this transaction?'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
       await tester.pump();
       await settle(tester);
@@ -600,7 +632,7 @@ void main() {
       await tester.pumpAndSettle();
       await ensureStatusCardOpen(tester);
       expect(
-        find.textContaining('1 entry is waiting to be sent to Sure'),
+        find.textContaining('1 transaction is waiting to be sent to Sure'),
         findsOneWidget,
       );
       await finish(tester);
@@ -628,7 +660,7 @@ void main() {
       return h;
     }
 
-    uiTest('"re-create or discard?"; re-create makes a new entry', (
+    uiTest('"re-create or discard?"; re-create makes a new transaction', (
       tester,
     ) async {
       final h = await goneApp(tester);
@@ -651,7 +683,7 @@ void main() {
       await tapEntry(tester, 'Bread');
       await tester.tap(find.text('Discard'));
       await tester.pumpAndSettle();
-      expect(find.text('Discard this entry?'), findsOneWidget);
+      expect(find.text('Discard this transaction?'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Discard'));
       await tester.pumpAndSettle();
       expect(find.text('Bread'), findsNothing);
@@ -709,7 +741,7 @@ void main() {
       expect(sure.createCalls, isEmpty);
       await ensureStatusCardOpen(tester);
       expect(
-        find.textContaining('1 entry needs your attention'),
+        find.textContaining('1 transaction needs your attention'),
         findsOneWidget,
       );
       await closeStatusCard(tester);
@@ -753,7 +785,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('A rather long'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit entry'), findsOneWidget);
+      expect(find.text('Edit transaction'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: 'edit form');
       await typeAmount(tester, '20,00');
       // Scroll the list of the screen on top (the first one in the tree is the
@@ -818,12 +850,14 @@ void main() {
       expect(find.text('Milk'), findsOneWidget);
       expect(find.text('Your change is waiting to be sent.'), findsOneWidget);
       expect(
-        find.text('You deleted this entry. The delete is waiting to be sent.'),
+        find.text(
+          'You deleted this transaction. The delete is waiting to be sent.',
+        ),
         findsOneWidget,
       );
       await tester.tap(find.text('Bread'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit entry'), findsOneWidget);
+      expect(find.text('Edit transaction'), findsOneWidget);
     });
   });
 }

@@ -14,6 +14,11 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
   appeared after the app was closed and opened again.
 
 ### Changed
+- The app now looks and speaks like Sure (issue #101): Sure's black, grey and white colours instead of the teal accent, Sure's
+  font (Geist), Sure's green and blue for income and transfers, and category icons in their colour on a light tint. The
+  transactions list groups each day in a grey box with the number of transactions and the day's total, as in Sure.
+- Sure's words: "entry" is now "transaction" everywhere, the list is called "Transactions", the button "New transaction", and the
+  "Note" field is now "Description" (it is the description Sure shows in its lists).
 - The connection status moved into the header, between the app name and the settings gear, in a short form ("Online · 14:32",
   "Offline · 3 pending", "Key problem"). A tap opens the full status as the first card on the home screen (issue #106).
 - When the app logs an unexpected error, the diagnostics now also say where in the app it happened (a file name and a line number, nothing
@@ -22,7 +27,7 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
 ### Added
 - Monthly stats: a small card on home shows this month's expenses and income; a tap opens a screen with two rings (expenses and
   income by category) and the list of categories. Swipe or use the arrows to see other months. Only the accounts on your home
-  screen count, and transfers between your own accounts, credit card payments and one-time entries are left out, like in Sure's
+  screen count, and transfers between your own accounts, credit card payments and one-time transactions are left out, like in Sure's
   reports. A Home | All switch in its header counts all accounts in the app instead, and is remembered. The rings stay in place while the
   category list scrolls. No budget needed (issue #106).
 - Foldables and tablets: unfolded, the app shows two pages side by side, split at the fold. Home with the history, a new

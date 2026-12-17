@@ -1,6 +1,6 @@
 // Issue #106: the monthly stats card on home and the stats screen, as widget
 // tests with a fake server (not the real one).
-import 'dart:io' show File, Platform;
+import 'dart:io' show File;
 import 'dart:typed_data' show ByteData;
 
 import 'package:flutter/material.dart';
@@ -407,14 +407,12 @@ void main() {
 
   uiTest('the app name and the folded status both fit in the header of a '
       '360 dp phone', (tester) async {
-    // Test text is drawn as squares; this check needs Android's real font,
-    // which the Flutter SDK carries.
-    final fonts =
-        '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+    // Test text is drawn as squares; this check needs the app's real font
+    // (Geist, issue #101), which the app carries in assets/fonts.
     await tester.runAsync(() async {
-      final loader = FontLoader('Roboto');
-      for (final weight in ['Regular', 'Medium']) {
-        final bytes = File('$fonts/Roboto-$weight.ttf').readAsBytesSync();
+      final loader = FontLoader('Geist');
+      for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+        final bytes = File('assets/fonts/Geist-$weight.ttf').readAsBytesSync();
         loader.addFont(Future.value(ByteData.sublistView(bytes)));
       }
       await loader.load();

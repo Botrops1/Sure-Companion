@@ -17,9 +17,11 @@ Color onColor(Color background) =>
     ? Colors.white
     : Colors.black;
 
-/// The round tile of a category: Sure's colour with its Lucide icon, or the
-/// first letter of the name when the icon is not one the app has (plan 1,
-/// question 3). Decoration only: the name is always shown next to it.
+/// The round badge of a category: its Lucide icon in Sure's colour on a light
+/// tint of that colour, like Sure's own badge on a phone (issue #101; a filled
+/// circle with a white icon before). The first letter of the name stands in
+/// when the icon is not one the app has (plan 1, question 3). Decoration only:
+/// the name is always shown next to it.
 class CategoryAvatar extends StatelessWidget {
   const CategoryAvatar(this.category, {super.key, this.size = 40});
 
@@ -28,9 +30,10 @@ class CategoryAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Theme.of(context).colorScheme.surfaceContainerHighest;
-    final background = parseHexColor(category.color) ?? fallback;
-    final foreground = onColor(background);
+    final scheme = Theme.of(context).colorScheme;
+    final color = parseHexColor(category.color);
+    final foreground = color ?? scheme.onSurfaceVariant;
+    final background = categoryTint(color, scheme);
     final icon = sureCategoryIcons[category.icon];
     final letter = category.name.trim().isEmpty
         ? '?'
@@ -42,18 +45,27 @@ class CategoryAvatar extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(color: background, shape: BoxShape.circle),
         child: icon != null
-            ? Icon(icon, size: size * 0.55, color: foreground)
+            ? Icon(icon, size: size * 0.5, color: foreground)
             : Text(
                 letter,
                 style: TextStyle(
                   color: foreground,
-                  fontSize: size * 0.45,
+                  fontSize: size * 0.42,
                   fontWeight: FontWeight.w600,
                 ),
               ),
       ),
     );
   }
+}
+
+/// The background of a category badge: the category's colour at Sure's tint
+/// strength over the screen's surface, or a neutral grey without a colour.
+/// Opaque, so badges look the same on a card and on the page.
+Color categoryTint(Color? color, ColorScheme scheme) {
+  if (color == null) return scheme.surfaceContainerHighest;
+  final strength = scheme.brightness == Brightness.dark ? 0.2 : 0.12;
+  return Color.alphaBlend(color.withValues(alpha: strength), scheme.surface);
 }
 
 /// A small coloured dot, for tags (Sure gives each a colour).

@@ -109,8 +109,12 @@ class StatsCard extends StatelessWidget {
                         children: [
                           Text(
                             monthTitle(context, month),
+                            // Like a section heading (Sure's grey, #101).
                             style: textTheme.titleSmall?.copyWith(
-                              color: Theme.of(context).colorScheme.primary,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -144,7 +148,7 @@ class StatsCard extends StatelessWidget {
   }
 }
 
-/// The monthly stats (issue #106, decision Q37): the month with arrows (a
+/// The monthly stats (issue #106, decision Q38): the month with arrows (a
 /// swipe also changes it), the two rings, the difference and the categories
 /// of the outer ring. Works offline from the phone's copy; a month the phone
 /// does not have yet is downloaded when the server can be reached.
@@ -424,11 +428,16 @@ class _MonthHeader extends StatelessWidget {
             child: Semantics(
               header: true,
               liveRegion: true,
-              child: Text(
-                title,
-                key: const Key('stats-month'),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium,
+              // One line, shrunk if it must: the rings below need the room.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  title,
+                  key: const Key('stats-month'),
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
             ),
           ),
@@ -563,7 +572,7 @@ class _StatsBody {
       if (s.categoryId == null) return scheme.outline;
       final category = categoryOf(s);
       if (category == null) return scheme.outlineVariant;
-      return parseHexColor(category.color) ?? scheme.primary;
+      return parseHexColor(category.color) ?? scheme.onSurfaceVariant;
     }
 
     String nameOf(StatsSlice s) {
@@ -601,8 +610,18 @@ class _StatsBody {
           builder: (context, constraints) => Row(
             key: const Key('stats-difference'),
             children: [
+              // One line: at the largest text size a long word would
+              // otherwise break letter by letter beside a wide amount.
               Expanded(
-                child: Text(l10n.statsDifference, style: textTheme.bodyLarge),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    l10n.statsDifference,
+                    maxLines: 1,
+                    style: textTheme.bodyLarge,
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
               _FittedAmount(

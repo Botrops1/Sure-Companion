@@ -196,7 +196,7 @@ void main() {
       // The entry form still offers it (the home screen does not show it, so
       // this text is the form's account).
       await openForm(tester);
-      expect(find.text('New entry'), findsOneWidget);
+      expect(find.text('New transaction'), findsOneWidget);
       expect(find.text('Test Wallet'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();

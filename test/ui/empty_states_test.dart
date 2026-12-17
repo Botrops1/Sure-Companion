@@ -71,7 +71,7 @@ void main() {
     final harness = await startedApp(tester, size: phone, textScale: 2);
     await openHistoryFromHome(tester);
     expect(tester.takeException(), isNull);
-    expect(find.text('No entries in this period'), findsOneWidget);
+    expect(find.text('No transactions in this period'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     harness.sync.appPaused();

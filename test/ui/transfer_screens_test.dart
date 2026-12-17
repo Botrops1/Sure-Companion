@@ -187,7 +187,7 @@ void main() {
       expect(find.textContaining(' · 1 pending'), findsOneWidget);
       await openStatusCard(tester);
       expect(
-        find.text('1 entry is waiting to be sent to Sure'),
+        find.text('1 transaction is waiting to be sent to Sure'),
         findsOneWidget,
       );
       // Under each account the effect on that account.
@@ -238,7 +238,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(account));
         await tester.pump();
-        await tester.tap(find.text('Show entries'));
+        await tester.tap(find.text('Show transactions'));
         await tester.pumpAndSettle();
       }
 
@@ -253,7 +253,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.widgetWithText(ChoiceChip, 'Expense'));
       await tester.pump();
-      await tester.tap(find.text('Show entries'));
+      await tester.tap(find.text('Show transactions'));
       await tester.pumpAndSettle();
       expect(find.text('Transfer: Test Wallet → Test Savings'), findsNothing);
     });
@@ -276,7 +276,7 @@ void main() {
       expect(find.text('Edit transfer'), findsOneWidget);
       expect(find.text('Expense'), findsNothing);
       expect(
-        find.textContaining('replaces both of its entries'),
+        find.textContaining('replaces both of its transactions'),
         findsOneWidget,
       );
 
@@ -310,7 +310,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Delete this transfer?'), findsOneWidget);
       expect(
-        find.textContaining('Both entries of the transfer are removed'),
+        find.textContaining('Both transactions of the transfer are removed'),
         findsOneWidget,
       );
       await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
@@ -384,7 +384,7 @@ void main() {
       await tester.tap(find.textContaining('Transfer: Test Wallet'));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('Only one of the two entries'),
+        find.textContaining('Only one of the two transactions'),
         findsOneWidget,
       );
       await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
