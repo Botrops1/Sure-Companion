@@ -355,3 +355,18 @@ notifications. **Settled while building (change it here if you disagree):**
 3. Only **empty** fields are offered; what a mask or the user already chose is never replaced.
 4. Only drafts **made from a notification** (the issue's wording); drafts saved from the form are what the user typed.
 Issue #99 (owner): a draft opens with no field focused, so no keyboard.
+
+### Q36. Two halves on a foldable or tablet (issue #102)
+**Decided by the owner (2026-12-17):**
+1. Pairs: home + history, home + new entry, home + settings, settings + a settings page (owner's list), plus history + the tapped
+   entry, the waiting list + resolve, shortcuts + the shortcut editor, notification settings + a watched app or mask.
+   Entry form + picker and history + filter are left for later.
+2. Split only foldables and tablets (smallest side 600 dp or more), **not** a phone held sideways.
+3. The right half shows the history until something else is opened.
+4. Test device: Galaxy Z Fold 6. The split follows the fold.
+
+**Settled while building (change it here if you disagree):**
+5. Back closes the right page; the left page moves back to the right. No back arrow on the left page.
+6. Replacing a form on the right asks first ("Close the form on the right?"); other pages are replaced without a question.
+7. A home-screen widget's request opens on top and never replaces anything (as on one screen).
+8. Pickers, the history filter, sign-in and dialogs stay full-screen.
