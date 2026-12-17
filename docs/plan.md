@@ -525,7 +525,7 @@ the home server is trusted by its own certificate's fingerprint. Server setup: `
   merchant or tag names, notes, server addresses or emails. Only event codes, HTTP method, a path *template*
   (`/transactions/:id`), status codes, counts and durations. No `print`/`debugPrint` (lint `avoid_print`).
   No crash-reporting or analytics SDKs. A "Copy diagnostics" button in settings shares the last 200
-  sanitised events, for bug reports. **Since issue #97 (decision Q34, owner to confirm):** an `uiError` or `platformError` line also
+  sanitised events, for bug reports. **Since issue #97 (decision Q34, confirmed by the owner 2026-12-17):** an `uiError` or `platformError` line also
   names the first two places in the app's own code that the error went through, as `file.dart:123` (`error=_TypeError@home_screen.dart:123>sync_controller.dart:45`).
   A file name and a line number are code, not data; the message, the arguments and every other part of the stack trace are never read.
 - **Public repo hygiene:** `.gitignore` covers `*.jks`, `*.keystore`, `key.properties`, `.env*`. Test data is invented.

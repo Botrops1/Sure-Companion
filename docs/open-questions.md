@@ -336,7 +336,7 @@ Found while troubleshooting "entries did not sync in the background": the copied
 `uiError error=_TypeError` five times without saying where.
 1. **#96, built:** "Copy diagnostics" reloads the saved events first. No design question: the background check's events were always saved, they were
    only not shown.
-2. **#97, built, needs the owner's yes:** an `uiError` / `platformError` line names the first two places in the app's own code from the stack
+2. **#97, built, confirmed by the owner (2026-12-17):** an `uiError` / `platformError` line names the first two places in the app's own code from the stack
    trace (`file.dart:123`). This **adds one kind of text to the log**, which `CLAUDE.md` does not list under "Allowed in logs". It is code, not data
    (the file name and line number come from a strict pattern; message and arguments are never read), and without it the error cannot be found.
    If the owner agrees, add "the file name and line of a place in the app's own code (issue #97)" to the allowed list in `CLAUDE.md`. If not,
