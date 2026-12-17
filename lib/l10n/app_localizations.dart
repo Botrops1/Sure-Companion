@@ -325,7 +325,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsDiagnosticsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'For bug reports: the last events as codes and counts. No amounts, names, notes, keys or addresses.'**
+  /// **'For bug reports: the last events as codes and counts. No amounts, names, descriptions, keys or addresses.'**
   String get settingsDiagnosticsSubtitle;
 
   /// No description provided for @diagnosticsDialogTitle.
@@ -1213,7 +1213,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountsAddedIntro.
   ///
   /// In en, this message translates to:
-  /// **'You can add entries and transfers to these accounts. The switch decides whether an account is also listed on the home screen.'**
+  /// **'You can add transactions and transfers to these accounts. The switch decides whether an account is also listed on the home screen.'**
   String get accountsAddedIntro;
 
   /// No description provided for @accountsOnHome.
@@ -1465,31 +1465,31 @@ abstract class AppLocalizations {
   /// No description provided for @homeNewEntry.
   ///
   /// In en, this message translates to:
-  /// **'New entry'**
+  /// **'New transaction'**
   String get homeNewEntry;
 
   /// No description provided for @homeAddToAccount.
   ///
   /// In en, this message translates to:
-  /// **'New entry for {name}'**
+  /// **'New transaction for {name}'**
   String homeAddToAccount(String name);
 
   /// No description provided for @queueWaiting.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 entry is waiting to be sent to Sure} other{{count} entries are waiting to be sent to Sure}}'**
+  /// **'{count, plural, =1{1 transaction is waiting to be sent to Sure} other{{count} transactions are waiting to be sent to Sure}}'**
   String queueWaiting(int count);
 
   /// No description provided for @queueNeedsAttention.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 entry needs your attention} other{{count} entries need your attention}}'**
+  /// **'{count, plural, =1{1 transaction needs your attention} other{{count} transactions need your attention}}'**
   String queueNeedsAttention(int count);
 
   /// No description provided for @queueUnsyncedFor.
   ///
   /// In en, this message translates to:
-  /// **'Oldest entry: unsynced for {duration}'**
+  /// **'Oldest transaction: unsynced for {duration}'**
   String queueUnsyncedFor(String duration);
 
   /// No description provided for @queueSending.
@@ -1501,7 +1501,7 @@ abstract class AppLocalizations {
   /// No description provided for @queueSafe.
   ///
   /// In en, this message translates to:
-  /// **'Nothing is lost. The entries are kept on this phone and sent as soon as the server can be reached.'**
+  /// **'Nothing is lost. The transactions are kept on this phone and sent as soon as the server can be reached.'**
   String get queueSafe;
 
   /// No description provided for @queueProblemOffline.
@@ -1585,13 +1585,13 @@ abstract class AppLocalizations {
   /// No description provided for @waitingEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Every entry you saved is on the server.'**
+  /// **'Every transaction you saved is on the server.'**
   String get waitingEmptyBody;
 
   /// No description provided for @waitingIntro.
   ///
   /// In en, this message translates to:
-  /// **'These entries and changes are saved on this phone but the server does not have them (yet). Nothing here is ever deleted by the app.'**
+  /// **'These transactions and changes are saved on this phone but the server does not have them (yet). Nothing here is ever deleted by the app.'**
   String get waitingIntro;
 
   /// No description provided for @waitingTryNow.
@@ -1609,7 +1609,7 @@ abstract class AppLocalizations {
   /// No description provided for @waitingTryAgain.
   ///
   /// In en, this message translates to:
-  /// **'Try this entry again'**
+  /// **'Try this transaction again'**
   String get waitingTryAgain;
 
   /// No description provided for @waitingUnsyncedFor.
@@ -1657,13 +1657,13 @@ abstract class AppLocalizations {
   /// No description provided for @entryStatusServerErrorStopped.
   ///
   /// In en, this message translates to:
-  /// **'Sure kept reporting an error, so the app stopped trying. Check that this account is shared with your Sure user with full control, then try this entry again.'**
+  /// **'Sure kept reporting an error, so the app stopped trying. Check that this account is shared with your Sure user with full control, then try this transaction again.'**
   String get entryStatusServerErrorStopped;
 
   /// No description provided for @entryStatusKey.
   ///
   /// In en, this message translates to:
-  /// **'Not sent: your key does not work. Enter a new key on the home screen. The entry stays here.'**
+  /// **'Not sent: your key does not work. Enter a new key on the home screen. The transaction stays here.'**
   String get entryStatusKey;
 
   /// No description provided for @entryStatusBusy.
@@ -1687,31 +1687,31 @@ abstract class AppLocalizations {
   /// No description provided for @entryStatusDiffers.
   ///
   /// In en, this message translates to:
-  /// **'Sure has this entry, but with different values than you typed. It is kept as it is until you can decide what to do.'**
+  /// **'Sure has this transaction, but with different values than you typed. It is kept as it is until you can decide what to do.'**
   String get entryStatusDiffers;
 
   /// No description provided for @entryStatusAccountGone.
   ///
   /// In en, this message translates to:
-  /// **'The account of this entry no longer exists on the server, so it is not sent.'**
+  /// **'The account of this transaction no longer exists on the server, so it is not sent.'**
   String get entryStatusAccountGone;
 
   /// No description provided for @entryStatusCategoryGone.
   ///
   /// In en, this message translates to:
-  /// **'The category of this entry no longer exists on the server, so it is not sent.'**
+  /// **'The category of this transaction no longer exists on the server, so it is not sent.'**
   String get entryStatusCategoryGone;
 
   /// No description provided for @entryStatusRefused.
   ///
   /// In en, this message translates to:
-  /// **'Sure rejected this entry ({code}). It is kept here.'**
+  /// **'Sure rejected this transaction ({code}). It is kept here.'**
   String entryStatusRefused(String code);
 
   /// No description provided for @entryTitle.
   ///
   /// In en, this message translates to:
-  /// **'New entry'**
+  /// **'New transaction'**
   String get entryTitle;
 
   /// No description provided for @entryTypeExpense.
@@ -1771,19 +1771,19 @@ abstract class AppLocalizations {
   /// No description provided for @entryTransferShort.
   ///
   /// In en, this message translates to:
-  /// **'Saved as two entries. Confirm the pair once in the web app.'**
+  /// **'Saved as two transactions. Confirm the pair once in the web app.'**
   String get entryTransferShort;
 
   /// No description provided for @entryTransferNote.
   ///
   /// In en, this message translates to:
-  /// **'A transfer is saved as two entries: money out of the first account and money into the second. Sure pairs them as a transfer by itself. Confirm the pair once in the web app; until then Sure\'s budgets and reports count it as an expense plus an income. Balances are right either way.'**
+  /// **'A transfer is saved as two transactions: money out of the first account and money into the second. Sure pairs them as a transfer by itself. Confirm the pair once in the web app; until then Sure\'s budgets and reports count it as an expense plus an income. Balances are right either way.'**
   String get entryTransferNote;
 
   /// No description provided for @entryTransferEditNote.
   ///
   /// In en, this message translates to:
-  /// **'Changing a transfer replaces both of its entries in Sure: the old ones are deleted and new ones are created. That is done when the server can be reached.'**
+  /// **'Changing a transfer replaces both of its transactions in Sure: the old ones are deleted and new ones are created. That is done when the server can be reached.'**
   String get entryTransferEditNote;
 
   /// No description provided for @entryTransferTitle.
@@ -1807,13 +1807,13 @@ abstract class AppLocalizations {
   /// No description provided for @entryTransferDeleteConfirmOnServer.
   ///
   /// In en, this message translates to:
-  /// **'Both entries of the transfer are removed from this phone now, and from Sure as soon as the server can be reached.'**
+  /// **'Both transactions of the transfer are removed from this phone now, and from Sure as soon as the server can be reached.'**
   String get entryTransferDeleteConfirmOnServer;
 
   /// No description provided for @resolveTransferHalfNote.
   ///
   /// In en, this message translates to:
-  /// **'This entry is one half of a transfer. The other half waits until this one is settled, so the two never end up different.'**
+  /// **'This transaction is one half of a transfer. The other half waits until this one is settled, so the two never end up different.'**
   String get resolveTransferHalfNote;
 
   /// No description provided for @resolveTransferDelete.
@@ -1837,7 +1837,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryTransferOneHalfBody.
   ///
   /// In en, this message translates to:
-  /// **'Only one of the two entries of this transfer is left on this phone (the other one was deleted). It cannot be changed here, only deleted.'**
+  /// **'Only one of the two transactions of this transfer is left on this phone (the other one was deleted). It cannot be changed here, only deleted.'**
   String get entryTransferOneHalfBody;
 
   /// No description provided for @entryAmountLabel.
@@ -1867,7 +1867,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryAccountSplitNote.
   ///
   /// In en, this message translates to:
-  /// **'One entry is made per account, with the same date, category, merchant, tags and note. Later each one is changed or deleted on its own. Only accounts in the same currency can share a split. Splitting by category is off while the accounts are split.'**
+  /// **'One transaction is made per account, with the same date, category, merchant, tags and description. Later each one is changed or deleted on its own. Only accounts in the same currency can share a split. Splitting by category is off while the accounts are split.'**
   String get entryAccountSplitNote;
 
   /// No description provided for @entryAccountSplitBlocked.
@@ -1921,7 +1921,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryNoAccountsBody.
   ///
   /// In en, this message translates to:
-  /// **'Entries are added to one of the accounts you added under Choose accounts.'**
+  /// **'Transactions are added to one of the accounts you added under Choose accounts.'**
   String get entryNoAccountsBody;
 
   /// No description provided for @entryCategoryLabel.
@@ -2065,7 +2065,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryNoteLabel.
   ///
   /// In en, this message translates to:
-  /// **'Note (optional)'**
+  /// **'Description (optional)'**
   String get entryNoteLabel;
 
   /// No description provided for @entryNoteHelper.
@@ -2077,7 +2077,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryNoteHelperTransfer.
   ///
   /// In en, this message translates to:
-  /// **'If you leave this empty, the entries are named \"Transfer to …\" and \"Transfer from …\".'**
+  /// **'If you leave this empty, the transactions are named \"Transfer to …\" and \"Transfer from …\".'**
   String get entryNoteHelperTransfer;
 
   /// No description provided for @entrySave.
@@ -2095,7 +2095,7 @@ abstract class AppLocalizations {
   /// No description provided for @entrySaveError.
   ///
   /// In en, this message translates to:
-  /// **'The entry could not be saved on this phone. Nothing was changed. Try again.'**
+  /// **'The transaction could not be saved on this phone. Nothing was changed. Try again.'**
   String get entrySaveError;
 
   /// No description provided for @categoryPickerTitle.
@@ -2173,7 +2173,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryResultRefused.
   ///
   /// In en, this message translates to:
-  /// **'Saved on this phone, but Sure rejected it ({code}). The entry is kept and needs your attention.'**
+  /// **'Saved on this phone, but Sure rejected it ({code}). The transaction is kept and needs your attention.'**
   String entryResultRefused(String code);
 
   /// No description provided for @entryResultGone.
@@ -2185,13 +2185,13 @@ abstract class AppLocalizations {
   /// No description provided for @entryResultDiffers.
   ///
   /// In en, this message translates to:
-  /// **'Saved on this phone. Sure has it, but with different values. The entry is kept and needs your attention.'**
+  /// **'Saved on this phone. Sure has it, but with different values. The transaction is kept and needs your attention.'**
   String get entryResultDiffers;
 
   /// No description provided for @historyTitle.
   ///
   /// In en, this message translates to:
-  /// **'Transaction history'**
+  /// **'Transactions'**
   String get historyTitle;
 
   /// No description provided for @historyOpenBody.
@@ -2203,7 +2203,7 @@ abstract class AppLocalizations {
   /// No description provided for @historySearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search the history'**
+  /// **'Search transactions'**
   String get historySearchHint;
 
   /// No description provided for @historySearchClear.
@@ -2269,7 +2269,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyFilterShow.
   ///
   /// In en, this message translates to:
-  /// **'Show entries'**
+  /// **'Show transactions'**
   String get historyFilterShow;
 
   /// No description provided for @historyFilterNote.
@@ -2497,7 +2497,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyNoMatch.
   ///
   /// In en, this message translates to:
-  /// **'No entries match'**
+  /// **'No transactions match'**
   String get historyNoMatch;
 
   /// No description provided for @historyNoMatchBody.
@@ -2509,13 +2509,13 @@ abstract class AppLocalizations {
   /// No description provided for @historyEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No entries in this period'**
+  /// **'No transactions in this period'**
   String get historyEmpty;
 
   /// No description provided for @historyEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Entries you add, and entries from the web app, appear here. Pull down to download them.'**
+  /// **'Transactions you add, and transactions from the web app, appear here. Pull down to download them.'**
   String get historyEmptyBody;
 
   /// No description provided for @historyWaitingTag.
@@ -2551,7 +2551,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyReadOnlyOlder.
   ///
   /// In en, this message translates to:
-  /// **'This entry is from a month before the current one. The phone only shows older months. Change or delete it in the web app.'**
+  /// **'This transaction is from a month before the current one. The phone only shows older months. Change or delete it in the web app.'**
   String get historyReadOnlyOlder;
 
   /// No description provided for @historyLoadOlder.
@@ -2569,7 +2569,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyOlderEmpty.
   ///
   /// In en, this message translates to:
-  /// **'The server has no entries in that month.'**
+  /// **'The server has no transactions in that month.'**
   String get historyOlderEmpty;
 
   /// No description provided for @historyOlderOffline.
@@ -2599,13 +2599,13 @@ abstract class AppLocalizations {
   /// No description provided for @historyReadOnlySplit.
   ///
   /// In en, this message translates to:
-  /// **'This entry is split into parts. The phone only shows it. Change or delete it in the web app.'**
+  /// **'This transaction is split into parts. The phone only shows it. Change or delete it in the web app.'**
   String get historyReadOnlySplit;
 
   /// No description provided for @historyReadOnlyTransfer.
   ///
   /// In en, this message translates to:
-  /// **'This entry belongs to a transfer made in the web app. The phone only shows it. Change or delete it in the web app.'**
+  /// **'This transaction belongs to a transfer made in the web app. The phone only shows it. Change or delete it in the web app.'**
   String get historyReadOnlyTransfer;
 
   /// No description provided for @historyOk.
@@ -2617,7 +2617,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryEditTitle.
   ///
   /// In en, this message translates to:
-  /// **'Edit entry'**
+  /// **'Edit transaction'**
   String get entryEditTitle;
 
   /// No description provided for @entryDelete.
@@ -2629,7 +2629,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryDeleteConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete this entry?'**
+  /// **'Delete this transaction?'**
   String get entryDeleteConfirmTitle;
 
   /// No description provided for @entryDeleteConfirmNever.
@@ -2671,7 +2671,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryDeleteDecision.
   ///
   /// In en, this message translates to:
-  /// **'Not deleted on Sure yet: the entry was changed in the web app. Open it in “Waiting and problems” to decide.'**
+  /// **'Not deleted on Sure yet: the transaction was changed in the web app. Open it in “Waiting and problems” to decide.'**
   String get entryDeleteDecision;
 
   /// No description provided for @entryDeleteProblem.
@@ -2683,13 +2683,13 @@ abstract class AppLocalizations {
   /// No description provided for @entryNotEditable.
   ///
   /// In en, this message translates to:
-  /// **'This entry cannot be changed here.'**
+  /// **'This transaction cannot be changed here.'**
   String get entryNotEditable;
 
   /// No description provided for @entryGoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'This entry is no longer here'**
+  /// **'This transaction is no longer here'**
   String get entryGoneTitle;
 
   /// No description provided for @entryGoneBody.
@@ -2701,7 +2701,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryMoveNote.
   ///
   /// In en, this message translates to:
-  /// **'Moving an entry to another account deletes it in Sure and creates it again in the new account. That is done when the server can be reached.'**
+  /// **'Moving a transaction to another account deletes it in Sure and creates it again in the new account. That is done when the server can be reached.'**
   String get entryMoveNote;
 
   /// No description provided for @entryFromServerNote.
@@ -2725,7 +2725,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveConflictBody.
   ///
   /// In en, this message translates to:
-  /// **'This entry was changed in the web app after the phone last looked, and you changed it on this phone as well. Nothing was sent. Choose which version to keep.'**
+  /// **'This transaction was changed in the web app after the phone last looked, and you changed it on this phone as well. Nothing was sent. Choose which version to keep.'**
   String get resolveConflictBody;
 
   /// No description provided for @resolveDiffersTitle.
@@ -2737,7 +2737,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveDiffersBody.
   ///
   /// In en, this message translates to:
-  /// **'Sure has this entry, but with other values than the phone has. Nothing was changed on the server. Choose which version to keep.'**
+  /// **'Sure has this transaction, but with other values than the phone has. Nothing was changed on the server. Choose which version to keep.'**
   String get resolveDiffersBody;
 
   /// No description provided for @resolvePhoneVersion.
@@ -2755,7 +2755,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveNote.
   ///
   /// In en, this message translates to:
-  /// **'Note'**
+  /// **'Description'**
   String get resolveNote;
 
   /// No description provided for @resolveKeepPhone.
@@ -2803,7 +2803,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveGoneBody.
   ///
   /// In en, this message translates to:
-  /// **'This entry no longer exists on the server. It was probably deleted in the web app. You changed it on this phone, so the app asks instead of guessing.'**
+  /// **'This transaction no longer exists on the server. It was probably deleted in the web app. You changed it on this phone, so the app asks instead of guessing.'**
   String get resolveGoneBody;
 
   /// No description provided for @resolveRecreate.
@@ -2815,7 +2815,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveRecreateHint.
   ///
   /// In en, this message translates to:
-  /// **'Creates it again in Sure as a new entry with the values from this phone.'**
+  /// **'Creates it again in Sure as a new transaction with the values from this phone.'**
   String get resolveRecreateHint;
 
   /// No description provided for @resolveDiscard.
@@ -2827,13 +2827,13 @@ abstract class AppLocalizations {
   /// No description provided for @resolveDiscardHint.
   ///
   /// In en, this message translates to:
-  /// **'Removes the entry from this phone. Nothing is sent.'**
+  /// **'Removes the transaction from this phone. Nothing is sent.'**
   String get resolveDiscardHint;
 
   /// No description provided for @resolveDiscardConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'Discard this entry?'**
+  /// **'Discard this transaction?'**
   String get resolveDiscardConfirmTitle;
 
   /// No description provided for @resolveDiscardConfirmBody.
@@ -2851,7 +2851,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveDeleteConflictBody.
   ///
   /// In en, this message translates to:
-  /// **'You deleted this entry on this phone, but it was changed in the web app after the phone last looked. Nothing was deleted on the server.'**
+  /// **'You deleted this transaction on this phone, but it was changed in the web app after the phone last looked. Nothing was deleted on the server.'**
   String get resolveDeleteConflictBody;
 
   /// No description provided for @resolveDeleteAnyway.
@@ -2881,7 +2881,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveAccountGoneBody.
   ///
   /// In en, this message translates to:
-  /// **'The account of this entry no longer exists on the server, so the entry was not sent. Choose another account.'**
+  /// **'The account of this transaction no longer exists on the server, so the transaction was not sent. Choose another account.'**
   String get resolveAccountGoneBody;
 
   /// No description provided for @resolveCategoryGoneTitle.
@@ -2893,7 +2893,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveCategoryGoneBody.
   ///
   /// In en, this message translates to:
-  /// **'The category of this entry no longer exists on the server, so the entry was not sent. Choose another category.'**
+  /// **'The category of this transaction no longer exists on the server, so the transaction was not sent. Choose another category.'**
   String get resolveCategoryGoneBody;
 
   /// No description provided for @resolveUseAccount.
@@ -2917,7 +2917,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveSaved.
   ///
   /// In en, this message translates to:
-  /// **'Done. The entry goes up as soon as the server can be reached.'**
+  /// **'Done. The transaction goes up as soon as the server can be reached.'**
   String get resolveSaved;
 
   /// No description provided for @resolveSavedDiscarded.
@@ -2935,7 +2935,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveGone.
   ///
   /// In en, this message translates to:
-  /// **'This entry is no longer here.'**
+  /// **'This transaction is no longer here.'**
   String get resolveGone;
 
   /// No description provided for @waitingTapToChange.
@@ -2959,7 +2959,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryStatusDeleteWaiting.
   ///
   /// In en, this message translates to:
-  /// **'You deleted this entry. The delete is waiting to be sent.'**
+  /// **'You deleted this transaction. The delete is waiting to be sent.'**
   String get entryStatusDeleteWaiting;
 
   /// No description provided for @entryStatusConflict.
@@ -2989,7 +2989,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeRecentHeading.
   ///
   /// In en, this message translates to:
-  /// **'Recent entries'**
+  /// **'Recent transactions'**
   String get homeRecentHeading;
 
   /// No description provided for @homeRecentSeeAll.
@@ -3001,31 +3001,31 @@ abstract class AppLocalizations {
   /// No description provided for @homeRecentEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No entries yet in the accounts listed here.'**
+  /// **'No transactions yet in the accounts listed here.'**
   String get homeRecentEmpty;
 
   /// No description provided for @entryResultConflict.
   ///
   /// In en, this message translates to:
-  /// **'Saved on this phone. This entry was also changed or deleted in the web app, so nothing was sent. It needs your attention.'**
+  /// **'Saved on this phone. This transaction was also changed or deleted in the web app, so nothing was sent. It needs your attention.'**
   String get entryResultConflict;
 
   /// No description provided for @entryStatusDeleteRejected.
   ///
   /// In en, this message translates to:
-  /// **'Sure refused to delete this entry. It is kept here until you try again.'**
+  /// **'Sure refused to delete this transaction. It is kept here until you try again.'**
   String get entryStatusDeleteRejected;
 
   /// No description provided for @entryStatusSplitRefused.
   ///
   /// In en, this message translates to:
-  /// **'Sure would not split this entry (it may be pending or a transfer there). Open it and take the split away, or split it in the web app.'**
+  /// **'Sure would not split this transaction (it may be pending or a transfer there). Open it and take the split away, or split it in the web app.'**
   String get entryStatusSplitRefused;
 
   /// No description provided for @entryStatusSplitDiffers.
   ///
   /// In en, this message translates to:
-  /// **'Sure already has a split of this entry with other parts. Open it and take the split away, or look at it in the web app.'**
+  /// **'Sure already has a split of this transaction with other parts. Open it and take the split away, or look at it in the web app.'**
   String get entryStatusSplitDiffers;
 
   /// No description provided for @categoryPickerOrder.
@@ -3091,7 +3091,7 @@ abstract class AppLocalizations {
   /// No description provided for @entrySimilarTitle.
   ///
   /// In en, this message translates to:
-  /// **'Like your entry of {date}:'**
+  /// **'Like your transaction of {date}:'**
   String entrySimilarTitle(String date);
 
   /// No description provided for @entrySimilarUse.
@@ -3133,7 +3133,7 @@ abstract class AppLocalizations {
   /// No description provided for @merchantPickerNewHint.
   ///
   /// In en, this message translates to:
-  /// **'It is created on the server when the entry is sent.'**
+  /// **'It is created on the server when the transaction is sent.'**
   String get merchantPickerNewHint;
 
   /// No description provided for @merchantPickerNone.
@@ -3223,7 +3223,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryNoteSuggestions.
   ///
   /// In en, this message translates to:
-  /// **'Earlier notes'**
+  /// **'Earlier descriptions'**
   String get entryNoteSuggestions;
 
   /// No description provided for @entryQuickCategories.
@@ -3235,19 +3235,19 @@ abstract class AppLocalizations {
   /// No description provided for @entryStatusTagGone.
   ///
   /// In en, this message translates to:
-  /// **'A tag of this entry no longer exists on the server, so it is not sent.'**
+  /// **'A tag of this transaction no longer exists on the server, so it is not sent.'**
   String get entryStatusTagGone;
 
   /// No description provided for @entryStatusMerchantGone.
   ///
   /// In en, this message translates to:
-  /// **'The merchant of this entry no longer exists on the server, so it is not sent.'**
+  /// **'The merchant of this transaction no longer exists on the server, so it is not sent.'**
   String get entryStatusMerchantGone;
 
   /// No description provided for @entryStatusMerchantRejected.
   ///
   /// In en, this message translates to:
-  /// **'Sure did not accept the new merchant of this entry, so it is not sent.'**
+  /// **'Sure did not accept the new merchant of this transaction, so it is not sent.'**
   String get entryStatusMerchantRejected;
 
   /// No description provided for @entryStatusMerchantUnavailable.
@@ -3259,7 +3259,7 @@ abstract class AppLocalizations {
   /// No description provided for @entryStatusTagRejected.
   ///
   /// In en, this message translates to:
-  /// **'Sure did not accept a new tag of this entry, so it is not sent.'**
+  /// **'Sure did not accept a new tag of this transaction, so it is not sent.'**
   String get entryStatusTagRejected;
 
   /// No description provided for @entryStatusTagUnavailable.
@@ -3277,7 +3277,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveTagRejectedBody.
   ///
   /// In en, this message translates to:
-  /// **'Sure did not accept a new tag of this entry, so the entry was not sent. Send it without the new tags, or edit the entry.'**
+  /// **'Sure did not accept a new tag of this transaction, so the transaction was not sent. Send it without the new tags, or edit the transaction.'**
   String get resolveTagRejectedBody;
 
   /// No description provided for @resolveRemoveNewTags.
@@ -3295,7 +3295,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveTagGoneBody.
   ///
   /// In en, this message translates to:
-  /// **'A tag of this entry no longer exists on the server, so the entry was not sent. Remove the missing tag, or edit the entry.'**
+  /// **'A tag of this transaction no longer exists on the server, so the transaction was not sent. Remove the missing tag, or edit the transaction.'**
   String get resolveTagGoneBody;
 
   /// No description provided for @resolveRemoveTags.
@@ -3313,7 +3313,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveMerchantGoneBody.
   ///
   /// In en, this message translates to:
-  /// **'The merchant of this entry no longer exists on the server, so the entry was not sent. Choose another merchant.'**
+  /// **'The merchant of this transaction no longer exists on the server, so the transaction was not sent. Choose another merchant.'**
   String get resolveMerchantGoneBody;
 
   /// No description provided for @resolveMerchantRejectedTitle.
@@ -3325,7 +3325,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolveMerchantRejectedBody.
   ///
   /// In en, this message translates to:
-  /// **'Sure did not accept the new merchant of this entry, so the entry was not sent. Choose another merchant, or send it without one.'**
+  /// **'Sure did not accept the new merchant of this transaction, so the transaction was not sent. Choose another merchant, or send it without one.'**
   String get resolveMerchantRejectedBody;
 
   /// No description provided for @resolveUseMerchant.
@@ -3355,7 +3355,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'A shortcut is a button for a place you go often, or a transfer you make often. It fills in the account, category, merchant, note and tags for you, and the amount too if you want, so you only type what is left.'**
+  /// **'A shortcut is a button for a place you go often, or a transfer you make often. It fills in the account, category, merchant, description and tags for you, and the amount too if you want, so you only type what is left.'**
   String get shortcutsEmpty;
 
   /// No description provided for @shortcutsAddFirst.
@@ -3373,7 +3373,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutsIntro.
   ///
   /// In en, this message translates to:
-  /// **'Tap a shortcut on the home screen to open the entry form already filled in. Drag the handle to change the order.'**
+  /// **'Tap a shortcut on the home screen to open the transaction form already filled in. Drag the handle to change the order.'**
   String get shortcutsIntro;
 
   /// No description provided for @shortcutsNone.
@@ -3415,7 +3415,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutUseTooltip.
   ///
   /// In en, this message translates to:
-  /// **'{label}: new entry'**
+  /// **'{label}: new transaction'**
   String shortcutUseTooltip(String label);
 
   /// No description provided for @shortcutProblemAccount.
@@ -3559,7 +3559,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutNoteLabel.
   ///
   /// In en, this message translates to:
-  /// **'Note'**
+  /// **'Description'**
   String get shortcutNoteLabel;
 
   /// No description provided for @shortcutAmountLabel.
@@ -3649,7 +3649,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutDeleteConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'Only the button is removed. Entries you made with it stay.'**
+  /// **'Only the button is removed. Transactions you made with it stay.'**
   String get shortcutDeleteConfirmBody;
 
   /// No description provided for @shortcutDeleted.
@@ -3679,13 +3679,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsBackgroundShort.
   ///
   /// In en, this message translates to:
-  /// **'Android may wake the app to send waiting entries.'**
+  /// **'Android may wake the app to send waiting transactions.'**
   String get settingsBackgroundShort;
 
   /// No description provided for @settingsBackgroundSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Every few hours Android may wake the app to send waiting entries. You get a notification only if something needs you: entries waiting for more than a day, entries that need your attention, or a key the server refuses. The notification never shows amounts or names. Android decides the exact times.'**
+  /// **'Every few hours Android may wake the app to send waiting transactions. You get a notification only if something needs you: transactions waiting for more than a day, transactions that need your attention, or a key the server refuses. The notification never shows amounts or names. Android decides the exact times.'**
   String get settingsBackgroundSubtitle;
 
   /// No description provided for @settingsBackgroundNeedsPermission.
@@ -3709,31 +3709,31 @@ abstract class AppLocalizations {
   /// No description provided for @backgroundAlertNeedsAttention.
   ///
   /// In en, this message translates to:
-  /// **'Some entries need your attention. Open the app to look at them.'**
+  /// **'Some transactions need your attention. Open the app to look at them.'**
   String get backgroundAlertNeedsAttention;
 
   /// No description provided for @backgroundAlertKeyProblem.
   ///
   /// In en, this message translates to:
-  /// **'Waiting entries cannot be sent: the server refuses the key. Open the app to see why.'**
+  /// **'Waiting transactions cannot be sent: the server refuses the key. Open the app to see why.'**
   String get backgroundAlertKeyProblem;
 
   /// No description provided for @backgroundAlertWaitingLong.
   ///
   /// In en, this message translates to:
-  /// **'Some entries have been waiting to be sent for more than a day. Open the app to send them.'**
+  /// **'Some transactions have been waiting to be sent for more than a day. Open the app to send them.'**
   String get backgroundAlertWaitingLong;
 
   /// No description provided for @backgroundAlertChannelName.
   ///
   /// In en, this message translates to:
-  /// **'Entries not sent'**
+  /// **'Transactions not sent'**
   String get backgroundAlertChannelName;
 
   /// No description provided for @backgroundAlertChannelDescription.
   ///
   /// In en, this message translates to:
-  /// **'A warning when entries have not reached the server for a long time or need your attention.'**
+  /// **'A warning when transactions have not reached the server for a long time or need your attention.'**
   String get backgroundAlertChannelDescription;
 
   /// No description provided for @draftsHeading.

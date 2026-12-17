@@ -111,7 +111,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bäckerei Müller'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.widgetWithText(TextField, 'Note'), 'Bread');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Description'),
+        'Bread',
+      );
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
@@ -204,7 +207,7 @@ void main() {
       // Tap 1: the button. The form is already filled in.
       await tester.tap(chip('Bakery'));
       await tester.pumpAndSettle();
-      expect(find.text('New entry'), findsOneWidget);
+      expect(find.text('New transaction'), findsOneWidget);
       expect(find.text('Test Savings'), findsOneWidget);
       expect(find.text('Food'), findsOneWidget);
       expect(find.text('Bäckerei Müller'), findsOneWidget);
@@ -344,7 +347,7 @@ void main() {
       await tester.tap(chip('Bakery'));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(TextField, 'Note (optional)'),
+        find.widgetWithText(TextField, 'Description (optional)'),
         'Rolls',
       );
       await typeAmount(tester, '2');
@@ -411,8 +414,8 @@ void main() {
         findsOneWidget,
       );
       // Nothing was opened or changed.
-      // The form's title (the home button also says "New entry", issue #88).
-      expect(find.widgetWithText(AppBar, 'New entry'), findsNothing);
+      // The form's title (the home button also says "New transaction", issue #88).
+      expect(find.widgetWithText(AppBar, 'New transaction'), findsNothing);
       expect(h.shortcuts.shortcuts.single.categoryId, 'c-food');
     });
 
@@ -457,7 +460,7 @@ void main() {
       expect(find.byIcon(Icons.warning_amber), findsNothing);
       await tester.tap(chip('Bakery'));
       await tester.pumpAndSettle();
-      expect(find.text('New entry'), findsOneWidget);
+      expect(find.text('New transaction'), findsOneWidget);
       expect(find.text('Fun'), findsOneWidget);
     });
 
@@ -493,7 +496,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Use it without the missing parts'));
       await tester.pumpAndSettle();
-      expect(find.text('New entry'), findsOneWidget);
+      expect(find.text('New transaction'), findsOneWidget);
       expect(find.text('Choose a category'), findsOneWidget);
       expect(find.text('Bäckerei Müller'), findsOneWidget);
       expect(find.text('Bread'), findsOneWidget);
@@ -519,8 +522,8 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(find.text('This shortcut needs a change'), findsNothing);
-      // The form's title (the home button also says "New entry", issue #88).
-      expect(find.widgetWithText(AppBar, 'New entry'), findsNothing);
+      // The form's title (the home button also says "New transaction", issue #88).
+      expect(find.widgetWithText(AppBar, 'New transaction'), findsNothing);
       expect(h.shortcuts.shortcuts, hasLength(1));
     });
 
@@ -638,7 +641,7 @@ void main() {
         find.widgetWithText(TextField, 'Name of the button'),
         'Baker',
       );
-      await tester.enterText(find.widgetWithText(TextField, 'Note'), '');
+      await tester.enterText(find.widgetWithText(TextField, 'Description'), '');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       final s = h.shortcuts.shortcuts.single;
@@ -1125,7 +1128,10 @@ void main() {
         find.widgetWithText(TextField, 'Amount (optional)'),
         '50',
       );
-      await tester.enterText(find.widgetWithText(TextField, 'Note'), 'Rent');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Description'),
+        'Rent',
+      );
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
