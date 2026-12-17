@@ -1466,6 +1466,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyAttentionTag => 'Needs your attention';
 
   @override
+  String historyDayHeading(String day, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions',
+      one: '1 transaction',
+    );
+    return '$day, $_temp0';
+  }
+
+  @override
+  String historyDayTotal(String amounts) {
+    return 'total $amounts';
+  }
+
+  @override
   String get historyReadOnlySplitTag => 'Split · change it in the web app';
 
   @override

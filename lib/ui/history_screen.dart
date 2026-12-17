@@ -444,7 +444,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 }
 
-/// The entries grouped by day, newest first.
+/// The entries grouped by day, newest first. Since issue #101 in Sure's
+/// style: each day is a grey rounded box with a small header (the day, a dot,
+/// the number of lines, and the day's total on the right), and its entries sit
+/// on a card inside the box.
 class _EntryList extends StatelessWidget {
   const _EntryList({
     required this.items,
@@ -455,8 +458,8 @@ class _EntryList extends StatelessWidget {
 
   final List<ListItem> items;
 
-  /// Days as headers (sorted by date). Sorted by amount the list is flat and
-  /// each line says its own date.
+  /// Days as headers (sorted by date). Sorted by amount the list is one box
+  /// without a header and each line says its own date.
   final bool byDay;
 
   /// Under the last entry: the "Load older" button.
@@ -465,53 +468,46 @@ class _EntryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = context.watch<EntriesController>();
-    final textTheme = Theme.of(context).textTheme;
-    final l10n = AppLocalizations.of(context);
-
     // Headers and entries in one flat list, so the list can be built lazily.
-    final rows = <Object>[];
-    String? currentDay;
-    for (final item in items) {
-      if (byDay && item.date != currentDay) {
-        currentDay = item.date;
-        rows.add(currentDay);
+    // Each row knows its place in its box, to draw its part of the box.
+    final rows = <_Row>[];
+    var start = 0;
+    while (start < items.length) {
+      var end = start + 1;
+      if (byDay) {
+        while (end < items.length && items[end].date == items[start].date) {
+          end++;
+        }
+      } else {
+        end = items.length;
       }
-      rows.add(item);
+      final day = items.sublist(start, end);
+      if (byDay) rows.add(_Row.header(day));
+      for (var k = 0; k < day.length; k++) {
+        rows.add(
+          _Row.item(
+            day[k],
+            first: k == 0,
+            last: k == day.length - 1,
+            boxTop: !byDay && k == 0,
+          ),
+        );
+      }
+      start = end;
     }
 
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 96),
+      padding: const EdgeInsets.only(top: 8, bottom: 96),
       itemCount: rows.length + 1,
       itemBuilder: (context, index) {
         if (index == rows.length) return footer;
         final row = rows[index];
-        if (row is String) {
-          final date = parseIsoDate(row);
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Semantics(
-              header: true,
-              // "Today", "Yesterday", "Mon 16.11." (issue #88).
-              child: Text(
-                date == null
-                    ? row
-                    : dayHeader(
-                        date,
-                        controller.now(),
-                        dateFormat: controller.dateFormat,
-                        todayText: l10n.entryDateToday,
-                        yesterdayText: l10n.entryDateYesterday,
-                      ),
-                style: textTheme.titleSmall,
-              ),
-            ),
-          );
-        }
-        final item = row as ListItem;
+        final header = row.header;
+        if (header != null) return _DayHeader(header);
+        final item = row.item!;
         final transfer = item.transfer;
-        return transfer != null
+        final tile = transfer != null
             ? _TransferTile(
                 transfer: transfer,
                 onDeleted: onDeleted,
@@ -522,7 +518,176 @@ class _EntryList extends StatelessWidget {
                 onDeleted: onDeleted,
                 showDate: !byDay,
               );
+        return _BoxPart(
+          first: row.first,
+          last: row.last,
+          boxTop: row.boxTop,
+          child: tile,
+        );
       },
+    );
+  }
+}
+
+/// A row of [_EntryList]: a day's header or one line of that day.
+class _Row {
+  _Row.header(List<ListItem> this.header)
+    : item = null,
+      first = false,
+      last = false,
+      boxTop = false;
+  _Row.item(
+    ListItem this.item, {
+    required this.first,
+    required this.last,
+    required this.boxTop,
+  }) : header = null;
+
+  final List<ListItem>? header;
+  final ListItem? item;
+
+  /// The first and the last line on the card of its day.
+  final bool first;
+  final bool last;
+
+  /// The line starts the box (no header above it: the list sorted by amount).
+  final bool boxTop;
+}
+
+/// The outer corners of a day's box and the inner corners of its card.
+const double _boxRadius = 14;
+const double _cardRadius = 10;
+const double _boxInset = 4;
+const double _sideMargin = 12;
+
+/// One line's part of a day's box: the grey box at the sides and, around the
+/// line, the card. The first line rounds the card's top, the last its bottom
+/// and the box's, and leaves a gap to the next day.
+class _BoxPart extends StatelessWidget {
+  const _BoxPart({
+    required this.first,
+    required this.last,
+    required this.boxTop,
+    required this.child,
+  });
+
+  final bool first;
+  final bool last;
+  final bool boxTop;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    const outer = Radius.circular(_boxRadius);
+    const inner = Radius.circular(_cardRadius);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(_sideMargin, 0, _sideMargin, last ? 12 : 0),
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.vertical(
+            top: boxTop ? outer : Radius.zero,
+            bottom: last ? outer : Radius.zero,
+          ),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          _boxInset,
+          boxTop ? _boxInset : 0,
+          _boxInset,
+          last ? _boxInset : 0,
+        ),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainer,
+            borderRadius: BorderRadius.vertical(
+              top: first ? inner : Radius.zero,
+              bottom: last ? inner : Radius.zero,
+            ),
+          ),
+          // A hairline between the lines of a day, as in Sure.
+          foregroundDecoration: first
+              ? null
+              : BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: scheme.outlineVariant, width: 0.5),
+                  ),
+                ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// The top of a day's box: "TODAY · 3" and the day's total on the right
+/// (issue #101; the day names since issue #88: "Today", "Yesterday",
+/// "Mon 16.11."). A screen reader hears it as one heading in normal case.
+class _DayHeader extends StatelessWidget {
+  const _DayHeader(this.items);
+
+  final List<ListItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = context.watch<EntriesController>();
+    final money = context.watch<AccountsController>().money;
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final iso = items.first.date;
+    final date = parseIsoDate(iso);
+    final day = date == null
+        ? iso
+        : dayHeader(
+            date,
+            controller.now(),
+            dateFormat: controller.dateFormat,
+            todayText: l10n.entryDateToday,
+            yesterdayText: l10n.entryDateYesterday,
+          );
+    final totals = [
+      for (final MapEntry(key: currency, value: cents) in dayTotals(
+        items,
+      ).entries)
+        money.format(Money(cents, currency)),
+    ].join(' · ');
+    final style = theme.textTheme.labelMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+      fontWeight: FontWeight.w500,
+      letterSpacing: 0.4,
+    );
+    final spoken = [
+      l10n.historyDayHeading(day, items.length),
+      if (totals.isNotEmpty) l10n.historyDayTotal(totals),
+    ].join(', ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _sideMargin),
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(_boxRadius),
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+        child: Semantics(
+          header: true,
+          label: spoken,
+          excludeSemantics: true,
+          // Wrap, not Row: with large text the total moves under the day.
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            children: [
+              Text('${day.toUpperCase()} · ${items.length}', style: style),
+              if (totals.isNotEmpty)
+                Text(totals, key: ValueKey('day-total-$iso'), style: style),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

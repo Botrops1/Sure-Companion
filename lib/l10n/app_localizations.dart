@@ -2530,6 +2530,18 @@ abstract class AppLocalizations {
   /// **'Needs your attention'**
   String get historyAttentionTag;
 
+  /// What a screen reader says for a day header of the transactions list (issue #101). The header itself shows the day, a dot and the number.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {count, plural, =1{1 transaction} other{{count} transactions}}'**
+  String historyDayHeading(String day, int count);
+
+  /// What a screen reader says for a day's total in the transactions list, after the day header.
+  ///
+  /// In en, this message translates to:
+  /// **'total {amounts}'**
+  String historyDayTotal(String amounts);
+
   /// No description provided for @historyReadOnlySplitTag.
   ///
   /// In en, this message translates to:
