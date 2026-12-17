@@ -184,7 +184,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Folded: the count is in the one status line; the sentence is in the box.
-      expect(find.textContaining(', 1 pending'), findsOneWidget);
+      expect(find.textContaining(' · 1 pending'), findsOneWidget);
       await openStatusCard(tester);
       expect(
         find.text('1 entry is waiting to be sent to Sure'),

@@ -72,8 +72,38 @@ void main() {
 
     uiTest('says Offline when the server cannot be reached', (tester) async {
       await openApp(tester, offline: true);
-      expect(find.textContaining('Offline, updated'), findsOneWidget);
+      // Folded in the header: the short form (issue #106).
+      expect(find.textContaining('Offline · '), findsOneWidget);
       expect(find.textContaining('Online'), findsNothing);
+      // Open: the long form is the box's first line.
+      await openStatusCard(tester);
+      expect(find.textContaining('Offline, updated'), findsOneWidget);
+    });
+
+    uiTest('issue #106: the folded status sits in the header between the app '
+        'name and the gear; open, it is the first card, above the stats card', (
+      tester,
+    ) async {
+      await openApp(tester);
+      final line = find.byKey(const Key('status-line'));
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: line),
+        findsOneWidget,
+      );
+      final name = tester.getRect(find.text('Sure Companion'));
+      final gear = tester.getRect(find.byIcon(Icons.settings_outlined));
+      final chip = tester.getRect(line);
+      expect(chip.left, greaterThanOrEqualTo(name.right));
+      expect(chip.right, lessThanOrEqualTo(gear.left));
+
+      await openStatusCard(tester);
+      final box = tester.getTopLeft(find.byKey(const Key('status-box'))).dy;
+      final stats = tester.getTopLeft(find.byKey(const Key('stats-card'))).dy;
+      expect(box, lessThan(stats));
+      // A tap on the box's first line folds it again.
+      await tester.tap(find.byKey(const Key('status-box-line')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('status-box')), findsNothing);
     });
 
     uiTest('a problem is not hidden behind "Online": a rejected key shows in '
@@ -82,8 +112,11 @@ void main() {
       h.sure.validKeys.clear();
       await h.controller.checkConnection(force: true);
       await tester.pumpAndSettle();
-      expect(find.text('Your key no longer works'), findsOneWidget);
+      // Short in the header, the full title in the box.
+      expect(find.text('Key problem'), findsOneWidget);
       expect(find.textContaining('Online'), findsNothing);
+      await openStatusCard(tester);
+      expect(find.text('Your key no longer works'), findsWidgets);
     });
 
     uiTest('"Check again" on the card checks the connection', (tester) async {
@@ -137,7 +170,10 @@ void main() {
       await openApp(tester);
       double top(Finder f) => tester.getTopLeft(f).dy;
       final status = top(find.byKey(const Key('status-line')));
+      final stats = top(find.byKey(const Key('stats-card')));
       final shortcuts = top(find.text('Shortcuts'));
+      expect(status, lessThan(stats));
+      expect(stats, lessThan(shortcuts), reason: 'issue #106');
       final accounts = top(find.text('Accounts'));
       final history = top(find.text('Recent entries'));
       expect(status, lessThan(shortcuts));

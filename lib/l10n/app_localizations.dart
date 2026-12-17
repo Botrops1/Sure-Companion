@@ -934,17 +934,59 @@ abstract class AppLocalizations {
   /// **'{state}, updated {when}'**
   String homeStatusUpdated(String state, String when);
 
-  /// No description provided for @homeStatusQuiet.
+  /// No description provided for @homeStatusShort.
   ///
   /// In en, this message translates to:
-  /// **'Online · {when}'**
-  String homeStatusQuiet(String when);
+  /// **'{state} · {when}'**
+  String homeStatusShort(String state, String when);
 
-  /// No description provided for @homeStatusQuietWaiting.
+  /// No description provided for @homeStatusShortPending.
   ///
   /// In en, this message translates to:
-  /// **'Online · {count} waiting · {when}'**
-  String homeStatusQuietWaiting(int count, String when);
+  /// **'{state} · {count} pending'**
+  String homeStatusShortPending(String state, int count);
+
+  /// No description provided for @homeStatusShortChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get homeStatusShortChecking;
+
+  /// No description provided for @homeStatusShortKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key problem'**
+  String get homeStatusShortKey;
+
+  /// No description provided for @homeStatusShortBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Server busy'**
+  String get homeStatusShortBusy;
+
+  /// No description provided for @homeStatusShortFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong family'**
+  String get homeStatusShortFamily;
+
+  /// No description provided for @homeStatusShortCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate problem'**
+  String get homeStatusShortCertificate;
+
+  /// No description provided for @homeStatusShortHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs https://'**
+  String get homeStatusShortHttps;
+
+  /// No description provided for @homeStatusShortServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server problem'**
+  String get homeStatusShortServer;
 
   /// No description provided for @homeStatusPending.
   ///
@@ -4209,6 +4251,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close it'**
   String get paneLeaveFormLeave;
+
+  /// No description provided for @statsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly stats'**
+  String get statsTitle;
+
+  /// No description provided for @statsCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the monthly stats'**
+  String get statsCardHint;
+
+  /// No description provided for @statsExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get statsExpenses;
+
+  /// No description provided for @statsIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get statsIncome;
+
+  /// No description provided for @statsDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get statsDifference;
+
+  /// No description provided for @statsPreviousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get statsPreviousMonth;
+
+  /// No description provided for @statsNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get statsNextMonth;
+
+  /// No description provided for @statsShowIncomeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the income ring outside'**
+  String get statsShowIncomeHint;
+
+  /// No description provided for @statsShowExpensesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the expenses ring outside'**
+  String get statsShowExpensesHint;
+
+  /// No description provided for @statsUncategorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncategorized'**
+  String get statsUncategorized;
+
+  /// No description provided for @statsUnknownCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown category'**
+  String get statsUnknownCategory;
+
+  /// No description provided for @statsNoExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses in this month.'**
+  String get statsNoExpenses;
+
+  /// No description provided for @statsNoIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'No income in this month.'**
+  String get statsNoIncome;
+
+  /// No description provided for @statsNoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts are listed on the home screen, so there is nothing to count.'**
+  String get statsNoAccounts;
+
+  /// No description provided for @statsOtherCurrencies.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry in another currency is not counted.} other{{count} entries in other currencies are not counted.}}'**
+  String statsOtherCurrencies(int count);
+
+  /// No description provided for @statsPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String statsPercent(String percent);
+
+  /// No description provided for @statsNotDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded yet'**
+  String get statsNotDownloaded;
+
+  /// No description provided for @statsNotDownloadedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This month is not on the phone yet. It can be downloaded while the server can be reached.'**
+  String get statsNotDownloadedBody;
+
+  /// No description provided for @statsDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get statsDownload;
+
+  /// No description provided for @statsDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get statsDownloading;
+
+  /// No description provided for @statsDownloadOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline: try again when the server can be reached.'**
+  String get statsDownloadOffline;
+
+  /// No description provided for @statsDownloadProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'The month could not be downloaded. Try again later.'**
+  String get statsDownloadProblem;
 }
 
 class _AppLocalizationsDelegate

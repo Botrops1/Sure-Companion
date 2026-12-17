@@ -124,11 +124,14 @@ void main() {
   });
 
   test('only the accounts on the home screen count', () {
-    final stats = _stats([
-      _entry(cents: 100, account: 'a1'),
-      _entry(cents: 200, account: 'a2'),
-      _entry(cents: 400, account: 'a3'),
-    ], accounts: {'a1', 'a3'});
+    final stats = _stats(
+      [
+        _entry(cents: 100, account: 'a1'),
+        _entry(cents: 200, account: 'a2'),
+        _entry(cents: 400, account: 'a3'),
+      ],
+      accounts: {'a1', 'a3'},
+    );
     expect(stats.expenseCents, 500);
   });
 

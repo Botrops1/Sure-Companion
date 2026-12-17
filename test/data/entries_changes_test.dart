@@ -407,9 +407,8 @@ void main() {
         complete: true,
       );
       expect(report.updated, 1);
-      final c = (await repo.loadHistory(
-        _november,
-      )).firstWhere((e) => e.serverId == 'c');
+      final c = (await repo.loadHistory(_november))
+          .firstWhere((e) => e.serverId == 'c');
       expect(c.kind, 'one_time');
     });
 

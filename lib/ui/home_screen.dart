@@ -25,6 +25,7 @@ import 'l10n_text.dart';
 import 'settings_screen.dart';
 import 'shortcut_checks.dart';
 import 'shortcuts_screen.dart';
+import 'stats_screen.dart';
 import 'status_tone.dart';
 import 'time_text.dart';
 import 'waiting_screen.dart';
@@ -53,6 +54,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// list is scrolled, so it covers less (issue #88).
   final _extended = ValueNotifier<bool>(true);
 
+  /// The status box is open (a tap on the status in the header).
+  bool _statusOpen = false;
+
   Future<AppInfo> get appInfo => widget.appInfo;
 
   @override
@@ -67,10 +71,30 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final controller = context.watch<ConnectionController>();
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appName),
+        // The folded status sits between the name and the gear (issue #106).
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                l10n.appName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: _StatusChip(
+                  open: _statusOpen,
+                  onToggle: () => setState(() => _statusOpen = !_statusOpen),
+                ),
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined),
@@ -112,12 +136,11 @@ class _HomeScreenState extends State<HomeScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
             children: [
-              _StatusLine(
-                controller: controller,
-                onEnterKey: () => _open(context, const ApiKeyScreen()),
-                onAddresses: () =>
-                    _open(context, const ConnectionSettingsScreen()),
-              ),
+              // The open status is the first card, above everything else
+              // (issue #106).
+              if (_statusOpen)
+                _StatusBox(onClose: () => setState(() => _statusOpen = false)),
+              const StatsCard(),
               // Decision Q25: only there while drafts exist, above the shortcuts.
               const _DraftsSection(),
               const _ShortcutsSection(),
@@ -820,62 +843,40 @@ class _StatusView {
   bool explainsQueueProblem = false;
 }
 
-/// The one line at the top of the home screen (issues #29 and #41): an icon,
-/// "Online" or "Offline", when the connection was last checked (with the day
-/// when that was not today) and how many entries are pending. Green when
-/// online, grey when offline, red when offline with entries waiting. Any other
-/// problem (a key that no longer works, ...) shows its short title in red, so a
-/// problem is never hidden behind "Online". A tap opens the full status in
-/// place, in a box of the same colour; another tap closes it. The box also holds
-/// what the red "waiting" card used to show (issue #46): how many entries wait,
-/// how long the oldest has waited, why nothing is sent, "Show list" and "Try now"
-/// (decision Q5: the red line is the banner that stays until everything is sent).
-class _StatusLine extends StatefulWidget {
-  const _StatusLine({
-    required this.controller,
-    required this.onEnterKey,
-    required this.onAddresses,
-  });
-
-  final ConnectionController controller;
-  final VoidCallback onEnterKey;
-  final VoidCallback onAddresses;
-
-  @override
-  State<_StatusLine> createState() => _StatusLineState();
-}
-
-class _StatusLineState extends State<_StatusLine> {
-  bool _open = false;
-
-  static bool _isSettled(ConnectionPhase phase) =>
-      phase != ConnectionPhase.unchecked && phase != ConnectionPhase.loading;
-
-  @override
-  Widget build(BuildContext context) {
+/// What the connection status says now (issues #29, #41, #46, #87 and
+/// #106), worked out once for the header and for the box.
+///
+/// Green when online, grey when offline, red when offline with entries
+/// waiting. Any other problem (a key that no longer works, ...) shows its short
+/// title in red, so a problem is never hidden behind "Online" (decision Q5).
+class _StatusSummary {
+  _StatusSummary(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final controller = widget.controller;
+    controller = context.watch<ConnectionController>();
     final entries = context.watch<EntriesController>();
-    final waiting = entries.waitingCount;
-    final attention = entries.needsAttentionCount;
+    waiting = entries.waitingCount;
+    attention = entries.needsAttentionCount;
     final pending = waiting + attention;
     final phase = controller.phase;
     final tone = statusTone(phase, pending, hasProblem: entries.hasSendProblem);
-    final color = statusColor(context, tone);
-    final view = _StatusView(
+    color = statusColor(context, tone);
+    void leaveTo(Widget screen) => openPane<void>(context, screen);
+    view = _StatusView(
       context,
       controller,
-      onEnterKey: _leaveTo(const ApiKeyScreen()),
-      onAddresses: _leaveTo(const ConnectionSettingsScreen()),
+      onEnterKey: () => leaveTo(const ApiKeyScreen()),
+      onAddresses: () => leaveTo(const ConnectionSettingsScreen()),
     );
     final last = controller.lastCheckedAt;
+    final settled =
+        phase != ConnectionPhase.unchecked && phase != ConnectionPhase.loading;
+    final online = phase == ConnectionPhase.connected;
+    final known = online || phase == ConnectionPhase.offline;
+    final state = online ? l10n.homeOnline : l10n.homeOffline;
+
+    // The long form, the first line of the open box.
     var text = view.title;
-    if (phase == ConnectionPhase.connected ||
-        phase == ConnectionPhase.offline) {
-      final state = phase == ConnectionPhase.connected
-          ? l10n.homeOnline
-          : l10n.homeOffline;
+    if (known) {
       text = last == null
           ? state
           : l10n.homeStatusUpdated(
@@ -888,56 +889,109 @@ class _StatusLineState extends State<_StatusLine> {
               ),
             );
     }
-    if (controller.isChecking && !_isSettled(phase)) {
+    if (controller.isChecking && !settled) {
       text = l10n.homeChecking;
-    } else if (tone == StatusTone.online && last != null) {
-      // All is well: one short, quiet line (issue #87, U12). Only a problem
-      // gets the long line below; a tap shows the details either way.
-      final when = formatWhenShort(
-        context,
-        last,
-        dateFormat: entries.dateFormat,
-        now: entries.now(),
-      );
-      text = waiting > 0
-          ? l10n.homeStatusQuietWaiting(waiting, when)
-          : l10n.homeStatusQuiet(when);
     } else if (pending > 0) {
       text = l10n.homeStatusWithPending(text, l10n.homeStatusPending(pending));
     }
+    longText = text;
 
-    final line = Semantics(
+    // The short form in the header, between the app name and the gear (issue
+    // #106): it has to fit there folded.
+    if (controller.isChecking && !settled) {
+      shortText = l10n.homeStatusShortChecking;
+    } else if (known) {
+      shortText = pending > 0
+          ? l10n.homeStatusShortPending(state, pending)
+          : last == null
+          ? state
+          : l10n.homeStatusShort(
+              state,
+              formatWhenShort(
+                context,
+                last,
+                dateFormat: entries.dateFormat,
+                now: entries.now(),
+              ),
+            );
+    } else {
+      shortText = _shortTitle(l10n, phase) ?? view.title;
+    }
+  }
+
+  late final ConnectionController controller;
+  late final _StatusView view;
+  late final Color color;
+  late final int waiting;
+  late final int attention;
+  late final String longText;
+  late final String shortText;
+
+  static String? _shortTitle(AppLocalizations l10n, ConnectionPhase phase) =>
+      switch (phase) {
+        ConnectionPhase.keyRejected ||
+        ConnectionPhase.forbidden => l10n.homeStatusShortKey,
+        ConnectionPhase.rateLimited => l10n.homeStatusShortBusy,
+        ConnectionPhase.wrongFamily => l10n.homeStatusShortFamily,
+        ConnectionPhase.certificateProblem => l10n.homeStatusShortCertificate,
+        ConnectionPhase.insecureAddress => l10n.homeStatusShortHttps,
+        ConnectionPhase.serverProblem => l10n.homeStatusShortServer,
+        _ => null,
+      };
+}
+
+/// The folded status in the header, between the app name and the settings
+/// gear (issue #106; before, it was the first line of the list): an icon and
+/// a short text in the status colour. A tap opens the full status as the
+/// first card of the home screen ([_StatusBox]); another tap closes it.
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.open, required this.onToggle});
+
+  final bool open;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final status = _StatusSummary(context);
+    final color = status.color;
+    return Semantics(
       button: true,
-      expanded: _open,
-      hint: _open ? l10n.homeStatusCloseHint : l10n.homeStatusOpenHint,
+      expanded: open,
+      hint: open ? l10n.homeStatusCloseHint : l10n.homeStatusOpenHint,
       child: InkWell(
         key: const Key('status-line'),
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => setState(() => _open = !_open),
+        borderRadius: BorderRadius.circular(24),
+        onTap: onToggle,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                if (controller.isChecking)
+                if (status.controller.isChecking)
                   const SizedBox(
-                    width: 20,
-                    height: 20,
+                    width: 16,
+                    height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 else
-                  Icon(view.icon, size: 20, color: color),
-                const SizedBox(width: 12),
-                Expanded(
+                  Icon(status.view.icon, size: 18, color: color),
+                const SizedBox(width: 6),
+                Flexible(
                   child: Text(
-                    text,
-                    style: textTheme.titleSmall?.copyWith(color: color),
+                    status.shortText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
+                    style: textTheme.labelLarge?.copyWith(color: color),
                   ),
                 ),
                 Icon(
-                  _open ? Icons.expand_less : Icons.expand_more,
-                  size: 20,
+                  open ? Icons.expand_less : Icons.expand_more,
+                  size: 18,
                   color: color,
                 ),
               ],
@@ -946,10 +1000,28 @@ class _StatusLineState extends State<_StatusLine> {
         ),
       ),
     );
-    if (!_open) return line;
+  }
+}
 
+/// The open status: a box in the status colour, the first card of the home
+/// screen (issue #106). It holds the long line ("Offline, updated 14:32, 3
+/// pending") and the full status, with the queue (issue #46): how many entries
+/// wait, how long the oldest has waited, why nothing is sent, "Show list" and
+/// "Try now". A tap on its first line closes it, like the header does.
+class _StatusBox extends StatelessWidget {
+  const _StatusBox({required this.onClose});
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final status = _StatusSummary(context);
+    final color = status.color;
     return Container(
       key: const Key('status-box'),
+      margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         border: Border.all(color: color.withValues(alpha: 0.6)),
@@ -958,22 +1030,48 @@ class _StatusLineState extends State<_StatusLine> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          line,
+          Semantics(
+            button: true,
+            expanded: true,
+            hint: l10n.homeStatusCloseHint,
+            child: InkWell(
+              key: const Key('status-box-line'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: onClose,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(status.view.icon, size: 20, color: color),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          status.longText,
+                          style: textTheme.titleSmall?.copyWith(color: color),
+                        ),
+                      ),
+                      Icon(Icons.expand_less, size: 20, color: color),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           _StatusDetails(
-            view: view,
+            view: status.view,
             color: color,
-            waiting: waiting,
-            attention: attention,
+            waiting: status.waiting,
+            attention: status.attention,
           ),
         ],
       ),
     );
   }
-
-  /// The buttons in the details open another screen. The details stay as they
-  /// are, so the line is the same when the user comes back.
-  VoidCallback _leaveTo(Widget screen) =>
-      () => openPane<void>(context, screen);
 }
 
 /// The full status, inside the box under the status line. It follows the

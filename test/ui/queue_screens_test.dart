@@ -67,7 +67,7 @@ void main() {
       final scheme = Theme.of(
         tester.element(find.byKey(const Key('status-line'))),
       ).colorScheme;
-      expect(find.textContaining(', 3 pending'), findsOneWidget);
+      expect(find.textContaining(' · 3 pending'), findsOneWidget);
       expect(waiting(3), findsNothing);
       expect(find.text('Show list'), findsNothing);
       expect(find.byType(Card), findsWidgets); // the accounts, not a red card
@@ -135,7 +135,7 @@ void main() {
       now = now.add(const Duration(minutes: 5));
       await harness.start(tester, size: const Size(400, 1400));
       await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(find.textContaining(', 3 pending'), findsOneWidget);
+      expect(find.textContaining(' · 3 pending'), findsOneWidget);
       await openStatusCard(tester);
       expect(waiting(3), findsOneWidget);
       expect(
@@ -173,7 +173,7 @@ void main() {
       sure.upHosts.clear(); // docker stop …
       await addEntry(tester, '12,50');
       await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(find.textContaining(', 1 pending'), findsOneWidget);
+      expect(find.textContaining(' · 1 pending'), findsOneWidget);
       await openStatusCard(tester);
       expect(waiting(1), findsOneWidget);
       final banner = find.text(
@@ -204,8 +204,8 @@ void main() {
       final scheme = Theme.of(
         tester.element(find.byKey(const Key('status-line'))),
       ).colorScheme;
-      expect(find.textContaining('Online, updated'), findsOneWidget);
-      expect(colorOfLine(tester, 'Online, updated'), scheme.error);
+      expect(find.textContaining('Online · '), findsOneWidget);
+      expect(colorOfLine(tester, 'Online · '), scheme.error);
       await openStatusCard(tester);
       expect(waiting(1), findsOneWidget);
       expect(
@@ -229,7 +229,7 @@ void main() {
       await save(tester);
       await tester.pumpAndSettle(const Duration(seconds: 1));
       expect(sure.transactions, hasLength(1));
-      expect(find.textContaining(', 1 pending'), findsOneWidget);
+      expect(find.textContaining(' · 1 pending'), findsOneWidget);
       closeApp(harness); // before any retry
 
       await harness.start(tester, size: const Size(400, 1400));
@@ -272,7 +272,7 @@ void main() {
     ) async {
       final harness = await openApp(tester, offline: true);
       await addEntry(tester, '12,50');
-      expect(find.textContaining(', 1 pending'), findsOneWidget);
+      expect(find.textContaining(' · 1 pending'), findsOneWidget);
       harness.sure.upHosts.add('sure.example.ts.net');
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -308,8 +308,10 @@ void main() {
       harness.sure.validKeys.clear(); // revoked in Sure
       await addEntry(tester, '12,50');
       await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(find.textContaining(', 1 pending'), findsOneWidget);
+      // The header names the problem; the box has the count (issue #106).
+      expect(find.text('Key problem'), findsOneWidget);
       await openStatusCard(tester);
+      expect(find.textContaining(', 1 pending'), findsOneWidget);
       expect(waiting(1), findsOneWidget);
       // The box says it once: the key's own explanation, not a second line.
       expect(find.textContaining('key'), findsWidgets);
@@ -494,16 +496,16 @@ void main() {
       final scheme = Theme.of(
         tester.element(find.byKey(const Key('status-line'))),
       ).colorScheme;
-      expect(find.textContaining('Offline, updated'), findsOneWidget);
+      expect(find.textContaining('Offline · '), findsOneWidget);
       expect(find.textContaining('pending'), findsNothing);
-      expect(colorOf(tester, 'Offline, updated'), scheme.onSurfaceVariant);
+      expect(colorOf(tester, 'Offline · '), scheme.onSurfaceVariant);
 
       await addEntry(tester, '10,00');
       await addEntry(tester, '12,50');
       await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(find.textContaining('Offline, updated'), findsOneWidget);
-      expect(find.textContaining(', 2 pending'), findsOneWidget);
-      expect(colorOf(tester, 'Offline, updated'), scheme.error);
+      expect(find.textContaining('Offline · '), findsOneWidget);
+      expect(find.textContaining(' · 2 pending'), findsOneWidget);
+      expect(colorOf(tester, 'Offline · '), scheme.error);
       closeApp(harness);
     });
 
@@ -564,7 +566,7 @@ void main() {
       final harness = await openApp(tester, offline: true);
       await addEntry(tester, '10,00');
       await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(find.textContaining(', 1 pending'), findsOneWidget);
+      expect(find.textContaining(' · 1 pending'), findsOneWidget);
       expect(find.byKey(const Key('status-box')), findsNothing);
       expect(waiting(1), findsNothing);
       expect(
@@ -625,9 +627,9 @@ void main() {
       final scheme = Theme.of(
         tester.element(find.byKey(const Key('status-line'))),
       ).colorScheme;
-      expect(find.textContaining('Online, updated'), findsOneWidget);
-      expect(find.textContaining(', 1 pending'), findsOneWidget);
-      expect(colorOfLine(tester, 'Online, updated'), scheme.error);
+      expect(find.textContaining('Online · '), findsOneWidget);
+      expect(find.textContaining(' · 1 pending'), findsOneWidget);
+      expect(colorOfLine(tester, 'Online · '), scheme.error);
       expect(find.byKey(const Key('status-box')), findsNothing);
       await finish(tester);
     });
