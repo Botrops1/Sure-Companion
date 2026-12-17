@@ -238,15 +238,25 @@ class _PaneInherited extends InheritedWidget {
       old.data.split != data.split;
 }
 
-/// A page that can stand in one half of a wide screen. On a narrow screen it is
-/// exactly a [MaterialPageRoute].
-class PaneRoute<T> extends MaterialPageRoute<T> {
+/// A page that can stand in one half of a wide screen. On a narrow screen it
+/// looks and moves exactly like a [MaterialPageRoute] (same transitions). It is
+/// not one, because a [MaterialPageRoute] must always cover what is below it.
+class PaneRoute<T> extends PageRoute<T> with MaterialRouteTransitionMixin<T> {
   PaneRoute({
-    required super.builder,
+    required this.builder,
     this.panes,
     this.isEditor = false,
     super.settings,
   });
+
+  /// Builds the page.
+  final WidgetBuilder builder;
+
+  @override
+  Widget buildContent(BuildContext context) => builder(context);
+
+  @override
+  bool get maintainState => true;
 
   /// Null where there is no [PaneScope]: then always one screen.
   final PaneController? panes;
@@ -290,6 +300,10 @@ class PaneRoute<T> extends MaterialPageRoute<T> {
         child,
       );
     }
+    // Split: a page never moves away when another opens beside it (that
+    // animation is for one screen). The home page places itself (its
+    // [PaneFrame] also holds the history).
+    if (isFirst) return child;
     return PaneFrame(
       route: this,
       child: FadeTransition(
@@ -338,49 +352,55 @@ class PaneFrame extends StatelessWidget {
     final right = this.right;
     if (right != null) {
       // The home screen.
-      final onTop = position == null || position == 0;
       return Stack(
         fit: StackFit.expand,
         children: [
-          if (position == null || position <= 1)
-            _Half(split: split, left: true, child: child)
-          else
-            Offstage(
-              child: _Half(split: split, left: true, child: child),
-            ),
-          Offstage(
-            offstage: !onTop,
-            child: _Half(
-              split: split,
-              left: false,
-              child: PaneEmbedded(child: right),
-            ),
+          _Half(
+            split: split,
+            left: true,
+            hidden: position != null && position > 1,
+            child: child,
+          ),
+          _Half(
+            split: split,
+            left: false,
+            hidden: !(position == null || position == 0),
+            child: PaneEmbedded(child: right),
           ),
         ],
       );
     }
-    if (position == null || position == 0) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [_Half(split: split, left: false, child: child)],
-      );
-    }
-    final half = Stack(
+    final onRight = position == null || position == 0;
+    return Stack(
       fit: StackFit.expand,
-      children: [_Half(split: split, left: true, child: child)],
+      children: [
+        _Half(
+          split: split,
+          left: !onRight,
+          hidden: position != null && position > 1,
+          child: child,
+        ),
+      ],
     );
-    return position == 1 ? half : Offstage(child: half);
   }
 }
 
 /// One half: its position, and a [MediaQuery] of its own size, so the page
 /// lays itself out for the half and not for the whole screen.
 class _Half extends StatelessWidget {
-  const _Half({required this.split, required this.left, required this.child});
+  const _Half({
+    required this.split,
+    required this.left,
+    required this.child,
+    this.hidden = false,
+  });
 
   final PaneSplit split;
   final bool left;
   final Widget child;
+
+  /// Kept alive (state, typed text) but not shown and not tappable.
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -394,10 +414,16 @@ class _Half extends StatelessWidget {
           .removePadding(removeLeft: !left, removeRight: left)
           .removeViewPadding(removeLeft: !left, removeRight: left)
           .copyWith(size: Size(width, size.height), displayFeatures: const []),
-      child: child,
+      child: Offstage(offstage: hidden, child: child),
     );
-    if (left) {
-      return Positioned(left: 0, top: 0, bottom: 0, width: width, child: inner);
+    if (left || hidden) {
+      return Positioned(
+        left: left ? 0 : split.leftWidth + split.gap,
+        top: 0,
+        bottom: 0,
+        width: width,
+        child: inner,
+      );
     }
     final divider = Theme.of(context).colorScheme.outlineVariant;
     return Positioned(

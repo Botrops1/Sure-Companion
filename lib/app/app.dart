@@ -136,7 +136,13 @@ class SureCompanionApp extends StatelessWidget {
               child: child ?? const SizedBox(),
             ),
           ),
-          home: AppGate(appInfo: appInfo),
+          // The first page is a pane page too (not the default page type), so
+          // it stays still when a page opens beside it on a wide screen.
+          onGenerateRoute: (settings) => PaneRoute<void>(
+            settings: settings,
+            panes: panes,
+            builder: (_) => AppGate(appInfo: appInfo),
+          ),
         ),
       ),
     );
