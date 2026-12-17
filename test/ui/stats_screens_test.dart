@@ -1,6 +1,11 @@
 // Issue #106: the monthly stats card on home and the stats screen, as widget
 // tests with a fake server (not the real one).
+import 'dart:io' show File, Platform;
+import 'dart:typed_data' show ByteData;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FontLoader;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sure_companion/domain/entry.dart';
 import 'package:sure_companion/ui/widgets/stats_rings.dart';
@@ -273,6 +278,78 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(inCard(money('34,50')), findsOneWidget);
+  });
+
+  uiTest('a screen reader switches the rings with the centre\'s own action', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await openApp(tester);
+    await openStats(tester);
+    expect(row('c-food'), findsOneWidget);
+    tester.semantics.tap(
+      find.semantics.byHint('Shows the income ring outside'),
+    );
+    await tester.pumpAndSettle();
+    expect(row('c-pay'), findsOneWidget);
+    expect(row('c-food'), findsNothing);
+    semantics.dispose();
+  });
+
+  uiTest('a tap on a slice brings a category far down the list into view', (
+    tester,
+  ) async {
+    // Twelve categories with falling amounts on a short screen: the last
+    // row starts far below the fold.
+    final sure = serverWithAccountsAndCategories();
+    for (var i = 0; i < 12; i++) {
+      sure
+        ..setCategory('c-x$i', 'Test $i')
+        ..addWebTransaction(
+          accountId: 'a1',
+          date: '2026-12-02',
+          cents: 10000 - i * 700,
+          categoryId: 'c-x$i',
+        );
+    }
+    await openApp(tester, sure: sure, size: const Size(400, 700));
+    await openStats(tester);
+    final last = row('c-x11');
+    final screen = tester.getRect(find.byType(Scaffold).last);
+    expect(tester.getTopLeft(last).dy, greaterThan(screen.bottom));
+
+    // The last slice ends at the top of the ring, just left of it.
+    final box = tester.getRect(find.byKey(const Key('stats-rings')));
+    final geometry = RingGeometry(box.width);
+    await tester.tapAt(
+      box.center + Offset(-geometry.outerRadius * 0.05, -geometry.outerRadius),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(last).dy, lessThanOrEqualTo(screen.bottom));
+  });
+
+  uiTest('the app name and the folded status both fit in the header of a '
+      '360 dp phone', (tester) async {
+    // Test text is drawn as squares; this check needs Android's real font,
+    // which the Flutter SDK carries.
+    final fonts =
+        '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+    await tester.runAsync(() async {
+      final loader = FontLoader('Roboto');
+      for (final weight in ['Regular', 'Medium']) {
+        final bytes = File('$fonts/Roboto-$weight.ttf').readAsBytesSync();
+        loader.addFont(Future.value(ByteData.sublistView(bytes)));
+      }
+      await loader.load();
+    });
+    await openApp(tester, size: const Size(360, 740));
+    bool cut(Finder text) => tester
+        .renderObject<RenderParagraph>(
+          find.descendant(of: text, matching: find.byType(RichText)),
+        )
+        .didExceedMaxLines;
+    expect(cut(find.text('Sure Companion')), isFalse);
+    expect(cut(find.textContaining('Online · ')), isFalse);
   });
 
   uiTest('the largest text on a small phone does not overflow', (tester) async {

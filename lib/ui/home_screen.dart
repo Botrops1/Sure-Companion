@@ -73,27 +73,42 @@ class _HomeScreenState extends State<HomeScreen> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
+        // A little less space around the title (16 by default), so the folded
+        // status fits on a 360 dp phone.
+        titleSpacing: 12,
         // The folded status sits between the name and the gear (issue #106).
-        title: Row(
-          children: [
-            Flexible(
-              child: Text(
-                l10n.appName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: _StatusChip(
-                  open: _statusOpen,
-                  onToggle: () => setState(() => _statusOpen = !_statusOpen),
+        // The name keeps its own width (at most 60% of the bar, for the
+        // largest text); the status takes the rest and shortens its text with
+        // "…" only when even that does not fit.
+        title: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.6,
+                ),
+                child: Text(
+                  l10n.appName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  // A little smaller than a usual title, so the status fits
+                  // beside it on a 360 dp phone.
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontSize: 18),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 4),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _StatusChip(
+                    open: _statusOpen,
+                    onToggle: () => setState(() => _statusOpen = !_statusOpen),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           IconButton(
@@ -967,31 +982,31 @@ class _StatusChip extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (status.controller.isChecking)
                   const SizedBox(
-                    width: 16,
-                    height: 16,
+                    width: 14,
+                    height: 14,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 else
-                  Icon(status.view.icon, size: 18, color: color),
-                const SizedBox(width: 6),
+                  Icon(status.view.icon, size: 16, color: color),
+                const SizedBox(width: 4),
                 Flexible(
                   child: Text(
                     status.shortText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     softWrap: false,
-                    style: textTheme.labelLarge?.copyWith(color: color),
+                    style: textTheme.labelMedium?.copyWith(color: color),
                   ),
                 ),
                 Icon(
                   open ? Icons.expand_less : Icons.expand_more,
-                  size: 18,
+                  size: 16,
                   color: color,
                 ),
               ],

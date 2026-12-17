@@ -56,6 +56,9 @@ class StatsRings extends StatelessWidget {
             child: GestureDetector(
               key: const Key('stats-rings'),
               behavior: HitTestBehavior.opaque,
+              // Its tap would reach a screen reader without a position; the
+              // centre has its own action and the slices are the list rows.
+              excludeFromSemantics: true,
               onTapUp: (details) {
                 final hit = geometry.hit(
                   details.localPosition,
@@ -91,9 +94,13 @@ class StatsRings extends StatelessWidget {
                   Center(
                     child: SizedBox(
                       width: geometry.centreRadius * 2 * 0.86,
+                      // A screen reader's double tap lands here, not on
+                      // the gesture detector below (its tap would carry no
+                      // position), so the centre switches by itself.
                       child: Semantics(
                         button: true,
                         hint: switchHint,
+                        onTap: onSwitch,
                         child: _CentreText(
                           active: active,
                           expensesLabel: expensesLabel,

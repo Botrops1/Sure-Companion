@@ -566,20 +566,25 @@ class _StatsSlivers {
           ),
         )
       else
-        SliverList.list(
-          children: [
-            for (final s in slices)
-              _CategoryRow(
-                key: rowKeys.putIfAbsent(s.key, GlobalKey.new),
-                rowKey: s.key,
-                name: nameOf(s),
-                category: categoryOf(s),
-                color: colorOf(s),
-                amount: amount(s.cents),
-                percent: l10n.statsPercent(_percent(s.cents, total)),
-                blink: blinkKey == s.key ? blinkCount : null,
-              ),
-          ],
+        // Built all at once, not lazily: a tap on a slice must find the row
+        // of a category far down the list to scroll to it (issue #106). The
+        // list holds one row per top-level category, so it is short.
+        SliverToBoxAdapter(
+          child: Column(
+            children: [
+              for (final s in slices)
+                _CategoryRow(
+                  key: rowKeys.putIfAbsent(s.key, GlobalKey.new),
+                  rowKey: s.key,
+                  name: nameOf(s),
+                  category: categoryOf(s),
+                  color: colorOf(s),
+                  amount: amount(s.cents),
+                  percent: l10n.statsPercent(_percent(s.cents, total)),
+                  blink: blinkKey == s.key ? blinkCount : null,
+                ),
+            ],
+          ),
         ),
     ];
   }
