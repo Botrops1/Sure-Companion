@@ -342,6 +342,9 @@ Found while troubleshooting "entries did not sync in the background": the copied
    If the owner agrees, add "the file name and line of a place in the app's own code (issue #97)" to the allowed list in `CLAUDE.md`. If not,
    revert the second part of the PR; the cause of the `_TypeError` stays unknown.
 3. **Not decided here:** the cause of the `_TypeError`. It is not fixed by this work. Issue #97 stays open until a log names the place.
+4. **Decided by the owner (2026-12-17):** the first log from a build with point 2 (app 0.1.0+125) still said only `uiError error=_TypeError`:
+   the trace had no place in the app's own code, so the error is thrown inside Flutter. When that happens, the line now names the first two
+   places in Flutter's or a package's code (`_TypeError@flutter/widgets:framework.dart:5512`). Still code, never data. `CLAUDE.md` allows it.
 
 ### Q35. Earlier entries for notification drafts, and drafts without keyboard (issues #95 and #99)
 Issue #95 asked to "check for similar transactions in local app history to propose category, notes and tags" for drafts from

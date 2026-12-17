@@ -8,6 +8,8 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
 ## [Unreleased]
 
 ### Fixed
+- Copy diagnostics: an error that happens inside Flutter's own code now says where in Flutter it happened, so the
+  `_TypeError` after a notification import (issue #97) can be found.
 - Copy diagnostics now shows what the background check did, also when the app has been running for days. Before, those lines only
   appeared after the app was closed and opened again.
 

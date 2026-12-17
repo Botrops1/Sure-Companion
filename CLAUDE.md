@@ -55,7 +55,8 @@ verified against Sure v0.7.6).
 - Never log, print, put in exceptions shown to logs, or send anywhere: amounts, balances, API keys, tokens,
   passwords, account/category/merchant/tag names, notes/descriptions, emails, server addresses, family names.
 - Allowed in logs: event codes, HTTP method, path **template** (`/transactions/:id`), status code, counts, durations, and the file name and line of a place in the app's own code
-  (`home_screen.dart:123`, issue #97; never the error message or arguments).
+  (`home_screen.dart:123`, issue #97) or, when the app's code is not in the trace, in Flutter's or a package's code
+  (`flutter/widgets:framework.dart:5512`); never the error message or arguments.
 - Use only the app's safe logger. `print`/`debugPrint` are forbidden (lint `avoid_print`). No analytics or crash SDKs.
 - HTTP bodies are never logged, not even in debug builds.
 

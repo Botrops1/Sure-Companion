@@ -528,6 +528,9 @@ the home server is trusted by its own certificate's fingerprint. Server setup: `
   sanitised events, for bug reports. **Since issue #97 (decision Q34, confirmed by the owner 2026-12-17):** an `uiError` or `platformError` line also
   names the first two places in the app's own code that the error went through, as `file.dart:123` (`error=_TypeError@home_screen.dart:123>sync_controller.dart:45`).
   A file name and a line number are code, not data; the message, the arguments and every other part of the stack trace are never read.
+  **Since 2026-12-17 (Q34 point 4):** when no place in the app's own code is in the trace, the line names the first two places in Flutter's
+  or a package's code instead (`error=_TypeError@flutter/widgets:framework.dart:5512>provider:consumer.dart:180`; for Flutter its part, such
+  as `widgets` or `rendering`, for other packages the package name).
 - **Public repo hygiene:** `.gitignore` covers `*.jks`, `*.keystore`, `key.properties`, `.env*`. Test data is invented.
   No real server addresses, emails or amounts in code, tests, issues or screenshots.
 - **Release signing** (see 12.3): one private signing key, stored as GitHub secrets, set up **before the first build

@@ -283,11 +283,43 @@ class SafeLogger {
 
   static const int _maxFrames = 2;
 
+  /// A frame of a package's code (Flutter's or a library's), such as
+  /// `(package:flutter/src/widgets/framework.dart:5512:7)`. Only the package
+  /// name, Flutter's part (`widgets`, `rendering`, `services`, …), the file
+  /// name and the line number are taken from it.
+  static final RegExp _packageFramePattern = RegExp(
+    r'package:([a-z0-9_]+)/(?:src/([a-z0-9_]+)/)?(?:[a-z0-9_]+/)*([a-z0-9_]+\.dart):(\d{1,5})',
+  );
+
+  /// Used only when the trace has no place in this app's own code (issue #97:
+  /// the `_TypeError` was thrown inside Flutter). The first [_maxFrames]
+  /// places in a package's code, as `flutter/widgets:framework.dart:5512`
+  /// (Flutter, with its part) or `provider:provider.dart:300` (any other
+  /// package). Code, never data, like [_appPlaces].
+  static List<String> _packagePlaces(StackTrace? stack) {
+    if (stack == null) return const [];
+    final places = <String>[];
+    for (final match in _packageFramePattern.allMatches(stack.toString())) {
+      final package = match.group(1)!;
+      if (package == 'sure_companion') continue;
+      final part = match.group(2);
+      final owner = package == 'flutter' && part != null
+          ? 'flutter/$part'
+          : package;
+      final place = '$owner:${match.group(3)}:${match.group(4)}';
+      if (!places.contains(place)) places.add(place);
+      if (places.length == _maxFrames) break;
+    }
+    return places;
+  }
+
   /// The type name, followed by `@file.dart:123>other.dart:45` when the stack
-  /// trace shows where in this app the error came from.
+  /// trace shows where in this app the error came from, else by the first
+  /// places in Flutter's or a package's code (`@flutter/widgets:framework.dart:5512`).
   static String _safeErrorLabel(Object error, StackTrace? stack) {
     final type = _safeTypeName(error);
-    final places = _appPlaces(stack);
+    var places = _appPlaces(stack);
+    if (places.isEmpty) places = _packagePlaces(stack);
     return places.isEmpty ? type : '$type@${places.join('>')}';
   }
 

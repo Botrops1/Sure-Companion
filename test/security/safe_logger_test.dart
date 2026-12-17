@@ -162,7 +162,7 @@ void main() {
       );
     });
 
-    test('no trace, or none from the app: the type alone, as before', () {
+    test('no trace, or no readable place: the type alone, as before', () {
       final logger = newLogger()
         ..log(LogEvent.uiError, error: TypeError())
         ..log(LogEvent.uiError, error: TypeError(), stack: StackTrace.empty)
@@ -170,8 +170,8 @@ void main() {
           LogEvent.uiError,
           error: TypeError(),
           stack: StackTrace.fromString(
-            '#0      foo (package:flutter/src/widgets/framework.dart:1:1)\n'
-            '#1      abs 000000723d6fd1ec virt 00000000001151ec _kDartIsolateSnapshotInstructions+0x1\n',
+            '#0      abs 000000723d6fd1ec virt 00000000001151ec _kDartIsolateSnapshotInstructions+0x1\n'
+            '#1      _rootRun (dart:async/zone.dart:1525:13)\n',
           ),
         );
       expect(logger.entries.map((e) => e.errorType), [
@@ -179,6 +179,45 @@ void main() {
         'TypeError',
         'TypeError',
       ]);
+    });
+
+    test('none from the app: the first two places in Flutter or a package', () {
+      final logger = newLogger()
+        ..log(
+          LogEvent.uiError,
+          error: TypeError(),
+          stack: StackTrace.fromString(
+            '#0      _rootRun (dart:async/zone.dart:1525:13)\n'
+            '#1      Element.update (package:flutter/src/widgets/framework.dart:5512:7)\n'
+            '#2      Element.update (package:flutter/src/widgets/framework.dart:5512:7)\n'
+            '#3      Consumer.build (package:provider/src/consumer.dart:180:12)\n'
+            '#4      RenderBox.layout (package:flutter/src/rendering/box.dart:10:1)\n',
+          ),
+        )
+        ..log(
+          LogEvent.platformError,
+          error: StateError('Test Wallet 12,50'),
+          stack: StackTrace.fromString(
+            '#0      Foo.bar (package:flutter/material.dart:3)\n',
+          ),
+        );
+      expect(logger.entries.map((e) => e.errorType), [
+        'TypeError@flutter/widgets:framework.dart:5512>provider:consumer.dart:180',
+        'StateError@flutter:material.dart:3',
+      ]);
+    });
+
+    test('a place in the app wins over places in Flutter', () {
+      final logger = newLogger()
+        ..log(
+          LogEvent.uiError,
+          error: TypeError(),
+          stack: StackTrace.fromString(
+            '#0      Element.update (package:flutter/src/widgets/framework.dart:5512:7)\n'
+            '#1      _HomeState.build (package:sure_companion/ui/home_screen.dart:9:5)\n',
+          ),
+        );
+      expect(logger.entries.single.errorType, 'TypeError@home_screen.dart:9');
     });
 
     test('only a file name and a number are taken, never anything else', () {
