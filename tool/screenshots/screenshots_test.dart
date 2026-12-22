@@ -64,6 +64,14 @@ Future<void> _loadFonts() async {
   ]);
 }
 
+/// Back from a form with something typed in it: the app asks first (Q39).
+Future<void> _leaveForm(WidgetTester tester) async {
+  await tester.pageBack();
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Discard'));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _shot(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
   await tester.runAsync(() async {
@@ -197,7 +205,7 @@ void main() {
     await typeAmount(tester, '12,50');
     await pickCategory(tester, 'Groceries');
     await _shot(tester, 'new-entry');
-    await tester.pageBack();
+    await _leaveForm(tester);
     await tester.pumpAndSettle();
 
     // 3. History.
@@ -263,7 +271,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     await _shot(tester, 'split');
-    await tester.pageBack();
+    await _leaveForm(tester);
     await tester.pumpAndSettle();
     h.sync.appPaused();
     await finish(tester);

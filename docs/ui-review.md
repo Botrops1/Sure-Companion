@@ -1,6 +1,7 @@
 # App interface review (December 2026)
 
-Status: **for review, nothing built yet.** Each finding has an id (U1, U2, …) so we can say "do U3, skip U12".
+Status: **built** (issues #86 to #88). A second review followed in December 2026: see decision Q39 in `open-questions.md`.
+The text below is the review as it was written. Each finding has an id (U1, U2, …) so we can say "do U3, skip U12".
 
 How this was made: the current screens were drawn with the screenshot tool (`tool/screenshots/`, fake server,
 invented data, 400 × 1500 dp) and the code in `lib/ui/` and `lib/app/theme.dart` was read. Nothing was tested on a

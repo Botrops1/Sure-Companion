@@ -1859,3 +1859,18 @@ reviewed with the owner: `docs/mockups/widgets-review.html`.
   loan payment, a one-time entry or an excluded entry made in the web app counts as a normal entry, and both the original and the
   parts of a web split count. Sure's setting "investment contributions are not spending" cannot be read through the API.
   The rings have no animation when switching.
+
+### Second design review (decision Q39)
+
+Rules every screen follows, with the one place in the code that holds each:
+
+- **Unsaved changes:** `LeaveGuard` (`lib/ui/widgets/leave_guard.dart`) around every form. It compares what the user can change with how
+  the form was opened. `PaneRoute` asks the same guard before the other half replaces a form.
+- **Deleting, removing, discarding:** `confirmDestructive` (`lib/ui/widgets/destructive.dart`).
+- **The small line under a transaction:** `entryDetailLine` and `transferDetailLines` (`lib/ui/entry_details.dart`); a category's name
+  comes from `categoryText`.
+- **Expense, income, transfer:** `TypeTabs` (`lib/ui/widgets/type_tabs.dart`).
+- **Bottom of a scrolling page:** `pagePadding` (`lib/ui/widgets/page_padding.dart`) keeps clear of Android's button bar.
+
+Only screens changed: nothing in the queue, the sync, the database or what is sent to the server. Tests:
+`test/ui/design_review_test.dart`.
