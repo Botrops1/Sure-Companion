@@ -10,6 +10,7 @@ import 'sign_in_screen.dart';
 import 'widgets/address_editor.dart';
 import 'widgets/section_heading.dart';
 import 'widgets/destructive.dart';
+import 'widgets/page_padding.dart';
 
 /// Addresses and key, reachable from the home screen. (The full settings
 /// screen arrives in M9; this is the part M1 needs.)
@@ -105,7 +106,7 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
       child: Scaffold(
         appBar: AppBar(title: Text(l10n.connectionTitle)),
         body: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: pagePadding(context, const EdgeInsets.all(16)),
           children: [
             const AddressEditor(),
             const Divider(height: 40),

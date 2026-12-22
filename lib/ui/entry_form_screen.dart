@@ -1511,10 +1511,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 : null,
             primary: FilledButton(
               onPressed: _saving ? null : () => _save(entries, account, usable),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(_saving ? l10n.entrySaving : l10n.entrySave),
-              ),
+              child: Text(_saving ? l10n.entrySaving : l10n.entrySave),
             ),
             // Decision Q25: a quiet second way out, next to the real one.
             // A split (by account or by category) can be kept as a draft too

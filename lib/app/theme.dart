@@ -21,7 +21,10 @@ ThemeData buildTheme(Brightness brightness) {
     onPrimaryContainer: t.textPrimary,
     secondary: t.textSecondary,
     onSecondary: t.textInverse,
-    secondaryContainer: t.surfaceInset,
+    // Chosen chips and the quieter buttons ("Add", "Replace key"). One step
+    // darker than Sure's inset: that one is almost the page's own colour in
+    // light mode, so a chosen chip looked like plain text on the page.
+    secondaryContainer: t.surfaceInsetHover,
     onSecondaryContainer: t.textPrimary,
     tertiary: t.info,
     onTertiary: t.textInverse,
@@ -123,6 +126,25 @@ ThemeData buildTheme(Brightness brightness) {
     chipTheme: ChipThemeData(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(SureTokens.radiusMd),
+      ),
+    ),
+    // A switch that is off: Material draws it in the outline colour, which is
+    // only a hairline here, so it looked greyed out. It is a control the user
+    // can tap, so it gets the colour of secondary text.
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ||
+                states.contains(WidgetState.disabled)
+            ? null
+            : t.textSecondary,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ||
+                states.contains(WidgetState.disabled)
+            ? null
+            : t.textSecondary,
       ),
     ),
     dividerTheme: DividerThemeData(color: t.borderSecondary),

@@ -23,6 +23,7 @@ import 'notification_settings_screen.dart';
 import 'widgets/info_button.dart';
 import 'widgets/section_heading.dart';
 import 'panes.dart';
+import 'widgets/page_padding.dart';
 
 /// Plan 13, screen 12: everything the user can set, in one list. The server
 /// addresses and the key have their own screen (it came with M1); the rest is
@@ -248,7 +249,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: pagePadding(context, const EdgeInsets.symmetric(vertical: 8)),
         children: [
           _SectionHeader(l10n.settingsSectionConnection),
           ListTile(

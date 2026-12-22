@@ -9,6 +9,7 @@ import 'notification_mask_editor_screen.dart';
 import 'widgets/section_heading.dart';
 import 'widgets/info_button.dart';
 import 'panes.dart';
+import 'widgets/page_padding.dart';
 
 /// "Payment notifications" (decision Q25): the switch, whether Android allows
 /// notification access, and the apps whose messages become drafts.
@@ -70,7 +71,7 @@ class _NotificationSettingsScreenState
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: pagePadding(context, const EdgeInsets.symmetric(vertical: 8)),
         children: [
           SwitchListTile(
             title: Text(l10n.notificationsSwitch),
@@ -293,7 +294,7 @@ class _WatchedAppScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.notificationsAppTitle(app.label))),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: pagePadding(context, const EdgeInsets.symmetric(vertical: 8)),
         children: [
           SwitchListTile(
             title: Text(l10n.notificationsReminderSwitch),

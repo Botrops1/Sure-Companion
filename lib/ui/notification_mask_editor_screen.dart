@@ -219,10 +219,7 @@ class _NotificationMaskEditorScreenState
           actions: BottomActions(
             primary: FilledButton(
               onPressed: _saving ? null : _save,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(l10n.maskSave),
-              ),
+              child: Text(l10n.maskSave),
             ),
           ),
           content: ListView(

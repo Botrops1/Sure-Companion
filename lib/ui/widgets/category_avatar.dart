@@ -82,7 +82,7 @@ class ColorDot extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: color ?? Theme.of(context).colorScheme.outline,
+          color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
           shape: BoxShape.circle,
         ),
       ),

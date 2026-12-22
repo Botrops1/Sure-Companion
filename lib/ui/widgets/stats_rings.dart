@@ -48,7 +48,9 @@ class StatsRings extends StatelessWidget {
       builder: (context, constraints) {
         final size = math.min(constraints.maxWidth, maxSize);
         final geometry = RingGeometry(size);
-        final track = Theme.of(context).colorScheme.surfaceContainerHighest;
+        // In light mode the container grey is the page's own colour, so an
+        // empty month showed no ring at all.
+        final track = Theme.of(context).colorScheme.secondaryContainer;
         return Center(
           child: SizedBox(
             width: size,

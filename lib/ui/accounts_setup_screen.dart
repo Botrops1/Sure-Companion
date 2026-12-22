@@ -7,6 +7,7 @@ import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import 'l10n_text.dart';
 import 'widgets/section_heading.dart';
+import 'widgets/page_padding.dart';
 
 /// Add accounts to the app, choose which of them the home screen lists (the
 /// eye), remove them (the red minus) and drag them into order (plan 13,
@@ -23,7 +24,7 @@ class AccountsSetupScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.accountsTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context, const EdgeInsets.all(16)),
         children: [
           if (!accounts.hasDownloadedAccounts)
             _NothingDownloaded(

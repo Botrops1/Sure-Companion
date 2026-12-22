@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/app_info.dart';
 import '../l10n/app_localizations.dart';
+import 'widgets/page_padding.dart';
 
 /// Public source repository (AGPL-3.0 requires the source to be available).
 const String sourceCodeUrl = 'https://github.com/Botrops1/Sure-Companion';
@@ -22,7 +23,7 @@ class AboutScreen extends StatelessWidget {
         builder: (context, snapshot) {
           final info = snapshot.data;
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: pagePadding(context, const EdgeInsets.all(16)),
             children: [
               Text(l10n.appName, style: textTheme.headlineMedium),
               const SizedBox(height: 8),

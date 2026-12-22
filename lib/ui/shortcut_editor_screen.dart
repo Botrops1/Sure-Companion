@@ -352,10 +352,7 @@ class _ShortcutEditorScreenState extends State<ShortcutEditorScreen> {
                 : null,
             primary: FilledButton(
               onPressed: _saving ? null : () => _save(problems),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(l10n.shortcutSave),
-              ),
+              child: Text(l10n.shortcutSave),
             ),
           ),
           content: ListView(

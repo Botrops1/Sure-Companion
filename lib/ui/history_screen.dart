@@ -24,6 +24,7 @@ import 'widgets/category_avatar.dart';
 import 'widgets/entry_row.dart';
 import 'panes.dart';
 import 'time_text.dart';
+import 'widgets/page_padding.dart';
 
 /// Plan 13, screen 7: the current month (the family's month start day), newest
 /// day first. Search, filters and sorting (issue #50, decision Q26) work on the
@@ -229,7 +230,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 child: visible.isEmpty
                     ? ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.all(24),
+                        padding: pagePadding(context, const EdgeInsets.all(24)),
                         children: [
                           const SizedBox(height: 48),
                           Icon(
@@ -316,8 +317,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
             tooltip: count == 0
                 ? l10n.historyFilterButton
                 : l10n.historyFilterButtonCount(count),
+            // Not the red of Material's badge: red is kept for problems.
             icon: Badge(
               isLabelVisible: count > 0,
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              textColor: Theme.of(context).colorScheme.onPrimary,
               label: Text('$count'),
               child: const Icon(Icons.filter_list),
             ),
@@ -498,7 +502,7 @@ class _EntryList extends StatelessWidget {
 
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(top: 8, bottom: 96),
+      padding: pagePadding(context, const EdgeInsets.only(top: 8, bottom: 24)),
       itemCount: rows.length + 1,
       itemBuilder: (context, index) {
         if (index == rows.length) return footer;

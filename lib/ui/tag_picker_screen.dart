@@ -6,6 +6,7 @@ import '../domain/tag.dart';
 import '../l10n/app_localizations.dart';
 import '../state/lookups_controller.dart';
 import 'widgets/category_avatar.dart';
+import 'widgets/page_padding.dart';
 
 /// The tag picker (plan 13, screen 6): every tag as a chip with its colour; tap
 /// to switch on or off. Returns the chosen ids with "Done" (the back button
@@ -96,7 +97,7 @@ class _TagPickerScreenState extends State<TagPickerScreen> {
             ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: pagePadding(context, const EdgeInsets.all(16)),
               children: [
                 if (tags.isEmpty && !canCreate)
                   Text(l10n.tagPickerEmpty)

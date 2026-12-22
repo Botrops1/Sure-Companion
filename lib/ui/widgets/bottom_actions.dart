@@ -21,9 +21,15 @@ class BottomActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final secondary = this.secondary;
     final message = this.message;
+    // One height for the main button on every screen.
+    const height = ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size(64, 52)),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
     return Material(
       color: scheme.surface,
       child: SafeArea(
@@ -45,7 +51,15 @@ class BottomActions extends StatelessWidget {
                     Flexible(child: secondary),
                     const SizedBox(width: 8),
                   ],
-                  Expanded(flex: 2, child: primary),
+                  Expanded(
+                    flex: 2,
+                    child: FilledButtonTheme(
+                      data: FilledButtonThemeData(
+                        style: height.merge(theme.filledButtonTheme.style),
+                      ),
+                      child: primary,
+                    ),
+                  ),
                 ],
               ),
             ],
