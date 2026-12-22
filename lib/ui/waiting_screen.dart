@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../domain/date_period.dart';
 import '../domain/entry.dart';
 import '../domain/money.dart';
-import '../domain/sure_date_format.dart';
 import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
+import '../state/connection_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/sync_controller.dart';
+import 'amount_colors.dart';
 import 'entry_actions.dart';
-import 'widgets/elapsed.dart';
+import 'entry_details.dart';
 import 'l10n_text.dart';
 import 'widgets/bottom_actions.dart';
-import 'amount_colors.dart';
 import 'widgets/category_avatar.dart';
+import 'widgets/elapsed.dart';
 import 'widgets/entry_row.dart';
 
 /// Plan 13, screen 8: every entry the server does not have yet, with its state
@@ -101,14 +101,7 @@ class _EntryCard extends StatelessWidget {
     String nameOf(Entry? half) => half == null
         ? '?'
         : accounts.accountName(half.accountId) ?? l10n.waitingUnknownAccount;
-    final accountName = nameOf(entry);
-    final categoryName = entries.categoryLabel(entry.categoryId);
     final category = entries.categoryById(entry.categoryId);
-    // The family's date format, like the history (issue #86, U1).
-    final day = parseIsoDate(entry.date);
-    final date = day == null
-        ? entry.date
-        : formatSureDate(day, entries.dateFormat);
     final amount = transfer == null
         ? accounts.money.format(Money(entry.signedCents, entry.currency))
         : accounts.money.format(Money(transfer.amountCents, transfer.currency));
@@ -158,15 +151,10 @@ class _EntryCard extends StatelessWidget {
                         ),
                   style: textTheme.bodyLarge,
                 ),
-                lines: [
-                  transfer != null
-                      ? date
-                      : [
-                          accountName,
-                          categoryName ?? l10n.waitingUnknownCategory,
-                          date,
-                        ].join(' · '),
-                ],
+                // The same line, in the same order, as in the history.
+                lines: transfer != null
+                    ? transferDetailLines(context, transfer, showDate: true)
+                    : [entryDetailLine(context, entry, showDate: true)],
                 badge: red ? EntryBadge.attention : EntryBadge.waiting,
                 amount: amount,
                 amountColor: amountColor(
@@ -208,7 +196,13 @@ class _EntryCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            entryStatusText(l10n, entry),
+                            entryStatusText(
+                              l10n,
+                              entry,
+                              login: context
+                                  .watch<ConnectionController>()
+                                  .usesLogin,
+                            ),
                             style: textTheme.bodyMedium,
                           ),
                         ),

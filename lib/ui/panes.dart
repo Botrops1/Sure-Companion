@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../l10n/app_localizations.dart';
+import 'widgets/destructive.dart';
 
 /// Two halves on a wide screen (issue #102): an unfolded foldable or a tablet.
 ///
@@ -264,6 +265,10 @@ class PaneRoute<T> extends PageRoute<T> with MaterialRouteTransitionMixin<T> {
   /// A form the user types into. Replacing it from the other half asks first,
   /// because what was typed would be lost.
   final bool isEditor;
+
+  /// Set by the form itself (`LeaveGuard`): whether something would be lost.
+  /// Null while it did not say: then the question is asked.
+  bool Function()? hasUnsavedChanges;
 
   bool get _wide => panes?.wide ?? false;
 
@@ -533,7 +538,9 @@ Future<bool> _closeRightHalf(
     final top = controller.top;
     if (top == null || identical(top, caller)) return true;
     if (top is PaneRoute && top.isEditor) {
-      final leave = await _confirmLeaveForm(context);
+      final leave =
+          !(top.hasUnsavedChanges?.call() ?? true) ||
+          await _confirmLeaveForm(context);
       if (!leave || !context.mounted || !top.isActive) return false;
       navigator.removeRoute(top);
       continue;
@@ -557,8 +564,9 @@ Future<bool> _confirmLeaveForm(BuildContext context) async {
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(l10n.paneLeaveFormKeep),
         ),
-        TextButton(
+        FilledButton(
           key: const Key('pane-leave-form'),
+          style: destructiveFilledStyle(context),
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(l10n.paneLeaveFormLeave),
         ),

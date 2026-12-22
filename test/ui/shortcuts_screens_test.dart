@@ -672,7 +672,7 @@ void main() {
       await tester.tap(find.text('Manage'));
       await tester.pumpAndSettle();
       // Drag "Bus" (the last one) to the top by its handle.
-      final handles = find.byTooltip('Drag to reorder');
+      final handles = find.byTooltip('Drag to change the order');
       expect(handles, findsNWidgets(3));
       await tester.timedDrag(
         handles.at(2),

@@ -7,6 +7,7 @@ import '../../domain/server_address.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/connection_controller.dart';
 import '../l10n_text.dart';
+import 'destructive.dart';
 import 'section_heading.dart';
 
 enum _TestState { testing, reachable, notReachable, untrusted }
@@ -82,6 +83,20 @@ class _AddressEditorState extends State<AddressEditor> {
     await _test(controller, now);
   }
 
+  Future<void> _remove(ConnectionController controller, String text) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await confirmDestructive(
+      context,
+      title: l10n.addressRemoveConfirmTitle,
+      body: l10n.addressRemoveConfirmBody,
+      action: l10n.addressRemove,
+    );
+    if (!confirmed) return;
+    // The list may have changed while the dialog was open.
+    final now = controller.settings.addresses.indexOf(text);
+    if (now >= 0) await controller.removeAddress(now);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -106,7 +121,7 @@ class _AddressEditorState extends State<AddressEditor> {
             test: _tests[settings.addresses[i]],
             onTest: () => _test(controller, i),
             onMove: (delta) => controller.moveAddress(i, delta),
-            onRemove: () => controller.removeAddress(i),
+            onRemove: () => _remove(controller, settings.addresses[i]),
           ),
         const SizedBox(height: 8),
         if (full)

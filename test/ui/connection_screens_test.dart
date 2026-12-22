@@ -187,6 +187,9 @@ void main() {
 
       await tester.tap(find.byTooltip('Remove address').first);
       await tester.pumpAndSettle();
+      expect(find.text('Remove this address?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirm-destructive')));
+      await tester.pumpAndSettle();
       expect(harness.controller.settings.addresses, ['https://a.example.org']);
     });
 

@@ -45,22 +45,31 @@ class BottomActions extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: message,
                 ),
-              Row(
-                children: [
-                  if (secondary != null) ...[
-                    Flexible(child: secondary),
-                    const SizedBox(width: 8),
-                  ],
-                  Expanded(
-                    flex: 2,
-                    child: FilledButtonTheme(
-                      data: FilledButtonThemeData(
-                        style: height.merge(theme.filledButtonTheme.style),
+              LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  children: [
+                    if (secondary != null) ...[
+                      // As wide as its text, at most 40% of the row: the main
+                      // button takes all the rest, so its edge lines up with
+                      // the form above.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth * 0.4,
+                        ),
+                        child: secondary,
                       ),
-                      child: primary,
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: FilledButtonTheme(
+                        data: FilledButtonThemeData(
+                          style: height.merge(theme.filledButtonTheme.style),
+                        ),
+                        child: primary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),

@@ -162,6 +162,8 @@ void main() {
 
       await tester.tap(find.byTooltip('Remove Test Wallet from the app'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm-destructive')));
+      await tester.pumpAndSettle();
       expect(shownOnSetup(tester), isEmpty);
       expect(find.text('Test Wallet'), findsOneWidget, reason: 'listed below');
       await goBack(tester);
@@ -251,6 +253,8 @@ void main() {
       await tester.tap(homeSwitch('a1'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Remove Test Wallet from the app'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm-destructive')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Test Wallet'));
       await tester.pumpAndSettle();
@@ -476,6 +480,8 @@ void main() {
       await openChooser(tester);
       expect(find.text('Not found on the server any more'), findsOneWidget);
       await tester.tap(find.byTooltip('Remove Test Savings from the app'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm-destructive')));
       await tester.pumpAndSettle();
       expect(
         find.text('Test Savings'),

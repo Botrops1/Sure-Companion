@@ -15,9 +15,9 @@ import '../state/entries_controller.dart';
 import '../state/sync_controller.dart' show OlderResult;
 import 'panes.dart';
 import 'widgets/category_avatar.dart';
-import 'widgets/stats_rings.dart';
-import 'widgets/page_padding.dart';
 import 'widgets/entry_row.dart';
+import 'widgets/page_padding.dart';
+import 'widgets/stats_rings.dart';
 
 /// The stats of [month] from the phone's own copy (issue #106): for the
 /// accounts on the home screen, or with [allAccounts] for every account added
@@ -332,7 +332,8 @@ class _StatsScreenState extends State<StatsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.statsTitle),
+        // Shrinks a little instead of ending in "…" with large text.
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.statsTitle)),
         actions: [
           // Which accounts count: the ones on the home screen, or all added
           // to the app (owner's request after the first phone test).
@@ -584,8 +585,8 @@ class _StatsBody {
     }
 
     String nameOf(StatsSlice s) {
-      if (s.categoryId == null) return l10n.statsUncategorized;
-      return categoryOf(s)?.name ?? l10n.statsUnknownCategory;
+      if (s.categoryId == null) return l10n.categoryUncategorized;
+      return categoryOf(s)?.name ?? l10n.waitingUnknownCategory;
     }
 
     final slices = stats.slicesOf(active);

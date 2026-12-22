@@ -8,7 +8,6 @@ import '../domain/date_period.dart';
 import '../domain/entry.dart';
 import '../domain/history_filter.dart';
 import '../domain/money.dart';
-import '../domain/sure_date_format.dart';
 import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
@@ -18,12 +17,13 @@ import '../state/lookups_controller.dart';
 import '../state/sync_controller.dart' show OlderResult;
 import 'amount_colors.dart';
 import 'entry_actions.dart';
+import 'entry_details.dart';
 import 'history_filter_screen.dart';
 import 'l10n_text.dart';
-import 'widgets/category_avatar.dart';
-import 'widgets/entry_row.dart';
 import 'panes.dart';
 import 'time_text.dart';
+import 'widgets/category_avatar.dart';
+import 'widgets/entry_row.dart';
 import 'widgets/page_padding.dart';
 
 /// Plan 13, screen 7: the current month (the family's month start day), newest
@@ -435,16 +435,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       case DatePreset.custom:
         final from = f.customStart == null
             ? '…'
-            : _day(f.customStart!, pattern);
-        final to = f.customEnd == null ? '…' : _day(f.customEnd!, pattern);
+            : dayText(f.customStart!, pattern);
+        final to = f.customEnd == null ? '…' : dayText(f.customEnd!, pattern);
         return '$from – $to';
     }
-  }
-
-  /// A stored `yyyy-MM-dd` in the family's date format.
-  static String _day(String iso, String pattern) {
-    final date = parseIsoDate(iso);
-    return date == null ? iso : formatSureDate(date, pattern);
   }
 }
 
@@ -732,34 +726,10 @@ class _EntryTile extends StatelessWidget {
     final accounts = context.watch<AccountsController>();
     final entries = context.watch<EntriesController>();
 
-    final accountName =
-        accounts.accountName(entry.accountId) ?? l10n.waitingUnknownAccount;
-    final lines = entry.splitLines;
-    // A split names every part with its amount: "Gifts 30,00 € + Household
-    // 20,50 €".
-    final categoryName = lines == null
-        ? entries.categoryLabel(entry.categoryId) ?? l10n.waitingUnknownCategory
-        : [
-            for (final line in lines)
-              '${entries.categoryLabel(line.categoryId) ?? l10n.waitingUnknownCategory} '
-                  '${accounts.money.format(Money(line.cents, entry.currency))}',
-          ].join(' + ');
     final amount = accounts.money.format(
       Money(entry.signedCents, entry.currency),
     );
     final category = entries.categoryById(entry.categoryId);
-    // Issue #59: with a note, the note is the big line and the merchant moves
-    // to the small line; without one the name already is the merchant's.
-    final merchantName = historyMerchantLine(
-      entryName: entry.name,
-      merchantName:
-          context
-              .watch<LookupsController>()
-              .merchantById(entry.merchantId)
-              ?.name ??
-          entry.newMerchantName,
-    );
-
     // What is special about this entry: a problem or a read-only reason is a
     // line of its own; waiting is a clock badge on the icon (issue #87, U24).
     Widget? status;
@@ -798,14 +768,7 @@ class _EntryTile extends StatelessWidget {
           ? const PlainEntryAvatar()
           : CategoryAvatar(category, size: entryAvatarSize),
       title: Text(entry.name, style: textTheme.bodyLarge),
-      lines: [
-        [
-          if (showDate) _dayOf(entry.date, entries.dateFormat),
-          ?merchantName,
-          accountName,
-          categoryName,
-        ].join(' · '),
-      ],
+      lines: [entryDetailLine(context, entry, showDate: showDate)],
       status: status,
       badge: badge,
       elapsed: elapsed,
@@ -884,10 +847,6 @@ class _TransferTile extends StatelessWidget {
     final from = nameOf(transfer.out);
     final to = nameOf(transfer.into);
     final title = l10n.entryTransferTitle(from, to);
-    final note = transfer.typedNote(
-      fromName: transfer.out == null ? null : from,
-      toName: transfer.into == null ? null : to,
-    );
     final amount = accounts.money.format(
       Money(transfer.amountCents, transfer.currency),
     );
@@ -927,7 +886,7 @@ class _TransferTile extends StatelessWidget {
         excludeSemantics: true,
         child: Text(title, style: textTheme.bodyLarge),
       ),
-      lines: [if (showDate) _dayOf(transfer.date, entries.dateFormat), ?note],
+      lines: transferDetailLines(context, transfer, showDate: showDate),
       status: status,
       badge: badge,
       elapsed: elapsed,
@@ -960,24 +919,6 @@ class _TransferTile extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A stored `yyyy-MM-dd` in the family's date format.
-String _dayOf(String iso, String pattern) {
-  final date = parseIsoDate(iso);
-  return date == null ? iso : formatSureDate(date, pattern);
-}
-
-/// The merchant to write in the small line of a history row (issue #59): only
-/// when the big line is a note, that is, when it is not the merchant's own name.
-String? historyMerchantLine({
-  required String entryName,
-  required String? merchantName,
-}) {
-  final merchant = merchantName?.trim();
-  if (merchant == null || merchant.isEmpty) return null;
-  if (entryName.trim().toLowerCase() == merchant.toLowerCase()) return null;
-  return merchant;
 }
 
 /// One line of the history, with its date, for the home screen's recent

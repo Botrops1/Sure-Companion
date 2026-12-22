@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../domain/account.dart';
 import '../domain/amount_input.dart';
-import '../domain/money.dart';
 import '../domain/entry.dart';
+import '../domain/money.dart';
 import '../domain/shortcut.dart';
 import '../l10n/app_localizations.dart';
 import '../security/safe_logger.dart';
@@ -18,10 +18,12 @@ import 'l10n_text.dart';
 import 'merchant_picker_screen.dart';
 import 'shortcut_checks.dart';
 import 'tag_picker_screen.dart';
-import 'widgets/category_avatar.dart';
-import 'widgets/section_heading.dart';
-import 'widgets/destructive.dart';
 import 'widgets/bottom_actions.dart';
+import 'widgets/category_avatar.dart';
+import 'widgets/destructive.dart';
+import 'widgets/leave_guard.dart';
+import 'widgets/section_heading.dart';
+import 'widgets/type_tabs.dart';
 
 /// Makes a shortcut, or changes one ([shortcutId]). Everything except the name
 /// is optional: a shortcut fills in what it holds. A part that points at
@@ -259,31 +261,33 @@ class _ShortcutEditorScreenState extends State<ShortcutEditorScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final controller = context.read<ShortcutsController>();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.shortcutDeleteConfirmTitle),
-        content: Text(l10n.shortcutDeleteConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            style: destructiveFilledStyle(context),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.shortcutDelete),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDestructive(
+      context,
+      title: l10n.shortcutDeleteConfirmTitle,
+      body: l10n.shortcutDeleteConfirmBody,
+      action: l10n.shortcutDelete,
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     await controller.delete(widget.shortcutId!);
     navigator.pop();
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l10n.shortcutDeleted)));
   }
+
+  /// Everything the user can change here, for [LeaveGuard].
+  String _formState() => [
+    _label.text,
+    _type.name,
+    _accountId,
+    _toAccountId,
+    _amount.text,
+    _categoryId,
+    _merchantId,
+    _newMerchantName,
+    ([..._tagIds]..sort()).join(','),
+    _note.text,
+  ].join('\n');
 
   @override
   Widget build(BuildContext context) {
@@ -327,303 +331,318 @@ class _ShortcutEditorScreenState extends State<ShortcutEditorScreen> {
         ? null
         : accounts.accountById(_accountId!);
     final targets = _targets(usable, fromAccount);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_editing ? l10n.shortcutEditTitle : l10n.shortcutNewTitle),
-        actions: [
-          if (_editing)
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
-              tooltip: l10n.shortcutDelete,
-              onPressed: _saving ? null : _delete,
-            ),
-        ],
-      ),
-      body: SafeArea(
-        child: WithBottomActions(
-          // Pinned under the form, above the keyboard (issue #87, U8).
-          actions: BottomActions(
-            // In the pinned bar, so it is seen wherever the form is scrolled.
-            message: _saveFailed
-                ? Text(
-                    l10n.shortcutSaveError,
-                    style: textTheme.bodyMedium?.copyWith(color: scheme.error),
-                  )
-                : null,
-            primary: FilledButton(
-              onPressed: _saving ? null : () => _save(problems),
-              child: Text(l10n.shortcutSave),
-            ),
+    return LeaveGuard(
+      saving: _saving,
+      fields: [_label, _note, _amount],
+      current: _formState,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            _editing ? l10n.shortcutEditTitle : l10n.shortcutNewTitle,
           ),
-          content: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              TextField(
-                controller: _label,
-                autofocus: !_editing,
-                enabled: !_saving,
-                textCapitalization: TextCapitalization.sentences,
-                inputFormatters: [
-                  LengthLimitingTextInputFormatter(maxShortcutLabelLength),
-                ],
-                decoration: InputDecoration(
-                  labelText: l10n.shortcutLabelLabel,
-                  helperText: l10n.shortcutLabelHelper(maxShortcutLabelLength),
-                  helperMaxLines: 2,
-                  errorText: _triedToSave && labelEmpty
-                      ? l10n.shortcutLabelRequired
-                      : null,
-                ),
+          actions: [
+            if (_editing)
+              IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: l10n.shortcutDelete,
+                onPressed: _saving ? null : _delete,
               ),
-              const SizedBox(height: 16),
-              SegmentedButton<EntryType>(
-                segments: [
-                  ButtonSegment(
-                    value: EntryType.expense,
-                    label: Text(l10n.entryTypeExpense),
-                  ),
-                  ButtonSegment(
-                    value: EntryType.income,
-                    label: Text(l10n.entryTypeIncome),
-                  ),
-                  ButtonSegment(
-                    value: EntryType.transferOut,
-                    label: Text(l10n.entryTypeTransfer),
-                  ),
-                ],
-                selected: {_type},
-                onSelectionChanged: _saving
-                    ? null
-                    : (value) => setState(() {
-                        _type = value.first;
-                        if (!_isTransfer) _toAccountId = null;
-                      }),
+          ],
+        ),
+        body: SafeArea(
+          child: WithBottomActions(
+            // Pinned under the form, above the keyboard (issue #87, U8).
+            actions: BottomActions(
+              // In the pinned bar, so it is seen wherever the form is scrolled.
+              message: _saveFailed
+                  ? Text(
+                      l10n.shortcutSaveError,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.error,
+                      ),
+                    )
+                  : null,
+              primary: FilledButton(
+                onPressed: _saving ? null : () => _save(problems),
+                child: Text(l10n.shortcutSave),
               ),
-              const SizedBox(height: 24),
-              SectionHeading(l10n.shortcutFillsIn),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String?>(
-                key: ValueKey(
-                  'shortcut-account-$_accountId-${problems.account}-$_isTransfer',
-                ),
-                initialValue: _accountId,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: _isTransfer
-                      ? l10n.entryTransferFromLabel
-                      : l10n.shortcutAccountLabel,
-                  errorText: _triedToSave && problems.account
-                      ? replace
-                      : (_triedToSave && _isTransfer && _accountId == null
-                            ? l10n.shortcutFromRequired
-                            : null),
-                ),
-                items: [
-                  // An expense or income may leave the account open: the form then
-                  // uses the account used last. A transfer needs both.
-                  if (!_isTransfer)
-                    DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text(l10n.shortcutAccountAny),
-                    ),
-                  for (final Account a in usable)
-                    DropdownMenuItem<String?>(
-                      value: a.id,
-                      child: Text(a.name, overflow: TextOverflow.ellipsis),
-                    ),
-                  if (goneAccountId != null)
-                    DropdownMenuItem<String?>(
-                      value: goneAccountId,
-                      child: Text(l10n.shortcutGoneValue, style: goneStyle),
-                    ),
-                ],
-                onChanged: _saving
-                    ? null
-                    : (value) => setState(() {
-                        _accountId = value;
-                        // The second account must have the same currency.
-                        final to = _toAccountId == null
-                            ? null
-                            : accounts.accountById(_toAccountId!);
-                        final from = value == null
-                            ? null
-                            : accounts.accountById(value);
-                        if (to != null &&
-                            !to.isGone &&
-                            (from == null || to.currency != from.currency)) {
-                          _toAccountId = null;
-                        }
-                      }),
-              ),
-              if (_isTransfer) ...[
-                const SizedBox(height: 16),
-                if (fromAccount != null &&
-                    targets.isEmpty &&
-                    goneToAccountId == null &&
-                    !problems.account)
-                  Text(l10n.entryTransferNoTarget)
-                else
-                  DropdownButtonFormField<String?>(
-                    key: ValueKey(
-                      'shortcut-to-$_accountId-$_toAccountId-${problems.toAccount}',
-                    ),
-                    initialValue: _toAccountId,
-                    isExpanded: true,
-                    hint: Text(l10n.entryTransferToChoose),
-                    decoration: InputDecoration(
-                      labelText: l10n.entryTransferToLabel,
-                      errorText: _triedToSave && problems.toAccount
-                          ? replace
-                          : (_triedToSave && _toAccountId == null
-                                ? l10n.entryTransferToRequired
-                                : null),
-                    ),
-                    items: [
-                      for (final Account a in targets)
-                        DropdownMenuItem<String?>(
-                          value: a.id,
-                          child: Text(a.name, overflow: TextOverflow.ellipsis),
-                        ),
-                      if (goneToAccountId != null)
-                        DropdownMenuItem<String?>(
-                          value: goneToAccountId,
-                          child: Text(l10n.shortcutGoneValue, style: goneStyle),
-                        ),
-                    ],
-                    onChanged: _saving || fromAccount == null
-                        ? null
-                        : (value) => setState(() => _toAccountId = value),
-                  ),
-              ],
-              const SizedBox(height: 16),
-              TextField(
-                controller: _amount,
-                enabled: !_saving,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                  LengthLimitingTextInputFormatter(20),
-                ],
-                decoration: InputDecoration(
-                  labelText: l10n.shortcutAmountLabel,
-                  suffixText: fromAccount == null
-                      ? null
-                      : accounts.money.symbolFor(fromAccount.currency),
-                  helperText: fromAccount == null
-                      ? l10n.shortcutAmountNeedsAccount
-                      : l10n.shortcutAmountHelper,
-                  helperMaxLines: 2,
-                  errorText: _amountError(l10n, fromAccount),
-                  errorMaxLines: 3,
-                ),
-              ),
-              if (!_isTransfer) ...[
-                const SizedBox(height: 16),
-                _PickerField(
-                  label: l10n.shortcutCategoryLabel,
+            ),
+            content: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                TextField(
+                  controller: _label,
+                  autofocus: !_editing,
                   enabled: !_saving,
-                  onTap: () => _pickCategory(problems.category),
-                  onClear: _categoryId == null
-                      ? null
-                      : () => setState(() => _categoryId = null),
-                  clearTooltip: l10n.shortcutClear,
-                  errorText: _triedToSave && problems.category ? replace : null,
-                  child: problems.category
-                      ? Text(l10n.shortcutGoneValue, style: goneStyle)
-                      : (category == null
-                            ? Text(
-                                l10n.shortcutCategoryChoose,
-                                style: mutedStyle,
-                              )
-                            : Row(
-                                children: [
-                                  CategoryAvatar(category, size: 24),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      category.label,
-                                      style: textTheme.bodyLarge,
-                                    ),
-                                  ),
-                                ],
-                              )),
+                  textCapitalization: TextCapitalization.sentences,
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(maxShortcutLabelLength),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: l10n.shortcutLabelLabel,
+                    helperText: l10n.shortcutLabelHelper(
+                      maxShortcutLabelLength,
+                    ),
+                    helperMaxLines: 2,
+                    errorText: _triedToSave && labelEmpty
+                        ? l10n.shortcutLabelRequired
+                        : null,
+                  ),
                 ),
                 const SizedBox(height: 16),
-                _PickerField(
-                  label: l10n.shortcutMerchantLabel,
-                  enabled: !_saving,
-                  onTap: () => _pickMerchant(problems.merchant),
-                  onClear: _merchantId == null && _newMerchantName == null
+                TypeTabs(
+                  selected: _type,
+                  onChanged: _saving
                       ? null
-                      : () => setState(() {
-                          _merchantId = null;
-                          _newMerchantName = null;
+                      : (value) => setState(() {
+                          _type = value;
+                          if (!_isTransfer) _toAccountId = null;
                         }),
-                  clearTooltip: l10n.shortcutClear,
-                  errorText: _triedToSave && problems.merchant ? replace : null,
-                  child: problems.merchant
-                      ? Text(l10n.shortcutGoneValue, style: goneStyle)
-                      : Text(
-                          _newMerchantName ??
-                              lookups.merchantById(_merchantId)?.name ??
-                              l10n.shortcutMerchantChoose,
-                          style: _newMerchantName == null && _merchantId == null
-                              ? mutedStyle
-                              : textTheme.bodyLarge,
-                        ),
                 ),
-              ],
-              const SizedBox(height: 16),
-              TextField(
-                controller: _note,
-                enabled: !_saving,
-                textCapitalization: TextCapitalization.sentences,
-                inputFormatters: [LengthLimitingTextInputFormatter(200)],
-                decoration: InputDecoration(labelText: l10n.shortcutNoteLabel),
-              ),
-              if (!_isTransfer) ...[
-                const SizedBox(height: 16),
-                _PickerField(
-                  label: l10n.shortcutTagsLabel,
-                  enabled: !_saving,
-                  onTap: _pickTags,
-                  onClear: _tagIds.isEmpty || problems.tagIds.isNotEmpty
-                      ? null
-                      : () => setState(() => _tagIds = []),
-                  clearTooltip: l10n.shortcutClear,
-                  errorText: _triedToSave && problems.tagIds.isNotEmpty
-                      ? replace
-                      : null,
-                  child: _tagIds.isEmpty
-                      ? Text(l10n.shortcutTagsChoose, style: mutedStyle)
-                      : Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            for (final id in _tagIds)
-                              _tagChip(l10n, lookups, id, problems),
-                          ],
-                        ),
+                const SizedBox(height: 24),
+                SectionHeading(
+                  // A transfer needs both accounts.
+                  _isTransfer
+                      ? l10n.shortcutFillsInTransfer
+                      : l10n.shortcutFillsIn,
                 ),
-                if (problems.tagIds.isNotEmpty)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: _saving
-                          ? null
-                          : () => setState(() {
-                              _tagIds = [
-                                for (final id in _tagIds)
-                                  if (!problems.tagIds.contains(id)) id,
-                              ];
-                            }),
-                      child: Text(l10n.resolveRemoveTags),
-                    ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  key: ValueKey(
+                    'shortcut-account-$_accountId-${problems.account}-$_isTransfer',
                   ),
+                  initialValue: _accountId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: _isTransfer
+                        ? l10n.entryTransferFromLabel
+                        : l10n.shortcutAccountLabel,
+                    errorText: _triedToSave && problems.account
+                        ? replace
+                        : (_triedToSave && _isTransfer && _accountId == null
+                              ? l10n.shortcutFromRequired
+                              : null),
+                  ),
+                  items: [
+                    // An expense or income may leave the account open: the form then
+                    // uses the account used last. A transfer needs both.
+                    if (!_isTransfer)
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(l10n.shortcutAccountAny),
+                      ),
+                    for (final Account a in usable)
+                      DropdownMenuItem<String?>(
+                        value: a.id,
+                        child: Text(a.name, overflow: TextOverflow.ellipsis),
+                      ),
+                    if (goneAccountId != null)
+                      DropdownMenuItem<String?>(
+                        value: goneAccountId,
+                        child: Text(l10n.shortcutGoneValue, style: goneStyle),
+                      ),
+                  ],
+                  onChanged: _saving
+                      ? null
+                      : (value) => setState(() {
+                          _accountId = value;
+                          // The second account must have the same currency.
+                          final to = _toAccountId == null
+                              ? null
+                              : accounts.accountById(_toAccountId!);
+                          final from = value == null
+                              ? null
+                              : accounts.accountById(value);
+                          if (to != null &&
+                              !to.isGone &&
+                              (from == null || to.currency != from.currency)) {
+                            _toAccountId = null;
+                          }
+                        }),
+                ),
+                if (_isTransfer) ...[
+                  const SizedBox(height: 16),
+                  if (fromAccount != null &&
+                      targets.isEmpty &&
+                      goneToAccountId == null &&
+                      !problems.account)
+                    Text(l10n.entryTransferNoTarget)
+                  else
+                    DropdownButtonFormField<String?>(
+                      key: ValueKey(
+                        'shortcut-to-$_accountId-$_toAccountId-${problems.toAccount}',
+                      ),
+                      initialValue: _toAccountId,
+                      isExpanded: true,
+                      hint: Text(l10n.entryTransferToChoose),
+                      decoration: InputDecoration(
+                        labelText: l10n.entryTransferToLabel,
+                        errorText: _triedToSave && problems.toAccount
+                            ? replace
+                            : (_triedToSave && _toAccountId == null
+                                  ? l10n.entryTransferToRequired
+                                  : null),
+                      ),
+                      items: [
+                        for (final Account a in targets)
+                          DropdownMenuItem<String?>(
+                            value: a.id,
+                            child: Text(
+                              a.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        if (goneToAccountId != null)
+                          DropdownMenuItem<String?>(
+                            value: goneToAccountId,
+                            child: Text(
+                              l10n.shortcutGoneValue,
+                              style: goneStyle,
+                            ),
+                          ),
+                      ],
+                      onChanged: _saving || fromAccount == null
+                          ? null
+                          : (value) => setState(() => _toAccountId = value),
+                    ),
+                ],
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _amount,
+                  enabled: !_saving,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    LengthLimitingTextInputFormatter(20),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: l10n.shortcutAmountLabel,
+                    suffixText: fromAccount == null
+                        ? null
+                        : accounts.money.symbolFor(fromAccount.currency),
+                    helperText: fromAccount == null
+                        ? l10n.shortcutAmountNeedsAccount
+                        : l10n.shortcutAmountHelper,
+                    helperMaxLines: 2,
+                    errorText: _amountError(l10n, fromAccount),
+                    errorMaxLines: 3,
+                  ),
+                ),
+                if (!_isTransfer) ...[
+                  const SizedBox(height: 16),
+                  _PickerField(
+                    label: l10n.shortcutCategoryLabel,
+                    enabled: !_saving,
+                    onTap: () => _pickCategory(problems.category),
+                    onClear: _categoryId == null
+                        ? null
+                        : () => setState(() => _categoryId = null),
+                    clearTooltip: l10n.shortcutClear,
+                    errorText: _triedToSave && problems.category
+                        ? replace
+                        : null,
+                    child: problems.category
+                        ? Text(l10n.shortcutGoneValue, style: goneStyle)
+                        : (category == null
+                              ? Text(
+                                  l10n.shortcutCategoryChoose,
+                                  style: mutedStyle,
+                                )
+                              : Row(
+                                  children: [
+                                    CategoryAvatar(category, size: 24),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        category.label,
+                                        style: textTheme.bodyLarge,
+                                      ),
+                                    ),
+                                  ],
+                                )),
+                  ),
+                  const SizedBox(height: 16),
+                  _PickerField(
+                    label: l10n.shortcutMerchantLabel,
+                    enabled: !_saving,
+                    onTap: () => _pickMerchant(problems.merchant),
+                    onClear: _merchantId == null && _newMerchantName == null
+                        ? null
+                        : () => setState(() {
+                            _merchantId = null;
+                            _newMerchantName = null;
+                          }),
+                    clearTooltip: l10n.shortcutClear,
+                    errorText: _triedToSave && problems.merchant
+                        ? replace
+                        : null,
+                    child: problems.merchant
+                        ? Text(l10n.shortcutGoneValue, style: goneStyle)
+                        : Text(
+                            _newMerchantName ??
+                                lookups.merchantById(_merchantId)?.name ??
+                                l10n.shortcutMerchantChoose,
+                            style:
+                                _newMerchantName == null && _merchantId == null
+                                ? mutedStyle
+                                : textTheme.bodyLarge,
+                          ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _note,
+                  enabled: !_saving,
+                  textCapitalization: TextCapitalization.sentences,
+                  inputFormatters: [LengthLimitingTextInputFormatter(200)],
+                  decoration: InputDecoration(
+                    labelText: l10n.shortcutNoteLabel,
+                  ),
+                ),
+                if (!_isTransfer) ...[
+                  const SizedBox(height: 16),
+                  _PickerField(
+                    label: l10n.shortcutTagsLabel,
+                    enabled: !_saving,
+                    onTap: _pickTags,
+                    onClear: _tagIds.isEmpty || problems.tagIds.isNotEmpty
+                        ? null
+                        : () => setState(() => _tagIds = []),
+                    clearTooltip: l10n.shortcutClear,
+                    errorText: _triedToSave && problems.tagIds.isNotEmpty
+                        ? replace
+                        : null,
+                    child: _tagIds.isEmpty
+                        ? Text(l10n.shortcutTagsChoose, style: mutedStyle)
+                        : Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              for (final id in _tagIds)
+                                _tagChip(l10n, lookups, id, problems),
+                            ],
+                          ),
+                  ),
+                  if (problems.tagIds.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: _saving
+                            ? null
+                            : () => setState(() {
+                                _tagIds = [
+                                  for (final id in _tagIds)
+                                    if (!problems.tagIds.contains(id)) id,
+                                ];
+                              }),
+                        child: Text(l10n.resolveRemoveTags),
+                      ),
+                    ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

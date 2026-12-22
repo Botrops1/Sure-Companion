@@ -6,10 +6,11 @@ import '../security/notification_reader.dart';
 import '../security/safe_logger.dart';
 import '../state/notification_reader_controller.dart';
 import 'notification_mask_editor_screen.dart';
-import 'widgets/section_heading.dart';
-import 'widgets/info_button.dart';
 import 'panes.dart';
+import 'widgets/destructive.dart';
+import 'widgets/info_button.dart';
 import 'widgets/page_padding.dart';
+import 'widgets/section_heading.dart';
 
 /// "Payment notifications" (decision Q25): the switch, whether Android allows
 /// notification access, and the apps whose messages become drafts.
@@ -197,6 +198,18 @@ class _AppPickerScreenState extends State<_AppPickerScreen> {
       body: FutureBuilder<List<InstalledApp>>(
         future: _apps,
         builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            // Before, this kept turning forever.
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  l10n.notificationsPickAppError,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
+          }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -255,23 +268,13 @@ class _WatchedAppScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final controller = context.read<NotificationReaderController>();
     final navigator = Navigator.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Text(l10n.notificationsRemoveAppConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.notificationsCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.notificationsRemove),
-          ),
-        ],
-      ),
+    final ok = await confirmDestructive(
+      context,
+      title: l10n.notificationsRemoveAppTitle,
+      body: l10n.notificationsRemoveAppConfirm,
+      action: l10n.notificationsRemove,
     );
-    if (ok != true) return;
+    if (!ok) return;
     await controller.removeApp(package);
     navigator.pop();
   }
@@ -280,6 +283,7 @@ class _WatchedAppScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     final controller = context.watch<NotificationReaderController>();
     final app = controller.appByPackage(package);
     if (app == null) {
@@ -292,7 +296,7 @@ class _WatchedAppScreen extends StatelessWidget {
       isEditor: true,
     );
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.notificationsAppTitle(app.label))),
+      appBar: AppBar(title: Text(app.label)),
       body: ListView(
         padding: pagePadding(context, const EdgeInsets.symmetric(vertical: 8)),
         children: [
@@ -340,6 +344,8 @@ class _WatchedAppScreen extends StatelessWidget {
           ),
           const Divider(),
           ListTile(
+            iconColor: scheme.error,
+            textColor: scheme.error,
             leading: const Icon(Icons.remove_circle_outline),
             title: Text(l10n.notificationsRemoveApp),
             onTap: () => _remove(context),

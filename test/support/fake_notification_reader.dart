@@ -16,6 +16,9 @@ class FakeNotificationReader implements NotificationReader {
     InstalledApp(package: 'com.example.testwallet', label: 'Test Wallet Pay'),
     InstalledApp(package: 'com.example.testbank', label: 'Test Bank'),
   ];
+
+  /// The list of apps cannot be read.
+  bool failListApps = false;
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
   /// Like the listener: only watched apps, only while enabled.
@@ -48,7 +51,8 @@ class FakeNotificationReader implements NotificationReader {
   Future<void> openAppInfo() async => openedAppInfo++;
 
   @override
-  Future<List<InstalledApp>> listApps() async => installed;
+  Future<List<InstalledApp>> listApps() async =>
+      failListApps ? throw StateError('no list') : installed;
 
   @override
   Future<List<NotificationCapture>> takeCaptures() async => [...waiting];

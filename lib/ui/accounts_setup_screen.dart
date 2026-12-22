@@ -6,8 +6,9 @@ import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import 'l10n_text.dart';
-import 'widgets/section_heading.dart';
+import 'widgets/destructive.dart';
 import 'widgets/page_padding.dart';
+import 'widgets/section_heading.dart';
 
 /// Add accounts to the app, choose which of them the home screen lists (the
 /// eye), remove them (the red minus) and drag them into order (plan 13,
@@ -59,7 +60,15 @@ class AccountsSetupScreen extends StatelessWidget {
                     index: index,
                     onToggleHome: () =>
                         accounts.setOnHome(account.id, !account.showOnHome),
-                    onRemove: () => accounts.remove(account.id),
+                    onRemove: () async {
+                      final confirmed = await confirmDestructive(
+                        context,
+                        title: l10n.accountsRemoveConfirmTitle,
+                        body: l10n.accountsRemoveConfirmBody,
+                        action: l10n.accountsRemoveConfirm,
+                      );
+                      if (confirmed) await accounts.remove(account.id);
+                    },
                   );
                 },
               ),
@@ -146,7 +155,7 @@ class _AddedTile extends StatelessWidget {
                 ReorderableDragStartListener(
                   index: index,
                   child: Tooltip(
-                    message: l10n.accountsDragHandle,
+                    message: l10n.commonDragHandle,
                     child: const SizedBox(
                       width: 48,
                       height: 48,

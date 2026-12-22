@@ -66,6 +66,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Server addresses, replace or remove the API key';
 
   @override
+  String get settingsServerTitleLogin => 'Server and login';
+
+  @override
+  String get settingsServerSubtitleLogin =>
+      'Server addresses, sign in again or sign out';
+
+  @override
   String get settingsSectionSecurity => 'Security';
 
   @override
@@ -186,6 +193,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonCancel => 'Cancel';
 
   @override
+  String get discardChangesTitle => 'Discard your changes?';
+
+  @override
+  String get discardChangesBody =>
+      'What you typed or chose here is not saved yet.';
+
+  @override
+  String get discardChangesKeep => 'Keep editing';
+
+  @override
+  String get discardChangesDiscard => 'Discard';
+
+  @override
   String get commonRetry => 'Try again';
 
   @override
@@ -242,6 +262,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addressRemove => 'Remove address';
+
+  @override
+  String get addressRemoveConfirmTitle => 'Remove this address?';
+
+  @override
+  String get addressRemoveConfirmBody =>
+      'The app no longer uses it. If you trusted its certificate, you have to compare and trust it again when you add the address back.';
 
   @override
   String get addressKindOwnCertificate =>
@@ -388,7 +415,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keyUseLoginInstead => 'Sign in with email and password instead';
 
   @override
-  String get signInTitle => 'Sign in with email and password';
+  String get signInTitle => 'Email and password';
 
   @override
   String get signInWarningTitle => 'An API key is the safer way';
@@ -504,6 +531,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeStatusShortKey => 'Key problem';
 
   @override
+  String get homeStatusShortLogin => 'Login problem';
+
+  @override
   String get homeStatusShortBusy => 'Server busy';
 
   @override
@@ -571,6 +601,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeKeyEnterNew => 'Enter a new key';
+
+  @override
+  String get homeLoginRejected => 'Your login no longer works';
+
+  @override
+  String get homeLoginRejectedBody =>
+      'Sure no longer accepts the login. Sign in again. Nothing on this phone was deleted.';
+
+  @override
+  String get homeLoginForbidden => 'The server refused this login';
+
+  @override
+  String get homeLoginForbiddenBody =>
+      'Sign in again. If it is refused again, check in Sure that your user is still active.';
 
   @override
   String get homeForbidden => 'The server refused this key';
@@ -647,7 +691,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeNoAccountsOnHomeBody =>
-      'Tap the eye next to an account in Choose accounts to list it here.';
+      'Under Choose accounts, switch on “On the home screen” for an account to list it here.';
 
   @override
   String get homeNoAccountsLoaded => 'No accounts downloaded yet';
@@ -718,12 +762,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get accountsRemoveConfirmTitle => 'Remove this account from the app?';
+
+  @override
+  String get accountsRemoveConfirmBody =>
+      'New transactions cannot be added to it any more, and it leaves the home screen. Nothing is deleted on Sure, and you can add it again below.';
+
+  @override
+  String get accountsRemoveConfirm => 'Remove';
+
+  @override
   String accountsRemove(String name) {
     return 'Remove $name from the app';
   }
 
   @override
-  String get accountsDragHandle => 'Drag to change the order';
+  String get commonDragHandle => 'Drag to change the order';
 
   @override
   String get accountsGone => 'Not found on the server any more';
@@ -872,6 +926,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your key does not work, so nothing can be sent.';
 
   @override
+  String get queueProblemLogin =>
+      'Your login does not work, so nothing can be sent.';
+
+  @override
   String get queueProblemServer =>
       'The server is not answering the way Sure does.';
 
@@ -965,6 +1023,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get entryStatusKey =>
       'Not sent: your key does not work. Enter a new key on the home screen. The transaction stays here.';
+
+  @override
+  String get entryStatusLogin =>
+      'Not sent: your login does not work. Sign in again from the home screen. The transaction stays here.';
 
   @override
   String get entryStatusBusy => 'Not sent: the server is busy.';
@@ -1253,6 +1315,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get entryResultKey =>
       'Saved on this phone. Not sent: the key does not work. See the home screen.';
+
+  @override
+  String get entryResultLogin =>
+      'Saved on this phone. Not sent: the login does not work. See the home screen.';
 
   @override
   String get entryResultWrongFamily =>
@@ -1547,9 +1613,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get historyReadOnlyTransfer =>
       'This transaction belongs to a transfer made in the web app. The phone only shows it. Change or delete it in the web app.';
-
-  @override
-  String get historyOk => 'OK';
 
   @override
   String get entryEditTitle => 'Edit transaction';
@@ -2003,9 +2066,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutsAdd => 'New shortcut';
 
   @override
-  String get shortcutsDragHandle => 'Drag to reorder';
-
-  @override
   String get widgetShortcutGone =>
       'This widget points at a shortcut that was deleted. Remove the widget and add it again to choose another.';
 
@@ -2098,6 +2158,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutFillsIn => 'What it fills in (all optional)';
 
   @override
+  String get shortcutFillsInTransfer => 'What it fills in';
+
+  @override
   String get shortcutAccountAny => 'The account I used last';
 
   @override
@@ -2174,7 +2237,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutGoneBody => 'This shortcut no longer exists.';
 
   @override
-  String get settingsSectionSync => 'Sending';
+  String get settingsSectionSync => 'Automatic';
 
   @override
   String get settingsBackgroundTitle => 'Check in the background';
@@ -2361,6 +2424,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsPickAppNone => 'No apps found.';
 
   @override
+  String get notificationsPickAppError =>
+      'The list of apps could not be read. Go back and try again.';
+
+  @override
   String notificationsAppMasks(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2370,11 +2437,6 @@ class AppLocalizationsEn extends AppLocalizations {
       zero: 'No mask yet',
     );
     return '$_temp0';
-  }
-
-  @override
-  String notificationsAppTitle(String app) {
-    return 'Notifications of $app';
   }
 
   @override
@@ -2402,17 +2464,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsRemoveApp => 'Stop reading this app';
 
   @override
+  String get notificationsRemoveAppTitle => 'Stop reading this app?';
+
+  @override
   String get notificationsRemoveAppConfirm =>
-      'Stop reading this app? Its masks are deleted. Drafts it made stay.';
+      'Its masks are deleted. Drafts it made stay.';
 
   @override
-  String get notificationsRemove => 'Remove';
+  String get notificationsRemove => 'Stop reading';
 
   @override
-  String get notificationsCancel => 'Cancel';
+  String get maskNewTitle => 'New mask';
 
   @override
-  String get maskEditorTitle => 'Mask';
+  String get maskEditTitle => 'Edit mask';
 
   @override
   String maskEditorHelp(String amount, String merchant) {
@@ -2488,6 +2553,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get maskDelete => 'Delete mask';
 
   @override
+  String get maskDeleteConfirmTitle => 'Delete this mask?';
+
+  @override
+  String get maskDeleteConfirmBody =>
+      'Messages it fitted are no longer read by it. Drafts it made stay.';
+
+  @override
   String get maskSaveError => 'The mask could not be saved. Try again.';
 
   @override
@@ -2531,10 +2603,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsShowExpensesHint => 'Shows the expenses ring outside';
 
   @override
-  String get statsUncategorized => 'Uncategorized';
-
-  @override
-  String get statsUnknownCategory => 'Unknown category';
+  String get categoryUncategorized => 'Uncategorized';
 
   @override
   String get statsNoExpenses => 'No expenses in this month.';

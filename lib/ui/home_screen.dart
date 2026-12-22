@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app/app_info.dart';
-import '../l10n/app_localizations.dart';
 import '../domain/account.dart';
-import '../domain/date_period.dart';
 import '../domain/draft.dart';
-import '../domain/sure_date_format.dart';
+import '../domain/entry.dart';
+import '../domain/history_filter.dart';
 import '../domain/money.dart';
 import '../domain/shortcut.dart';
+import '../domain/transfer.dart';
+import '../l10n/app_localizations.dart';
 import '../state/accounts_controller.dart';
 import '../state/connection_controller.dart';
 import '../state/drafts_controller.dart';
@@ -17,27 +18,26 @@ import '../state/lookups_controller.dart';
 import '../state/shortcuts_controller.dart';
 import '../state/sync_controller.dart';
 import 'accounts_setup_screen.dart';
+import 'amount_colors.dart';
 import 'api_key_screen.dart';
 import 'connection_settings_screen.dart';
+import 'entry_details.dart';
 import 'entry_form_screen.dart';
 import 'history_screen.dart';
 import 'l10n_text.dart';
+import 'panes.dart';
 import 'settings_screen.dart';
 import 'shortcut_checks.dart';
 import 'shortcuts_screen.dart';
+import 'sign_in_screen.dart';
 import 'stats_screen.dart';
 import 'status_tone.dart';
 import 'time_text.dart';
 import 'waiting_screen.dart';
-import 'widgets/section_heading.dart';
-import '../domain/entry.dart';
-import 'amount_colors.dart';
 import 'widgets/category_avatar.dart';
-import 'widgets/entry_row.dart';
 import 'widgets/elapsed.dart';
-import '../domain/transfer.dart';
-import '../domain/history_filter.dart';
-import 'panes.dart';
+import 'widgets/entry_row.dart';
+import 'widgets/section_heading.dart';
 
 /// Home: the connection status, then the chosen accounts with their balances.
 class HomeScreen extends StatefulWidget {
@@ -195,13 +195,20 @@ class _AccountsSection extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             SectionHeading(l10n.homeAccountsHeading),
-            TextButton(
-              onPressed: onChoose,
-              child: Text(l10n.homeChooseAccounts),
-            ),
+            // The empty card below has the same button, bigger.
+            if (accounts.onHome.isNotEmpty || !accounts.hasDownloadedAccounts)
+              TextButton(
+                onPressed: onChoose,
+                child: Text(l10n.homeChooseAccounts),
+              ),
           ],
         ),
-        const SizedBox(height: 4),
+        // Without the button the header row is lower: the same gap by eye.
+        SizedBox(
+          height: accounts.onHome.isEmpty && accounts.hasDownloadedAccounts
+              ? 12
+              : 4,
+        ),
         if (accounts.onHome.isEmpty)
           _EmptyAccounts(
             // Three cases: nothing downloaded, nothing added, or accounts
@@ -216,6 +223,8 @@ class _AccountsSection extends StatelessWidget {
                 : accounts.added.isEmpty
                 ? l10n.homeNoAccountsChosenBody
                 : l10n.homeNoAccountsOnHomeBody,
+            // Nothing to choose from before the first download.
+            onChoose: accounts.hasDownloadedAccounts ? onChoose : null,
           )
         else
           // One card per currency: its accounts, then the total of that
@@ -386,8 +395,12 @@ class _DraftTile extends StatelessWidget {
     final c = draft.content;
     final cents = c.amountCents;
     final currency = c.currency;
-    final amount = cents != null && currency != null
-        ? accounts.money.format(Money(cents, currency))
+    // With a minus for an expense, like every other row.
+    final signed = cents == null || c.type != EntryType.expense
+        ? cents
+        : -cents;
+    final amount = signed != null && currency != null
+        ? accounts.money.format(Money(signed, currency))
         : l10n.draftNoAmount;
     String? nameOf(String? id) => [
       for (final cat in entries.categories)
@@ -402,14 +415,34 @@ class _DraftTile extends StatelessWidget {
     final categoryName = splitNames.length > 1
         ? splitNames.join(' + ')
         : nameOf(c.categoryId);
+    final merchantName =
+        c.newMerchantName ?? lookups.merchantById(c.merchantId)?.name;
     final what =
-        c.newMerchantName ??
-        lookups.merchantById(c.merchantId)?.name ??
+        merchantName ??
         c.note ??
         categoryName ??
         (draft.fromNotification ? l10n.draftReminder : l10n.draftUntitled);
-    final day = parseIsoDate(c.date);
-    final date = day == null ? c.date : formatSureDate(day, entries.dateFormat);
+    // What is known so far, in the order of the other rows: date, account,
+    // category. What is still open is simply not there.
+    final accountNames = <String>{
+      for (final id
+          in c.accountSplit != null && !c.type.isTransfer
+              ? [for (final part in c.accountSplit!) part.id]
+              : [c.accountId])
+        if (id != null) ?accounts.accountName(id),
+    }.join(' + ');
+    final toName = c.toAccountId == null
+        ? null
+        : accounts.accountName(c.toAccountId!);
+    final details = [
+      dayText(c.date, entries.dateFormat),
+      if (c.type.isTransfer && accountNames.isNotEmpty && toName != null)
+        l10n.entryTransferTitle(accountNames, toName)
+      else if (accountNames.isNotEmpty)
+        accountNames,
+      if (!c.type.isTransfer && categoryName != null && categoryName != what)
+        categoryName,
+    ].join(' · ');
     final category = splitNames.length > 1
         ? null
         : entries.categoryById(c.categoryId);
@@ -435,7 +468,7 @@ class _DraftTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.bodyLarge,
       ),
-      lines: [date],
+      lines: [details],
       amount: amount,
       amountColor: cents == null
           ? scheme.onSurfaceVariant
@@ -553,10 +586,18 @@ class _RecentSection extends StatelessWidget {
 }
 
 class _EmptyAccounts extends StatelessWidget {
-  const _EmptyAccounts({required this.title, required this.body});
+  const _EmptyAccounts({
+    required this.title,
+    required this.body,
+    required this.onChoose,
+  });
 
   final String title;
   final String body;
+
+  /// The next step, as a real button in the card (as the empty shortcuts card
+  /// has one).
+  final VoidCallback? onChoose;
 
   @override
   Widget build(BuildContext context) {
@@ -570,6 +611,13 @@ class _EmptyAccounts extends StatelessWidget {
             Text(title, style: textTheme.titleSmall),
             const SizedBox(height: 4),
             Text(body, style: textTheme.bodyMedium),
+            if (onChoose != null) ...[
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: onChoose,
+                child: Text(AppLocalizations.of(context).homeChooseAccounts),
+              ),
+            ],
           ],
         ),
       ),
@@ -697,49 +745,63 @@ class _AmountRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    // At the largest text sizes the amount goes under the name: beside it, a
+    // name broke in the middle of a word ("Saving-s").
+    final stacked = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
     final color = dimmed ? scheme.onSurfaceVariant : null;
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: LayoutBuilder(
-          builder: (context, constraints) => Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  // An account name looks like its balance: same font, size
-                  // and weight (issue #49). The Total row keeps its own style.
-                  style: bold
-                      ? textTheme.titleMedium?.copyWith(color: color)
-                      : textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: color,
-                        ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              // The amount keeps its size as long as it fits in 65% of the
-              // row. Only an extreme amount at the largest text size shrinks,
-              // so a number never overflows or pushes the name out.
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: constraints.maxWidth * 0.65,
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    amount,
-                    style: textTheme.titleLarge?.copyWith(
+          builder: (context, constraints) {
+            final name = Text(
+              label,
+              // An account name looks like its balance: same font, size
+              // and weight (issue #49). The Total row keeps its own style.
+              style: bold
+                  ? textTheme.titleMedium?.copyWith(color: color)
+                  : textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: color,
-                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
-                  ),
+            );
+            final value = FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                amount,
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-            ],
-          ),
+            );
+            if (stacked) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  name,
+                  Align(alignment: Alignment.centerRight, child: value),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: name),
+                const SizedBox(width: 12),
+                // The amount keeps its size as long as it fits in 65% of the
+                // row. Only an extreme amount shrinks, so a number never
+                // overflows or pushes the name out.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.65,
+                  ),
+                  child: value,
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -756,6 +818,8 @@ class _StatusView {
     required VoidCallback onAddresses,
   }) {
     final l10n = AppLocalizations.of(context);
+    // Signed in with email and password: there is no key to talk about.
+    final login = controller.usesLogin;
     title = l10n.homeChecking;
     switch (controller.phase) {
       case ConnectionPhase.connected:
@@ -777,20 +841,26 @@ class _StatusView {
       case ConnectionPhase.keyRejected:
         icon = Icons.key_off;
         explainsQueueProblem = true;
-        title = l10n.homeKeyRejected;
-        lines.add(l10n.homeKeyRejectedBody);
+        title = login ? l10n.homeLoginRejected : l10n.homeKeyRejected;
+        lines.add(
+          login ? l10n.homeLoginRejectedBody : l10n.homeKeyRejectedBody,
+        );
         action = FilledButton(
           onPressed: onEnterKey,
-          child: Text(l10n.homeKeyEnterNew),
+          child: Text(
+            login ? l10n.connectionSignInAgain : l10n.homeKeyEnterNew,
+          ),
         );
       case ConnectionPhase.forbidden:
         icon = Icons.block;
         explainsQueueProblem = true;
-        title = l10n.homeForbidden;
-        lines.add(l10n.homeForbiddenBody);
+        title = login ? l10n.homeLoginForbidden : l10n.homeForbidden;
+        lines.add(login ? l10n.homeLoginForbiddenBody : l10n.homeForbiddenBody);
         action = FilledButton(
           onPressed: onEnterKey,
-          child: Text(l10n.homeKeyEnterNew),
+          child: Text(
+            login ? l10n.connectionSignInAgain : l10n.homeKeyEnterNew,
+          ),
         );
       case ConnectionPhase.rateLimited:
         icon = Icons.hourglass_bottom;
@@ -879,7 +949,9 @@ class _StatusSummary {
     view = _StatusView(
       context,
       controller,
-      onEnterKey: () => leaveTo(const ApiKeyScreen()),
+      onEnterKey: () => leaveTo(
+        controller.usesLogin ? const SignInScreen() : const ApiKeyScreen(),
+      ),
       onAddresses: () => leaveTo(const ConnectionSettingsScreen()),
     );
     final last = controller.lastCheckedAt;
@@ -930,7 +1002,8 @@ class _StatusSummary {
               ),
             );
     } else {
-      shortText = _shortTitle(l10n, phase) ?? view.title;
+      shortText =
+          _shortTitle(l10n, phase, login: controller.usesLogin) ?? view.title;
     }
   }
 
@@ -942,17 +1015,20 @@ class _StatusSummary {
   late final String longText;
   late final String shortText;
 
-  static String? _shortTitle(AppLocalizations l10n, ConnectionPhase phase) =>
-      switch (phase) {
-        ConnectionPhase.keyRejected ||
-        ConnectionPhase.forbidden => l10n.homeStatusShortKey,
-        ConnectionPhase.rateLimited => l10n.homeStatusShortBusy,
-        ConnectionPhase.wrongFamily => l10n.homeStatusShortFamily,
-        ConnectionPhase.certificateProblem => l10n.homeStatusShortCertificate,
-        ConnectionPhase.insecureAddress => l10n.homeStatusShortHttps,
-        ConnectionPhase.serverProblem => l10n.homeStatusShortServer,
-        _ => null,
-      };
+  static String? _shortTitle(
+    AppLocalizations l10n,
+    ConnectionPhase phase, {
+    required bool login,
+  }) => switch (phase) {
+    ConnectionPhase.keyRejected || ConnectionPhase.forbidden =>
+      login ? l10n.homeStatusShortLogin : l10n.homeStatusShortKey,
+    ConnectionPhase.rateLimited => l10n.homeStatusShortBusy,
+    ConnectionPhase.wrongFamily => l10n.homeStatusShortFamily,
+    ConnectionPhase.certificateProblem => l10n.homeStatusShortCertificate,
+    ConnectionPhase.insecureAddress => l10n.homeStatusShortHttps,
+    ConnectionPhase.serverProblem => l10n.homeStatusShortServer,
+    _ => null,
+  };
 }
 
 /// The folded status in the header, between the app name and the settings
@@ -1079,6 +1155,7 @@ class _StatusBox extends StatelessWidget {
           ),
           _StatusDetails(
             view: status.view,
+            showTitle: !status.longText.startsWith(status.view.title),
             color: color,
             waiting: status.waiting,
             attention: status.attention,
@@ -1094,12 +1171,14 @@ class _StatusBox extends StatelessWidget {
 class _StatusDetails extends StatelessWidget {
   const _StatusDetails({
     required this.view,
+    required this.showTitle,
     required this.color,
     required this.waiting,
     required this.attention,
   });
 
   final _StatusView view;
+  final bool showTitle;
   final Color color;
   final int waiting;
   final int attention;
@@ -1117,20 +1196,27 @@ class _StatusDetails extends StatelessWidget {
     final pending = waiting + attention;
     final since = pending > 0 ? entries.oldestUnsyncedSince : null;
     final problem = pending > 0 && !view.explainsQueueProblem
-        ? queueProblemText(l10n, controller.phase, entries)
+        ? queueProblemText(
+            l10n,
+            controller.phase,
+            entries,
+            login: controller.usesLogin,
+          )
         : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              view.title,
-              style: textTheme.titleMedium?.copyWith(color: color),
+          // Not when the line above starts with the same words.
+          if (showTitle)
+            Semantics(
+              header: true,
+              child: Text(
+                view.title,
+                style: textTheme.titleMedium?.copyWith(color: color),
+              ),
             ),
-          ),
           for (final line in view.lines)
             Padding(
               padding: const EdgeInsets.only(top: 8),

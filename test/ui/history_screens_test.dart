@@ -242,7 +242,7 @@ void main() {
       expect(find.text('Split · change it in the web app'), findsOneWidget);
       await tapEntry(tester, 'Split parent');
       expect(find.text('Only shown here'), findsOneWidget);
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       expect(find.text('Edit transaction'), findsNothing);
     });
@@ -301,7 +301,7 @@ void main() {
       // Tapping the older entry says why it cannot be changed.
       await tapEntry(tester, 'October lunch');
       expect(find.text('Only shown here'), findsOneWidget);
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       expect(find.text('Edit transaction'), findsNothing);
 
