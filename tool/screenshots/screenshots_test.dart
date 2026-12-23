@@ -72,13 +72,30 @@ Future<void> _leaveForm(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _shot(WidgetTester tester, String name) async {
+/// [wholeScreen] for two pages side by side, which have no boundary of their
+/// own around both.
+Future<void> _shot(
+  WidgetTester tester,
+  String name, {
+  bool wholeScreen = false,
+}) async {
   await tester.pumpAndSettle();
   await tester.runAsync(() async {
-    final boundary = tester.renderObject<RenderRepaintBoundary>(
-      find.byType(RepaintBoundary).first,
-    );
-    final image = await boundary.toImage(pixelRatio: 2.5);
+    final ui.Image image;
+    if (wholeScreen) {
+      // The view's layer is in physical pixels (2 per dp in these tests).
+      final view = tester.binding.renderViews.first;
+      image = await (view.debugLayer! as OffsetLayer).toImage(
+        view.paintBounds,
+        pixelRatio: 2.5 / 2,
+      );
+    } else {
+      image = await tester
+          .renderObject<RenderRepaintBoundary>(
+            find.byType(RepaintBoundary).first,
+          )
+          .toImage(pixelRatio: 2.5);
+    }
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     Directory(_outDir).createSync(recursive: true);
     File('$_outDir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
@@ -195,10 +212,19 @@ void main() {
     // Tests draw shadows as solid black outlines unless told otherwise.
     // Set back at the end: the test framework checks it before tear-down.
     debugDisableShadows = false;
+    // No "debug" ribbon across the corner of the two-page picture.
+    WidgetsApp.debugAllowBannerOverride = false;
 
     // 1. Home, online.
     var h = await openApp(tester);
     await _shot(tester, 'home');
+
+    // Monthly stats: the rings and the category list.
+    await tester.tap(find.byKey(const Key('stats-card')));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'stats');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     // 2. The entry form, filled in.
     await openForm(tester);
@@ -275,6 +301,15 @@ void main() {
     await tester.pumpAndSettle();
     h.sync.appPaused();
     await finish(tester);
+
+    // 7. An unfolded foldable or a tablet: two pages side by side.
+    h = await openApp(tester, size: const Size(860, 900));
+    await tester.tap(find.text('See all'));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'two-pages', wholeScreen: true);
+    h.sync.appPaused();
+    await finish(tester);
     debugDisableShadows = true;
+    WidgetsApp.debugAllowBannerOverride = true;
   });
 }
