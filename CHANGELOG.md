@@ -7,7 +7,10 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
 
 ## [Unreleased]
 
-A second look at the design of every screen (decision Q39), and home-screen widgets you put together yourself (decision Q40).
+## [0.3.0]
+
+Home-screen widgets you put together yourself (decision Q40), and a second look at the design of every screen (decision Q39).
+Checked against **Sure v0.7.6** only. Installs over 0.2.0 and keeps everything on the phone, including the widgets you placed.
 
 ### Added
 - **One widget, your choice.** Every home-screen widget can show any mix of account balances (one, several or one total), New,

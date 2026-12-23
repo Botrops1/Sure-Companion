@@ -33,6 +33,14 @@ train or in a basement, and the app sends it to your Sure server as soon as it c
     <td align="center">Split between categories</td>
     <td align="center">Light mode, with a draft</td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/stats.png" alt="Monthly stats with a ring of expenses by category and the list of categories" width="240"></td>
+    <td colspan="2"><img src="docs/screenshots/two-pages.png" alt="Home and the list of transactions side by side on an unfolded screen" width="480"></td>
+  </tr>
+  <tr>
+    <td align="center">Monthly stats</td>
+    <td colspan="2" align="center">Two pages side by side (foldables and tablets)</td>
+  </tr>
 </table>
 
 *The pictures show invented data. They are made by `tool/screenshots/` from the real screens (see
@@ -115,6 +123,13 @@ train or in a basement, and the app sends it to your Sure server as soon as it c
 - **Edit or delete** an entry from the phone. Before it changes or deletes anything that is already on the server, the app reads
   it again. If someone changed it in the web app in the meantime, you see both versions and choose.
 
+### Monthly stats
+
+- A card on the home screen shows this month's expenses and income. A tap opens two rings (expenses and income by category) and
+  the list of categories; swipe or use the arrows to see other months. No budget needed.
+- It counts the accounts on your home screen, or all accounts in the app with the **Home | All** switch. Transfers between your own
+  accounts, credit card payments and one-time transactions are left out, like in Sure's reports.
+
 ### Home-screen widgets
 
 - **You choose what a widget shows:** account balances (one, several, or one total), a New button, a Drafts button (grey when there
@@ -127,7 +142,9 @@ train or in a basement, and the app sends it to your Sure server as soon as it c
 
 ### Everything else
 
-- **Light and dark mode:** the app follows the phone's setting.
+- **Light and dark mode:** the app follows the phone's setting, in Sure's colours, font and words.
+- **Foldables and tablets:** on a wide screen the app shows two pages side by side (for example home and the transactions), split
+  at the fold. Folding keeps everything, also a half-typed entry.
 - **App lock** with fingerprint, face or screen lock, optionally only after the app was away for 1 or 5 minutes.
 - **Check in the background (optional, off by default):** Android wakes the app every few hours to send waiting entries, and shows
   one notification if something has waited more than a day or needs your attention.
