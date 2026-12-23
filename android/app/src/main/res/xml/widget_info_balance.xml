@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The balance widget of before decision Q40. Not offered any more (Android 9 and
+     newer hide it from the widget list); placed ones keep working. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:configure="io.github.botrops1.surecompanion.PickAccountsActivity"
+    android:configure="io.github.botrops1.surecompanion.WidgetSettingsActivity"
     android:description="@string/widget_balance_description"
-    android:initialLayout="@layout/widget_balance"
-    android:maxResizeHeight="240dp"
-    android:maxResizeWidth="350dp"
+    android:initialLayout="@layout/widget_buttons"
+    android:maxResizeHeight="480dp"
+    android:maxResizeWidth="480dp"
     android:minHeight="40dp"
     android:minResizeHeight="40dp"
-    android:minResizeWidth="110dp"
+    android:minResizeWidth="40dp"
     android:minWidth="110dp"
-    android:previewLayout="@layout/widget_balance_preview"
+    android:previewLayout="@layout/widget_preview_main"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="1"
     android:targetCellWidth="2"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
-    android:widgetFeatures="reconfigurable" />
+    android:widgetFeatures="reconfigurable|hide_from_picker" />

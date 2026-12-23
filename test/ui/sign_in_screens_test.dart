@@ -246,10 +246,15 @@ void main() {
       return harness;
     }
 
-    Future<void> openServerAndKey(WidgetTester tester) async {
+    Future<void> openServerAndKey(
+      WidgetTester tester, {
+      bool login = false,
+    }) async {
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Server and key'));
+      await tester.tap(
+        find.text(login ? 'Server and login' : 'Server and key'),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -391,7 +396,7 @@ void main() {
       await switchToLogin(tester, harness);
 
       await harness.start(tester);
-      await openServerAndKey(tester);
+      await openServerAndKey(tester, login: true);
       expect(find.text('Email and password login'), findsOneWidget);
       expect(find.text('Refresh login'), findsOneWidget);
     });

@@ -1,6 +1,6 @@
 // Issue #59: the merchant goes to the small line only when the big line is a note.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sure_companion/ui/history_screen.dart';
+import 'package:sure_companion/ui/entry_details.dart';
 
 void main() {
   test('a note in the big line: the merchant moves to the small line', () {

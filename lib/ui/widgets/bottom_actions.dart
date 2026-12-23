@@ -21,9 +21,15 @@ class BottomActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final secondary = this.secondary;
     final message = this.message;
+    // One height for the main button on every screen.
+    const height = ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size(64, 52)),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
     return Material(
       color: scheme.surface,
       child: SafeArea(
@@ -39,14 +45,31 @@ class BottomActions extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: message,
                 ),
-              Row(
-                children: [
-                  if (secondary != null) ...[
-                    Flexible(child: secondary),
-                    const SizedBox(width: 8),
+              LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  children: [
+                    if (secondary != null) ...[
+                      // As wide as its text, at most 40% of the row: the main
+                      // button takes all the rest, so its edge lines up with
+                      // the form above.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth * 0.4,
+                        ),
+                        child: secondary,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: FilledButtonTheme(
+                        data: FilledButtonThemeData(
+                          style: height.merge(theme.filledButtonTheme.style),
+                        ),
+                        child: primary,
+                      ),
+                    ),
                   ],
-                  Expanded(flex: 2, child: primary),
-                ],
+                ),
               ),
             ],
           ),

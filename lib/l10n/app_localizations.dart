@@ -196,6 +196,18 @@ abstract class AppLocalizations {
   /// **'Server addresses, replace or remove the API key'**
   String get settingsServerSubtitle;
 
+  /// No description provided for @settingsServerTitleLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Server and login'**
+  String get settingsServerTitleLogin;
+
+  /// No description provided for @settingsServerSubtitleLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Server addresses, sign in again or sign out'**
+  String get settingsServerSubtitleLogin;
+
   /// No description provided for @settingsSectionSecurity.
   ///
   /// In en, this message translates to:
@@ -406,6 +418,30 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get commonCancel;
 
+  /// No description provided for @discardChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get discardChangesTitle;
+
+  /// No description provided for @discardChangesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you typed or chose here is not saved yet.'**
+  String get discardChangesBody;
+
+  /// No description provided for @discardChangesKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get discardChangesKeep;
+
+  /// No description provided for @discardChangesDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardChangesDiscard;
+
   /// No description provided for @commonRetry.
   ///
   /// In en, this message translates to:
@@ -513,6 +549,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove address'**
   String get addressRemove;
+
+  /// No description provided for @addressRemoveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this address?'**
+  String get addressRemoveConfirmTitle;
+
+  /// No description provided for @addressRemoveConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app no longer uses it. If you trusted its certificate, you have to compare and trust it again when you add the address back.'**
+  String get addressRemoveConfirmBody;
 
   /// No description provided for @addressKindOwnCertificate.
   ///
@@ -763,7 +811,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in with email and password'**
+  /// **'Email and password'**
   String get signInTitle;
 
   /// No description provided for @signInWarningTitle.
@@ -958,6 +1006,12 @@ abstract class AppLocalizations {
   /// **'Key problem'**
   String get homeStatusShortKey;
 
+  /// No description provided for @homeStatusShortLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Login problem'**
+  String get homeStatusShortLogin;
+
   /// No description provided for @homeStatusShortBusy.
   ///
   /// In en, this message translates to:
@@ -1071,6 +1125,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a new key'**
   String get homeKeyEnterNew;
+
+  /// No description provided for @homeLoginRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your login no longer works'**
+  String get homeLoginRejected;
+
+  /// No description provided for @homeLoginRejectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure no longer accepts the login. Sign in again. Nothing on this phone was deleted.'**
+  String get homeLoginRejectedBody;
+
+  /// No description provided for @homeLoginForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused this login'**
+  String get homeLoginForbidden;
+
+  /// No description provided for @homeLoginForbiddenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again. If it is refused again, check in Sure that your user is still active.'**
+  String get homeLoginForbiddenBody;
 
   /// No description provided for @homeForbidden.
   ///
@@ -1201,7 +1279,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeNoAccountsOnHomeBody.
   ///
   /// In en, this message translates to:
-  /// **'Tap the eye next to an account in Choose accounts to list it here.'**
+  /// **'Under Choose accounts, switch on “On the home screen” for an account to list it here.'**
   String get homeNoAccountsOnHomeBody;
 
   /// No description provided for @homeNoAccountsLoaded.
@@ -1318,17 +1396,35 @@ abstract class AppLocalizations {
   /// **'Add {name} to the app'**
   String accountsAdd(String name);
 
+  /// No description provided for @accountsRemoveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this account from the app?'**
+  String get accountsRemoveConfirmTitle;
+
+  /// No description provided for @accountsRemoveConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'New transactions cannot be added to it any more, and it leaves the home screen. Nothing is deleted on Sure, and you can add it again below.'**
+  String get accountsRemoveConfirmBody;
+
+  /// No description provided for @accountsRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get accountsRemoveConfirm;
+
   /// No description provided for @accountsRemove.
   ///
   /// In en, this message translates to:
   /// **'Remove {name} from the app'**
   String accountsRemove(String name);
 
-  /// No description provided for @accountsDragHandle.
+  /// No description provided for @commonDragHandle.
   ///
   /// In en, this message translates to:
   /// **'Drag to change the order'**
-  String get accountsDragHandle;
+  String get commonDragHandle;
 
   /// No description provided for @accountsGone.
   ///
@@ -1558,6 +1654,12 @@ abstract class AppLocalizations {
   /// **'Your key does not work, so nothing can be sent.'**
   String get queueProblemKey;
 
+  /// No description provided for @queueProblemLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Your login does not work, so nothing can be sent.'**
+  String get queueProblemLogin;
+
   /// No description provided for @queueProblemServer.
   ///
   /// In en, this message translates to:
@@ -1707,6 +1809,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not sent: your key does not work. Enter a new key on the home screen. The transaction stays here.'**
   String get entryStatusKey;
+
+  /// No description provided for @entryStatusLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: your login does not work. Sign in again from the home screen. The transaction stays here.'**
+  String get entryStatusLogin;
 
   /// No description provided for @entryStatusBusy.
   ///
@@ -2181,6 +2289,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved on this phone. Not sent: the key does not work. See the home screen.'**
   String get entryResultKey;
+
+  /// No description provided for @entryResultLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. Not sent: the login does not work. See the home screen.'**
+  String get entryResultLogin;
 
   /// No description provided for @entryResultWrongFamily.
   ///
@@ -2661,12 +2775,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This transaction belongs to a transfer made in the web app. The phone only shows it. Change or delete it in the web app.'**
   String get historyReadOnlyTransfer;
-
-  /// No description provided for @historyOk.
-  ///
-  /// In en, this message translates to:
-  /// **'OK'**
-  String get historyOk;
 
   /// No description provided for @entryEditTitle.
   ///
@@ -3442,22 +3550,124 @@ abstract class AppLocalizations {
   /// **'New shortcut'**
   String get shortcutsAdd;
 
-  /// No description provided for @shortcutsDragHandle.
+  /// No description provided for @widgetSettingsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Drag to reorder'**
-  String get shortcutsDragHandle;
+  /// **'Widget'**
+  String get widgetSettingsTitle;
+
+  /// No description provided for @widgetSettingsPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'How the widget will look'**
+  String get widgetSettingsPreview;
+
+  /// No description provided for @widgetSettingsFits.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything fits at the widget\'s size.'**
+  String get widgetSettingsFits;
+
+  /// No description provided for @widgetSettingsHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing does not fit} other{{count} things do not fit}} at the widget\'s size. Untick something, or make the widget bigger on the home screen.'**
+  String widgetSettingsHidden(int count);
+
+  /// No description provided for @widgetSettingsNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Sure Companion once, so the widget knows your accounts and shortcuts.'**
+  String get widgetSettingsNoData;
+
+  /// No description provided for @widgetSettingsBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances'**
+  String get widgetSettingsBalances;
+
+  /// No description provided for @widgetSettingsLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The app lock is on, so widgets do not show balances.'**
+  String get widgetSettingsLocked;
+
+  /// No description provided for @widgetSettingsNoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts on the app\'s home screen yet.'**
+  String get widgetSettingsNoAccounts;
+
+  /// No description provided for @widgetSettingsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Show one total'**
+  String get widgetSettingsTotal;
+
+  /// No description provided for @widgetSettingsTotalCurrencies.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for accounts in the same currency'**
+  String get widgetSettingsTotalCurrencies;
+
+  /// No description provided for @widgetSettingsButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons'**
+  String get widgetSettingsButtons;
+
+  /// No description provided for @widgetSettingsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New transaction'**
+  String get widgetSettingsNew;
+
+  /// No description provided for @widgetSettingsDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts'**
+  String get widgetSettingsDrafts;
+
+  /// No description provided for @widgetSettingsShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut'**
+  String get widgetSettingsShortcut;
+
+  /// No description provided for @widgetSettingsNoShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts you save in the app can be added here too.'**
+  String get widgetSettingsNoShortcuts;
+
+  /// No description provided for @widgetSettingsNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Names under the buttons'**
+  String get widgetSettingsNames;
+
+  /// No description provided for @widgetSettingsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one balance or button.'**
+  String get widgetSettingsEmpty;
+
+  /// No description provided for @widgetSettingsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get widgetSettingsFailed;
 
   /// No description provided for @widgetShortcutGone.
   ///
   /// In en, this message translates to:
-  /// **'This widget points at a shortcut that was deleted. Remove the widget and add it again to choose another.'**
+  /// **'This widget points at a shortcut that was deleted. Open the widget\'s settings to choose another: press and hold it on the home screen.'**
   String get widgetShortcutGone;
 
   /// No description provided for @widgetAccountGone.
   ///
   /// In en, this message translates to:
-  /// **'This widget shows an account that is no longer on the home screen. Remove the widget and add it again to choose accounts.'**
+  /// **'This widget shows an account that is no longer on the home screen. Open the widget\'s settings to choose others: press and hold it on the home screen.'**
   String get widgetAccountGone;
 
   /// No description provided for @shortcutsProblemMark.
@@ -3573,6 +3783,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What it fills in (all optional)'**
   String get shortcutFillsIn;
+
+  /// No description provided for @shortcutFillsInTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'What it fills in'**
+  String get shortcutFillsInTransfer;
 
   /// No description provided for @shortcutAccountAny.
   ///
@@ -3721,7 +3937,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsSectionSync.
   ///
   /// In en, this message translates to:
-  /// **'Sending'**
+  /// **'Automatic'**
   String get settingsSectionSync;
 
   /// No description provided for @settingsBackgroundTitle.
@@ -4030,17 +4246,17 @@ abstract class AppLocalizations {
   /// **'No apps found.'**
   String get notificationsPickAppNone;
 
+  /// No description provided for @notificationsPickAppError.
+  ///
+  /// In en, this message translates to:
+  /// **'The list of apps could not be read. Go back and try again.'**
+  String get notificationsPickAppError;
+
   /// No description provided for @notificationsAppMasks.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =0{No mask yet} =1{1 mask} other{{count} masks}}'**
   String notificationsAppMasks(int count);
-
-  /// No description provided for @notificationsAppTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Notifications of {app}'**
-  String notificationsAppTitle(String app);
 
   /// No description provided for @notificationsReminderSwitch.
   ///
@@ -4084,29 +4300,35 @@ abstract class AppLocalizations {
   /// **'Stop reading this app'**
   String get notificationsRemoveApp;
 
+  /// No description provided for @notificationsRemoveAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading this app?'**
+  String get notificationsRemoveAppTitle;
+
   /// No description provided for @notificationsRemoveAppConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Stop reading this app? Its masks are deleted. Drafts it made stay.'**
+  /// **'Its masks are deleted. Drafts it made stay.'**
   String get notificationsRemoveAppConfirm;
 
   /// No description provided for @notificationsRemove.
   ///
   /// In en, this message translates to:
-  /// **'Remove'**
+  /// **'Stop reading'**
   String get notificationsRemove;
 
-  /// No description provided for @notificationsCancel.
+  /// No description provided for @maskNewTitle.
   ///
   /// In en, this message translates to:
-  /// **'Cancel'**
-  String get notificationsCancel;
+  /// **'New mask'**
+  String get maskNewTitle;
 
-  /// No description provided for @maskEditorTitle.
+  /// No description provided for @maskEditTitle.
   ///
   /// In en, this message translates to:
-  /// **'Mask'**
-  String get maskEditorTitle;
+  /// **'Edit mask'**
+  String get maskEditTitle;
 
   /// No description provided for @maskEditorHelp.
   ///
@@ -4234,6 +4456,18 @@ abstract class AppLocalizations {
   /// **'Delete mask'**
   String get maskDelete;
 
+  /// No description provided for @maskDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this mask?'**
+  String get maskDeleteConfirmTitle;
+
+  /// No description provided for @maskDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages it fitted are no longer read by it. Drafts it made stay.'**
+  String get maskDeleteConfirmBody;
+
   /// No description provided for @maskSaveError.
   ///
   /// In en, this message translates to:
@@ -4318,17 +4552,11 @@ abstract class AppLocalizations {
   /// **'Shows the expenses ring outside'**
   String get statsShowExpensesHint;
 
-  /// No description provided for @statsUncategorized.
+  /// No description provided for @categoryUncategorized.
   ///
   /// In en, this message translates to:
   /// **'Uncategorized'**
-  String get statsUncategorized;
-
-  /// No description provided for @statsUnknownCategory.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown category'**
-  String get statsUnknownCategory;
+  String get categoryUncategorized;
 
   /// No description provided for @statsNoExpenses.
   ///

@@ -9,20 +9,21 @@ import '../domain/amount_input.dart';
 import '../domain/category.dart';
 import '../domain/date_period.dart';
 import '../domain/draft.dart';
-import '../domain/money.dart';
 import '../domain/entry.dart';
 import '../domain/merchant.dart';
 import '../domain/merchant_match.dart';
+import '../domain/money.dart';
 import '../domain/note_suggestions.dart';
-import '../domain/similar_entry.dart';
 import '../domain/quick_categories.dart';
 import '../domain/shortcut.dart';
+import '../domain/similar_entry.dart';
 import '../domain/split_lines.dart';
 import '../domain/sure_date_format.dart';
 import '../domain/transfer.dart';
 import '../l10n/app_localizations.dart';
 import '../security/safe_logger.dart';
 import '../state/accounts_controller.dart';
+import '../state/connection_controller.dart';
 import '../state/drafts_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/lookups_controller.dart';
@@ -31,14 +32,17 @@ import 'category_picker_screen.dart';
 import 'entry_actions.dart';
 import 'l10n_text.dart';
 import 'merchant_picker_screen.dart';
+import 'panes.dart';
 import 'split_editor.dart';
 import 'tag_picker_screen.dart';
-import 'widgets/category_avatar.dart';
-import 'widgets/split_rows.dart';
-import 'widgets/section_heading.dart';
-import 'widgets/info_button.dart';
 import 'widgets/bottom_actions.dart';
-import 'panes.dart';
+import 'widgets/category_avatar.dart';
+import 'widgets/destructive.dart';
+import 'widgets/info_button.dart';
+import 'widgets/leave_guard.dart';
+import 'widgets/section_heading.dart';
+import 'widgets/split_rows.dart';
+import 'widgets/type_tabs.dart';
 
 /// The entry form (plan 13, screen 4): expense or income, amount, account,
 /// category, date, merchant, note (with earlier notes as suggestions) and tags,
@@ -1214,6 +1218,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     NavigatorState navigator,
     Future<Future<SendReport>?> Function() write,
   ) async {
+    final login = context.read<ConnectionController>().usesLogin;
     setState(() => _saving = true);
     final Future<SendReport> sending;
     try {
@@ -1255,7 +1260,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(sendReportText(l10n, report)),
+          content: Text(sendReportText(l10n, report, login: login)),
           duration: Duration(seconds: report.isSent ? 4 : 10),
           showCloseIcon: !report.isSent,
         ),
@@ -1361,24 +1366,13 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final draft = _draft;
     if (draft == null) return;
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.draftDeleteConfirmTitle),
-        content: Text(l10n.draftDeleteConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.notificationsCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.draftDelete),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDestructive(
+      context,
+      title: l10n.draftDeleteConfirmTitle,
+      body: l10n.draftDeleteConfirmBody,
+      action: l10n.draftDelete,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     await context.read<DraftsController>().delete(draft.id);
@@ -1399,6 +1393,27 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     // for anything, so the form can close right away.
     unawaited(deleteEntryAndTell(context, entry));
     navigator.pop();
+  }
+
+  /// Everything the user can change here, for [LeaveGuard].
+  String _formState() {
+    String rows(SplitEditor? split) => split == null
+        ? ''
+        : [for (final r in split.rows) (r.choiceId, r.amount.text)].join();
+    return [
+      _type.name,
+      _amount.text,
+      _accountId,
+      _toAccountId,
+      _categoryId,
+      _merchantId,
+      _newMerchantName,
+      (_tagIds.toList()..sort()).join(','),
+      _date.toIso8601String(),
+      rows(_split),
+      rows(_accountSplit),
+      _note.text,
+    ].join('\n');
   }
 
   @override
@@ -1474,179 +1489,241 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final money = accounts.money;
     final targets = _isTransfer ? _targets(usable, account) : <Account>[];
     final target = _isTransfer ? _selectedTarget(targets) : null;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _editing
-              ? (_isTransfer
-                    ? l10n.entryTransferEditTitle
-                    : l10n.entryEditTitle)
-              : (_draft != null ? l10n.entryDraftTitle : l10n.entryTitle),
+    return LeaveGuard(
+      saving: _saving,
+      fields: [_amount, _note],
+      current: _formState,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            _editing
+                ? (_isTransfer
+                      ? l10n.entryTransferEditTitle
+                      : l10n.entryEditTitle)
+                : (_draft != null ? l10n.entryDraftTitle : l10n.entryTitle),
+          ),
+          actions: [
+            if (_draft != null)
+              IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: l10n.draftDelete,
+                onPressed: _saving ? null : _deleteDraft,
+              ),
+            if (_editing && _original != null)
+              IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: l10n.entryDelete,
+                onPressed: _saving ? null : _delete,
+              ),
+          ],
         ),
-        actions: [
-          if (_draft != null)
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
-              tooltip: l10n.draftDelete,
-              onPressed: _saving ? null : _deleteDraft,
-            ),
-          if (_editing && _original != null)
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
-              tooltip: l10n.entryDelete,
-              onPressed: _saving ? null : _delete,
-            ),
-        ],
-      ),
-      body: SafeArea(
-        child: WithBottomActions(
-          // Save is pinned under the form, above the keyboard (issue #87, U8).
-          actions: BottomActions(
-            // In the pinned bar, so it is seen wherever the form is scrolled.
-            message: _saveFailed
-                ? Text(
-                    l10n.entrySaveError,
-                    style: textTheme.bodyMedium?.copyWith(color: scheme.error),
-                  )
-                : null,
-            primary: FilledButton(
-              onPressed: _saving ? null : () => _save(entries, account, usable),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+        body: SafeArea(
+          child: WithBottomActions(
+            // Save is pinned under the form, above the keyboard (issue #87, U8).
+            actions: BottomActions(
+              // In the pinned bar, so it is seen wherever the form is scrolled.
+              message: _saveFailed
+                  ? Text(
+                      l10n.entrySaveError,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.error,
+                      ),
+                    )
+                  : null,
+              primary: FilledButton(
+                onPressed: _saving
+                    ? null
+                    : () => _save(entries, account, usable),
                 child: Text(_saving ? l10n.entrySaving : l10n.entrySave),
               ),
+              // Decision Q25: a quiet second way out, next to the real one.
+              // A split (by account or by category) can be kept as a draft too
+              // (issue #69), also while its parts do not add up yet.
+              secondary: _editing
+                  ? null
+                  : TextButton(
+                      onPressed: _saving
+                          ? null
+                          : () => _saveAsDraft(account, usable),
+                      child: Text(l10n.entrySaveAsDraft),
+                    ),
             ),
-            // Decision Q25: a quiet second way out, next to the real one.
-            // A split (by account or by category) can be kept as a draft too
-            // (issue #69), also while its parts do not add up yet.
-            secondary: _editing
-                ? null
-                : TextButton(
-                    onPressed: _saving
-                        ? null
-                        : () => _saveAsDraft(account, usable),
-                    child: Text(l10n.entrySaveAsDraft),
+            content: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (widget.fromServerVersion)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text(l10n.entryFromServerNote),
                   ),
-          ),
-          content: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (widget.fromServerVersion)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Text(l10n.entryFromServerNote),
-                ),
-              // A transfer cannot become an expense or an income (or the other way
-              // round): they are different things in Sure.
-              if (!(_editing && _isTransfer)) ...[
-                SegmentedButton<EntryType>(
-                  segments: [
-                    ButtonSegment(
-                      value: EntryType.expense,
-                      label: Text(l10n.entryTypeExpense),
-                    ),
-                    ButtonSegment(
-                      value: EntryType.income,
-                      label: Text(l10n.entryTypeIncome),
-                    ),
-                    if (!_editing)
-                      ButtonSegment(
-                        value: EntryType.transferOut,
-                        label: Text(l10n.entryTypeTransfer),
-                      ),
+                // A transfer cannot become an expense or an income (or the other way
+                // round): they are different things in Sure.
+                if (!(_editing && _isTransfer)) ...[
+                  TypeTabs(
+                    withTransfer: !_editing,
+                    selected: _type,
+                    onChanged: _saving
+                        ? null
+                        : (value) => setState(() {
+                            _type = value;
+                            // A transfer has no category, so no split either.
+                            if (_type.isTransfer && _split != null) {
+                              _categoryId = _split!.firstChoice ?? _categoryId;
+                              _split!.dispose();
+                              _split = null;
+                            }
+                            // Nor a split by account (it has its own two accounts).
+                            if (_type.isTransfer) _dropAccountSplit();
+                          }),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                TextField(
+                  controller: _amount,
+                  focusNode: _amountFocus,
+                  // Issue #99: a draft is mostly filled already and finished by
+                  // picking from lists, so it opens without the keyboard.
+                  autofocus: _draft == null,
+                  enabled: !_saving,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    LengthLimitingTextInputFormatter(20),
                   ],
-                  selected: {_type},
-                  onSelectionChanged: _saving
-                      ? null
-                      : (value) => setState(() {
-                          _type = value.first;
-                          // A transfer has no category, so no split either.
-                          if (_type.isTransfer && _split != null) {
-                            _categoryId = _split!.firstChoice ?? _categoryId;
-                            _split!.dispose();
-                            _split = null;
-                          }
-                          // Nor a split by account (it has its own two accounts).
-                          if (_type.isTransfer) _dropAccountSplit();
-                        }),
+                  style: textTheme.headlineMedium,
+                  decoration: InputDecoration(
+                    labelText: _accountSplitting
+                        ? l10n.entryAccountSplitTotal
+                        : l10n.entryAmountLabel,
+                    suffixText: money.symbolFor(currency),
+                    // "0,00" in the user's number format, so the empty field
+                    // says what it wants (issue #87, U18).
+                    hintText: money.editable(Money(0, currency)),
+                    // Muted, so it is never mistaken for a typed amount.
+                    hintStyle: textTheme.headlineMedium?.copyWith(
+                      color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                    ),
+                    errorText: _amountError(l10n, account),
+                    errorMaxLines: 3,
+                    helperText:
+                        _draftMoney != null &&
+                            _draftMoney!.currency != currency &&
+                            _amount.text.trim().isEmpty
+                        ? l10n.entryDraftAmountOtherCurrency(
+                            money.format(_draftMoney!),
+                          )
+                        : null,
+                    helperMaxLines: 3,
+                  ),
                 ),
                 const SizedBox(height: 16),
-              ],
-              TextField(
-                controller: _amount,
-                focusNode: _amountFocus,
-                // Issue #99: a draft is mostly filled already and finished by
-                // picking from lists, so it opens without the keyboard.
-                autofocus: _draft == null,
-                enabled: !_saving,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                  LengthLimitingTextInputFormatter(20),
-                ],
-                style: textTheme.headlineMedium,
-                decoration: InputDecoration(
-                  labelText: _accountSplitting
-                      ? l10n.entryAccountSplitTotal
-                      : l10n.entryAmountLabel,
-                  suffixText: money.symbolFor(currency),
-                  // "0,00" in the user's number format, so the empty field
-                  // says what it wants (issue #87, U18).
-                  hintText: money.editable(Money(0, currency)),
-                  // Muted, so it is never mistaken for a typed amount.
-                  hintStyle: textTheme.headlineMedium?.copyWith(
-                    color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                // Issue #69: split by account, rows like the split by category.
+                if (_accountSplitting)
+                  SplitRows(
+                    key: const ValueKey('account-split-rows'),
+                    editor: _accountSplit!,
+                    choiceField: (context, i) =>
+                        _accountSplitField(accounts, usable, i),
+                    needChoicesText: l10n.entryAccountSplitNeedAccounts,
+                    currencySymbol: money.symbolFor(currency),
+                    enabled: !_saving,
+                    showErrors: _triedToSave,
+                    markBadAmounts: _triedDraft,
+                    // Never more rows than accounts that could fill them.
+                    canAdd:
+                        usable.where((a) => a.currency == currency).length >
+                        _accountSplit!.rows.length,
+                    onRemove: _removeAccountSplitRow,
+                    formatMoney: (cents) =>
+                        money.format(Money(cents, currency)),
+                  )
+                else
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        initialValue: account.id,
+                        key: ValueKey('account-${account.id}'),
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: _isTransfer
+                              ? l10n.entryTransferFromLabel
+                              : l10n.entryAccountLabel,
+                        ),
+                        items: [
+                          for (final a in usable)
+                            DropdownMenuItem(
+                              value: a.id,
+                              child: Text(
+                                a.name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: _saving
+                            ? null
+                            : (value) => setState(() {
+                                _accountId = value;
+                                _fillDraftAmount(accounts, value);
+                                _split?.recompute();
+                              }),
+                      ),
+                      // A labelled button under the field, so the field keeps the
+                      // full width and the button says what it does (issue #87,
+                      // U19; was a small icon next to the field).
+                      if (!_editing &&
+                          !_isTransfer &&
+                          _canSplitAccounts(usable, account))
+                        TextButton.icon(
+                          key: const ValueKey('account-split-button'),
+                          icon: const Icon(Icons.call_split),
+                          label: Text(l10n.entryAccountSplitAdd),
+                          // Not together with a split by category.
+                          onPressed: _saving || _split != null
+                              ? null
+                              : () => _startAccountSplit(account.id),
+                        ),
+                    ],
                   ),
-                  errorText: _amountError(l10n, account),
-                  errorMaxLines: 3,
-                  helperText:
-                      _draftMoney != null &&
-                          _draftMoney!.currency != currency &&
-                          _amount.text.trim().isEmpty
-                      ? l10n.entryDraftAmountOtherCurrency(
-                          money.format(_draftMoney!),
-                        )
-                      : null,
-                  helperMaxLines: 3,
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Issue #69: split by account, rows like the split by category.
-              if (_accountSplitting)
-                SplitRows(
-                  key: const ValueKey('account-split-rows'),
-                  editor: _accountSplit!,
-                  choiceField: (context, i) =>
-                      _accountSplitField(accounts, usable, i),
-                  needChoicesText: l10n.entryAccountSplitNeedAccounts,
-                  currencySymbol: money.symbolFor(currency),
-                  enabled: !_saving,
-                  showErrors: _triedToSave,
-                  markBadAmounts: _triedDraft,
-                  // Never more rows than accounts that could fill them.
-                  canAdd:
-                      usable.where((a) => a.currency == currency).length >
-                      _accountSplit!.rows.length,
-                  onRemove: _removeAccountSplitRow,
-                  formatMoney: (cents) => money.format(Money(cents, currency)),
-                )
-              else
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                if (!_editing &&
+                    !_isTransfer &&
+                    _split != null &&
+                    _canSplitAccounts(usable, account))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      l10n.entryAccountSplitBlocked,
+                      style: textTheme.bodySmall,
+                    ),
+                  ),
+                if (_accountSplitting)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      l10n.entryAccountSplitNote,
+                      style: textTheme.bodySmall,
+                    ),
+                  ),
+                if (_isTransfer) ...[
+                  const SizedBox(height: 16),
+                  if (targets.isEmpty)
+                    Text(l10n.entryTransferNoTarget)
+                  else
                     DropdownButtonFormField<String>(
-                      initialValue: account.id,
-                      key: ValueKey('account-${account.id}'),
+                      initialValue: target?.id,
+                      key: ValueKey('to-account-${account.id}-${target?.id}'),
                       isExpanded: true,
+                      hint: Text(l10n.entryTransferToChoose),
                       decoration: InputDecoration(
-                        labelText: _isTransfer
-                            ? l10n.entryTransferFromLabel
-                            : l10n.entryAccountLabel,
+                        labelText: l10n.entryTransferToLabel,
+                        errorText: _triedToSave && target == null
+                            ? l10n.entryTransferToRequired
+                            : null,
                       ),
                       items: [
-                        for (final a in usable)
+                        for (final a in targets)
                           DropdownMenuItem(
                             value: a.id,
                             child: Text(
@@ -1657,346 +1734,284 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                       ],
                       onChanged: _saving
                           ? null
-                          : (value) => setState(() {
-                              _accountId = value;
-                              _fillDraftAmount(accounts, value);
-                              _split?.recompute();
-                            }),
+                          : (value) => setState(() => _toAccountId = value),
                     ),
-                    // A labelled button under the field, so the field keeps the
-                    // full width and the button says what it does (issue #87,
-                    // U19; was a small icon next to the field).
-                    if (!_editing &&
-                        !_isTransfer &&
-                        _canSplitAccounts(usable, account))
-                      TextButton.icon(
-                        key: const ValueKey('account-split-button'),
-                        icon: const Icon(Icons.call_split),
-                        label: Text(l10n.entryAccountSplitAdd),
-                        // Not together with a split by category.
-                        onPressed: _saving || _split != null
-                            ? null
-                            : () => _startAccountSplit(account.id),
-                      ),
-                  ],
-                ),
-              if (!_editing &&
-                  !_isTransfer &&
-                  _split != null &&
-                  _canSplitAccounts(usable, account))
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    l10n.entryAccountSplitBlocked,
-                    style: textTheme.bodySmall,
-                  ),
-                ),
-              if (_accountSplitting)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    l10n.entryAccountSplitNote,
-                    style: textTheme.bodySmall,
-                  ),
-                ),
-              if (_isTransfer) ...[
-                const SizedBox(height: 16),
-                if (targets.isEmpty)
-                  Text(l10n.entryTransferNoTarget)
-                else
-                  DropdownButtonFormField<String>(
-                    initialValue: target?.id,
-                    key: ValueKey('to-account-${account.id}-${target?.id}'),
-                    isExpanded: true,
-                    hint: Text(l10n.entryTransferToChoose),
-                    decoration: InputDecoration(
-                      labelText: l10n.entryTransferToLabel,
-                      errorText: _triedToSave && target == null
-                          ? l10n.entryTransferToRequired
-                          : null,
-                    ),
-                    items: [
-                      for (final a in targets)
-                        DropdownMenuItem(
-                          value: a.id,
-                          child: Text(a.name, overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: _saving
-                        ? null
-                        : (value) => setState(() => _toAccountId = value),
-                  ),
-                // A short line; the full explanation behind the ⓘ (issue
-                // #87, U20). A change to a transfer keeps its own short note.
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: _editing
-                      ? Text(
-                          l10n.entryTransferEditNote,
-                          style: textTheme.bodySmall,
-                        )
-                      : Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                l10n.entryTransferShort,
-                                style: textTheme.bodySmall,
+                  // A short line; the full explanation behind the ⓘ (issue
+                  // #87, U20). A change to a transfer keeps its own short note.
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: _editing
+                        ? Text(
+                            l10n.entryTransferEditNote,
+                            style: textTheme.bodySmall,
+                          )
+                        : Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  l10n.entryTransferShort,
+                                  style: textTheme.bodySmall,
+                                ),
                               ),
-                            ),
-                            InfoButton(
-                              title: l10n.entryTypeTransfer,
-                              text: l10n.entryTransferNote,
-                            ),
-                          ],
-                        ),
-                ),
-              ] else if (_original?.serverId != null &&
-                  account.id != _original!.accountId)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(l10n.entryMoveNote, style: textTheme.bodySmall),
-                ),
-              const SizedBox(height: 16),
-              if (_isTransfer)
-                const SizedBox.shrink()
-              else if (entries.categories.isEmpty)
-                _NoCategories(
-                  title: l10n.entryNoCategoriesTitle,
-                  body: l10n.entryNoCategoriesBody,
-                )
-              else if (_split != null)
-                SplitRows(
-                  editor: _split!,
-                  choiceField: (context, i) => SplitCategoryField(
-                    index: i,
-                    categoryId: _split!.rows[i].choiceId,
-                    categories: entries.categories,
+                              InfoButton(
+                                title: l10n.entryTypeTransfer,
+                                text: l10n.entryTransferNote,
+                              ),
+                            ],
+                          ),
+                  ),
+                ] else if (_original?.serverId != null &&
+                    account.id != _original!.accountId)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(l10n.entryMoveNote, style: textTheme.bodySmall),
+                  ),
+                const SizedBox(height: 16),
+                if (_isTransfer)
+                  const SizedBox.shrink()
+                else if (entries.categories.isEmpty)
+                  _NoCategories(
+                    title: l10n.entryNoCategoriesTitle,
+                    body: l10n.entryNoCategoriesBody,
+                  )
+                else if (_split != null)
+                  SplitRows(
+                    editor: _split!,
+                    choiceField: (context, i) => SplitCategoryField(
+                      index: i,
+                      categoryId: _split!.rows[i].choiceId,
+                      categories: entries.categories,
+                      enabled: !_saving,
+                      showErrors: _triedToSave,
+                      onPick: () => _pickSplitCategory(i),
+                    ),
+                    needChoicesText: l10n.entrySplitNeedCategories,
+                    currencySymbol: money.symbolFor(currency),
                     enabled: !_saving,
                     showErrors: _triedToSave,
-                    onPick: () => _pickSplitCategory(i),
-                  ),
-                  needChoicesText: l10n.entrySplitNeedCategories,
-                  currencySymbol: money.symbolFor(currency),
-                  enabled: !_saving,
-                  showErrors: _triedToSave,
-                  markBadAmounts: _triedDraft,
-                  onRemove: _removeSplitRow,
-                  formatMoney: (cents) => money.format(Money(cents, currency)),
-                )
-              else
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    InkWell(
-                      onTap: _saving ? null : _pickCategory,
-                      child: InputDecorator(
-                        decoration: InputDecoration(
-                          labelText: l10n.entryCategoryLabel,
-                          suffixIcon: const Icon(Icons.arrow_drop_down),
-                          errorText: _triedToSave && category == null
-                              ? l10n.entryCategoryRequired
-                              : null,
-                          // Issue #18: what is left of this category's budget.
-                          helperText: _budgetText(
-                            context,
-                            entries,
-                            account,
-                            category,
-                          ),
-                          helperMaxLines: 3,
-                        ),
-                        child: Row(
-                          children: [
-                            if (category != null) ...[
-                              CategoryAvatar(category, size: 24),
-                              const SizedBox(width: 12),
-                            ],
-                            Expanded(
-                              child: Text(
-                                category?.label ?? l10n.entryCategoryChoose,
-                                style: category == null
-                                    ? textTheme.bodyLarge?.copyWith(
-                                        color: scheme.onSurfaceVariant,
-                                      )
-                                    : textTheme.bodyLarge,
-                              ),
+                    markBadAmounts: _triedDraft,
+                    onRemove: _removeSplitRow,
+                    formatMoney: (cents) =>
+                        money.format(Money(cents, currency)),
+                  )
+                else
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      InkWell(
+                        onTap: _saving ? null : _pickCategory,
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            labelText: l10n.entryCategoryLabel,
+                            suffixIcon: const Icon(Icons.arrow_drop_down),
+                            errorText: _triedToSave && category == null
+                                ? l10n.entryCategoryRequired
+                                : null,
+                            // Issue #18: what is left of this category's budget.
+                            helperText: _budgetText(
+                              context,
+                              entries,
+                              account,
+                              category,
                             ),
-                          ],
+                            helperMaxLines: 3,
+                          ),
+                          child: Row(
+                            children: [
+                              if (category != null) ...[
+                                CategoryAvatar(category, size: 24),
+                                const SizedBox(width: 12),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  category?.label ?? l10n.entryCategoryChoose,
+                                  style: category == null
+                                      ? textTheme.bodyLarge?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        )
+                                      : textTheme.bodyLarge,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
+                      // Under the field, labelled (issue #87, U19). It used to be
+                      // the owner's small icon button next to the field.
+                      if (!_editing || _original?.isReadOnly != true)
+                        TextButton.icon(
+                          key: const ValueKey('split-button'),
+                          icon: const Icon(Icons.call_split),
+                          label: Text(l10n.entrySplitButton),
+                          onPressed:
+                              _saving ||
+                                  entries.categories.isEmpty ||
+                                  _accountSplitting
+                              ? null
+                              : _startSplit,
+                        ),
+                    ],
+                  ),
+                // Issue #36: the most used categories, one tap each (new entries).
+                if (!_editing &&
+                    !_isTransfer &&
+                    !_saving &&
+                    _split == null &&
+                    entries.categories.isNotEmpty)
+                  _QuickCategories(
+                    categories: mostUsedCategories(
+                      entries.categories,
+                      lookups.categoryUsage,
                     ),
-                    // Under the field, labelled (issue #87, U19). It used to be
-                    // the owner's small icon button next to the field.
-                    if (!_editing || _original?.isReadOnly != true)
-                      TextButton.icon(
-                        key: const ValueKey('split-button'),
-                        icon: const Icon(Icons.call_split),
-                        label: Text(l10n.entrySplitButton),
-                        onPressed:
-                            _saving ||
-                                entries.categories.isEmpty ||
-                                _accountSplitting
-                            ? null
-                            : _startSplit,
-                      ),
+                    selectedId: _categoryId,
+                    label: l10n.entryQuickCategories,
+                    onPick: (id) => setState(() => _categoryId = id),
+                  ),
+                const SizedBox(height: 16),
+                SectionHeading(l10n.entryDateLabel),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    ChoiceChip(
+                      label: Text(l10n.entryDateToday),
+                      selected: _date == today,
+                      onSelected: _saving
+                          ? null
+                          : (_) => setState(() => _date = today),
+                    ),
+                    ChoiceChip(
+                      label: Text(l10n.entryDateYesterday),
+                      selected: _date == yesterday,
+                      onSelected: _saving
+                          ? null
+                          : (_) => setState(() => _date = yesterday),
+                    ),
+                    // A chip like the two before it, highlighted only for a date
+                    // picked in the calendar (issue #86, U21): one choice is
+                    // highlighted at a time.
+                    ChoiceChip(
+                      avatar: const Icon(Icons.calendar_today, size: 18),
+                      label: Text(formatSureDate(_date, entries.dateFormat)),
+                      selected: _date != today && _date != yesterday,
+                      showCheckmark: false,
+                      onSelected: _saving ? null : (_) => _pickDate(),
+                    ),
                   ],
                 ),
-              // Issue #36: the most used categories, one tap each (new entries).
-              if (!_editing &&
-                  !_isTransfer &&
-                  !_saving &&
-                  _split == null &&
-                  entries.categories.isNotEmpty)
-                _QuickCategories(
-                  categories: mostUsedCategories(
-                    entries.categories,
-                    lookups.categoryUsage,
+                if (!_isTransfer) ...[
+                  const SizedBox(height: 16),
+                  InkWell(
+                    onTap: _saving ? null : _pickMerchant,
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: l10n.entryMerchantLabel,
+                        suffixIcon: const Icon(Icons.arrow_drop_down),
+                      ),
+                      child: Text(
+                        _merchantLabel(l10n, lookups) ??
+                            l10n.entryMerchantChoose,
+                        style: _merchantLabel(l10n, lookups) == null
+                            ? textTheme.bodyLarge?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              )
+                            : textTheme.bodyLarge,
+                      ),
+                    ),
                   ),
-                  selectedId: _categoryId,
-                  label: l10n.entryQuickCategories,
-                  onPick: (id) => setState(() => _categoryId = id),
+                  if (_suggestion case final suggestion?)
+                    _merchantSuggestionBox(l10n, lookups, suggestion),
+                  if (_similarProposal(entries, lookups) case final proposal?)
+                    _similarEntryBox(l10n, entries, lookups, proposal),
+                ],
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _note,
+                  enabled: !_saving,
+                  textCapitalization: TextCapitalization.sentences,
+                  inputFormatters: [LengthLimitingTextInputFormatter(200)],
+                  decoration: InputDecoration(
+                    labelText: l10n.entryNoteLabel,
+                    helperText: _isTransfer
+                        ? l10n.entryNoteHelperTransfer
+                        : l10n.entryNoteHelper,
+                    helperMaxLines: 2,
+                  ),
                 ),
-              const SizedBox(height: 16),
-              SectionHeading(l10n.entryDateLabel),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  ChoiceChip(
-                    label: Text(l10n.entryDateToday),
-                    selected: _date == today,
-                    onSelected: _saving
-                        ? null
-                        : (_) => setState(() => _date = today),
+                if (suggestions.isNotEmpty && !_saving)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Semantics(
+                      container: true,
+                      label: l10n.entryNoteSuggestions,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final text in suggestions)
+                            ActionChip(
+                              avatar: const Icon(Icons.history, size: 18),
+                              label: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 260,
+                                ),
+                                child: Text(
+                                  text,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              onPressed: () => setState(() {
+                                _note.value = TextEditingValue(
+                                  text: text,
+                                  selection: TextSelection.collapsed(
+                                    offset: text.length,
+                                  ),
+                                );
+                              }),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                  ChoiceChip(
-                    label: Text(l10n.entryDateYesterday),
-                    selected: _date == yesterday,
-                    onSelected: _saving
-                        ? null
-                        : (_) => setState(() => _date = yesterday),
-                  ),
-                  // A chip like the two before it, highlighted only for a date
-                  // picked in the calendar (issue #86, U21): one choice is
-                  // highlighted at a time.
-                  ChoiceChip(
-                    avatar: const Icon(Icons.calendar_today, size: 18),
-                    label: Text(formatSureDate(_date, entries.dateFormat)),
-                    selected: _date != today && _date != yesterday,
-                    showCheckmark: false,
-                    onSelected: _saving ? null : (_) => _pickDate(),
+                if (!_isTransfer) ...[
+                  const SizedBox(height: 16),
+                  InkWell(
+                    onTap: _saving ? null : _pickTags,
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: l10n.entryTagsLabel,
+                        suffixIcon: const Icon(Icons.arrow_drop_down),
+                      ),
+                      child: _tagIds.isEmpty
+                          ? Text(
+                              l10n.entryTagsChoose,
+                              style: textTheme.bodyLarge?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            )
+                          : Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                for (final id in _tagIds)
+                                  _tagChip(l10n, lookups, id),
+                              ],
+                            ),
+                    ),
                   ),
                 ],
-              ),
-              if (!_isTransfer) ...[
-                const SizedBox(height: 16),
-                InkWell(
-                  onTap: _saving ? null : _pickMerchant,
-                  child: InputDecorator(
-                    decoration: InputDecoration(
-                      labelText: l10n.entryMerchantLabel,
-                      suffixIcon: const Icon(Icons.arrow_drop_down),
-                    ),
-                    child: Text(
-                      _merchantLabel(l10n, lookups) ?? l10n.entryMerchantChoose,
-                      style: _merchantLabel(l10n, lookups) == null
-                          ? textTheme.bodyLarge?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            )
-                          : textTheme.bodyLarge,
-                    ),
+                if (_draft?.sourceText case final source?) ...[
+                  const SizedBox(height: 16),
+                  _DraftSource(
+                    title: l10n.entryDraftSourceTitle,
+                    text: source,
+                    note: l10n.entryDraftSourceNote,
                   ),
-                ),
-                if (_suggestion case final suggestion?)
-                  _merchantSuggestionBox(l10n, lookups, suggestion),
-                if (_similarProposal(entries, lookups) case final proposal?)
-                  _similarEntryBox(l10n, entries, lookups, proposal),
+                ],
               ],
-              const SizedBox(height: 16),
-              TextField(
-                controller: _note,
-                enabled: !_saving,
-                textCapitalization: TextCapitalization.sentences,
-                inputFormatters: [LengthLimitingTextInputFormatter(200)],
-                decoration: InputDecoration(
-                  labelText: l10n.entryNoteLabel,
-                  helperText: _isTransfer
-                      ? l10n.entryNoteHelperTransfer
-                      : l10n.entryNoteHelper,
-                  helperMaxLines: 2,
-                ),
-              ),
-              if (suggestions.isNotEmpty && !_saving)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Semantics(
-                    container: true,
-                    label: l10n.entryNoteSuggestions,
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        for (final text in suggestions)
-                          ActionChip(
-                            avatar: const Icon(Icons.history, size: 18),
-                            label: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 260),
-                              child: Text(
-                                text,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            onPressed: () => setState(() {
-                              _note.value = TextEditingValue(
-                                text: text,
-                                selection: TextSelection.collapsed(
-                                  offset: text.length,
-                                ),
-                              );
-                            }),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (!_isTransfer) ...[
-                const SizedBox(height: 16),
-                InkWell(
-                  onTap: _saving ? null : _pickTags,
-                  child: InputDecorator(
-                    decoration: InputDecoration(
-                      labelText: l10n.entryTagsLabel,
-                      suffixIcon: const Icon(Icons.arrow_drop_down),
-                    ),
-                    child: _tagIds.isEmpty
-                        ? Text(
-                            l10n.entryTagsChoose,
-                            style: textTheme.bodyLarge?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          )
-                        : Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            children: [
-                              for (final id in _tagIds)
-                                _tagChip(l10n, lookups, id),
-                            ],
-                          ),
-                  ),
-                ),
-              ],
-              if (_draft?.sourceText case final source?) ...[
-                const SizedBox(height: 16),
-                _DraftSource(
-                  title: l10n.entryDraftSourceTitle,
-                  text: source,
-                  note: l10n.entryDraftSourceNote,
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

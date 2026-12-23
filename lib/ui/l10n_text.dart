@@ -88,7 +88,13 @@ String? accountKindLabel(AppLocalizations l10n, String type) {
 }
 
 /// The message after an entry was saved and the send attempt is over.
-String sendReportText(AppLocalizations l10n, SendReport report) {
+/// [login]: the phone is signed in with email and password, so a refused
+/// credential is "the login", not "the key".
+String sendReportText(
+  AppLocalizations l10n,
+  SendReport report, {
+  bool login = false,
+}) {
   switch (report.result) {
     case SendResult.sent:
       return l10n.entrySent;
@@ -97,7 +103,7 @@ String sendReportText(AppLocalizations l10n, SendReport report) {
     case SendResult.offline:
       return l10n.entryResultOffline;
     case SendResult.keyProblem:
-      return l10n.entryResultKey;
+      return login ? l10n.entryResultLogin : l10n.entryResultKey;
     case SendResult.wrongFamily:
       return l10n.entryResultWrongFamily;
     case SendResult.serverBusy:
@@ -144,7 +150,12 @@ String durationText(AppLocalizations l10n, Duration duration) {
 }
 
 /// What the waiting-and-problems screen says about one entry, in plain words.
-String entryStatusText(AppLocalizations l10n, Entry entry) {
+/// [login] as in [sendReportText].
+String entryStatusText(
+  AppLocalizations l10n,
+  Entry entry, {
+  bool login = false,
+}) {
   final code = entry.lastError;
   if (entry.needsAttention) {
     switch (code) {
@@ -214,25 +225,27 @@ String entryStatusText(AppLocalizations l10n, Entry entry) {
       return l10n.entryStatusWrongFamily;
     default:
       return EntryError.isKeyProblem(code)
-          ? l10n.entryStatusKey
+          ? (login ? l10n.entryStatusLogin : l10n.entryStatusKey)
           : l10n.entryStatusWaiting;
   }
 }
 
 /// The one-line reason in the queue part of the home status box (issue #46), or null when the
 /// waiting entries have no problem.
+/// [login] as in [sendReportText].
 String? queueProblemText(
   AppLocalizations l10n,
   ConnectionPhase phase,
-  EntriesController entries,
-) {
+  EntriesController entries, {
+  bool login = false,
+}) {
   switch (phase) {
     case ConnectionPhase.offline:
       return l10n.queueProblemOffline;
     case ConnectionPhase.keyRejected:
     case ConnectionPhase.forbidden:
     case ConnectionPhase.noKey:
-      return l10n.queueProblemKey;
+      return login ? l10n.queueProblemLogin : l10n.queueProblemKey;
     case ConnectionPhase.serverProblem:
     case ConnectionPhase.wrongFamily:
       return l10n.queueProblemServer;

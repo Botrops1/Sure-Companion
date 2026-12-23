@@ -15,6 +15,8 @@ import '../state/entries_controller.dart';
 import '../state/sync_controller.dart' show OlderResult;
 import 'panes.dart';
 import 'widgets/category_avatar.dart';
+import 'widgets/entry_row.dart';
+import 'widgets/page_padding.dart';
 import 'widgets/stats_rings.dart';
 
 /// The stats of [month] from the phone's own copy (issue #106): for the
@@ -330,7 +332,8 @@ class _StatsScreenState extends State<StatsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.statsTitle),
+        // Shrinks a little instead of ending in "…" with large text.
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.statsTitle)),
         actions: [
           // Which accounts count: the ones on the home screen, or all added
           // to the app (owner's request after the first phone test).
@@ -569,15 +572,21 @@ class _StatsBody {
     EntryCategory? categoryOf(StatsSlice s) =>
         entries.categoryById(s.categoryId);
     Color colorOf(StatsSlice s) {
-      if (s.categoryId == null) return scheme.outline;
+      // Greys that stay visible on the page (the outline colours are only
+      // hairlines).
+      if (s.categoryId == null) {
+        return scheme.onSurfaceVariant.withValues(alpha: 0.6);
+      }
       final category = categoryOf(s);
-      if (category == null) return scheme.outlineVariant;
+      if (category == null) {
+        return scheme.onSurfaceVariant.withValues(alpha: 0.35);
+      }
       return parseHexColor(category.color) ?? scheme.onSurfaceVariant;
     }
 
     String nameOf(StatsSlice s) {
-      if (s.categoryId == null) return l10n.statsUncategorized;
-      return categoryOf(s)?.name ?? l10n.statsUnknownCategory;
+      if (s.categoryId == null) return l10n.categoryUncategorized;
+      return categoryOf(s)?.name ?? l10n.waitingUnknownCategory;
     }
 
     final slices = stats.slicesOf(active);
@@ -641,7 +650,7 @@ class _StatsBody {
     final list = SingleChildScrollView(
       key: const Key('stats-list'),
       controller: listController,
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: pagePadding(context, const EdgeInsets.only(bottom: 16)),
       // Built all at once, not lazily: a tap on a slice must find the row of
       // a category far down the list to scroll to it. The list holds one row
       // per top-level category, so it is short.
@@ -659,7 +668,6 @@ class _StatsBody {
                     rowKey: s.key,
                     name: nameOf(s),
                     category: categoryOf(s),
-                    color: colorOf(s),
                     amount: amount(s.cents),
                     percent: l10n.statsPercent(_percent(s.cents, total)),
                     blink: blinkKey == s.key ? blinkCount : null,
@@ -718,7 +726,6 @@ class _CategoryRow extends StatefulWidget {
     required this.rowKey,
     required this.name,
     required this.category,
-    required this.color,
     required this.amount,
     required this.percent,
     required this.blink,
@@ -727,7 +734,6 @@ class _CategoryRow extends StatefulWidget {
   final String rowKey;
   final String name;
   final EntryCategory? category;
-  final Color color;
   final String amount;
   final String percent;
   final int? blink;
@@ -792,7 +798,8 @@ class _CategoryRowState extends State<_CategoryRow>
                 if (category != null)
                   CategoryAvatar(category, size: 36)
                 else
-                  ColorDot(widget.color, size: 36),
+                  // The same grey icon as such an entry has in the lists.
+                  const PlainEntryAvatar(),
                 const SizedBox(width: 12),
                 Expanded(child: Text(widget.name, style: textTheme.bodyLarge)),
                 const SizedBox(width: 8),

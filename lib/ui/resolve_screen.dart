@@ -13,10 +13,12 @@ import '../state/accounts_controller.dart';
 import '../state/entries_controller.dart';
 import '../state/lookups_controller.dart';
 import 'category_picker_screen.dart';
+import 'entry_details.dart';
 import 'entry_form_screen.dart';
 import 'l10n_text.dart';
 import 'merchant_picker_screen.dart';
 import 'panes.dart';
+import 'widgets/destructive.dart';
 
 /// Plan 13, screen 9: an entry that needs a decision (plan 7 and 6.2 step 3).
 /// Nothing is sent and nothing is deleted until the user chooses, and the
@@ -292,24 +294,13 @@ class _ResolveScreenState extends State<ResolveScreen> {
         onPressed: _busy
             ? null
             : () async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: Text(l10n.resolveDiscardConfirmTitle),
-                    content: Text(l10n.resolveDiscardConfirmBody),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        child: Text(l10n.commonCancel),
-                      ),
-                      FilledButton(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        child: Text(l10n.resolveDiscard),
-                      ),
-                    ],
-                  ),
+                final confirmed = await confirmDestructive(
+                  context,
+                  title: l10n.resolveDiscardConfirmTitle,
+                  body: l10n.resolveDiscardConfirmBody,
+                  action: l10n.resolveDiscard,
                 );
-                if (confirmed == true) {
+                if (confirmed) {
                   await _run(
                     () => entries.discard(entry.localId),
                     l10n.resolveSavedDiscarded,
@@ -326,6 +317,7 @@ class _ResolveScreenState extends State<ResolveScreen> {
   ) => [
     _Choice(
       primary: true,
+      destructive: true,
       label: l10n.resolveDeleteAnyway,
       hint: '',
       onPressed: _busy ? null : () => _deleteAnyway(l10n, entries, entry),
@@ -394,6 +386,7 @@ class _ResolveScreenState extends State<ResolveScreen> {
         const SizedBox(height: 16),
         _Choice(
           primary: true,
+          destructive: true,
           label: l10n.resolveTransferDelete,
           hint: l10n.resolveTransferDeleteHint,
           onPressed: _busy ? null : () => _deleteAnyway(l10n, entries, entry),
@@ -666,6 +659,7 @@ class _Choice extends StatelessWidget {
     required this.hint,
     required this.onPressed,
     this.primary = false,
+    this.destructive = false,
   });
 
   final String label;
@@ -673,12 +667,23 @@ class _Choice extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool primary;
 
+  /// Deletes something: in the error colour, like every such button.
+  final bool destructive;
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final button = primary
-        ? FilledButton(onPressed: onPressed, child: Text(label))
-        : OutlinedButton(onPressed: onPressed, child: Text(label));
+        ? FilledButton(
+            style: destructive ? destructiveFilledStyle(context) : null,
+            onPressed: onPressed,
+            child: Text(label),
+          )
+        : OutlinedButton(
+            style: destructive ? destructiveOutlinedStyle(context) : null,
+            onPressed: onPressed,
+            child: Text(label),
+          );
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -735,7 +740,7 @@ class _VersionCard extends StatelessWidget {
     String accountOf(ServerVersion v) =>
         accounts.accountName(v.accountId) ?? l10n.waitingUnknownAccount;
     String categoryOf(ServerVersion v) =>
-        entries.categoryLabel(v.categoryId) ?? l10n.waitingUnknownCategory;
+        categoryText(l10n, entries, v.categoryId);
 
     final rows = <_Line>[
       _Line(
@@ -783,8 +788,12 @@ class _VersionCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Wider with large text, so "Description" does not break
+                    // in the middle.
                     SizedBox(
-                      width: 96,
+                      width: MediaQuery.textScalerOf(context)
+                          .scale(96)
+                          .clamp(96, 140),
                       child: Text(row.label, style: textTheme.bodySmall),
                     ),
                     Expanded(

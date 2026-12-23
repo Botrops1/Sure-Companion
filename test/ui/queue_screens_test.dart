@@ -341,7 +341,7 @@ void main() {
       expect(find.text('Waiting and problems'), findsOneWidget);
       expect(find.text('-10,00$nbsp€'), findsOneWidget);
       expect(find.text('-12,50$nbsp€'), findsOneWidget);
-      expect(find.textContaining('Test Wallet · Food · '), findsNWidgets(2));
+      expect(find.textContaining(' · Test Wallet · Food'), findsNWidgets(2));
       expect(find.text('Unsynced for less than 1 min'), findsNWidgets(2));
       expect(
         find.text(
@@ -530,7 +530,14 @@ void main() {
         decoration.color!.toARGB32() & 0x00FFFFFF,
         scheme.error.toARGB32() & 0x00FFFFFF,
       );
-      expect(find.text('Offline'), findsOneWidget); // the title in the box
+      // The status line above the box says it; the box does not repeat it.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('status-box')),
+          matching: find.textContaining('Offline'),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.descendant(
           of: find.byKey(const Key('status-box')),

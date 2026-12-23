@@ -1,42 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the home-screen widgets (issue #30). English only, like the app. -->
 <resources>
-    <string name="widget_strip_name">Sure Companion: add, drafts and shortcuts</string>
-    <string name="widget_strip_description">Add a transaction, your drafts and your shortcuts, in one or two rows</string>
-    <string name="widget_single_name">Sure Companion: one button</string>
-    <string name="widget_single_description">Add, drafts or one shortcut as a button</string>
+    <string name="widget_strip_name">Sure Companion</string>
+    <string name="widget_strip_description">Balances, new transaction, drafts and shortcuts: choose what you want to see</string>
+    <string name="widget_single_name">Sure Companion, small</string>
+    <string name="widget_single_description">The same widget, added as one button or one balance</string>
     <string name="widget_balance_name">Sure Companion: balance</string>
-    <string name="widget_balance_description">The balances of the accounts you choose, side by side or as a total</string>
+    <string name="widget_balance_description">The balances of the accounts you choose</string>
 
-    <string name="widget_add_label">Add</string>
-    <string name="widget_add_description">Add transaction</string>
+    <string name="widget_add_label">New</string>
+    <string name="widget_add_description">New transaction</string>
     <string name="widget_drafts_label">Drafts</string>
     <string name="widget_drafts_description">Drafts: %1$d waiting</string>
-    <string name="widget_open_app">Open Sure Companion</string>
-    <string name="widget_shortcut_missing">Shortcut gone</string>
+    <string name="widget_shortcut_missing">Gone</string>
+    <string name="widget_shortcut_missing_description">This shortcut is gone</string>
 
-    <string name="widget_balance_no_data">Open the app once to load your accounts</string>
-    <string name="widget_balance_locked">Hidden while the app lock is on</string>
-    <string name="widget_balance_gone">The chosen accounts are no longer available</string>
+    <string name="widget_balances_title">Balance</string>
+    <string name="widget_balance_no_data">Open the app once</string>
+    <string name="widget_balance_hidden">Hidden</string>
+    <string name="widget_balance_locked">The app lock is on</string>
+    <string name="widget_balance_gone">Account gone</string>
     <string name="widget_balance_total">Total of %1$d accounts</string>
     <string name="widget_balance_as_of">as of %1$s</string>
 
-    <string name="widget_balance_list_title">Balances</string>
-    <string name="widget_balance_preview_amount">1 234,56</string>
-    <string name="widget_names_single">Show the name under the button</string>
-    <string name="strip_settings_title">Widget settings</string>
-    <string name="strip_settings_names">Show names under the buttons</string>
-    <string name="strip_settings_save">Save</string>
-    <string name="pick_shortcut_title">Choose a button</string>
-    <string name="pick_shortcut_add">Add transaction</string>
-    <string name="pick_shortcut_drafts">Drafts</string>
-    <string name="pick_accounts_title">Choose accounts</string>
-    <string name="pick_accounts_none">Open Sure Companion and choose accounts for the home screen first, then add this widget again.</string>
-    <string name="pick_accounts_mode_each">Each account next to the others</string>
-    <string name="pick_accounts_mode_total">One total of the accounts</string>
-    <string name="pick_accounts_done">Add widget</string>
-    <string name="pick_accounts_cancel">Cancel</string>
-    <string name="pick_accounts_same_currency">Only accounts in the same currency can be added together (%1$s).</string>
+    <!-- The sample in Android's widget list. -->
+    <string name="widget_preview_account">Account</string>
+    <string name="widget_preview_amount">1 234,56</string>
 
     <string name="notification_reader_name">Sure Companion: payment notifications</string>
 </resources>

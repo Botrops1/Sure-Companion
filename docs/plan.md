@@ -1383,6 +1383,8 @@ transaction stays one, with its link to the real bank transaction, and Sure's ow
   database.
 
 ### Home-screen widgets (issue #30, after M9)
+*Replaced in large parts by "One widget, put together by the user" (decision Q40) at the end of this file.*
+
 Three Android widgets, built as one pack because they share one set-up. Decision Q21 (balance and the app lock) is in
 `docs/open-questions.md`.
 
@@ -1646,6 +1648,8 @@ The choice is kept only while the screen is open.
   cannot be renamed or deleted in the app. English only.
 
 ### Widgets rebuilt (issue #57, decision Q28)
+*Replaced in large parts by "One widget, put together by the user" (decision Q40) at the end of this file.*
+
 Changes to the home-screen widgets (issue #30 section above stays the base; where they differ, this section wins).
 - **The strip ("add, drafts and shortcuts").** Resizable from 1 to 5 cells wide and **4 when added**. Cell 1 = Add, cell 2 = **Drafts**, cells 3 to 5 =
   the first three shortcuts in the user's order. Shortcut names may use **two lines**. The Drafts button is a grey circle when no draft waits and a **green
@@ -1672,6 +1676,8 @@ Changes to the home-screen widgets (issue #30 section above stays the base; wher
   start of the app.
 
 ### Widgets resized (issue #67, decision Q32)
+*Replaced in large parts by "One widget, put together by the user" (decision Q40) at the end of this file.*
+
 Changes to the three home-screen widgets (the two sections above stay the base; where they differ, this section wins). Mock-ups that were
 reviewed with the owner: `docs/mockups/widgets-review.html`.
 - **Size is read, not guessed.** The old rule "a cell is about 70 dp" is gone (Samsung cells are bigger and change with the grid). `WidgetData.size()`
@@ -1816,7 +1822,7 @@ reviewed with the owner: `docs/mockups/widgets-review.html`.
   normal case: "Yesterday, 2 transactions, total 2,00 €". Sorted by amount: one box, no header.
 - **Category badges.** `CategoryAvatar` draws the icon (or the first letter) in the category's colour on `categoryTint` (the colour at
   20 % in dark mode, 12 % in light mode, over the page colour; grey without a colour). `TransferAvatar` the same in blue. The
-  home-screen widgets keep their filled tiles.
+  home-screen widgets kept their filled tiles until Q40.
 - **Not taken (later, ask first):** Sure's bottom navigation bar and its summary card (count, income, expenses) above the list.
 - **Tests (fakes only):** theme rules (`test/ui/interface_rules_test.dart`), tinted badge (`test/ui/category_icon_test.dart`), amount
   colours (`test/ui/home_layout_test.dart`), day groups, totals and spoken header (`test/ui/history_screens_test.dart`), `dayTotals`
@@ -1859,3 +1865,46 @@ reviewed with the owner: `docs/mockups/widgets-review.html`.
   loan payment, a one-time entry or an excluded entry made in the web app counts as a normal entry, and both the original and the
   parts of a web split count. Sure's setting "investment contributions are not spending" cannot be read through the API.
   The rings have no animation when switching.
+
+### Second design review (decision Q39)
+
+Rules every screen follows, with the one place in the code that holds each:
+
+- **Unsaved changes:** `LeaveGuard` (`lib/ui/widgets/leave_guard.dart`) around every form. It compares what the user can change with how
+  the form was opened. `PaneRoute` asks the same guard before the other half replaces a form.
+- **Deleting, removing, discarding:** `confirmDestructive` (`lib/ui/widgets/destructive.dart`).
+- **The small line under a transaction:** `entryDetailLine` and `transferDetailLines` (`lib/ui/entry_details.dart`); a category's name
+  comes from `categoryText`.
+- **Expense, income, transfer:** `TypeTabs` (`lib/ui/widgets/type_tabs.dart`).
+- **Bottom of a scrolling page:** `pagePadding` (`lib/ui/widgets/page_padding.dart`) keeps clear of Android's button bar.
+
+Only screens changed: nothing in the queue, the sync, the database or what is sent to the server. Tests:
+`test/ui/design_review_test.dart`.
+
+### One widget, put together by the user (decision Q40)
+Where this differs from the three older widget sections, this one wins. The file the app writes, the taps and the privacy rules stay as there.
+
+- **One widget.** `WidgetConfig` (Kotlin and Dart, the same JSON: `buttons`, `accounts`, `total`, `names`) says what a widget shows.
+  It is stored per widget as `config_<id>` in the widget preferences. The three provider classes (`SureWidget.kt`) only differ in the
+  size when added and in what they start with; **their names must stay**, because Android finds a placed widget by its class name.
+- **Widgets placed before.** Without a `config_<id>`, `WidgetConfig.initial` reads the old keys (`single_`, `balance_`,
+  `balance_mode_`, `names_`), so an old widget shows what it showed. The new form is written when its settings are saved.
+- **What fits.** `WidgetPlan` holds all sizes and rules, without Android classes: two rows from 150 dp; a button at least 60 dp wide
+  (56 dp next to balances), at most 5 in a row; a balance at least 88 dp wide or 30 dp high. In a flat widget the width is handed out in
+  turns: a balance, a button, a balance, … Amounts get smaller to fit (Android 8 and newer); one that still does not fit ends in "…",
+  never in a wrong number. Names of several words get two lines where there is room, and are left out in a widget that is too low.
+  The phone's text size counts.
+- **Drawing.** `WidgetRenderer` builds every widget from small layouts (`widget_flat`, `widget_tall`, `widget_buttons` as the frame;
+  `widget_balance_*` and `widget_button*` inside), so there is one place for the look. Colours are Sure's tokens
+  (`widget_colors.xml`; a test compares them with `sure_tokens.dart`). New, Drafts (with its number) and the warning sign are Android
+  drawings that follow dark mode; the app only draws the shortcut pictures, on a see-through tint that fits both modes.
+- **Settings.** `WidgetSettingsActivity` shows a Flutter screen of its own (`widgetSettingsMain` in `main.dart`,
+  `lib/ui/widget_settings_screen.dart`). It starts without the app's plugins, database, key or network and knows only the widget file.
+  The picture on top is drawn by the same `WidgetRenderer`, so it is what the home screen will show. With the app lock on, screenshots
+  of it are blocked.
+- **Shortcuts and accounts that are gone** are left out of the widget and dropped from the choice when its settings are saved.
+- **Tests.** `test/domain/widget_config_test.dart`, `test/ui/widget_settings_screen_test.dart` (with a fake Android side),
+  `test/repo_rules_test.dart` (names on both sides, colours, resources).
+- **Known limits.** The Kotlin side has no automated test in Actions; only the build checks it. (While building, the widgets were drawn
+  with Android 12's own code in many sizes, in light and dark mode and with large text, and looked at.) A widget is as fresh as the last time
+  the app was open. Android 7 to 11 show the button pictures at one size (40 dp).

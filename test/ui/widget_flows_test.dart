@@ -72,11 +72,8 @@ void main() {
         final shortcuts = (snapshot['shortcuts']! as List).cast<Map>();
         expect(shortcuts.single['label'], 'Bakery');
         // One picture per shortcut, under the shortcut's id.
-        // ... and one for the drafts button (issue #57).
-        expect(h.homeWidgets.lastTiles.keys, [
-          shortcuts.single['id'],
-          '_drafts',
-        ]);
+        // (The other buttons' pictures are part of the Android side, Q40.)
+        expect(h.homeWidgets.lastTiles.keys, [shortcuts.single['id']]);
         expect(snapshot['drafts'], 0);
       });
     });
@@ -118,12 +115,10 @@ void main() {
   });
 
   group('the drafts button (issue #57)', () {
-    testWidgets('the app writes how many drafts wait, and draws the button '
-        'for that number', (tester) async {
+    testWidgets('the app writes how many drafts wait', (tester) async {
       await run(tester, () async {
         await h.widgetSync.flush();
         expect(h.homeWidgets.last!['drafts'], 0);
-        expect(h.renderedDraftCounts.last, 0);
 
         await h.drafts.create(
           const DraftContent(type: EntryType.expense, date: '2026-11-26'),
@@ -134,7 +129,6 @@ void main() {
         await settle(tester);
         await h.widgetSync.flush();
         expect(h.homeWidgets.last!['drafts'], 2);
-        expect(h.renderedDraftCounts.last, 2);
       });
     });
 

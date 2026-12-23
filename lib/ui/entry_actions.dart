@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/repo/entries_repository.dart' show DeleteOutcome;
 import '../domain/entry.dart';
 import '../l10n/app_localizations.dart';
 import '../state/entries_controller.dart';
-import '../data/repo/entries_repository.dart' show DeleteOutcome;
 import 'entry_form_screen.dart';
 import 'l10n_text.dart';
+import 'panes.dart';
 import 'resolve_screen.dart';
 import 'widgets/destructive.dart';
-import 'panes.dart';
 
 /// What happens when the user taps an entry (history, waiting list): an entry
 /// that needs a decision opens the resolve screen, a normal one opens the edit
@@ -61,7 +61,7 @@ Future<void> showReadOnlyReason(BuildContext context, Entry entry) {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.historyOk),
+          child: Text(l10n.commonClose),
         ),
       ],
     ),

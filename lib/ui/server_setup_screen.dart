@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../state/connection_controller.dart';
 import 'api_key_screen.dart';
 import 'widgets/address_editor.dart';
+import 'widgets/page_padding.dart';
 
 /// First-run screen (plan section 13, screen 1): add the server addresses,
 /// test them, then continue to the key. Shown whenever no key is stored.
@@ -21,7 +22,7 @@ class ServerSetupScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.setupTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context, const EdgeInsets.all(16)),
         children: [
           Text(l10n.setupIntro, style: theme.textTheme.bodyLarge),
           const SizedBox(height: 20),

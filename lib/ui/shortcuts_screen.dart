@@ -4,10 +4,10 @@ import 'package:provider/provider.dart';
 import '../domain/shortcut.dart';
 import '../l10n/app_localizations.dart';
 import '../state/shortcuts_controller.dart';
+import 'panes.dart';
 import 'shortcut_checks.dart';
 import 'shortcut_editor_screen.dart';
 import 'widgets/bottom_actions.dart';
-import 'panes.dart';
 
 /// The user's shortcuts (plan 13, screen 11): create, change and drag into
 /// order. A shortcut that points at something deleted on the server is marked.
@@ -109,7 +109,7 @@ class _ShortcutTile extends StatelessWidget {
         trailing: ReorderableDragStartListener(
           index: index,
           child: Tooltip(
-            message: l10n.shortcutsDragHandle,
+            message: l10n.commonDragHandle,
             child: const SizedBox(
               width: 48,
               height: 48,

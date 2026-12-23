@@ -237,7 +237,7 @@ void main() {
     await tester.tap(find.byTooltip('Delete draft'));
     await tester.pumpAndSettle();
     expect(find.text('Delete this draft?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Delete draft'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete draft'));
     await tester.pumpAndSettle();
     expect(await h.env.drafts.loadAll(), isEmpty);
     expect(find.text('Drafts'), findsNothing);

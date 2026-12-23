@@ -117,12 +117,12 @@ train or in a basement, and the app sends it to your Sure server as soon as it c
 
 ### Home-screen widgets
 
-- **Add, drafts and shortcuts:** an Add button, a Drafts button (grey when there are none, green with the number when some wait;
-  a tap opens the oldest), then your first shortcuts. Resize it to one or two rows; it shows as many buttons as fit (up to 10).
-- **One button:** you choose Add, Drafts or one shortcut when you place it. Resizable from 1x1 to 2x2.
-- **Balance:** either your chosen accounts side by side (two rows high: a list, one account per line; a tap opens a new entry
-  for that account), or one total of several accounts with the same currency.
-- Names under the buttons can be switched off per widget. Widgets follow the phone's light or dark mode.
+- **You choose what a widget shows:** account balances (one, several, or one total), a New button, a Drafts button (grey when there
+  are none, green with the number when some wait) and your shortcuts, in any mix and order.
+- The widget's settings show a picture of the result. They open when you add a widget; later, press and hold the widget.
+- **Any size:** one row high, the balances stand left and the buttons right; taller, the balances become a list above the buttons.
+- A tap on a balance opens a new transaction with that account; Drafts opens the oldest draft; a shortcut opens its form.
+- Widgets follow the phone's light or dark mode.
 - Widgets never talk to the server and never change data by themselves; a tap only opens the app.
 
 ### Everything else
@@ -185,7 +185,7 @@ The app asks Android for very little:
   lock yourself out. It is a door in front of the app; the encryption underneath does not depend on it.
 - **Widgets** need a small unencrypted file in the app's private folder, because Android draws them without starting the app. It
   holds shortcut and account names, and balances **only while the app lock is off**. With the lock on, no balance is written at
-  all and the balance widget says "Open Sure Companion".
+  all and widgets show "Hidden" in its place.
 - **Notifications** the app shows never contain amounts or names.
 
 ### Logs and diagnostics

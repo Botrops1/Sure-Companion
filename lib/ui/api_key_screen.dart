@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../state/connection_controller.dart';
 import 'l10n_text.dart';
 import 'sign_in_screen.dart';
+import 'widgets/page_padding.dart';
 
 /// Paste the API key. It is checked against the server first and stored only
 /// if the server accepts it (plan section 13, screen 2).
@@ -90,7 +91,7 @@ class _ApiKeyScreenState extends State<ApiKeyScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.keyTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context, const EdgeInsets.all(16)),
         children: [
           Text(l10n.keyGuideTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),

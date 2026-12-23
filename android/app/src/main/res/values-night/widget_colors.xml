@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_bg">#F21F2324</color>
-    <color name="widget_text">#FFF1F3F3</color>
-    <color name="widget_text_muted">#FFA9B2B1</color>
+    <color name="widget_bg">#FF171717</color>
+    <color name="widget_text">#FFFFFFFF</color>
+    <color name="widget_text_muted">#FFCFCFCF</color>
+    <color name="widget_primary">#FFFFFFFF</color>
+    <color name="widget_on_primary">#FF171717</color>
+    <color name="widget_neutral">#FF363636</color>
+    <color name="widget_success">#FF32D583</color>
+    <color name="widget_success_tint">#3332D583</color>
+    <color name="widget_on_success">#FF171717</color>
+    <color name="widget_problem">#FFED4E4E</color>
+    <color name="widget_problem_tint">#33ED4E4E</color>
 </resources>

@@ -311,7 +311,7 @@ Settled while building (change them here if you disagree):
 Issue #67 asked for sharper button pictures and widgets that can also be made taller. Mock-ups (`docs/mockups/widgets-review.html`) were
 reviewed with the owner. **Decision (owner, 2026-12-02):**
 1. A taller strip shows a **second row of buttons** (not just bigger buttons).
-2. Choosing and ordering the strip's buttons: **not yet**.
+2. Choosing and ordering the strip's buttons: **not yet**. (Asked for on 2026-12-23: Q40.)
 3. The widgets **follow the phone's light or dark mode** (no wallpaper colours, no transparency setting).
 4. Balance widget, two rows high: a **list**; which accounts are shown is chosen in the widget's settings. One row high: **no "+ more"** box (it
    takes a place); accounts that do not fit are not shown, and the owner resizes the widget or adds another one.
@@ -431,3 +431,46 @@ the list (number of transactions, income, expenses).
     "All" means every account added to the app, because the phone downloads entries of those only; the home card always counts
     the home screen's accounts.) The owner asked for the choice to be **remembered** (stored on the phone, Home by default).
 
+### Q39. Second design review: one wording and one behaviour everywhere
+**Asked by the owner (2026-12-22):** review the design of all screens and fix inconsistencies, gaps and flaws.
+
+**Settled while building (change it here if you disagree):**
+1. **Unsaved changes.** Back from a changed form (transaction, shortcut, mask) asks "Discard your changes?". An untouched form, or one
+   changed back to how it was opened, closes at once. The mask's "Try it" example does not count: it is never saved. On a wide
+   screen, replacing the form on the right (Q36.6) now also asks only when something was changed.
+2. **Destructive actions** all use one dialog: a question as the title, what happens, and the action in red. New questions:
+   removing a server address, removing an account from the app, deleting a mask.
+3. **The small line** of a transaction is always date, merchant, account, category (no date under a day header).
+4. **No category** is "Uncategorized" (Sure's word). "Unknown category" is only for a category the phone does not know (as Q38.13).
+5. **Drafts** show an expense with a minus, like every other list, and what is known of account and category.
+6. **Login or key:** a user signed in with email and password reads "login" where a key user reads "key". Key users see no change.
+7. **The open status box** leaves out its title when the line above already starts with the same words.
+8. **Colours:** a chosen chip and a secondary button use Sure's `surface-inset-hover` grey; a switch that is off uses the secondary
+   text grey. Before, both nearly vanished in light mode. The filter count is no longer red: red means a problem.
+9. **Large text:** from 1.3 times, the check mark in the type buttons is left out; from 1.5 times, a balance goes under its account name.
+
+**Not taken (ideas for later, ask first):** changing the order of masks (the first that fits is used), tapping a category in the stats
+to see its transactions, searching in the category list, dragging server addresses like accounts and shortcuts.
+
+### Q40. One widget you put together yourself
+**Asked by the owner (2026-12-23):** rebuild the home-screen widgets: a clearer, more consistent design, and more to configure, e.g.
+choose between account balance (one or several), new, drafts and shortcuts.
+
+**Settled while building (change it here if you disagree):**
+1. **One widget instead of three kinds.** Every widget can show any mix of balances and buttons (New, Drafts, each shortcut), in your
+   order. This replaces Q32.2 ("not yet") and the three separate settings. Android's list offers it in two sizes, "Sure Companion"
+   (4 cells) and "Sure Companion, small" (1 cell); that is only the size when added.
+2. **One settings screen**, made like the app's own screens: a picture of the widget at its real size on top, then tick and drag. It
+   opens when a widget is added, and later from the widget's settings (press and hold it). It says when something does not fit.
+3. **The layout follows the size.** One row high: balances left, buttons right. Taller: balances on top as a list, buttons in rows
+   under them. What does not fit is left out, the last ones first.
+4. **One look.** Sure's colours like the app: a white or near-black card (now fully opaque), black "New" button (white in dark mode),
+   shortcuts as a tinted circle with the icon in its colour. This changes Q37.7 (widgets kept filled tiles). Drafts stay grey with none
+   and green with their number.
+5. **Taps** as before: a balance opens a new transaction with that account, a total or an empty part opens the app.
+6. **Widgets that are already on the home screen** keep their place and their choice, and get the new look. The old balance widget is
+   no longer offered in Android's list (Android 8 and older still show it).
+7. **App lock on:** no balance, as Q21. The widget now says "Hidden" and "The app lock is on" in the place of the balances; its
+   buttons keep working.
+
+**Not taken (ask first):** a transparent background, a text size setting, more than one total per widget.

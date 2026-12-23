@@ -1,8 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home-screen widget colours (issue #67): light here, dark in values-night.
-     The widgets follow the phone's light or dark mode. -->
+<!-- Colours of the home-screen widgets: Sure's palette, as in the app
+     (lib/app/sure_tokens.dart; a test compares them). Light here, dark in
+     values-night: the widgets follow the phone. -->
 <resources>
-    <color name="widget_bg">#F2F5F6F6</color>
-    <color name="widget_text">#FF1A1C1C</color>
-    <color name="widget_text_muted">#FF5D6463</color>
+    <color name="widget_bg">#FFFFFFFF</color>
+    <color name="widget_text">#FF171717</color>
+    <color name="widget_text_muted">#FF737373</color>
+    <!-- The "New" button, like the app's main button. -->
+    <color name="widget_primary">#FF171717</color>
+    <color name="widget_on_primary">#FFFFFFFF</color>
+    <!-- A quiet button, and drafts that wait. -->
+    <color name="widget_neutral">#FFF0F0F0</color>
+    <color name="widget_success">#FF078C52</color>
+    <color name="widget_success_tint">#1F078C52</color>
+    <color name="widget_on_success">#FFFFFFFF</color>
+    <color name="widget_problem">#FFF13636</color>
+    <color name="widget_problem_tint">#1FF13636</color>
 </resources>

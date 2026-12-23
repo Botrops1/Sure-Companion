@@ -11,8 +11,8 @@ import '../security/safe_logger.dart';
 import '../state/accounts_controller.dart';
 import '../state/background_controller.dart';
 import '../state/connection_controller.dart';
-import '../state/diagnostics_persister.dart';
 import '../state/diagnostics_builder.dart';
+import '../state/diagnostics_persister.dart';
 import '../state/entries_controller.dart';
 import '../state/lock_controller.dart';
 import '../state/lookups_controller.dart';
@@ -20,9 +20,10 @@ import '../state/notification_reader_controller.dart';
 import 'about_screen.dart';
 import 'connection_settings_screen.dart';
 import 'notification_settings_screen.dart';
-import 'widgets/info_button.dart';
-import 'widgets/section_heading.dart';
 import 'panes.dart';
+import 'widgets/info_button.dart';
+import 'widgets/page_padding.dart';
+import 'widgets/section_heading.dart';
 
 /// Plan 13, screen 12: everything the user can set, in one list. The server
 /// addresses and the key have their own screen (it came with M1); the rest is
@@ -240,6 +241,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final background = context.watch<BackgroundController>();
     final lookups = context.watch<LookupsController>();
     final accounts = context.watch<AccountsController>();
+    // Signed in with email and password instead of an API key.
+    final login = context.watch<ConnectionController>().usesLogin;
     // A stored value that is not on the list counts as "same as Sure".
     final numberFormatValue =
         numberFormatChoiceFor(accounts.numberFormatOverride)?.name ??
@@ -248,13 +251,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: pagePadding(context, const EdgeInsets.symmetric(vertical: 8)),
         children: [
           _SectionHeader(l10n.settingsSectionConnection),
           ListTile(
             leading: const Icon(Icons.dns_outlined),
-            title: Text(l10n.settingsServerTitle),
-            subtitle: Text(l10n.settingsServerSubtitle),
+            title: Text(
+              login ? l10n.settingsServerTitleLogin : l10n.settingsServerTitle,
+            ),
+            subtitle: Text(
+              login
+                  ? l10n.settingsServerSubtitleLogin
+                  : l10n.settingsServerSubtitle,
+            ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _open(const ConnectionSettingsScreen()),
           ),

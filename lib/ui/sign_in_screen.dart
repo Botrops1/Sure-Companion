@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../state/connection_controller.dart';
+import 'widgets/page_padding.dart';
 
 /// Email and password sign-in (issue #15), the second way in beside the API key.
 ///
@@ -140,7 +141,7 @@ class _SignInScreenState extends State<SignInScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.signInTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context, const EdgeInsets.all(16)),
         children: [
           Card(
             color: theme.colorScheme.errorContainer,

@@ -9,9 +9,6 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.os.Build
-import android.util.TypedValue
-import android.widget.RemoteViews
 import org.json.JSONObject
 import java.io.File
 import java.math.BigDecimal
@@ -25,7 +22,7 @@ data class WidgetSize(val widthDp: Int, val heightDp: Int)
 /** A shortcut as the widgets know it: only an id and the button's text. */
 data class WidgetShortcutInfo(val id: String, val label: String)
 
-/** An account as the balance widget knows it. [balance] is null while the app lock is on. */
+/** An account as the widgets know it. [balance] is null while the app lock is on. */
 data class WidgetAccountInfo(
     val id: String,
     val name: String,
@@ -35,7 +32,7 @@ data class WidgetAccountInfo(
 )
 
 /**
- * Everything the three home-screen widgets (issue #30) read and write.
+ * Everything the home-screen widgets (issue #30) read and write.
  *
  * The app (Dart) hands over one JSON text and one PNG per shortcut through the
  * "widgets" method channel in MainActivity. They are kept in this app's private
@@ -53,20 +50,12 @@ object WidgetData {
     const val ACTION_ACCOUNT = "io.github.botrops1.surecompanion.WIDGET_ACCOUNT"
     const val EXTRA_ACCOUNT_ID = "account_id"
 
-    /** The picture of the drafts button (written by the app under this name). */
-    const val DRAFTS_TILE = "_drafts"
-
-    /** What a single-button widget can be besides a shortcut (a shortcut id never starts with "@"). */
-    const val SINGLE_ADD = "@add"
-    const val SINGLE_DRAFTS = "@drafts"
-
-    /** How a balance widget shows its accounts: next to each other, or as one total. */
-    const val MODE_EACH = "each"
-    const val MODE_TOTAL = "total"
-
     private const val PREFS = "sure_companion_widgets"
     private const val KEY_SNAPSHOT = "snapshot"
     private const val TILE_DIR = "widget_tiles"
+
+    /** Width of a tile file (`widgetTilePx` in lib/ui/widget_tiles.dart). */
+    private const val TILE_PX = 256
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -150,67 +139,70 @@ object WidgetData {
         refreshAll(c)
     }
 
-    fun tile(c: Context, id: String): Bitmap? {
+    /** The picture of a shortcut, to be shown [dp] wide: at half size where that is sharp enough, to save memory. */
+    fun tile(c: Context, id: String, dp: Int): Bitmap? {
         val file = tileFile(c, id) ?: return null
-        return if (file.exists()) BitmapFactory.decodeFile(file.path) else null
+        if (!file.exists()) return null
+        val options = BitmapFactory.Options()
+        if (dp * c.resources.displayMetrics.density <= TILE_PX / 2) options.inSampleSize = 2
+        return BitmapFactory.decodeFile(file.path, options)
     }
 
-    // ---- which shortcut / accounts a widget was set up with ------------------
+    fun tileBytes(c: Context, id: String): ByteArray? =
+        tileFile(c, id)?.takeIf { it.exists() }?.readBytes()
 
-    fun singleShortcut(c: Context, widgetId: Int): String? =
-        prefs(c).getString("single_$widgetId", null)
+    // ---- what a widget shows --------------------------------------------------
 
-    fun setSingleShortcut(c: Context, widgetId: Int, shortcutId: String) {
-        prefs(c).edit().putString("single_$widgetId", shortcutId).apply()
+    /** What was chosen in the widget's settings, or what a widget without a choice shows. */
+    fun config(c: Context, widgetId: Int, kind: WidgetKind): WidgetConfig =
+        prefs(c).getString("config_$widgetId", null)?.let { WidgetConfig.parse(it) }
+            ?: WidgetConfig.initial(c, widgetId, kind)
+
+    fun setConfig(c: Context, widgetId: Int, config: WidgetConfig) {
+        prefs(c).edit().putString("config_$widgetId", config.toJson()).apply()
     }
 
-    fun balanceAccounts(c: Context, widgetId: Int): List<String> =
-        (prefs(c).getString("balance_$widgetId", null) ?: "")
-            .split(',').filter { it.isNotEmpty() }
+    // The choices of widgets placed before decision Q40. Only read.
 
-    fun setBalanceAccounts(c: Context, widgetId: Int, ids: List<String>) {
-        prefs(c).edit().putString("balance_$widgetId", ids.joinToString(",")).apply()
-    }
+    fun oldSingle(c: Context, widgetId: Int): String? = prefs(c).getString("single_$widgetId", null)
 
-    /** Total is what a balance widget did before there was a choice (one account: its balance). */
-    fun balanceMode(c: Context, widgetId: Int): String =
-        if (prefs(c).getString("balance_mode_$widgetId", null) == MODE_EACH) MODE_EACH else MODE_TOTAL
+    fun oldAccounts(c: Context, widgetId: Int): List<String> =
+        (prefs(c).getString("balance_$widgetId", null) ?: "").split(',').filter { it.isNotEmpty() }
 
-    fun setBalanceMode(c: Context, widgetId: Int, mode: String) {
-        prefs(c).edit().putString("balance_mode_$widgetId", mode).apply()
-    }
+    /** Total was what a balance widget did when nothing else was chosen. */
+    fun oldTotal(c: Context, widgetId: Int): Boolean =
+        prefs(c).getString("balance_mode_$widgetId", null) != "each"
 
-    /** Issue #67: whether the strip or the single button shows names under the pictures (on unless switched off). */
-    fun showNames(c: Context, widgetId: Int): Boolean = prefs(c).getBoolean("names_$widgetId", true)
-
-    fun setShowNames(c: Context, widgetId: Int, show: Boolean) {
-        prefs(c).edit().putBoolean("names_$widgetId", show).apply()
-    }
+    fun oldNames(c: Context, widgetId: Int): Boolean = prefs(c).getBoolean("names_$widgetId", true)
 
     fun forget(c: Context, widgetIds: IntArray) {
         val editor = prefs(c).edit()
-        for (id in widgetIds) {
-            editor.remove("names_$id")
-            editor.remove("single_$id")
-            editor.remove("balance_$id")
-            editor.remove("balance_mode_$id")
-        }
+        for (id in widgetIds) OLD_AND_NEW_KEYS.forEach { editor.remove(it + id) }
         editor.apply()
     }
 
+    private val OLD_AND_NEW_KEYS = listOf("config_", "names_", "single_", "balance_", "balance_mode_")
+
     // ---- redrawing ----------------------------------------------------------
+
+    private val PROVIDERS = mapOf(
+        WidgetKind.MAIN to ShortcutsStripWidget::class.java,
+        WidgetKind.SMALL to SingleShortcutWidget::class.java,
+        WidgetKind.BALANCE to BalanceWidget::class.java,
+    )
 
     fun refreshAll(c: Context) {
         val manager = AppWidgetManager.getInstance(c)
-        for (id in manager.getAppWidgetIds(ComponentName(c, ShortcutsStripWidget::class.java))) {
-            ShortcutsStripWidget.render(c, manager, id)
+        for ((kind, provider) in PROVIDERS) {
+            for (id in manager.getAppWidgetIds(ComponentName(c, provider))) {
+                WidgetRenderer.update(c, manager, id, kind)
+            }
         }
-        for (id in manager.getAppWidgetIds(ComponentName(c, SingleShortcutWidget::class.java))) {
-            SingleShortcutWidget.render(c, manager, id)
-        }
-        for (id in manager.getAppWidgetIds(ComponentName(c, BalanceWidget::class.java))) {
-            BalanceWidget.render(c, manager, id)
-        }
+    }
+
+    fun kindOf(c: Context, widgetId: Int): WidgetKind {
+        val name = AppWidgetManager.getInstance(c).getAppWidgetInfo(widgetId)?.provider?.className
+        return PROVIDERS.entries.firstOrNull { it.value.name == name }?.key ?: WidgetKind.MAIN
     }
 
     // ---- what a tap does ----------------------------------------------------
@@ -254,7 +246,7 @@ object WidgetData {
             appIntent(c).setAction(ACTION_DRAFTS).setData(Uri.parse("surecompanion://widget/drafts")),
         )
 
-    /** One account of the balance widget: the app opens a new entry with that account chosen. */
+    /** The balance of one account: the app opens a new entry with that account chosen. */
     fun accountPending(c: Context, accountId: String): PendingIntent =
         pending(
             c,
@@ -264,14 +256,11 @@ object WidgetData {
                 .putExtra(EXTRA_ACCOUNT_ID, accountId),
         )
 
-    /** Just open the app (the balance widget). */
+    /** Just open the app (a total, or the empty parts of a widget). */
     fun openAppPending(c: Context): PendingIntent =
         pending(c, appIntent(c).setAction(Intent.ACTION_MAIN))
 
-    // ---- sizes and the drafts button ------------------------------------------
-
-    /** A widget at least this high (dp) counts as two rows. One row is about 100 to 120 dp, two about 210 to 240 dp. */
-    const val TWO_ROWS_DP = 150
+    // ---- sizes ---------------------------------------------------------------
 
     /**
      * The widget's size now, or null before Android has told it. Android gives a
@@ -289,30 +278,6 @@ object WidgetData {
         val w = if (landscape) (if (maxW > 0) maxW else minW) else (if (minW > 0) minW else maxW)
         val h = if (landscape) (if (minH > 0) minH else maxH) else (if (maxH > 0) maxH else minH)
         return if (w <= 0 || h <= 0) null else WidgetSize(w, h)
-    }
-
-    /**
-     * Sets a view's width and height in dp. Only Android 12 and newer can change
-     * them in a widget; older phones keep the size from the layout file.
-     */
-    fun setSizeDp(views: RemoteViews, viewId: Int, widthDp: Int, heightDp: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            views.setViewLayoutWidth(viewId, widthDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
-            views.setViewLayoutHeight(viewId, heightDp.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
-        }
-    }
-
-    /** Draws the drafts button into [image] and [label]: grey with none waiting, green with the number otherwise. */
-    fun bindDrafts(c: Context, views: RemoteViews, image: Int, label: Int) {
-        val count = draftCount(c)
-        val tile = tile(c, DRAFTS_TILE)
-        if (tile != null) {
-            views.setImageViewBitmap(image, tile)
-        } else {
-            views.setImageViewResource(image, R.drawable.ic_widget_drafts)
-        }
-        views.setTextViewText(label, c.getString(R.string.widget_drafts_label))
-        views.setContentDescription(image, c.getString(R.string.widget_drafts_description, count))
     }
 
     // ---- money --------------------------------------------------------------
