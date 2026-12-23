@@ -7,7 +7,12 @@ with a heading of the form `## [0.1.0]` before its tag is pushed.
 
 ## [Unreleased]
 
-A second look at the design of every screen (decision Q39).
+A second look at the design of every screen (decision Q39), and home-screen widgets you put together yourself (decision Q40).
+
+### Added
+- **One widget, your choice.** Every home-screen widget can show any mix of account balances (one, several or one total), New,
+  Drafts and your shortcuts, in the order you like. A new settings screen shows a picture of the widget while you choose, and says
+  when something does not fit. Press and hold a widget to open its settings later.
 
 ### Fixed
 - Going back from a transaction, shortcut or mask you changed no longer throws your typing away without a word: the app asks
@@ -25,6 +30,8 @@ A second look at the design of every screen (decision Q39).
 - Removing a server address, removing an account from the app and deleting a mask ask first. Everything that deletes or discards
   something has the same question and a red button.
 - The home screen without accounts has a "Choose accounts" button in the card.
+- Home-screen widgets have one clear look in Sure's colours, the same as the app, in light and dark mode. Widgets you already placed
+  stay where they are and keep what they show.
 - Clearer titles: "New mask" and "Edit mask", "Email and password", "Server and login", and "Automatic" for the background settings.
 
 ## [0.2.0]
