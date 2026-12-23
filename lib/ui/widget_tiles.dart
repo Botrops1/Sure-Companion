@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../app/sure_tokens.dart';
 import '../domain/widget_snapshot.dart';
 import 'category_icon_table.dart';
 import 'widgets/category_avatar.dart';
@@ -12,41 +13,45 @@ import 'widgets/category_avatar.dart';
 /// so 256 px stays sharp. About 10 to 20 KB per PNG.
 const int widgetTilePx = 256;
 
+/// Without a category colour: a grey that reads on the light and the dark widget.
+const Color _neutral = Color(0xFF808080);
+
 /// Draws the small round picture of a shortcut button for the home-screen
-/// widgets (issue #30): the same look as the category tile in the app, as PNG
-/// bytes, because a widget cannot use the app's icon font.
+/// widgets (issue #30), as PNG bytes, because a widget cannot use the app's icon
+/// font. The same look as a category in the app (decision Q40, filled before):
+/// the icon in the category's colour on a light tint of it. The tint is see-
+/// through, so one picture fits the light and the dark widget.
 ///
 /// [px] is the width and height in pixels. Returns null if the engine could not
-/// make the picture (the widget then shows a plain letter tile instead).
+/// make the picture (the widget then shows a warning sign instead).
 Future<Uint8List?> renderWidgetTile(
   WidgetShortcut shortcut, {
   int px = widgetTilePx,
 }) async {
   final size = px.toDouble();
-  final Color background;
+  final Color color;
   final IconData? icon;
   switch (shortcut.tile) {
     case WidgetTileKind.category:
-      background = parseHexColor(shortcut.colorHex) ?? const Color(0xFF5F6B6A);
+      color = parseHexColor(shortcut.colorHex) ?? _neutral;
       icon = sureCategoryIcons[shortcut.iconName];
     case WidgetTileKind.transfer:
-      background = const Color(0xFF5F6B6A);
+      color = _neutral;
       icon = Icons.swap_horiz;
     case WidgetTileKind.problem:
-      background = const Color(0xFFB3261E);
+      color = SureTokens.dark.destructive;
       icon = Icons.warning_amber;
     case WidgetTileKind.plain:
-      background = const Color(0xFF5F6B6A);
+      color = _neutral;
       icon = null;
   }
-  final foreground = onColor(background);
 
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   canvas.drawCircle(
     Offset(size / 2, size / 2),
     size / 2,
-    Paint()..color = background,
+    Paint()..color = color.withValues(alpha: 0.16),
   );
   final TextPainter painter;
   if (icon != null) {
@@ -56,8 +61,8 @@ Future<Uint8List?> renderWidgetTile(
         style: TextStyle(
           fontFamily: icon.fontFamily,
           package: icon.fontPackage,
-          fontSize: size * 0.55,
-          color: foreground,
+          fontSize: size * 0.5,
+          color: color,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -69,7 +74,7 @@ Future<Uint8List?> renderWidgetTile(
         style: TextStyle(
           fontSize: size * 0.45,
           fontWeight: FontWeight.w600,
-          color: foreground,
+          color: color,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -80,77 +85,6 @@ Future<Uint8List?> renderWidgetTile(
     canvas,
     Offset((size - painter.width) / 2, (size - painter.height) / 2),
   );
-  final picture = recorder.endRecording();
-  try {
-    final image = await picture.toImage(px, px);
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    return data?.buffer.asUint8List();
-  } catch (_) {
-    return null;
-  } finally {
-    picture.dispose();
-  }
-}
-
-/// The most that is written on the drafts button; more shows "99+".
-const int draftsBadgeMax = 99;
-
-/// Draws the picture of the drafts button for the home-screen widgets (issue
-/// #57): grey with no drafts waiting; green with the number on a white badge
-/// when some wait. PNG bytes, [px] pixels square; null if the engine could not
-/// make it.
-Future<Uint8List?> renderDraftsTile(int count, {int px = widgetTilePx}) async {
-  final size = px.toDouble();
-  final waiting = count > 0;
-  final background = waiting
-      ? const Color(0xFF2E7D32)
-      : const Color(0xFF5F6B6A);
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder);
-  canvas.drawCircle(
-    Offset(size / 2, size / 2),
-    size / 2,
-    Paint()..color = background,
-  );
-  final icon = TextPainter(
-    text: TextSpan(
-      text: String.fromCharCode(Icons.edit_note.codePoint),
-      style: TextStyle(
-        fontFamily: Icons.edit_note.fontFamily,
-        package: Icons.edit_note.fontPackage,
-        fontSize: size * 0.58,
-        color: Colors.white,
-      ),
-    ),
-    textDirection: TextDirection.ltr,
-  )..layout();
-  icon.paint(canvas, Offset((size - icon.width) / 2, (size - icon.height) / 2));
-  if (waiting) {
-    // The number on a white badge in the top right corner.
-    final label = count > draftsBadgeMax ? '$draftsBadgeMax+' : '$count';
-    final number = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: TextStyle(
-          fontSize: size * (label.length > 2 ? 0.26 : 0.32),
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFF1B5E20),
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final radius = (number.width / 2 + size * 0.07).clamp(
-      size * 0.17,
-      size * 0.3,
-    );
-    final center = Offset(size - radius, radius);
-    canvas.drawCircle(center, radius, Paint()..color = Colors.white);
-    number.paint(
-      canvas,
-      Offset(center.dx - number.width / 2, center.dy - number.height / 2),
-    );
-  }
   final picture = recorder.endRecording();
   try {
     final image = await picture.toImage(px, px);

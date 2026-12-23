@@ -17,6 +17,7 @@ class LeaveGuard extends StatefulWidget {
     required this.fields,
     required this.child,
     this.saving = false,
+    this.onLeave,
   });
 
   final String Function() current;
@@ -24,6 +25,10 @@ class LeaveGuard extends StatefulWidget {
 
   /// The form is being saved right now: nothing is lost by leaving.
   final bool saving;
+
+  /// How to leave, for a form that is not a page of the app (the widget
+  /// settings). Null: the page closes.
+  final VoidCallback? onLeave;
   final Widget child;
 
   @override
@@ -62,7 +67,9 @@ class _LeaveGuardState extends State<LeaveGuard> {
       action: l10n.discardChangesDiscard,
       cancel: l10n.discardChangesKeep,
     );
-    if (leave && mounted) navigator.pop();
+    if (!leave || !mounted) return;
+    final onLeave = widget.onLeave;
+    onLeave == null ? navigator.pop() : onLeave();
   }
 
   @override

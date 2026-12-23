@@ -19,13 +19,6 @@ typedef WidgetTileRenderer = Future<Uint8List?> Function(
   WidgetShortcut shortcut,
 );
 
-/// Draws the picture of the drafts button for [count] waiting drafts (issue
-/// #57: grey with none, green with the number on it otherwise), or null.
-typedef DraftsTileRenderer = Future<Uint8List?> Function(int count);
-
-/// The tile name of the drafts button. Not a shortcut id (those are UUIDs).
-const String draftsTileId = '_drafts';
-
 /// Keeps the Android home-screen widgets up to date (issue #30): whenever the
 /// accounts, shortcuts, categories or the app lock change, it builds a fresh
 /// [WidgetSnapshot] and hands it to [HomeWidgets].
@@ -44,8 +37,7 @@ class WidgetSyncController {
     this._lookups,
     this._drafts,
     this._lock,
-    this._renderTile,
-    this._renderDrafts, [
+    this._renderTile, [
     this._delay = const Duration(milliseconds: 400),
   ]);
 
@@ -57,7 +49,6 @@ class WidgetSyncController {
   final DraftsController _drafts;
   final LockController _lock;
   final WidgetTileRenderer _renderTile;
-  final DraftsTileRenderer _renderDrafts;
   final Duration _delay;
 
   final Map<String, Uint8List> _tileCache = {};
@@ -159,15 +150,6 @@ class WidgetSyncController {
       }
       if (bytes != null) tiles[s.id] = bytes;
     }
-    // The drafts button: one picture per count (the number is drawn on it).
-    final count = snapshot.draftCount;
-    final draftsKey = 'drafts|${count > 99 ? 100 : count}';
-    var draftsBytes = _tileCache[draftsKey];
-    if (draftsBytes == null) {
-      draftsBytes = await _renderDrafts(count);
-      if (draftsBytes != null) _tileCache[draftsKey] = draftsBytes;
-    }
-    if (draftsBytes != null) tiles[draftsTileId] = draftsBytes;
     final json = snapshot.toJson();
     // Tiles are part of what was sent: the same text with other pictures is a
     // change too (a category got a new colour).

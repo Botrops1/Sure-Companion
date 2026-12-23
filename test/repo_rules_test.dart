@@ -1,7 +1,9 @@
 // Cheap guards for rules in CLAUDE.md that are easy to break by accident.
 import 'dart:io';
 
+import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sure_companion/app/sure_tokens.dart';
 
 void main() {
   test('no print/debugPrint in lib/ (use the safe logger)', () {
@@ -279,22 +281,81 @@ void androidManifestTests() {
     },
   );
 
-  test('widgets (issue #57): the drafts picture and its name match', () {
-    final data = File(
-      'android/app/src/main/kotlin/io/github/botrops1/surecompanion/WidgetData.kt',
+  test('widget settings (Q40): channel, methods and fields match on both '
+      'sides', () {
+    String kotlin(String name) => File(
+      'android/app/src/main/kotlin/io/github/botrops1/surecompanion/$name.kt',
     ).readAsStringSync();
-    final sync = File('lib/state/widget_sync_controller.dart')
+    final activity = kotlin('WidgetSettingsActivity');
+    final config = kotlin('WidgetConfig');
+    final host = File('lib/security/widget_settings_host.dart')
         .readAsStringSync();
-    // The app writes the picture under this name; the widget reads it by it.
-    expect(sync, contains("draftsTileId = '_drafts'"));
-    expect(data, contains('DRAFTS_TILE = "_drafts"'));
-    // A shortcut id is a UUID and never starts with "@", so the codes of the
-    // single-button widget cannot be taken for one.
-    expect(data, contains('SINGLE_ADD = "@add"'));
-    expect(data, contains('SINGLE_DRAFTS = "@drafts"'));
-    // The balance widget's two modes.
-    expect(data, contains('MODE_EACH = "each"'));
-    expect(data, contains('MODE_TOTAL = "total"'));
+    final dart = File('lib/domain/widget_config.dart').readAsStringSync();
+    final main = File('lib/main.dart').readAsStringSync();
+    expect(
+      main,
+      contains("@pragma('vm:entry-point')\nvoid widgetSettingsMain()"),
+    );
+    expect(activity, contains('"widgetSettingsMain"'));
+    for (final word in [
+      'io.github.botrops1.surecompanion/widget_settings',
+      'load',
+      'preview',
+      'save',
+      'close',
+      'snapshot',
+      'config',
+      'tiles',
+      'width',
+      'height',
+      'hiddenBalances',
+      'hiddenButtons',
+      'picture',
+    ]) {
+      expect(host, contains("'$word'"), reason: word);
+      expect(activity, contains('"$word"'), reason: word);
+    }
+    for (final word in [
+      'buttons',
+      'accounts',
+      'total',
+      'names',
+      '@add',
+      '@drafts',
+    ]) {
+      expect(dart, contains("'$word'"), reason: word);
+      expect(config, contains('"$word"'), reason: word);
+    }
+    // The choices of widgets placed before Q40 are still read by these names.
+    final data = kotlin('WidgetData');
+    for (final key in ['single_', 'balance_', 'balance_mode_', 'names_']) {
+      expect(data, contains('"$key\$widgetId"'), reason: key);
+    }
+    // One size for the pictures.
+    expect(data, contains('TILE_PX = 256'));
+  });
+
+  test('widgets (Q40): the colours are those of the app', () {
+    for (final (folder, palette) in [
+      ('values', SureTokens.light),
+      ('values-night', SureTokens.dark),
+    ]) {
+      final xml = File('android/app/src/main/res/$folder/widget_colors.xml')
+          .readAsStringSync();
+      String color(String name) =>
+          RegExp('<color name="$name">#([0-9A-F]{8})</color>')
+              .firstMatch(xml)!
+              .group(1)!;
+      String hex(Color c) =>
+          c.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase();
+      expect(color('widget_bg'), hex(palette.container));
+      expect(color('widget_text'), hex(palette.textPrimary));
+      expect(color('widget_text_muted'), hex(palette.textSecondary));
+      expect(color('widget_primary'), hex(palette.buttonPrimary));
+      expect(color('widget_on_primary'), hex(palette.textInverse));
+      expect(color('widget_success'), hex(palette.success));
+      expect(color('widget_problem'), hex(palette.destructive));
+    }
   });
 
   test('widgets: every resource the Kotlin code uses exists', () {
@@ -337,21 +398,26 @@ void androidManifestTests() {
     }
   });
 
-  test('widgets: three providers and two pickers are declared and exist', () {
+  test('widgets: the providers keep their names and share one settings '
+      'screen', () {
+    // Android finds a placed widget by its class name.
+    final providers = File(
+      'android/app/src/main/kotlin/io/github/botrops1/surecompanion/SureWidget.kt',
+    ).readAsStringSync();
     for (final name in [
       'ShortcutsStripWidget',
       'SingleShortcutWidget',
       'BalanceWidget',
-      'PickShortcutActivity',
-      'PickAccountsActivity',
     ]) {
       expect(manifest, contains('android:name=".$name"'), reason: name);
+      expect(providers, contains('class $name :'), reason: name);
+    }
+    expect(manifest, contains('android:name=".WidgetSettingsActivity"'));
+    for (final info in ['strip', 'single', 'balance']) {
       expect(
-        File(
-          'android/app/src/main/kotlin/io/github/botrops1/surecompanion/$name.kt',
-        ).existsSync(),
-        isTrue,
-        reason: name,
+        File('android/app/src/main/res/xml/widget_info_$info.xml')
+            .readAsStringSync(),
+        contains('surecompanion.WidgetSettingsActivity"'),
       );
     }
     for (final info in ['strip', 'single', 'balance']) {

@@ -37,7 +37,19 @@ import 'state/notification_reader_controller.dart';
 import 'state/shortcuts_controller.dart';
 import 'state/widget_launch_controller.dart';
 import 'state/widget_sync_controller.dart';
+import 'security/widget_settings_host.dart';
+import 'ui/widget_settings_screen.dart';
 import 'ui/widget_tiles.dart';
+
+/// Started by Android instead of [main] for the settings of a home-screen
+/// widget (`WidgetSettingsActivity.kt`, decision Q40). It opens no database and
+/// needs no key: it knows only the file the app wrote for the widgets.
+@pragma('vm:entry-point')
+void widgetSettingsMain() {
+  WidgetsFlutterBinding.ensureInitialized();
+  installSafeErrorHandlers(SafeLogger.instance);
+  runApp(const WidgetSettingsApp(host: PlatformWidgetSettingsHost()));
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -139,7 +151,6 @@ Future<void> main() async {
     drafts,
     lock,
     renderWidgetTile,
-    renderDraftsTile,
   ).start();
   unawaited(widgetLaunch.start());
 

@@ -3550,16 +3550,124 @@ abstract class AppLocalizations {
   /// **'New shortcut'**
   String get shortcutsAdd;
 
+  /// No description provided for @widgetSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Widget'**
+  String get widgetSettingsTitle;
+
+  /// No description provided for @widgetSettingsPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'How the widget will look'**
+  String get widgetSettingsPreview;
+
+  /// No description provided for @widgetSettingsFits.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything fits at the widget\'s size.'**
+  String get widgetSettingsFits;
+
+  /// No description provided for @widgetSettingsHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing does not fit} other{{count} things do not fit}} at the widget\'s size. Untick something, or make the widget bigger on the home screen.'**
+  String widgetSettingsHidden(int count);
+
+  /// No description provided for @widgetSettingsNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Sure Companion once, so the widget knows your accounts and shortcuts.'**
+  String get widgetSettingsNoData;
+
+  /// No description provided for @widgetSettingsBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances'**
+  String get widgetSettingsBalances;
+
+  /// No description provided for @widgetSettingsLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The app lock is on, so widgets do not show balances.'**
+  String get widgetSettingsLocked;
+
+  /// No description provided for @widgetSettingsNoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts on the app\'s home screen yet.'**
+  String get widgetSettingsNoAccounts;
+
+  /// No description provided for @widgetSettingsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Show one total'**
+  String get widgetSettingsTotal;
+
+  /// No description provided for @widgetSettingsTotalCurrencies.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for accounts in the same currency'**
+  String get widgetSettingsTotalCurrencies;
+
+  /// No description provided for @widgetSettingsButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons'**
+  String get widgetSettingsButtons;
+
+  /// No description provided for @widgetSettingsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New transaction'**
+  String get widgetSettingsNew;
+
+  /// No description provided for @widgetSettingsDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts'**
+  String get widgetSettingsDrafts;
+
+  /// No description provided for @widgetSettingsShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut'**
+  String get widgetSettingsShortcut;
+
+  /// No description provided for @widgetSettingsNoShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts you save in the app can be added here too.'**
+  String get widgetSettingsNoShortcuts;
+
+  /// No description provided for @widgetSettingsNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Names under the buttons'**
+  String get widgetSettingsNames;
+
+  /// No description provided for @widgetSettingsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one balance or button.'**
+  String get widgetSettingsEmpty;
+
+  /// No description provided for @widgetSettingsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get widgetSettingsFailed;
+
   /// No description provided for @widgetShortcutGone.
   ///
   /// In en, this message translates to:
-  /// **'This widget points at a shortcut that was deleted. Remove the widget and add it again to choose another.'**
+  /// **'This widget points at a shortcut that was deleted. Open the widget\'s settings to choose another: press and hold it on the home screen.'**
   String get widgetShortcutGone;
 
   /// No description provided for @widgetAccountGone.
   ///
   /// In en, this message translates to:
-  /// **'This widget shows an account that is no longer on the home screen. Remove the widget and add it again to choose accounts.'**
+  /// **'This widget shows an account that is no longer on the home screen. Open the widget\'s settings to choose others: press and hold it on the home screen.'**
   String get widgetAccountGone;
 
   /// No description provided for @shortcutsProblemMark.

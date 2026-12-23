@@ -2066,12 +2066,79 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutsAdd => 'New shortcut';
 
   @override
+  String get widgetSettingsTitle => 'Widget';
+
+  @override
+  String get widgetSettingsPreview => 'How the widget will look';
+
+  @override
+  String get widgetSettingsFits => 'Everything fits at the widget\'s size.';
+
+  @override
+  String widgetSettingsHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things do not fit',
+      one: '1 thing does not fit',
+    );
+    return '$_temp0 at the widget\'s size. Untick something, or make the widget bigger on the home screen.';
+  }
+
+  @override
+  String get widgetSettingsNoData =>
+      'Open Sure Companion once, so the widget knows your accounts and shortcuts.';
+
+  @override
+  String get widgetSettingsBalances => 'Balances';
+
+  @override
+  String get widgetSettingsLocked =>
+      'The app lock is on, so widgets do not show balances.';
+
+  @override
+  String get widgetSettingsNoAccounts =>
+      'No accounts on the app\'s home screen yet.';
+
+  @override
+  String get widgetSettingsTotal => 'Show one total';
+
+  @override
+  String get widgetSettingsTotalCurrencies =>
+      'Only for accounts in the same currency';
+
+  @override
+  String get widgetSettingsButtons => 'Buttons';
+
+  @override
+  String get widgetSettingsNew => 'New transaction';
+
+  @override
+  String get widgetSettingsDrafts => 'Drafts';
+
+  @override
+  String get widgetSettingsShortcut => 'Shortcut';
+
+  @override
+  String get widgetSettingsNoShortcuts =>
+      'Shortcuts you save in the app can be added here too.';
+
+  @override
+  String get widgetSettingsNames => 'Names under the buttons';
+
+  @override
+  String get widgetSettingsEmpty => 'Choose at least one balance or button.';
+
+  @override
+  String get widgetSettingsFailed => 'Could not save. Try again.';
+
+  @override
   String get widgetShortcutGone =>
-      'This widget points at a shortcut that was deleted. Remove the widget and add it again to choose another.';
+      'This widget points at a shortcut that was deleted. Open the widget\'s settings to choose another: press and hold it on the home screen.';
 
   @override
   String get widgetAccountGone =>
-      'This widget shows an account that is no longer on the home screen. Remove the widget and add it again to choose accounts.';
+      'This widget shows an account that is no longer on the home screen. Open the widget\'s settings to choose others: press and hold it on the home screen.';
 
   @override
   String get shortcutsProblemMark => 'Needs your attention';
